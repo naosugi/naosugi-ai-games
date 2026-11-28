@@ -1,0 +1,1769 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10241a">
+<title>BOARD GAME ENGLISH（試作中）─ ボードゲームで英語</title>
+<!-- OGP: tools/build.py が書き出します -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="作ってみたゲームの発表会（仮）">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="BOARD GAME ENGLISH（試作中）">
+<meta property="og:description" content="となりの子どもたちに、英語でボードゲームのルールを教える英語練習。聞く・まねる・言ってみるをくり返し、後半はカタンやドミニオン風のカードを読んで言いかえる。点数や星はなく、通じる言い方を集めていく。get や take はフレーズ図鑑で覚える。">
+<meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/bodoge-english/">
+<meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/bodoge-english/thumb.jpg">
+<meta property="og:image:width" content="960">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /OGP -->
+<style>
+:root{--bg:#0d1430;--win1:#11257a;--win2:#08164e;--txt:#f4f6ff;--sub:#b3bce6;--acc:#ffd23f;--ok:#5fe08a;--mid:#ffb347;--ng:#ff7a7a;--me:#7fe3ff}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:16px 16px;color:var(--txt);font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px;line-height:1.55;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#app{max-width:480px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+a{color:var(--me)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;margin-bottom:8px;min-height:32px}
+.top a,.top button.link{color:var(--sub);text-decoration:none;background:none;border:none;font:inherit;padding:4px 0;cursor:pointer}
+.top .ttl{font-weight:700;color:var(--acc);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win{background:linear-gradient(var(--win1),var(--win2));border:3px solid #fff;border-radius:8px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px #6f7fd0;padding:12px 14px;margin:10px 4px 16px}
+.win h2{margin:0 0 6px;font-size:17px;color:var(--acc)}
+.win h3{margin:10px 0 4px;font-size:15px;color:var(--acc)}
+.win p{margin:6px 0}
+.small{font-size:13px;color:var(--sub)}
+.logo{text-align:center;margin:22px 0 2px;font-family:"Courier New",ui-monospace,monospace;font-weight:900;font-size:40px;letter-spacing:3px;color:var(--acc);text-shadow:3px 3px 0 #c2410c,6px 6px 0 #000}
+.sub{text-align:center;color:var(--sub);margin-bottom:14px}
+.btn{display:block;width:100%;margin:8px 0;padding:12px 14px;font:inherit;font-weight:700;color:#fff;background:#1d2c7a;border:2px solid #fff;border-radius:6px;box-shadow:0 3px 0 rgba(0,0,0,.6);text-align:left;cursor:pointer}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.6)}
+.btn:disabled{opacity:.4}
+.btn.pri{background:#d9a400;color:#1a1200;border-color:#fff3b0}
+.btn.red{background:#b3261e}
+.btn .r{float:right;font-weight:400;color:var(--sub)}
+.btn.pri .r{color:#4a3a00}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{flex:1 1 0;text-align:center;padding:10px 6px;min-width:0}
+.cur::before{content:"▶";color:var(--acc);margin-right:6px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;color:#fff;vertical-align:middle;white-space:nowrap}
+.rw{background:#2b6fd6}.rf{background:#b8620e}.rc{background:#1f8a4c}
+.ln{padding:8px 4px;border-bottom:1px dashed rgba(255,255,255,.2);cursor:pointer}
+.ln:last-child{border-bottom:none}
+.ln.on{background:rgba(255,210,63,.15)}
+.who{font-size:13px;font-weight:700;color:var(--sub);margin-right:6px}
+.who.me{color:var(--me)}
+.en{font-size:17px;margin:2px 0}
+.ja{font-size:13px;color:var(--sub)}
+.src{font-size:11px;color:var(--sub)}
+.big{font-size:20px;line-height:1.5;margin:8px 0}
+.jaBig{font-size:19px;font-weight:700;margin:10px 0;line-height:1.5}
+.tabs{display:flex;gap:4px;margin:4px 0 0}
+.tabs button{flex:1;font:inherit;font-size:12px;white-space:nowrap;min-width:0;font-weight:700;padding:7px 2px;border:2px solid #6f7fd0;background:#0f1a50;color:var(--sub);border-radius:6px 6px 0 0;cursor:pointer}
+.tabs button.on{background:var(--win1);color:#fff;border-color:#fff}
+.tabs button.done::after{content:" ✓";color:var(--ok)}
+.meter{height:10px;background:#000a;border:1px solid #fff6;border-radius:5px;overflow:hidden;margin:8px 0;position:relative}
+.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .05s}
+.meter b{position:absolute;top:0;bottom:0;width:2px;background:var(--acc)}
+.timer{font-family:"Courier New",monospace;font-size:34px;font-weight:900;color:var(--acc);text-align:center}
+input.cz{font:inherit;font-size:17px;background:#fff;color:#111;border:none;border-bottom:3px solid var(--acc);border-radius:3px;padding:1px 4px;margin:2px 1px;min-width:4ch}
+input.cz.ok{background:#c9f7d7}input.cz.ng{background:#ffd6d6}
+.ans{color:var(--ok);font-weight:700;display:inline-block;animation:pop .4s ease-out}
+.ngw{color:var(--ng);text-decoration:line-through}
+.stars{color:var(--acc);letter-spacing:2px}
+.lock{opacity:.45}
+.judge .btn{font-size:20px}
+.j-o{background:#1f8a4c!important}.j-m{background:#b8620e!important}.j-x{background:#8b1f1f!important}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.stat div{background:#0006;border-radius:6px;padding:8px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--acc)}
+.stat span{font-size:12px;color:var(--sub)}
+svg.chart{width:100%;height:auto;display:block;background:#0005;border-radius:6px}
+select,input[type=range]{width:100%;font:inherit;margin:6px 0}
+select{padding:6px;border-radius:6px}
+label.tg{display:flex;gap:8px;align-items:center;margin:8px 0}
+label.tg input{width:20px;height:20px}
+.okc{color:var(--ok)}.ngc{color:var(--ng)}.midc{color:var(--mid)}
+.hint{background:#0007;border-left:3px solid var(--acc);padding:6px 8px;margin:6px 0;font-size:15px}
+ul.ph{margin:6px 0;padding-left:20px}
+ul.ph li{margin:4px 0}
+u.pt{text-decoration:underline wavy var(--acc);text-underline-offset:5px;text-decoration-thickness:2px}
+.pts{background:#0006;border-radius:6px;padding:6px 10px;margin:8px 0;font-size:14px}
+.pts ul{margin:4px 0;padding-left:0;list-style:none}.pts li{margin:5px 0;line-height:1.45}
+.pk{display:inline-block;font-size:11px;font-weight:700;background:#4b3a8a;border-radius:8px;padding:0 6px;margin-right:4px}
+.fd{border-left:3px solid var(--mid)}
+.fd .pk{background:#8a5a12}
+canvas.pix{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.stage{position:relative;display:flex;justify-content:space-around;align-items:flex-end;height:118px;border:3px solid #fff;border-radius:8px;margin:10px 4px 6px;overflow:hidden;box-shadow:0 0 0 3px var(--bg),0 0 0 5px #6f7fd0}
+.stage .actor{display:flex;flex-direction:column;align-items:center;margin-bottom:2px;transition:transform .2s}
+.stage .actor span{font-size:10px;font-weight:700;background:#000a;color:#fff;border-radius:6px;padding:0 6px;margin-top:-2px;white-space:nowrap}
+.stage .actor.dim{opacity:.55;transform:scale(.92)}
+.stage .lbl{position:absolute;left:6px;top:4px;font-size:11px;font-weight:700;color:#fff;background:#0008;border-radius:6px;padding:0 6px}
+.hop{animation:hop .55s ease-in-out infinite alternate}
+@keyframes hop{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.chat .msg{display:flex;gap:6px;align-items:flex-end;margin:8px 0;cursor:pointer}
+.chat .msg.me{flex-direction:row-reverse}
+.chat .face{flex:0 0 52px}
+.chat .bub{flex:1;background:#ffffff14;border:2px solid #ffffff40;border-radius:12px 12px 12px 2px;padding:6px 9px;min-width:0}
+.chat .msg.me .bub{background:#7fe3ff1c;border-color:#7fe3ff70;border-radius:12px 12px 2px 12px}
+.chat .msg.on .bub{border-color:var(--acc);background:#ffd23f22}
+.road{margin:6px 4px 0;border-radius:8px;overflow:hidden;border:3px solid #fff;box-shadow:0 0 0 3px var(--bg),0 0 0 5px #6f7fd0}
+.btn.sc{display:flex;align-items:center;gap:8px}
+.btn.sc canvas{flex:0 0 auto}
+.btn.sc .t{flex:1}
+#app.enter>*{animation:enter .3s ease-out both}
+#app.enter>*:nth-child(2){animation-delay:.04s}#app.enter>*:nth-child(3){animation-delay:.08s}#app.enter>*:nth-child(4){animation-delay:.12s}#app.enter>*:nth-child(5){animation-delay:.16s}#app.enter>*:nth-child(n+6){animation-delay:.2s}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.stage .actor{position:relative}
+.emo{position:absolute;top:2px;right:-16px;z-index:1;background:#fff;color:#111;border:2px solid #111;border-radius:12px;font-style:normal;font-weight:900;font-size:15px;line-height:1.2;padding:1px 7px;animation:pop .35s ease-out}
+.emo::after{content:"";position:absolute;left:6px;bottom:-7px;border:5px solid transparent;border-top-color:#111}
+.tier{display:inline-block;margin-left:8px;font-weight:900;font-size:15px;padding:1px 10px;border-radius:10px;background:#ffd23f;color:#1a1200;animation:pop .4s ease-out}
+.tier.t2{background:#5fe08a}.tier.t3{background:#b3bce6}.tier.t4{background:#ffb347}.tier.t5{background:#c9a0ff}
+.bar{height:12px;background:#0008;border:2px solid #fff8;border-radius:7px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff9f1c);animation:grow .9s ease-out both}
+.bar.goal i{background:linear-gradient(90deg,#5fe08a,#2fbf71)}
+@keyframes grow{from{width:0}}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-30px);opacity:0;background:#ffd23f;color:#1a1200;font-weight:900;padding:6px 16px;border-radius:16px;border:3px solid #fff;box-shadow:0 3px 0 #0008;z-index:50;transition:all .25s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#ov{position:fixed;inset:0;background:#000b;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+.ovbox{width:100%;max-width:420px;background:linear-gradient(var(--win1),var(--win2));border:3px solid #fff;border-radius:10px;padding:10px 14px 14px;text-align:center}
+.lvup{font-family:"Courier New",monospace;font-weight:900;font-size:34px;color:var(--acc);text-shadow:3px 3px 0 #c2410c;letter-spacing:2px;animation:pop .5s ease-out}
+.lvn{font-size:26px;font-weight:900;margin:2px 0 4px}
+input.cz.ng{animation:shake .35s}input.cz.ok{animation:flash .6s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes flash{0%{background:#fff7a8}100%{background:#c9f7d7}}
+.map{position:relative;padding-left:26px}
+.map::before{content:"";position:absolute;left:10px;top:18px;bottom:18px;border-left:4px dashed #ffd23f80}
+.map .btn.sc{position:relative}
+.map .btn.sc::before{content:"";position:absolute;left:-23px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:#6f7fd0;border:2px solid #fff}
+.map .btn.sc.clr::before{background:var(--ok)}
+.map .btn.sc.now{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc),0 3px 0 rgba(0,0,0,.6)}
+.map .btn.sc.now::before{background:var(--acc);animation:blink 1s steps(2) infinite}
+.pick{margin:6px 0}
+.pick label{display:flex;gap:8px;align-items:flex-start;padding:7px 4px;border-bottom:1px dashed rgba(255,255,255,.2);cursor:pointer}
+.pick label:last-child{border-bottom:none}
+.pick input{width:20px;height:20px;flex:0 0 auto;margin-top:2px}
+.pick .mk{flex:0 0 1.6em;font-weight:900;text-align:center}
+.pick .tx{flex:1;min-width:0;font-size:14px;line-height:1.4}
+.pick .tx small{display:block;color:var(--sub);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font:inherit;font-size:13px;font-weight:700;padding:4px 10px;border-radius:14px;border:2px solid #6f7fd0;background:#0f1a50;color:var(--sub);cursor:pointer}
+.chip.on{background:var(--acc);color:#1a1200;border-color:#fff3b0}
+.prow{display:flex;gap:8px;align-items:flex-start;padding:8px 2px;border-bottom:1px dashed rgba(255,255,255,.2);cursor:pointer}
+.prow:last-child{border-bottom:none}
+.prow .tx{flex:1;min-width:0}
+.star{font:inherit;font-size:22px;line-height:1;background:none;border:none;color:var(--sub);cursor:pointer;padding:2px 4px}
+.star.on{color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.grid2 .btn{text-align:center;padding:10px 6px}
+.coach{display:flex;gap:8px;align-items:flex-start;background:#fff;color:#1a1a2e;border-radius:10px;border:3px solid var(--acc);padding:8px 10px;margin:8px 4px 12px;position:relative}
+.coach p{margin:2px 0;font-size:14px;line-height:1.5}
+.coach .btn{display:inline-block;width:auto;padding:4px 12px;margin:4px 0 0;font-size:13px}
+.new-dot::after{content:"NEW";font-size:10px;font-weight:900;color:#fff;background:#e53935;border-radius:6px;padding:0 4px;margin-left:6px;vertical-align:middle}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.item{background:#0006;border:2px solid #6f7fd0;border-radius:8px;padding:4px 2px 6px;text-align:center;cursor:pointer;font:inherit;color:var(--txt)}
+.item.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.item.lock{opacity:.5;cursor:default}
+.item canvas{margin:0 auto}
+.item span{display:block;font-size:11px;font-weight:700;line-height:1.3}
+.ach{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px dashed rgba(255,255,255,.2)}
+.ach .ic{font-size:26px;width:36px;text-align:center}
+.ach.lock{opacity:.5}
+.ach .tx{flex:1;min-width:0}
+.cmp{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
+.cmp td,.cmp th{border-bottom:1px dashed rgba(255,255,255,.2);padding:5px 4px;text-align:center}
+.cmp th{color:var(--sub);font-size:12px;font-weight:700}
+.cmp td:first-child,.cmp th:first-child{text-align:left}
+.up{color:var(--ok)}.down{color:var(--ng)}
+.cut{position:fixed;inset:0;z-index:70;background:#000d;display:flex;align-items:center;justify-content:center;padding:14px}
+.cut .box{width:100%;max-width:440px;background:linear-gradient(var(--win1),var(--win2));border:3px solid #fff;border-radius:10px;padding:10px 14px 14px}
+.cut .rk{font-family:"Courier New",monospace;font-weight:900;font-size:22px;color:var(--acc);text-align:center;margin:8px 0;animation:pop .5s ease-out}
+.credits{height:340px;overflow:hidden;position:relative;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.credits .roll{position:absolute;left:0;right:0;text-align:center;animation:roll 28s linear forwards}
+.credits .roll p{margin:6px 0}.credits .roll h3{margin:18px 0 6px}
+@keyframes roll{from{transform:translateY(340px)}to{transform:translateY(-100%)}}
+.now-tag{display:inline-block;white-space:nowrap;vertical-align:middle;font-size:11px;font-weight:900;color:#1a1200;background:var(--acc);border-radius:8px;padding:0 6px;margin-left:6px}
+.center{text-align:center}
+hr{border:none;border-top:1px dashed rgba(255,255,255,.25);margin:10px 0}
+:root{--bg:#10241a;--win1:#1d5038;--win2:#123826;--txt:#f6f8f2;--sub:#bfd3c4;--acc:#ffd23f;--ok:#7fe39a;--mid:#ffb347;--ng:#ff8a7a;--me:#8fe3ff}
+.win{box-shadow:0 0 0 3px var(--bg),0 0 0 5px #5f9c78}
+.btn{background:#245c41}
+.tabs button{border-color:#5f9c78;background:#123826}
+.stage{box-shadow:0 0 0 3px var(--bg),0 0 0 5px #5f9c78}
+.logo{font-size:36px;line-height:1.1;text-shadow:3px 3px 0 #8a3b12,6px 6px 0 #000}
+.rc{background:#1f8a4c}.rw{background:#6a4fb3}
+.btn.sc .t small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
+.stat{grid-template-columns:1fr 1fr}
+.stat b small{font-size:13px;color:var(--sub)}
+.sep{color:#ffd23f99;font-weight:400;margin:0 1px}
+.chat .msg.paper .bub{background:#f4efe2;color:#2a2216;border-color:#c9a46a}
+.chat .msg.paper .bub .ja{color:#5a4a36}
+.chat .msg.paper .sep{color:#a0782f}
+.chat .msg.paper u.pt{text-decoration-color:#a0782f}
+.phs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.phc{font-size:11px;font-weight:700;background:#0005;border:1px solid var(--acc);color:var(--acc);border-radius:10px;padding:1px 7px;cursor:pointer}
+.phc small{font-weight:400;color:var(--txt);margin-left:4px}
+.paper .phc{background:#fff8;color:#6a4a10;border-color:#a0782f}.paper .phc small{color:#3a2a16}
+.mini{font:inherit;font-size:13px;font-weight:700;padding:4px 10px;border-radius:12px;border:2px solid #fff8;background:#0f2d1f;color:#fff;cursor:pointer;margin:4px 0}
+.mini.pick{border-color:var(--acc);color:var(--acc)}
+.ctx{display:flex;gap:8px;align-items:center;background:#0005;border-radius:10px;padding:6px 8px;margin:4px 0 10px;cursor:pointer}
+.ctx>div{flex:1;min-width:0}.ctx .r{font-size:18px}
+.say{background:#fff;color:#1a1a1a;border-radius:10px;padding:8px 12px;margin:6px 0;border:3px solid var(--acc)}
+.say .small{color:#555}
+.ways{margin:8px 0}
+.way{display:flex;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px dashed #ffffff33}
+.way:last-child{border-bottom:none}
+.way .tx{flex:1;min-width:0}.way .bt{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.way.min{background:#ffd23f1a;border-radius:8px}
+.way.on{background:#7fe39a26;border-radius:8px}
+.pk{display:inline-block;font-size:11px;font-weight:700;background:#8a5a12;border-radius:8px;padding:0 6px;margin-right:4px}
+.pk.sc{background:#2b6fd6}.pk.ok{background:#1f8a4c}
+.dots i{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--acc);margin:0 2px;vertical-align:middle}
+.dots i.on{background:var(--acc)}
+.card{background:#f6f1e4;color:#211a10;border:3px solid #3a2e1e;border-radius:10px;padding:10px 12px;margin:8px auto;max-width:320px;box-shadow:4px 4px 0 #0007}
+.card .cn{font-weight:900;font-size:20px;text-align:center;border-bottom:2px solid #3a2e1e;padding-bottom:4px}
+.card .cs{font-size:11px;text-align:center;color:#6a5a44;margin:2px 0 6px}
+.card .cb{font-size:16px;line-height:1.6;text-align:center}
+.card .cb span{display:block}
+.card .cf{font-size:10px;text-align:right;color:#8a7a64;margin-top:6px}
+.btn.opt{font-weight:500;line-height:1.45}
+.btn.opt small{display:block;font-size:12px;margin-top:4px;color:#ffe0d6}
+.j-o{background:#1f8a4c!important}.j-x{background:#7a3a2a!important;opacity:1!important}
+.words{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 4px}
+.wd{font:inherit;color:var(--txt);background:#1d5038;border:2px solid #fff;border-radius:8px;padding:10px 4px;cursor:pointer;box-shadow:0 3px 0 #0009}
+.wd b{display:block;font-size:20px;font-family:"Courier New",monospace}
+.wd span{font-size:12px;color:var(--sub)}
+.wd.lock{opacity:.55}
+.wbig{font-family:"Courier New",monospace;font-weight:900;font-size:40px;color:var(--acc);text-align:center}
+.jas{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.jas span{background:#fff;color:#1a1a1a;font-weight:700;font-size:14px;border-radius:14px;padding:2px 10px}
+.ex{background:#0004;border-radius:8px;padding:6px 8px;margin:6px 0;cursor:pointer}
+.hlw{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--acc)}
+.cbrow{border-bottom:1px dashed #ffffff33;padding:6px 0}
+.cbrow:last-child{border-bottom:none}
+.coach .ci{font-size:28px}
+#toast{background:#ffd23f}
+.btn.opt.j-o:disabled{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* =========================================================
+   BOARD GAME ENGLISH ─ ボードゲームで英語
+   となりの子どもたちにボードゲームのルールを英語で教える練習ゲーム
+   ========================================================= */
+/* ---------- 教材 ----------
+   en の「|」は、ゆっくり読むときの区切り（意味のまとまり）。表示では「／」になる
+   M() = あなたのセリフ。say = 伝えたいこと、alts = ほかの言い方（[文, 1] は「これだけでも通じる」、3つ目はメモ）
+   ゲームのルールは実物に合わせているが、カードと説明書の英文はこのゲーム用に書いたもの（本物の文ではない） */
+const N = (w, en, ja, r) => ({ w, r: r || (w === 'card' || w === 'book' ? 'written' : 'casual'), en, ja });
+const M = (en, ja, say, alts) => ({ w: 'me', r: 'casual', en, ja, say, alts });
+
+const REG = {
+  written: { label: '書き言葉', cls: 'rw' },
+  casual: { label: '話し言葉', cls: 'rc' },
+};
+const CHARS = {
+  me: { name: 'あなた', acc: [], pitch: 1 },
+  mia: { name: 'Mia（9さい）', acc: ['en-CA', 'en-US'], pitch: 1.3 },
+  leo: { name: 'Leo（6さい）', acc: ['en-CA', 'en-US'], pitch: 1.45 },
+  ben: { name: 'Ben（お父さん）', acc: ['en-CA', 'en-GB'], pitch: 0.85 },
+  book: { name: '説明書', acc: ['en-US'], pitch: 1 },
+  card: { name: 'カード', acc: ['en-US'], pitch: 1 },
+};
+
+const CHAPTERS = [
+{ id: 1, title: '第1章 はじめてのゲーム会', games: 'ヘビとはしご・ジェンガ', scenes: [
+{ id: 'c1s1', title: 'となりの兄妹', game: 'Snakes and Ladders', place: 'Mia と Leo の家・リビング', bg: 'living',
+  intro: '夏休み。となりにカナダから引っ越してきた家族がいる。「英語で子どもたちと遊んであげて」とたのまれて、あなたはドアをノックした。テーブルの上には、すごろくのようなゲームの箱。',
+  outro: 'じゃんけんの結果、Leo が一番。Leo は大よろこびでサイコロをにぎった。',
+  lines: [
+  N('mia', "Hi! | I'm Mia, | and this is my brother, Leo.", 'こんにちは！ 私は Mia。こっちは弟の Leo。'),
+  N('leo', "I'm six! | Let's play!", 'ぼく6さい！ あそぼう！'),
+  M("Hi, | I live next door. | Nice to meet you!", 'こんにちは、となりに住んでるんだ。よろしくね！', 'あいさつして、となりに住んでいると伝える',
+    ['Hi! I’m your neighbor.', 'Hi, I’m from next door.', ['Nice to meet you!', 1, 'となりに住んでいることは、指さしでも伝わる']]),
+  N('mia', "Do you know this game? | It's called Snakes and Ladders.", 'このゲーム知ってる？「ヘビとはしご」っていうの。'),
+  M("I think so. | It's like sugoroku in Japan.", 'たぶん知ってる。日本のすごろくみたいなやつだよね。', '知っている、日本のすごろくに似ていると言う',
+    ['Yeah, we have a game like this in Japan.', 'Kind of. It looks like sugoroku.', ['Sugoroku, right?', 1]]),
+  N('mia', "We take turns. | You roll the dice | and move that many spaces.", '順番にやるの。サイコロをふって、出た数だけ進むんだよ。'),
+  M("Okay. | So who goes first?", 'わかった。で、だれからやる？', 'だれからやるか聞く',
+    ['Who wants to go first?', 'Who starts?', ['Who’s first?', 1]]),
+  N('leo', 'Me! | Me first!', 'ぼく！ ぼくが一番！'),
+  N('mia', "Leo always goes first. | That's not fair.", 'Leo はいつも一番なんだもん。ずるいよ。'),
+  M("Let's decide | with rock, paper, scissors.", 'じゃんけんで決めよう。', 'じゃんけんで決めようと言う',
+    ['How about rock, paper, scissors?', 'Let’s do rock, paper, scissors.', ['Rock, paper, scissors?', 1, 'グー・チョキ・パーの手を見せながら']]),
+  N('leo', 'Yay! | I won! | I go first!', 'やった！ 勝った！ ぼくが一番！'),
+  ] },
+{ id: 'c1s2', title: 'ヘビとはしご', game: 'Snakes and Ladders', place: 'リビングのテーブル', bg: 'living',
+  intro: 'ゲーム開始。はしごの下に止まると上へ、ヘビの頭に止まると下へ。100 のマスに先に着いた人の勝ちだ。',
+  outro: '最後はぴったり2を出した Leo の勝ち。Mia は「もう1回！」と言っている。',
+  lines: [
+  N('leo', 'I got a five! | One, two, three, four, five.', '5が出た！ いち、に、さん、し、ご。'),
+  M("Look, | there's a ladder. | You can go up!", '見て、はしごがあるよ。上に行ける！', 'はしごがあるから上に行けると教える',
+    ['You landed on a ladder. Climb up!', 'Nice, a ladder! Up you go!', ['A ladder! Go up!', 1]]),
+  N('leo', "Yay! | I'm winning!", 'やった！ ぼくが勝ってる！'),
+  N('mia', 'My turn. | Oh no, | a snake!', '私の番。あっ、ヘビだ！'),
+  M('Sorry, Mia. | You have to go down.', 'ざんねん、Mia。下に行かなきゃ。', 'ヘビだから下がらないといけないと伝える',
+    ['Oh no, slide down the snake.', 'You go back down to here.', ['Down you go!', 1, '「下へどうぞ」。くだけた決まり文句']]),
+  N('mia', "That's okay. | I can still win.", 'だいじょうぶ。まだ勝てるもん。'),
+  M("Leo, | it's your turn.", 'Leo、きみの番だよ。', 'Leo の番だと伝える',
+    ['Your turn, Leo.', 'Leo, you’re up.', ['Leo!', 1, 'サイコロを指さしながらなら、名前だけでも通じる']]),
+  N('leo', 'Ninety-eight! | Two more!', '98！ あと2つ！'),
+  N('mia', "You need a two exactly. | That's our rule.", 'ぴったり2が出ないとだめ。それがうちのルールなの。'),
+  M('Oh, | you have to land right on a hundred?', 'へえ、100 にぴったり止まらなきゃいけないの？', 'ぴったり 100 に止まらないといけないのか確かめる',
+    ['So you need a two?', 'Exactly two? Okay.', ['Exactly?', 1]]),
+  N('leo', 'Two! | I won! | I won!', '2だ！ 勝った！ 勝った！'),
+  N('mia', 'Good game, everyone.', 'みんな、いい勝負だったね。'),
+  M("Good game! | Let's play again.", 'いい勝負だった！ もう1回やろう。', 'いい勝負だった、もう1回やろうと言う',
+    ['That was fun. One more?', 'Again? I want a rematch!', ['Good game!', 1]]),
+  ] },
+{ id: 'c1s3', title: 'ジェンガ', game: 'Jenga', place: 'リビングのテーブル', bg: 'living',
+  intro: '次は Mia が「ジェンガ」を持ってきた。木のブロックを積んだタワーから1本ずつぬいて、上に積んでいくゲームだ。',
+  outro: 'タワーがくずれて、みんなで大笑い。もう一度組み立てて、3回も遊んだ。',
+  lines: [
+  N('mia', 'Can we play Jenga next?', '次はジェンガやっていい？'),
+  M("Sure. | Let's set it up first.", 'いいよ。まず組み立てよう。', 'いいよ、まず準備しようと言う',
+    ['Okay, let’s build the tower.', 'Sure, help me set it up.', ['Sure!', 1]]),
+  N('leo', 'I can build it! | Let me do it!', 'ぼく作れる！ やらせて！'),
+  M('The rule is simple. | Take out one block | and put it on top.', 'ルールはかんたん。ブロックを1本ぬいて、いちばん上に置く。', 'ルールを説明する（1本ぬいて上に置く）',
+    ['Pull one out and put it on the top.', 'Take one out, put it on top.', ['One out, then on top. That’s it.', 1, 'ぬく動作を見せながら']]),
+  N('mia', 'Can I use two hands?', '両手を使ってもいい？'),
+  M('No, | only one hand at a time.', 'ううん、一度に使えるのは片手だけ。', '片手しか使えないと伝える',
+    ['One hand only, okay?', 'No two hands. Just one.', ['Just one hand.', 1]]),
+  N('leo', "This one is loose! | It's easy!", 'これ、ゆるゆる！ かんたん！'),
+  N('mia', 'Careful, | the tower is shaking.', '気をつけて、タワーがゆれてる。'),
+  M('Take your time, Leo. | Go slowly.', 'あわてなくていいよ、Leo。ゆっくりね。', 'あわてずゆっくりやってと言う',
+    ['No rush, Leo.', 'Take it easy, Leo.', ['Slowly, slowly.', 1]]),
+  N('leo', 'Oops! | It fell down!', 'あっ！ たおれちゃった！'),
+  N('mia', "Leo loses! | Let's play again!", 'Leo の負け！ もう1回やろう！'),
+  M("Don't worry. | Let's put it back together.", '気にしないで。また組み立てよう。', '気にしないで、また組み立てようと言う',
+    ['It’s okay! Let’s build it again.', 'No problem. Rebuild time!', ['Again!', 1]]),
+  ] },
+] },
+{ id: 2, title: '第2章 カードゲームの日', games: 'UNO・コネクトフォー', scenes: [
+{ id: 'c2s1', title: 'UNO のルール', game: 'UNO', place: 'Mia と Leo の家・雨の日', bg: 'rain',
+  intro: '雨の日。Mia が UNO を持ってきた。Leo はまだルールをよく覚えていない。あなたが説明してあげよう。',
+  outro: 'Leo もルールが分かってきた。さっそく勝負だ。',
+  lines: [
+  N('mia', "Can you explain Uno to Leo? | He keeps forgetting the rules.", 'Leo に UNO を説明してくれる？ すぐルールを忘れちゃうの。'),
+  M('Sure. | First, | everyone gets seven cards.', 'いいよ。まず、みんな7枚ずつもらう。', 'まず全員7枚ずつもらうと説明する',
+    ['Okay, we each get seven cards.', 'You get seven cards, Leo.', ['Seven cards each.', 1]]),
+  N('leo', "Seven! | I'm almost seven!", '7！ ぼく、もうすぐ7さい！'),
+  M('Put down a card | with the same color | or the same number.', '同じ色か、同じ数字のカードを出すんだよ。', '同じ色か同じ数字のカードを出すと説明する',
+    ['Match the color or the number.', 'You can play a card if the color or number matches.', ['Same color, or same number.', 1, 'カードを指さしながら']]),
+  N('leo', "What if I can't?", '出せなかったら？'),
+  M('Then you pick up a card | from the pile.', 'そのときは山から1枚引く。', '出せないときは山から1枚引くと説明する',
+    ['Then you draw a card.', 'Then take one from here.', ['Draw one.', 1, '山を指さしながら']]),
+  N('mia', "And when you have one card left, | you have to say “Uno!”", 'それと、残り1枚になったら「UNO！」って言わなきゃいけないの。'),
+  N('leo', 'Why?', 'なんで？'),
+  M('If you forget, | you get two more cards.', '言い忘れたら、2枚よけいにもらうんだ。', '言い忘れたら2枚引くことになると伝える',
+    ['If you don’t say it, you take two cards.', 'Forget to say it, and you draw two.', ['No “Uno,” two cards!', 1]]),
+  N('leo', "That's mean! | But okay.", 'いじわる！ でも、わかった。'),
+  ] },
+{ id: 'c2s2', title: 'UNO で勝負', game: 'UNO', place: 'Mia と Leo の家・雨の日', bg: 'rain',
+  intro: 'UNO の勝負が始まった。Leo は「ドロー2」を何枚もにぎっている。',
+  outro: '最後は Mia が上がった。Leo は「次はぼくが勝つ！」とカードを配りはじめた。',
+  lines: [
+  N('leo', "Skip! | Mia, you can't go!", 'スキップ！ Mia はおやすみ！'),
+  N('mia', "Hey! | Then reverse! | It's back to Leo.", 'ちょっと！ じゃあリバース！ Leo にもどる。'),
+  M('Wow, | this is getting exciting.', 'わあ、もり上がってきた。', 'もり上がってきたと言う',
+    ['This is getting good!', 'Things are heating up!', ['Ooh, exciting!', 1]]),
+  N('leo', 'Draw two, Mia! | And I have another draw two! | You get four!', 'Mia、ドロー2！ それにもう1枚ドロー2！ 4枚だよ！'),
+  N('mia', "No way! | You can't stack them. | That's not a real rule.", 'ずるい！ 重ねて出すのはだめ。それ本当のルールじゃないもん。'),
+  M("Hmm, | in the official rules, | you can't stack them.", 'うーん、公式のルールでは重ねられないんだよね。', '公式ルールでは重ねて出せないと伝える',
+    ['Sorry, Leo. That’s a house rule.', 'I think the real rules say no.', ['No stacking, Leo.', 1, 'house rule は「その家だけのルール」']]),
+  N('leo', 'Okay, okay. | Uno!', 'わかったよ。UNO！'),
+  M('One more card | and you go out!', 'あと1枚で上がりだね！', 'あと1枚で上がりだと言う',
+    ['One more and you win!', 'You’re so close!', ['Just one more!', 1]]),
+  N('mia', 'Wild card! | I choose red.', 'ワイルド！ 赤にする。'),
+  N('leo', "Noooo! | I don't have red!", 'えーっ！ 赤もってない！'),
+  M('Then you have to pick up a card.', 'じゃあ1枚引かなきゃ。', '赤がないなら1枚引くと伝える',
+    ['No red? Take a card.', 'Pick one up, Leo.', ['Draw one!', 1]]),
+  N('leo', 'Not again!', 'またー！'),
+  ] },
+{ id: 'c2s3', title: 'コネクトフォー', game: 'Connect Four', place: 'Mia と Leo の家・雨の日', bg: 'rain',
+  intro: '次は「コネクトフォー」。たてに立てたわくに、赤と黄色のコマを上から落として、4つ並べたら勝ちだ。',
+  outro: 'Mia の作戦にまんまとやられた。Leo が「次はぼくとやって！」と言っている。',
+  lines: [
+  N('mia', "Let's play Connect Four! | You and me.", 'コネクトフォーやろう！ 私とあなたで。'),
+  M('Okay. | You go first this time.', 'いいよ。今回は Mia から。', '今回は Mia が先でいいと言う',
+    ['Go ahead, Mia.', 'You can start.', ['You first.', 1, '手のひらを相手に向けながら']]),
+  N('mia', 'I drop a red one here, | in the middle.', 'ここに赤を落とす。まん中に。'),
+  M('The goal is four in a row, | right?', '4つ並べたら勝ち、だよね？', '4つ並べたら勝ちか確かめる',
+    ['Four in a row wins?', 'We need four in a line, right?', ['Four, right?', 1, '指を4本立てながら']]),
+  N('mia', 'Yes. | Across, up and down, | or corner to corner.', 'そう。横でも、たてでも、ななめでもいいよ。'),
+  N('leo', 'Mia, | put it there! | There!', 'Mia、そこに入れて！ そこ！'),
+  M('Hey, Leo, | no helping!', 'こら Leo、手伝っちゃだめ！', 'Leo に手伝わないでと言う',
+    ['No hints, Leo!', 'Let Mia play by herself.', ['Leo! Shh!', 1]]),
+  N('mia', "I'll block you!", 'じゃましちゃうよ！'),
+  M('Oh no, | you got me!', 'あーっ、やられた！', 'やられたと言う',
+    ['You blocked me!', 'Ugh, nice move.', ['Oh no!', 1]]),
+  N('mia', 'And... | four in a row! | I win!', 'それで…4つ並んだ！ 私の勝ち！'),
+  M("Wow, | I didn't see that coming.", 'うわ、それは読めなかった。', '予想していなかったとおどろく',
+    ['You tricked me!', 'I didn’t see that!', ['Whoa, nice!', 1]]),
+  N('leo', 'My turn! | Play with me!', 'ぼくの番！ ぼくとやって！'),
+  ] },
+] },
+{ id: 3, title: '第3章 ちょっと考えるゲーム', games: 'カルカソンヌ・チケット・トゥ・ライド', scenes: [
+{ id: 'c3s1', title: 'カルカソンヌ', game: 'Carcassonne', place: 'Mia と Leo の家・夕方', bg: 'evening',
+  intro: '2人のお父さん Ben は、ボードゲームが大好き。今日は棚から「カルカソンヌ」を出してきた。タイルを並べて、道や町の地図を作っていくゲームだ。',
+  outro: 'できあがった地図を見て、Mia は「町を作ってるみたい」と大よろこび。',
+  lines: [
+  N('ben', "I'm making dinner. | Can you teach the kids? | The rules are in the box.", '夕飯を作ってるところなんだ。子どもたちに教えてくれる？ ルールは箱に入ってるよ。'),
+  M("Sure, | I'll give it a try.", 'はい、やってみます。', 'やってみると言う',
+    ['Okay, I’ll try!', 'No problem.', ['Sure!', 1]]),
+  N('mia', 'What do we do?', '何をするの？'),
+  M('On your turn, | take a tile | and put it next to another tile.', '自分の番に、タイルを1枚とって、ほかのタイルのとなりに置く。', '自分の番にタイルを1枚とって、となりに置くと説明する',
+    ['Pick a tile and add it to the map.', 'Take one tile and put it down next to one.', ['Take one, put it here.', 1, '置く場所を指さしながら']]),
+  N('leo', 'Can I put it anywhere?', 'どこに置いてもいいの？'),
+  M('No, | the sides have to match. | Roads go with roads.', 'ううん、辺が合ってないとだめ。道は道とつなげる。', '辺が合うように置く（道は道とつなぐ）と説明する',
+    ['The edges need to match.', 'It has to fit, like a puzzle.', ['Road to road, city to city.', 1]]),
+  N('mia', 'What are these little people?', 'この小さい人形は何？'),
+  M("They're called meeples. | You can put one on your tile.", 'ミープルっていうんだ。自分のタイルに1つ置ける。', 'ミープルという名前で、置いたタイルに1つ置けると説明する',
+    ['Those are meeples. Put one on a road or a city.', 'You can use a meeple on the tile you just played.', ['Meeples! One goes here.', 1]]),
+  N('leo', 'Mine is on a road!', 'ぼくのは道の上！'),
+  M('When the road is finished, | you get points | and you get your meeple back.', '道が完成したら、点数がもらえて、ミープルも返ってくる。', '道が完成したら点数が入り、ミープルがもどると説明する',
+    ['Finish it, and you get points and your meeple back.', 'A finished road gives you points. The meeple comes back too.', ['Finish the road, get points.', 1]]),
+  N('mia', 'This is like building a town!', '町を作ってるみたい！'),
+  N('ben', "Dinner's almost ready. | How's it going?", '夕飯もうすぐできるよ。どんな感じ？'),
+  M("It's going great. | They love it.", 'いい感じです。2人とも気に入ってます。', 'うまくいっている、2人とも楽しんでいると伝える',
+    ['Great! They like it.', 'Really good. The kids are into it.', ['So fun!', 1]]),
+  ] },
+{ id: 'c3s2', title: 'チケット・トゥ・ライド', game: 'Ticket to Ride', place: 'Mia と Leo の家・夕食後', bg: 'evening',
+  intro: '夕食のあと、Ben がもう1つ箱を出してきた。地図の上に列車をならべて、都市と都市をつなぐゲーム「チケット・トゥ・ライド」だ。',
+  outro: 'Mia はチケットを1枚ずつ確実に完成させて、なんと Ben に勝った。',
+  lines: [
+  N('ben', "This one's a bit harder. | Do you want to try it?", 'これはちょっとむずかしいよ。やってみる？'),
+  M('Sure. | How do you play?', 'はい。どうやって遊ぶんですか？', '遊び方を聞く',
+    ['How does it work?', 'What are the rules?', ['Okay! How?', 1]]),
+  N('ben', 'On your turn, | you can do one of three things.', '自分の番には、3つのうち1つができる。'),
+  N('ben', 'Take two train cards, | claim a route, | or take new tickets.', '列車カードを2枚とるか、路線を取るか、新しいチケットを取るか。'),
+  N('mia', "What's a route?", '路線って何？'),
+  M("It's the line between two cities. | You put your trains on it.", '2つの都市のあいだの線のこと。そこに自分の列車を置くんだ。', '路線は都市と都市のあいだの線で、そこに列車を置くと説明する',
+    ['It’s this line here. Put your trains on it.', 'See this line? Your trains go here.', ['This line. Trains go here.', 1, '地図の線を指でなぞりながら']]),
+  M('You need cards of the same color | to claim it.', '路線を取るには、同じ色のカードが必要。', '路線を取るには同じ色のカードがいると説明する',
+    ['Match the color to take the route.', 'Same color cards, same number as the spaces.', ['Red line? Red cards.', 1]]),
+  N('leo', 'I like the rainbow cards!', 'にじ色のカードが好き！'),
+  N('ben', 'Those are locomotives. | They work as any color.', 'それは機関車。どの色のかわりにもなるよ。'),
+  N('mia', 'What are tickets for?', 'チケットは何に使うの？'),
+  M('A ticket shows two cities. | If you connect them, | you get points.', 'チケットには都市が2つ書いてある。つなげたら点数がもらえる。', 'チケットの2都市をつなげると点数になると説明する',
+    ['Connect the two cities and you get points.', 'Link these two cities, and you score.', ['Connect them, get points.', 1]]),
+  N('ben', "But if you don't finish it, | you lose those points.", 'でも完成できなかったら、その点数を失うんだ。'),
+  M("Oh, | so don't take too many tickets.", 'あ、じゃあチケットを取りすぎないほうがいいね。', 'チケットを取りすぎないほうがいいと言う',
+    ['Okay, not too many tickets.', 'So taking lots of tickets is risky.', ['Careful with tickets.', 1]]),
+  N('mia', "Got it! | Let's start.", 'わかった！ 始めよう。'),
+  ] },
+] },
+{ id: 4, title: '第4章 カタンに挑戦', games: 'カタン', scenes: [
+{ id: 'c4s1', title: 'カタンの準備', game: 'Catan', place: 'Mia と Leo の家・週末', bg: 'weekend',
+  intro: 'Ben が「次はカタンだ」と大きな箱を持ってきた。説明書は英語。読みながら、Mia と Leo に教えるのはあなたの役目だ。',
+  outro: '最初の家を2つずつ置いて、準備完了。いよいよサイコロをふる。',
+  lines: [
+  N('ben', "This is Catan. | It's my favorite game.", 'これがカタン。いちばん好きなゲームなんだ。'),
+  N('mia', 'It looks hard. | So many pieces!', 'むずかしそう。コマがいっぱい！'),
+  M("Don't worry. | Let's go through the rules together.", 'だいじょうぶ。いっしょにルールをひととおり見ていこう。', 'だいじょうぶ、いっしょにルールを見ていこうと言う',
+    ['It’s okay. We’ll learn it together.', 'Let’s read the rules together.', ['Don’t worry. Step by step.', 1]]),
+  N('book', 'Each land hex produces one kind of resource: | brick, lumber, wool, grain, or ore.', '（説明書）陸地の六角形のマスからは、それぞれ1種類の資源がとれる：レンガ、木材、羊毛、小麦、鉱石。'),
+  M('Each tile gives you | a different thing.', 'マスごとに、もらえるものがちがうんだ。', 'マスごとにもらえる資源がちがうと説明する',
+    ['Every hex makes one kind of card.', 'Forests give wood, fields give wheat.', ['This one’s wood. This one’s sheep.', 1, 'マスを1つずつ指さしながら']]),
+  N('leo', 'I want sheep!', 'ぼく、ひつじがいい！'),
+  N('book', 'Roll two dice. | Every hex with that number | produces resources.', '（説明書）サイコロを2つふる。出た数のマスすべてから資源が生まれる。'),
+  M("We roll the dice, | and if your town is next to that number, | you get a card.", 'サイコロをふって、自分の家がその数のとなりにあったら、カードがもらえる。', 'サイコロの数のマスのとなりに家があればカードがもらえると説明する',
+    ['If you’re next to that number, you get stuff.', 'Roll. If your town touches that number, take a card.', ['Your number? You get a card.', 1]]),
+  N('mia', 'What does the desert do?', '砂漠は何をするの？'),
+  M("Nothing. | The desert doesn't make anything.", '何も。砂漠からは何も生まれない。', '砂漠からは何も生まれないと説明する',
+    ['You get nothing from the desert.', 'The desert is empty. No cards.', ['Nothing!', 1]]),
+  N('book', 'A settlement may not be built | on a corner next to another settlement.', '（説明書）ほかの開拓地のとなりの角には、開拓地を建ててはならない。'),
+  M("You can't build two towns | right next to each other.", '家どうしを、すぐとなりに建てちゃだめなんだ。', '家をすぐとなりどうしに建ててはいけないと説明する',
+    ['Towns can’t be neighbors.', 'Leave a space between towns.', ['Not too close!', 1, '指で間を空けて見せながら']]),
+  N('leo', 'Why not?', 'なんで？'),
+  M('Rules are rules. | Towns need some space.', 'ルールはルール。家にはスペースがいるんだよ。', 'そういうルールだと言う',
+    ['That’s just the rule.', 'They need room.', ['Rules are rules!', 1]]),
+  ] },
+{ id: 'c4s2', title: '建てる・交換する', game: 'Catan', place: 'Mia と Leo の家・週末', bg: 'weekend',
+  intro: 'カードがたまってきた。何を作るには何がいるのか、「建設コスト表」を読んで説明しよう。',
+  outro: 'Mia は交換を覚えて、道をどんどんのばしている。',
+  cards: ['city', 'devcost', 'longest'],
+  lines: [
+  N('mia', 'I have a lot of cards now. | What do I do with them?', 'カードがたくさんになった。これ、どうするの？'),
+  M("Let's look at the building costs card.", '建設コスト表を見てみよう。', '建設コスト表を見ようと言う',
+    ['Check this card.', 'This card tells you what things cost.', ['Look here.', 1, 'カードを指さしながら']]),
+  N('book', 'Road: 1 brick, 1 lumber. | Settlement: 1 brick, 1 lumber, 1 wool, 1 grain.', '（コスト表）道：レンガ1・木材1。開拓地：レンガ1・木材1・羊毛1・小麦1。'),
+  M('A road costs one brick and one wood.', '道はレンガ1つと木1つ。', '道にはレンガ1つと木1つがいると説明する',
+    ['For a road, you need a brick and a wood.', 'Brick plus wood makes a road.', ['Road? Brick and wood.', 1]]),
+  N('mia', "I don't have any brick.", 'レンガが1枚もない。'),
+  M('You can trade with someone. | Ask Leo.', 'だれかと交換できるよ。Leo に聞いてみて。', 'だれかと交換できる、Leo に聞いてと言う',
+    ['Try trading with Leo.', 'Trade! Ask your brother.', ['Ask Leo!', 1]]),
+  N('mia', "Leo, | can I have a brick? | I'll give you a sheep.", 'Leo、レンガちょうだい？ ひつじをあげるから。'),
+  N('leo', 'Two sheep!', 'ひつじ2まい！'),
+  N('mia', 'No way! | One sheep.', 'だめ！ 1まい。'),
+  M('Or you can trade with the bank. | Give four of the same card | and take one.', '銀行と交換することもできる。同じカードを4枚わたして、1枚もらう。', '銀行と4対1で交換できると説明する',
+    ['The bank gives you one for four.', 'Four of the same, and the bank gives you any one.', ['Four for one with the bank.', 1]]),
+  N('leo', 'Okay, okay. | One sheep.', 'わかったよ。1まいでいい。'),
+  N('mia', 'Deal! | Now I can build a road.', '決まり！ これで道が作れる。'),
+  M('Nice trade, Mia!', 'いい交換だったね、Mia！', 'いい交換だったとほめる',
+    ['Smart move!', 'Nice, you got what you needed.', ['Good deal!', 1]]),
+  ] },
+{ id: 'c4s3', title: '盗賊と発展カード', game: 'Catan', place: 'Mia と Leo の家・週末', bg: 'weekend',
+  intro: 'サイコロで7が出ると、盗賊が動き出す。発展カードの英語も読んでみよう。',
+  outro: 'Mia も Leo も盗賊の使い方を覚えて、ゲームは大もり上がり。',
+  cards: ['knight', 'plenty', 'monopoly', 'roads'],
+  lines: [
+  N('leo', 'Seven! | What happens with seven?', '7だ！ 7だとどうなるの？'),
+  N('book', 'When a 7 is rolled, | no one collects resources. | Any player with more than 7 cards | must discard half of them, | rounded down.', '（説明書）7が出たら、だれも資源をもらえない。カードが8枚以上ある人は、半分（端数は切り捨て）を捨てなければならない。'),
+  M('Okay, | nobody gets cards this time.', 'えっと、今回はだれもカードをもらえない。', '今回はだれもカードをもらえないと説明する',
+    ['No cards for anyone.', 'This time, no one gets anything.', ['No cards!', 1]]),
+  M('And if you have more than seven cards, | you lose half.', 'それと、8枚以上持ってたら、半分なくなる。', 'カードが8枚以上なら半分捨てると説明する',
+    ['Too many cards? Throw away half.', 'Count your cards. Over seven, you give back half.', ['Over seven? Lose half.', 1]]),
+  N('mia', 'I have nine! | So I lose four?', '9まいある！ じゃあ4まい捨てるの？'),
+  M('Yes, four. | Half of nine, | rounded down.', 'そう、4枚。9の半分を切り捨て。', '4枚、9の半分を切り捨てだと答える',
+    ['Four. We round down.', 'Right, nine divided by two is four and a half, so four.', ['Yep, four.', 1]]),
+  N('leo', "Now I move the robber! | I'll put it on Mia's wheat!", 'こんどは盗賊を動かすよ！ Mia の小麦の上に置く！'),
+  N('mia', 'Leo! | Why me?', 'Leo！ なんで私？'),
+  M('He gets to take one card from you.', 'Leo は Mia からカードを1枚とれるんだ。', 'Leo が Mia から1枚とれると説明する',
+    ['He takes one of your cards.', 'He can steal one card from you.', ['He steals one.', 1]]),
+  N('mia', "Fine. | I'm buying a development card.", 'いいもん。発展カードを買う。'),
+  N('card', 'Knight. | Move the robber. | Then take 1 random resource | from a player whose building touches that hex.', '（カード）騎士。盗賊を動かす。そのマスに建物が接しているプレイヤーから、資源を1枚ランダムにとる。'),
+  M('You got a knight! | You can move the robber too.', '騎士が出たね！ Mia も盗賊を動かせるよ。', '騎士なので Mia も盗賊を動かせると伝える',
+    ['Knight! Now you move the robber.', 'Your turn to move the robber!', ['Revenge time!', 1, 'じょうだんっぽく']]),
+  N('mia', 'Back at you, Leo!', 'お返しだよ、Leo！'),
+  N('ben', "Remember, | you can't use a card | on the turn you buy it.", 'おぼえておいて、買ったその番にはカードを使えないよ。'),
+  N('mia', 'Oh, | I have to wait?', 'えっ、待たなきゃいけないの？'),
+  M('Just until your next turn.', '次の番までだけだよ。', '次の番まで待てばいいと伝える',
+    ['You can use it next turn.', 'Wait one turn.', ['Next turn!', 1]]),
+  ] },
+] },
+{ id: 5, title: '第5章 ドミニオンに挑戦', games: 'ドミニオン', scenes: [
+{ id: 'c5s1', title: 'デッキを育てるゲーム', game: 'Dominion', place: 'Mia と Leo の家・週末', bg: 'night',
+  intro: 'Ben のいちばんのお気に入りは「ドミニオン」。自分だけのカードの山（デッキ）を育てていくゲームだ。カードには英語の文がたくさん。',
+  outro: 'Leo は銀貨を買って満足そう。デッキが少しずつ強くなっていく。',
+  cards: ['silver', 'province', 'estate'],
+  lines: [
+  N('ben', 'This game is all about cards. | You build your own deck.', 'これはカードのゲーム。自分のデッキを作っていくんだ。'),
+  N('mia', "What's a deck?", 'デッキって何？'),
+  M("It's your own pile of cards. | It gets bigger every turn.", '自分のカードの山のこと。番ごとに大きくなっていくんだ。', 'デッキは自分のカードの山で、どんどん大きくなると説明する',
+    ['It’s like your own card set. It grows.', 'Your cards, your pile. You add more as you play.', ['Your own cards.', 1]]),
+  N('book', 'Each player starts with 7 Coppers and 3 Estates. | Shuffle them | and draw 5 cards.', '（説明書）各プレイヤーは銅貨7枚と屋敷3枚から始める。それを切って、5枚引く。'),
+  M('Everyone starts with ten cards. | Shuffle them | and take five.', 'みんな10枚から始める。切って、5枚とる。', 'みんな10枚から始めて、切って5枚とると説明する',
+    ['Ten cards each. Mix them, take five.', 'You start with ten. Shuffle and draw five.', ['Shuffle, then five cards.', 1]]),
+  N('leo', 'This one is gold! | No, | it’s brown.', 'これ金だ！ ちがう、茶色だ。'),
+  M("That's Copper. | It's worth one coin.", 'それは銅貨。1コインぶんだよ。', '銅貨で1コインぶんだと説明する',
+    ['Copper is one coin.', 'It’s money. One coin.', ['One coin.', 1]]),
+  N('book', 'On your turn: | play one Action card, | buy one card, | then clean up.', '（説明書）自分の番：アクションカードを1枚使い、カードを1枚買い、最後に片づける。'),
+  M('First you play an action card, | then you buy something.', 'まずアクションカードを使って、それから何か買う。', 'まずアクション、それから買い物と説明する',
+    ['Do an action, then go shopping.', 'Play one action, then buy one card.', ['Action, then buy.', 1]]),
+  N('mia', 'And then?', 'それから？'),
+  M('Then put all your cards in the discard pile | and draw five new ones.', 'それから、カードを全部すて札に置いて、新しく5枚引く。', '最後に全部すて札にして、5枚引くと説明する',
+    ['Then throw everything away and get five more.', 'All done? Discard and draw five.', ['Clean up, five new cards.', 1]]),
+  N('leo', 'I want to buy the gold one!', '金のを買いたい！'),
+  M('Gold costs six. | You only have three coins.', '金貨は6コイン。Leo は3コインしかないよ。', '金貨は6コインで、3コインでは足りないと伝える',
+    ['Not enough money, Leo.', 'You need six. You have three.', ['Too expensive!', 1]]),
+  M('How about a Silver? | It costs three.', '銀貨はどう？ 3コインだよ。', 'かわりに銀貨をすすめる',
+    ['Get a Silver instead.', 'You can buy a Silver with three.', ['Silver!', 1]]),
+  ] },
+{ id: 'c5s2', title: 'カードを読もう', game: 'Dominion', place: 'Mia と Leo の家・週末', bg: 'night',
+  intro: 'アクションカードを買いはじめた Mia と Leo。「これ何て書いてあるの？」の質問ぜめだ。カードの英語を読んで、かんたんに言いかえよう。',
+  outro: 'Mia はカードの組み合わせを考えるのが楽しくなってきたようだ。',
+  cards: ['smithy', 'village', 'chapel', 'market', 'workshop'],
+  lines: [
+  N('mia', 'I bought this card. | What does it say?', 'このカード買ったの。何て書いてある？'),
+  N('card', 'Smithy. | Draw 3 cards.', '（カード）鍛冶屋。カードを3枚引く。'),
+  M('It means you get three more cards.', 'カードがあと3枚もらえるってこと。', 'カードを3枚引けるという意味だと説明する',
+    ['You draw three cards.', 'Three more cards for you.', ['Take three more cards!', 1]]),
+  N('leo', 'Read mine! | Read mine!', 'ぼくのも読んで！ 読んで！'),
+  N('card', 'Village. | Draw 1 card. | You may play 2 more Action cards this turn.', '（カード）村。カードを1枚引く。この番、アクションカードをあと2枚使ってもよい。'),
+  M('You get one card, | and you can play two more actions.', 'カードが1枚もらえて、アクションをあと2回できる。', '1枚引けて、アクションをあと2回できると説明する',
+    ['Draw one, and you can use two more action cards.', 'One card, and two more actions this turn.', ['One card, two more actions.', 1]]),
+  N('mia', 'So I can play my Smithy too?', 'じゃあ鍛冶屋も使えるの？'),
+  M('Exactly. | Play Village first, | then Smithy.', 'そのとおり。先に村を使って、それから鍛冶屋。', 'そのとおり、村を先に使ってから鍛冶屋と言う',
+    ['Yep. Village first, then Smithy.', 'Right. Village, then Smithy. That’s the trick.', ['Village, then Smithy.', 1]]),
+  N('ben', 'Good thinking. | That’s a nice combo.', 'いい考えだね。いい組み合わせだ。'),
+  N('card', 'Chapel. | Choose up to 4 cards in your hand. | Trash them.', '（カード）礼拝堂。手札から4枚まで選ぶ。それを廃棄する。'),
+  N('mia', 'Trash? | Why would I throw away my cards?', '廃棄？ なんで自分のカードを捨てるの？'),
+  M('To get rid of your weak cards. | Your deck gets stronger.', '弱いカードを取りのぞくため。デッキが強くなるんだ。', '弱いカードを取りのぞくとデッキが強くなると説明する',
+    ['Bad cards out, good cards stay.', 'Fewer weak cards means more good ones in your hand.', ['Throw away the bad ones.', 1]]),
+  N('leo', "I don't get it.", 'よくわかんない。'),
+  M("It's like cleaning your room. | Fewer toys, | easier to find the good ones.", '部屋のかたづけみたいなもの。おもちゃが少ないと、いいのが見つけやすい。', '部屋のかたづけにたとえて説明する',
+    ['Less junk, better cards.', 'Throw away the junk, and you find the good stuff faster.', ['Like cleaning your room!', 1]]),
+  ] },
+{ id: 'c5s3', title: '攻撃カードとゲームの終わり', game: 'Dominion', place: 'Mia と Leo の家・週末', bg: 'night',
+  intro: 'Ben が攻撃カードを使いはじめた。カードの文を読んで、Mia と Leo を守ろう。',
+  outro: 'ゲームが終わった。「また来週も来てね」と Ben。帰り道、あなたは英語でいっぱい話した1日を思い出していた。',
+  cards: ['militia', 'moat', 'witch'],
+  lines: [
+  N('ben', "Now, | watch out. | I'm playing Militia.", 'さあ、気をつけて。民兵を使うよ。'),
+  N('card', 'Militia. | +2 coins. | Every other player discards cards | until they have 3 left.', '（カード）民兵。＋2コイン。ほかのプレイヤーは全員、手札が3枚になるまで捨てる。'),
+  N('mia', 'What? | What do I do?', 'えっ？ どうすればいいの？'),
+  M('You have to throw away cards | until you have three.', '3枚になるまでカードを捨てなきゃいけない。', '手札が3枚になるまで捨てると説明する',
+    ['Keep only three cards.', 'Three cards! Get rid of the rest.', ['Down to three.', 1]]),
+  N('mia', "That's mean, Dad!", 'パパ、いじわる！'),
+  N('leo', 'I have this one! | The water one!', 'ぼく、これ持ってる！ 水のやつ！'),
+  N('card', 'Moat. | Draw 2 cards. | When someone plays an Attack, | you may show this from your hand. | Then the attack does nothing to you.', '（カード）堀。カードを2枚引く。だれかが攻撃カードを使ったとき、手札からこのカードを見せてもよい。そうすると、その攻撃はあなたに何もしない。'),
+  M("Show it now, Leo! | The attack doesn't work on you.", '今それを見せて、Leo！ 攻撃がきかないよ。', '今見せれば攻撃がきかないと教える',
+    ['Show your Moat! You’re safe.', 'If you show it, Dad’s attack doesn’t hurt you.', ['Show it! You’re safe!', 1]]),
+  N('leo', "Ha ha! | I'm safe!", 'へへーん！ ぼくはだいじょうぶ！'),
+  N('mia', 'When does the game end?', 'ゲームはいつ終わるの？'),
+  N('book', 'The game ends when the Province pile is empty, | or when any three piles are empty.', '（説明書）属州の山がなくなるか、どれか3つの山がなくなったら、ゲームは終わる。'),
+  M('When the Provinces run out, | or any three piles run out.', '属州がなくなるか、どれか3つの山がなくなったとき。', '属州か、どれか3つの山がなくなったら終わりと説明する',
+    ['No more Provinces, game over.', 'The game is over when three piles are empty.', ['Provinces gone? Game over.', 1]]),
+  N('ben', "Then we count our points.", 'そしたら点数を数えるよ。'),
+  N('mia', 'I have thirty points!', '30点ある！'),
+  M('Wow, | you got really good at this!', 'すごい、すっかり上手になったね！', 'すっかり上手になったとほめる',
+    ['You learned so fast!', 'You’re so good now!', ['Wow, Mia!', 1]]),
+  N('ben', 'Thanks for teaching them. | Come over again next week!', '教えてくれてありがとう。来週もまた遊びにおいで！'),
+  M("I'd love to. | See you next week!", 'ぜひ。また来週！', 'ぜひ来たい、また来週と言う',
+    ['Of course. Thanks for having me.', 'Sure! See you!', ['See you!', 1]]),
+  ] },
+] },
+];
+
+/* ---------- カードを読む（このゲーム用に書いた文。本物のカードの文ではない） ----------
+   text = カードの英文（| で区切り）、ok = かんたんに言いかえた正しい説明、ng = まちがった説明と、なぜちがうか、alts = ほかの言いかえ */
+const CARDS = {
+  city: { game: 'Catan', name: 'City', sub: '建設コスト表より', who: 'mia',
+    text: 'City | 3 ore, 2 grain. | Replace one of your settlements. | A city produces 2 resources.',
+    ja: '都市：鉱石3・小麦2。自分の開拓地1つと置きかえる。都市からは資源が2枚とれる。',
+    ok: 'Three rocks and two wheat, and your town becomes a big city. It gets you two cards.',
+    ng: [['Three rocks and two wheat, and you build a new city anywhere.', '新しい場所ではなく、自分の開拓地と「置きかえる」（replace）'], ['A city costs two rocks and three wheat.', '鉱石が3、小麦が2。数が逆']],
+    alts: [['Upgrade your town with three rocks and two wheat.'], ['Cities give you double.', 1]] },
+  devcost: { game: 'Catan', name: 'Development Card', sub: '建設コスト表より', who: 'mia',
+    text: 'Development Card | 1 ore, 1 wool, 1 grain. | Take the top card of the pile.',
+    ja: '発展カード：鉱石1・羊毛1・小麦1。山のいちばん上のカードをとる。',
+    ok: 'One rock, one sheep, and one wheat. Then you get a surprise card.',
+    ng: [['You pay one of every card.', '5種類全部ではなく、鉱石・羊毛・小麦の3種類'], ['You can choose any card from the pile.', '選ぶのではなく、いちばん上（the top card）をとる']],
+    alts: [['Rock, sheep, wheat. Take the top one.'], ['Three cards for a mystery card.', 1]] },
+  longest: { game: 'Catan', name: 'Longest Road', sub: '特別なカード', who: 'leo',
+    text: 'Longest Road | 2 Victory Points | Take this card | if you are the first to build a road of 5 pieces in a row. | If someone builds a longer one, | they take it from you.',
+    ja: '最長交易路：2勝利点。道を5本続けてつないだ最初の人がこのカードをとる。だれかがもっと長い道を作ったら、その人がとる。',
+    ok: 'If you make a road five pieces long, you get this card. It’s worth two points. But someone can take it if their road is longer.',
+    ng: [['You need five roads anywhere on the board.', 'バラバラではなく、続けて（in a row）5本'], ['Once you get it, it’s yours forever.', 'もっと長い道を作った人にとられる']],
+    alts: [['Longest road wins two points.'], ['Five roads in a row, two points!', 1]] },
+  knight: { game: 'Catan', name: 'Knight', sub: '発展カード', who: 'mia',
+    text: 'Knight | Move the robber. | Then take 1 random resource | from a player whose building touches that hex.',
+    ja: '騎士：盗賊を動かす。そのマスに建物が接しているプレイヤーから、資源を1枚ランダムにとる。',
+    ok: 'Move the robber, then steal one card from someone next to it.',
+    ng: [['Take one card from every player.', '全員からではなく、盗賊のマスのとなりにいる人1人から'], ['Move the robber, and you get two cards from the bank.', '銀行からではなく、ほかのプレイヤーからとる']],
+    alts: [['You get to move the robber and steal one.'], ['Robber time!', 1]] },
+  plenty: { game: 'Catan', name: 'Year of Plenty', sub: '発展カード', who: 'leo',
+    text: 'Year of Plenty | Pick 2 resource cards of your choice | from the bank.',
+    ja: '収穫：好きな資源カードを2枚、銀行から選んでとる。',
+    ok: 'Pick any two cards you want from the bank.',
+    ng: [['Everyone gets two cards.', 'もらえるのはカードを使った人だけ'], ['Give two cards to the bank.', 'わたすのではなく、銀行から「とる」']],
+    alts: [['Free cards! Choose two.'], ['Take any two!', 1]] },
+  monopoly: { game: 'Catan', name: 'Monopoly', sub: '発展カード', who: 'mia',
+    text: 'Monopoly | Say the name of one resource. | Everyone else hands you | every card of that type.',
+    ja: '独占：資源を1種類言う。ほかのプレイヤーは全員、その種類のカードを全部あなたにわたす。',
+    ok: 'Say one kind, like wheat. Everybody has to give you all their wheat.',
+    ng: [['Say one kind, and everybody gives you one.', '1枚ではなく、その種類を全部（every card）'], ['You give all your wheat to the bank.', 'わたすのはほかのプレイヤーで、もらうのはあなた']],
+    alts: [['Pick a resource. You get all of it from everyone.'], ['All the wheat is mine!', 1, '例。言うのは小麦でなくてもよい']] },
+  roads: { game: 'Catan', name: 'Road Building', sub: '発展カード', who: 'leo',
+    text: 'Road Building | Build 2 roads. | You don’t pay for them.',
+    ja: '街道建設：道を2本建てる。費用ははらわない。',
+    ok: 'You can build two roads for free.',
+    ng: [['You have to pay for two roads.', 'はらわない（don’t pay）'], ['Take two road cards from the bank.', 'カードではなく、道そのものを建てる']],
+    alts: [['Two free roads!', 1], ['Build two roads without paying.']] },
+  silver: { game: 'Dominion', name: 'Silver', sub: '財宝カード・コスト3', who: 'leo',
+    text: 'Silver | Treasure | Worth 2 coins | when you buy something.',
+    ja: '銀貨：財宝。買い物のとき2コインぶん。',
+    ok: 'It’s money. It’s worth two coins.',
+    ng: [['It gives you two points.', '点数ではなくお金（coins）'], ['It costs two coins.', 'コストは3。2は「価値」（worth）']],
+    alts: [['Two coins!', 1], ['Better than Copper. It’s two.']] },
+  province: { game: 'Dominion', name: 'Province', sub: '勝利点カード・コスト8', who: 'mia',
+    text: 'Province | Victory | Worth 6 points | at the end of the game.',
+    ja: '属州：勝利点。ゲームの終わりに6点。',
+    ok: 'It’s expensive, but it’s worth six points at the end.',
+    ng: [['It’s worth eight points.', '8はコスト。点数は6'], ['It gives you six coins.', 'コインではなく点数（points）']],
+    alts: [['Six points! But it costs a lot.'], ['Big points!', 1]] },
+  estate: { game: 'Dominion', name: 'Estate', sub: '勝利点カード・コスト2', who: 'leo',
+    text: 'Estate | Victory | Worth 1 point. | Victory cards do nothing | during the game.',
+    ja: '屋敷：勝利点。1点。勝利点カードは、ゲームのあいだは何もしない。',
+    ok: 'It’s one point, but it doesn’t help you during the game.',
+    ng: [['It’s worth one coin.', 'コインではなく点数'], ['You can play it as an action.', 'ゲーム中は何もしない（do nothing）']],
+    alts: [['One point. That’s all.', 1], ['It just sits in your hand.']] },
+  smithy: { game: 'Dominion', name: 'Smithy', sub: 'アクションカード・コスト4', who: 'mia',
+    text: 'Smithy | Draw 3 cards.',
+    ja: '鍛冶屋：カードを3枚引く。',
+    ok: 'You get three more cards.',
+    ng: [['You buy three cards.', '買うのではなく、山から引く（draw）'], ['Everyone draws three cards.', '引くのは使った人だけ']],
+    alts: [['Take three!', 1], ['Draw three more.']] },
+  village: { game: 'Dominion', name: 'Village', sub: 'アクションカード・コスト3', who: 'leo',
+    text: 'Village | Draw 1 card. | You may play 2 more Action cards this turn.',
+    ja: '村：カードを1枚引く。この番、アクションカードをあと2枚使ってもよい。',
+    ok: 'Draw one card, and you can play two more action cards.',
+    ng: [['Draw two cards.', '引くのは1枚。2は「アクションがあと2回」'], ['You must play two more cards.', 'may は「してもよい」。しなくてもいい']],
+    alts: [['One card, two more actions.', 1], ['It lets you play more actions.']] },
+  chapel: { game: 'Dominion', name: 'Chapel', sub: 'アクションカード・コスト2', who: 'mia',
+    text: 'Chapel | Choose up to 4 cards in your hand. | Trash them.',
+    ja: '礼拝堂：手札から4枚まで選ぶ。それを廃棄する。',
+    ok: 'You can throw away up to four cards from your hand, forever.',
+    ng: [['Throw away exactly four cards.', 'up to は「〜まで」。0〜4枚'], ['Put four cards back in your deck.', 'もどすのではなく、ゲームから取りのぞく（trash）']],
+    alts: [['Get rid of up to four cards.'], ['Bye-bye, bad cards!', 1]] },
+  market: { game: 'Dominion', name: 'Market', sub: 'アクションカード・コスト5', who: 'leo',
+    text: 'Market | Draw 1 card. | You may play 1 more Action card. | You may buy 1 more card. | Add 1 coin.',
+    ja: '市場：カードを1枚引く。アクションカードをあと1枚使ってもよい。カードをあと1枚買ってもよい。1コインを足す。',
+    ok: 'You get a little bit of everything: a card, an action, a buy, and a coin.',
+    ng: [['You get one card, and that’s all.', 'カードのほかに、アクション・買い物・コインも1つずつ'], ['You must buy two cards.', 'あと1枚買って「もよい」（may）']],
+    alts: [['One of everything!', 1], ['A card, an action, a buy, and a coin.']] },
+  workshop: { game: 'Dominion', name: 'Workshop', sub: 'アクションカード・コスト3', who: 'mia',
+    text: 'Workshop | Take a card | that costs 4 coins or less. | You don’t pay for it.',
+    ja: '工房：コストが4コイン以下のカードを1枚とる。代金ははらわない。',
+    ok: 'You get a free card. It can cost up to four.',
+    ng: [['You get four coins.', 'コインではなく、カード1枚'], ['Take any card you want.', 'コストが4以下のものだけ']],
+    alts: [['A free card, four or less.', 1], ['Pick a cheap card for free.']] },
+  militia: { game: 'Dominion', name: 'Militia', sub: 'アクション・攻撃カード・コスト4', who: 'mia',
+    text: 'Militia | +2 coins. | Every other player discards cards | until they have 3 left.',
+    ja: '民兵：＋2コイン。ほかのプレイヤーは全員、手札が3枚になるまで捨てる。',
+    ok: 'Dad gets two coins, and we have to throw away cards until we have three.',
+    ng: [['Everyone throws away three cards.', '3枚捨てるのではなく、3枚「残る」まで捨てる'], ['Dad throws away his cards.', '捨てるのは使った人以外（every other player）']],
+    alts: [['Down to three cards.', 1], ['Keep three, throw away the rest.']] },
+  moat: { game: 'Dominion', name: 'Moat', sub: 'アクション・リアクションカード・コスト2', who: 'leo',
+    text: 'Moat | Draw 2 cards. | When someone plays an Attack, | you may show this from your hand. | Then the attack does nothing to you.',
+    ja: '堀：カードを2枚引く。だれかが攻撃カードを使ったとき、手札からこのカードを見せてもよい。そうすると、その攻撃はあなたに何もしない。',
+    ok: 'You can use it to draw two cards. Or show it when someone attacks, and you’re safe.',
+    ng: [['Show it, and the attack hits everyone else twice.', '自分が守られるだけで、相手には何もしない'], ['You have to play it first to be safe.', '使うのではなく、手札から「見せる」（show）だけ']],
+    alts: [['It’s a shield!', 1], ['Two cards, or a shield.']] },
+  witch: { game: 'Dominion', name: 'Witch', sub: 'アクション・攻撃カード・コスト5', who: 'mia',
+    text: 'Witch | Draw 2 cards. | Every other player takes a Curse. | A Curse is worth −1 point.',
+    ja: '魔女：カードを2枚引く。ほかのプレイヤーは全員、呪いを1枚もらう。呪いはマイナス1点。',
+    ok: 'Dad draws two cards, and we each get a bad card. It takes away one point.',
+    ng: [['We each lose one card.', 'カードを失うのではなく、悪いカード（Curse）がふえる'], ['A Curse gives you one point.', 'マイナス1点']],
+    alts: [['Two cards for Dad, a Curse for us.'], ['Bad news! Minus one.', 1]] },
+};
+
+/* ---------- フレーズ図鑑 ----------
+   re に合う文が台本に出てくると、その場面を聞いたときに図鑑に入る */
+const WORDS = [
+  ['get', '持っていない →「持っている」「ちがう状態」に変わる感じ'],
+  ['take', '自分のほうへ取りこむ感じ'],
+  ['put', 'ある場所に置く・おさめる感じ'],
+  ['go', '今の場所から進んでいく感じ。物事が「進む」にも使う'],
+  ['have', '手もとにある・その状態をかかえている感じ'],
+  ['give', '自分から相手へわたす感じ'],
+  ['make', '手を加えて、何かを生み出す感じ'],
+  ['come', '話している人のいる所へ近づいてくる感じ'],
+  ['keep', '同じ状態をたもち続ける感じ'],
+  ['on', 'くっついている・乗っている感じ'],
+  ['in', 'わくの中にある感じ'],
+  ['up', '上へ。そこから「すっかり」「準備ができる」にも'],
+  ['out', '中から外へ。そこから「なくなる」にも'],
+  ['down', '下へ。「へる」「くずれる」にも'],
+  ['back', 'もとの場所・もとの状態へ'],
+  ['at', 'ある1点に向ける感じ'],
+  ['over', '上をこえて、向こうへ'],
+];
+const PH = [
+  { id: 'get-n', w: ['get'], p: 'get ＋ もの', ja: 'もらう・手に入れる', re: /\b(get|gets|got) (?!a (one|two|three|four|five|six)\b)(seven|two|three|one|a|points|cards|more)\b/i },
+  { id: 'get-roll', w: ['get'], p: 'get a ＋ 数', ja: '（サイコロで）〜が出る', re: /\bgot a (one|two|three|four|five|six)\b/i },
+  { id: 'get-adj', w: ['get'], p: 'get ＋ 様子', ja: '〜になる', re: /\b(get|gets|getting) (bigger|stronger|exciting)\b/i },
+  { id: 'get-it', w: ['get'], p: 'get it / Got it.', ja: 'わかる・わかった', re: /\b(get it|got it)\b/i },
+  { id: 'got-me', w: ['get'], p: 'You got me.', ja: 'やられた', re: /\bgot me\b/i },
+  { id: 'get-back', w: ['get', 'back'], p: 'get ～ back', ja: '返してもらう・取りもどす', re: /\bget your \w+ back\b/i },
+  { id: 'get-to', w: ['get'], p: 'get to ＋ 動作', ja: '〜させてもらえる・〜できる', re: /\bgets? to (take|move|go)\b/i },
+  { id: 'get-rid', w: ['get'], p: 'get rid of', ja: '取りのぞく・処分する', re: /\bget rid of\b/i },
+  { id: 'get-good', w: ['get', 'at'], p: 'get good at', ja: '上手になる', re: /\bgot (really )?good at\b/i },
+  { id: 'take-n', w: ['take'], p: 'take ＋ カードなど', ja: '（カードなどを）とる・引く', re: /\btakes? (a|one|two|five|new|too many)\b/i },
+  { id: 'take-turns', w: ['take'], p: 'take turns', ja: '順番にやる・交代でやる', re: /\btake turns\b/i },
+  { id: 'take-out', w: ['take', 'out'], p: 'take out', ja: 'ぬき取る・取り出す', re: /\btake out\b/i },
+  { id: 'take-time', w: ['take'], p: 'Take your time.', ja: 'あわてなくていいよ', re: /\btake your time\b/i },
+  { id: 'take-from', w: ['take'], p: 'take ～ from …', ja: '…からうばう・…からもらう', re: /\btake \w+( \w+)? from\b/i },
+  { id: 'put-on', w: ['put', 'on'], p: 'put ～ on …', ja: '…の上に置く・乗せる', re: /\bput (it|one|your \w+) on\b/i },
+  { id: 'put-down', w: ['put', 'down'], p: 'put down', ja: '（カードを）出す・下に置く', re: /\bput down\b/i },
+  { id: 'put-back', w: ['put', 'back'], p: 'put ～ back together', ja: '元どおりに組み立てる', re: /\bput it back together\b/i },
+  { id: 'put-in', w: ['put', 'in'], p: 'put ～ in …', ja: '…に入れる', re: /\bput (all your cards|it|them) in\b/i },
+  { id: 'go-first', w: ['go'], p: 'go first', ja: '最初にやる・先にやる', re: /\bgo(es)? first\b/i },
+  { id: 'go-up', w: ['go', 'up'], p: 'go up', ja: '上る・上がる', re: /\bgo up\b/i },
+  { id: 'go-down', w: ['go', 'down'], p: 'go down', ja: '下がる・下りる', re: /\bgo down\b/i },
+  { id: 'go-out', w: ['go', 'out'], p: 'go out', ja: '（手札がなくなって）上がる', memo: 'ふだんは「出かける」の意味でよく使う', re: /\bgo out\b/i },
+  { id: 'go-with', w: ['go'], p: 'go with', ja: '〜と合う・〜とつながる', re: /\bgo with\b/i },
+  { id: 'go-through', w: ['go'], p: 'go through', ja: 'ひととおり見る・確認する', re: /\bgo through\b/i },
+  { id: 'hows-going', w: ['go'], p: 'How’s it going?', ja: 'どんな感じ？・調子はどう？', re: /\bhow's it going\b/i },
+  { id: 'its-going', w: ['go'], p: 'It’s going ～.', ja: '（物事が）〜に進んでいる', re: /\bit's going (great|well)\b/i },
+  { id: 'have-to', w: ['have'], p: 'have to', ja: '〜しなきゃいけない', memo: '「ハフトゥ」のように聞こえることが多い', re: /\b(have|has) to\b/i },
+  { id: 'have-left', w: ['have'], p: 'have ～ left', ja: '〜が残っている', re: /\bhave one card left\b/i },
+  { id: 'can-i-have', w: ['have'], p: 'Can I have ～?', ja: '〜ちょうだい・〜もらえる？', re: /\bcan I have\b/i },
+  { id: 'have-n', w: ['have'], p: 'have ＋ もの', ja: '持っている・〜がある', re: /\b(I|you) (only )?(have|don't have) (a lot|nine|three|any|another|this|red|thirty)\b/i },
+  { id: 'give-try', w: ['give'], p: 'give it a try', ja: 'やってみる', re: /\bgive it a try\b/i },
+  { id: 'give-you', w: ['give'], p: 'give (人) ＋ もの', ja: 'あげる・くれる・（マスから）もらえる', memo: '日本語では、だれがだれにわたすかで言い方が変わる', re: /\b(give|gives) (you|four)\b/i },
+  { id: 'make-n', w: ['make'], p: 'make ＋ もの', ja: '作る・生み出す', re: /\b(make|makes|making) (dinner|anything)\b/i },
+  { id: 'see-coming', w: ['come'], p: 'see ～ coming', ja: '（来るのが見える →）予想する・読む', re: /\bsee that coming\b/i },
+  { id: 'come-over', w: ['come', 'over'], p: 'come over', ja: '（家に）遊びに来る', re: /\bcome over\b/i },
+  { id: 'keep-ing', w: ['keep'], p: 'keep ～ing', ja: 'ずっと〜する・何度も〜してしまう', re: /\bkeeps \w+ing\b/i },
+  { id: 'on-turn', w: ['on'], p: 'on your turn', ja: '自分の番に', re: /\bon (your|the) turn\b/i },
+  { id: 'land-on', w: ['on'], p: 'land on', ja: '（マスに）止まる', re: /\bland (right )?on\b/i },
+  { id: 'work-on', w: ['on'], p: 'work on (人)', ja: '（人に）きく', re: /\bwork on\b/i },
+  { id: 'in-row', w: ['in'], p: 'in a row', ja: '一列に・続けて', re: /\bin a row\b/i },
+  { id: 'in-middle', w: ['in'], p: 'in the middle', ja: 'まん中に', re: /\bin the middle\b/i },
+  { id: 'set-up', w: ['up'], p: 'set up', ja: '準備する・組み立てる', re: /\bset (it )?up\b/i },
+  { id: 'pick-up', w: ['up'], p: 'pick up', ja: '（カードを）引く・拾う', re: /\bpick up\b/i },
+  { id: 'up-down', w: ['up', 'down'], p: 'up and down', ja: 'たてに（上下に）', re: /\bup and down\b/i },
+  { id: 'watch-out', w: ['out'], p: 'Watch out.', ja: '気をつけて', re: /\bwatch out\b/i },
+  { id: 'run-out', w: ['out'], p: 'run out', ja: 'なくなる・切れる', re: /\brun out\b/i },
+  { id: 'fall-down', w: ['down'], p: 'fall down', ja: 'たおれる・くずれる', re: /\b(fell|fall|falls) down\b/i },
+  { id: 'round-down', w: ['down'], p: 'round down', ja: '切り捨てる', re: /\brounded down\b/i },
+  { id: 'back-to', w: ['back'], p: 'It’s back to (人).', ja: '（順番が）〜にもどる', re: /\bback to\b/i },
+  { id: 'back-at', w: ['back', 'at'], p: 'Back at you!', ja: 'お返し！', re: /\bback at you\b/i },
+  { id: 'at-time', w: ['at'], p: 'at a time', ja: '一度に', re: /\bat a time\b/i },
+  { id: 'look-at', w: ['at'], p: 'look at', ja: '見る', re: /\blook at\b/i },
+];
+
+/* ---------- 便利関数 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const plain = en => en.split('|').map(s => s.trim()).filter(Boolean).join(' ');
+const chunks = en => en.split('|').map(s => s.trim()).filter(Boolean);
+const norm = t => t.replace(/[‘’]/g, "'");
+
+const ALL_SCENES = [];
+CHAPTERS.forEach(ch => ch.scenes.forEach((sc, i) => ALL_SCENES.push({ ch, sc, i })));
+const sceneById = id => ALL_SCENES.find(x => x.sc.id === id);
+const lineKey = (sid, i) => sid + '-' + i;
+const lineByKey = k => { const p = k.lastIndexOf('-'); const x = sceneById(k.slice(0, p)); return x ? { x, i: +k.slice(p + 1), line: x.sc.lines[+k.slice(p + 1)] } : null; };
+// その文にふくまれる図鑑のフレーズ
+const phCache = new Map();
+function phrasesOf(en) {
+  if (phCache.has(en)) return phCache.get(en);
+  const t = norm(plain(en)); const r = PH.filter(p => p.re.test(t));
+  phCache.set(en, r); return r;
+}
+// フレーズごとの例文（台本の文）
+const PH_LINES = {};
+ALL_SCENES.forEach(({ sc }) => sc.lines.forEach((l, i) => phrasesOf(l.en).forEach(p => (PH_LINES[p.id] = PH_LINES[p.id] || []).push(lineKey(sc.id, i)))));
+const phFirstCh = id => { const k = (PH_LINES[id] || [])[0]; return k ? lineByKey(k).x.ch.id : null; };
+// あなたのセリフの「通じる言い方」一覧（0 = 台本の文）
+function waysOf(l) {
+  return [{ e: plain(l.en), c: l.en }, ...l.alts.map(a => { const [e, m, n] = Array.isArray(a) ? a : [a]; return { e, c: e, min: !!m, note: n || '' }; })];
+}
+
+/* ---------- 保存 ---------- */
+const KEY = 'bodogeeng_save';
+const DEF = () => ({ v: 1, speed: 0.8, gap: 500, cut: true, multi: true, voice: '', sfx: true, scenes: {}, seen: {}, heard: {}, said: {}, cardsOk: {}, tips: {}, intro: false });
+let S = load();
+function load() {
+  try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) return Object.assign(DEF(), j); } catch (e) {}
+  return DEF();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } }
+const scRec = id => S.scenes[id] || (S.scenes[id] = {});
+const saidCount = () => Object.values(S.said).reduce((a, o) => a + Object.keys(o).length, 0);
+const seenCount = () => PH.filter(p => S.seen[p.id]).length;
+function markHeard(sid, i) {
+  const l = sceneById(sid).sc.lines[i], k = lineKey(sid, i);
+  let nw = 0;
+  if (!S.heard[k]) { S.heard[k] = 1; }
+  phrasesOf(l.en).forEach(p => { if (!S.seen[p.id]) { S.seen[p.id] = 1; nw++; } });
+  save();
+  if (nw) toast(`📖 図鑑に ${nw}つ追加`);
+}
+
+/* ---------- 読み上げ（区切りで間を空ける） ---------- */
+const TTS = { ok: 'speechSynthesis' in window, voices: [] };
+const nl = l => (l || '').replace('_', '-').toLowerCase();
+function loadVoices() { if (TTS.ok) TTS.voices = speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang)); }
+if (TTS.ok) { loadVoices(); speechSynthesis.addEventListener?.('voiceschanged', () => { loadVoices(); if (V.name === 'settings') render(); }); }
+function mainVoice() { const v = TTS.voices; return v.find(x => x.name === S.voice) || v.find(x => nl(x.lang) === 'en-us') || v[0] || null; }
+function voiceFor(who) {
+  const c = CHARS[who] || CHARS.me, main = mainVoice();
+  if (!S.multi || who === 'me') return { v: main, p: 1 };
+  for (const a of c.acc) { const f = TTS.voices.find(x => nl(x.lang) === a.toLowerCase() && x !== main); if (f) return { v: f, p: Math.min(1.6, Math.max(.7, c.pitch)) }; }
+  return { v: main, p: c.pitch };
+}
+let speakTok = 0;
+const SPK = { who: null }, MIC = { on: false, loud: false };
+function speakRaw(text, who, rate, tok) {
+  return new Promise(res => {
+    if (!TTS.ok || tok !== speakTok) { res(false); return; }
+    SPK.who = who;
+    const u = new SpeechSynthesisUtterance(text.replace(/−/g, 'minus '));
+    const { v, p } = voiceFor(who);
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+    u.rate = Math.max(0.5, Math.min(1.5, rate)); u.pitch = p;
+    let done = false;
+    const fin = ok => { if (done) return; done = true; clearTimeout(t); if (tok === speakTok) SPK.who = null; res(ok && tok === speakTok); };
+    u.onend = () => fin(true); u.onerror = () => fin(false);
+    const t = setTimeout(() => fin(true), 4000 + text.length * 200 / u.rate);
+    speechSynthesis.speak(u);
+  });
+}
+// mode: cut = 区切って / flow = つなげて / slow = もっとゆっくり
+async function speakLine(en, who = 'me', mode) {
+  mode = mode || (S.cut ? 'cut' : 'flow');
+  const tok = ++speakTok; if (TTS.ok) speechSynthesis.cancel();
+  await sleep(60);
+  if (mode === 'flow') return speakRaw(plain(en), who, S.speed, tok);
+  const rate = mode === 'slow' ? Math.max(0.5, S.speed - 0.15) : S.speed, gap = mode === 'slow' ? S.gap * 1.6 + 200 : S.gap;
+  const cs = chunks(en);
+  for (let i = 0; i < cs.length; i++) {
+    const ok = await speakRaw(cs[i], who, rate, tok); if (!ok) return false;
+    if (i < cs.length - 1) { await sleep(gap); if (tok !== speakTok) return false; }
+  }
+  return true;
+}
+function stopSpeak() { speakTok++; SPK.who = null; if (TTS.ok) speechSynthesis.cancel(); }
+
+/* ---------- 録音 ---------- */
+let AC = null;
+function ac() {
+  if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) { try { AC = new C(); } catch (e) {} } }
+  if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+  return AC;
+}
+let curRec = null;
+function startRec(o = {}) {
+  const ctl = { pending: false };
+  ctl.stop = () => { ctl.pending = true; };
+  curRec = ctl;
+  ctl.done = new Promise(async (resolve, reject) => {
+    let stream;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('この環境ではマイクが使えません');
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) { if (curRec === ctl) curRec = null; reject(e); return; }
+    MIC.on = true; MIC.loud = false;
+    const ctx = ac(); let an = null, src = null, buf = null;
+    if (ctx) { try { src = ctx.createMediaStreamSource(stream); an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an); buf = new Float32Array(an.fftSize); } catch (e) { an = null; } }
+    let mr = null; const parts = [];
+    try {
+      const mt = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => window.MediaRecorder?.isTypeSupported?.(t));
+      mr = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined);
+      mr.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+      mr.start();
+    } catch (e) { mr = null; }
+    const t0 = performance.now(); let thr = 0.02, fSum = 0, fN = 0, ready = false, onset = null, above = 0, lastLoud = 0, stopped = false, iv = 0;
+    const finish = () => {
+      if (stopped) return; stopped = true; clearInterval(iv);
+      const out = () => {
+        stream.getTracks().forEach(t => t.stop());
+        try { src && src.disconnect(); } catch (e) {}
+        if (curRec === ctl) curRec = null;
+        MIC.on = false; MIC.loud = false;
+        resolve({ blob: parts.length ? new Blob(parts, { type: (mr && mr.mimeType) || 'audio/webm' }) : null, onset });
+      };
+      if (mr && mr.state !== 'inactive') { mr.onstop = out; try { mr.stop(); } catch (e) { out(); } } else out();
+    };
+    ctl.stop = finish;
+    const rms = () => { if (!an) return 0; an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; return Math.sqrt(s / buf.length); };
+    iv = setInterval(() => {
+      const now = performance.now(), r = rms();
+      if (!ready) { fSum += r; fN++; if (now - t0 >= 300) { thr = Math.max(0.012, (fN ? fSum / fN : 0) * 2.5 + 0.008); ready = true; } }
+      meterUpdate(r, thr);
+      if (!ready) return;
+      if (r > thr) { above++; lastLoud = now; if (onset === null && above >= 3) onset = now - t0; } else above = 0;
+      if (o.autoStop && onset !== null && now - lastLoud > (o.silence || 1800)) finish();
+      if (now - t0 > (o.max || 15000)) finish();
+    }, 30);
+    if (ctl.pending) finish();
+  });
+  return ctl;
+}
+function meterUpdate(r, thr) {
+  MIC.loud = r > thr;
+  const el = $('#lv'); if (!el) return;
+  const k = x => Math.min(100, Math.sqrt(x / 0.25) * 100);
+  el.style.width = k(r) + '%';
+  const b = $('#lvt'); if (b) b.style.left = k(thr) + '%';
+}
+const meterHTML = '<div class="meter"><i id="lv"></i><b id="lvt"></b></div>';
+let curAudio = null;
+function playBlob(b) {
+  return new Promise(res => {
+    stopAudio(); if (!b) { res(); return; }
+    const a = new Audio(URL.createObjectURL(b)); curAudio = a;
+    const fin = () => { a.onended = a.onerror = null; URL.revokeObjectURL(a.src); if (curAudio === a) curAudio = null; res(); };
+    a.onended = a.onerror = fin; a._fin = fin;
+    a.play().catch(fin);
+  });
+}
+function stopAudio() { if (curAudio) { const a = curAudio; curAudio = null; a.pause(); a._fin && a._fin(); } }
+
+/* ---------- 登場人物（ウォンバット） ----------
+   ドット絵の描画は、同じリポジトリの「ENGLISH ROAD」（元は「神に愛されたヒメウォンバット」）から流用 */
+const WB = (() => {
+const PAL={o:'#2a1a12',b:'#86613f',l:'#a17a53',d:'#5e4128',f:'#a9845d',n:'#3f3230',nh:'#64544f',e:'#0d0806',w:'#ffffff',p:'#d1b796',c:'#c98a7a',k:'#e2d9ca',m:'#6e4f34',v:'#b89c7c'};
+
+// ---------- shared pixel helpers ----------
+function mkGrid(W,H){
+  const g=new Array(W*H).fill(0),pt=new Uint8Array(W*H);
+  const S=(x,y,c,p=9)=>{x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=W||y>=H)return;g[y*W+x]=c;pt[y*W+x]=p;};
+  const SE=(cx,cy,rx,ry,n,p,fn)=>{
+    for(let y=Math.floor(cy-ry-1);y<=cy+ry+1;y++)for(let x=Math.floor(cx-rx-1);x<=cx+rx+1;x++){
+      const dx=Math.abs((x+.5-cx)/rx),dy=(y+.5-cy)/ry;if(Math.pow(dx,n)+Math.pow(Math.abs(dy),n)<=1)S(x,y,fn(x,y,dy),p);}
+  };
+  const E=(cx,cy,rx,ry,p,fn)=>SE(cx,cy,rx,ry,2,p,fn);
+  return {W,H,g,pt,S,SE,E};
+}
+// fluffy silhouette: little tufts on upper edges of fur parts
+function fuzz(G,pids,maxY){
+  const {W,H,g,pt}=G,add=[];
+  for(let y=1;y<Math.min(H,maxY);y++)for(let x=1;x<W-1;x++){
+    const i=y*W+x;if(!pids.includes(pt[i]))continue;
+    if(!g[i-W]&&((x*5+y*3)%7===0))add.push([i-W,g[i]==='f'?'l':g[i],pt[i]]);
+    else if(!g[i-1]&&((y*5+x)%6===0))add.push([i-1,g[i],pt[i]]);
+    else if(!g[i+1]&&((y*7+x)%6===0))add.push([i+1,g[i],pt[i]]);
+  }
+  for(const [i,c,p] of add){g[i]=c;pt[i]=p;}
+}
+function outline(G){
+  const {W,H}=G,out=G.g,fin=out.slice();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x;if(out[i])continue;
+    if((x>0&&out[i-1])||(x<W-1&&out[i+1])||(y>0&&out[i-W])||(y<H-1&&out[i+W]))fin[i]='o';
+  }
+  return fin;
+}
+// grizzled frosting on fur: light tips scattered on the upper part
+const hash=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;};
+const frost=(x,y,r)=>r<.6&&hash(x,y)<(r<.3?.11:.05);
+
+// ---------- side view ----------
+const WW=48,WH=32,AX=20;
+function renderWombat(o){
+  const G=mkGrid(WW,WH),{g,pt,S,SE,E}=G;
+  const sq=o.sq||0,low=o.low||0,bob=o.bob||0;
+  const bcx=19,bcy=18+bob+low,brx=14.5*(1+sq),bry=7.6+(o.br||0)-sq*6;
+  const hcx=29.5+(o.hx||0),hcy=bcy-.5+(o.hy||0);
+  const claws=[];
+  if(!o.noLegs){
+    const legs=[[7,'d',0,0],[23,'d',1,1],[11,'b',1,0],[27,'b',0,1]];
+    for(const [lx,c,ph,fr] of legs){
+      let lift=0,sx=0;
+      if(o.walk&&(!o.dig||fr)){ if(ph===o.wp){lift=1;sx=1;} }
+      for(let y=Math.floor(bcy+5);y<=27-lift;y++)for(let x=lx+sx;x<lx+sx+3;x++)S(x,y,y>=26-lift?'d':c,1);
+      if(fr)claws.push([lx+sx+3,27-lift],[lx+sx+3,26-lift]); else claws.push([lx+sx+3,27-lift]);
+    }
+  }
+  const bsh=(x,y)=>{const r=(y+.5-(bcy-8))/16;return r<.22?(frost(x,y,r)?'f':'l'):r>.78?'d':(frost(x,y,r)?'f':'b');};
+  const rearX=bcx-brx+1.2;
+  E(bcx,bcy,brx,bry,2,(x,y)=>bsh(x,y));
+  SE(bcx-6.5,bcy-.8,8.6,bry+1.1,2.25,2,(x,y)=>bsh(x,y));
+  for(let y=0;y<WH;y++)for(let x=0;x<Math.floor(rearX);x++)if(pt[y*WW+x]===2){g[y*WW+x]=0;pt[y*WW+x]=0;}
+  const K=1.28;
+  // far ear
+  E(hcx-5.6*K,hcy-5.6*K+(o.ear||0)*.6,1.5*K,2*K,4,()=>'d');
+  // head
+  const hsh=(x,y)=>{const r=(y+.5-(hcy-6*K))/(12*K);return r<.25?(frost(x,y,r)?'f':'l'):r>.8?'d':(frost(x,y,r)&&x<hcx+2?'f':'b');};
+  E(hcx-1.5*K,hcy,6.3*K,5.7*K,3,hsh);
+  SE(hcx+3.6*K,hcy+1.3*K,4.4*K,4*K,3.2,3,hsh);
+  fuzz(G,[2,3],bcy+2);
+  // near ear: small, pale rim
+  const ey0=hcy-5.7*K-(o.ear>0?1:0)+(o.ear<0?1.4:0);
+  E(hcx-3.4*K,ey0,1.6*K,2.1*K,4,(x,y,dy)=>dy<-.3?'p':'d');S(hcx-3.4*K-.6,ey0-2.1*K,'p',4);
+  // nose: big bare matte nose
+  const ncx=hcx+6.6*K,ncy=hcy+.4*K;
+  SE(ncx,ncy,2.4*K,2.8*K,3,5,()=>'n');
+  S(ncx-1.6,ncy-2.4,'nh',5);S(ncx-.6,ncy-2.4,'nh',5);S(ncx-1.6,ncy-1.4,'nh',5);
+  S(ncx+1.5,ncy+.8,'e',5);S(ncx+.5,ncy+.8,'e',5);
+  // eye: small round beady
+  const ex=Math.floor(hcx+.8*K),ey=Math.floor(hcy-2.6*K);
+  if(o.eye==='closed'){S(ex,ey+1,'e');S(ex+1,ey+1,'e');}
+  else if(o.eye==='half'){S(ex-1,ey,'e');S(ex,ey,'e');S(ex,ey+1,'e');S(ex+1,ey+1,'e');}
+  else if(o.eye==='happy'){S(ex-1,ey+1,'e');S(ex,ey,'e');S(ex+1,ey+1,'e');}
+  else if(o.eye==='strain'){S(ex-1,ey,'e');S(ex,ey+1,'e');S(ex-1,ey+2,'e');}
+  else {S(ex,ey,'w');S(ex+1,ey,'e');S(ex,ey+1,'e');S(ex+1,ey+1,'e');}
+  if(o.blush){S(hcx+1.4*K,hcy+2*K,'c');S(hcx+1.4*K+1,hcy+2*K,'c');}
+  // mouth
+  S(ncx-2.5,ncy+3.8,'o');S(ncx-1.5,ncy+3.8,'o');if(o.chew){S(ncx-2.5,ncy+4.8,'o');S(ncx-1.5,ncy+4.8,'o');}
+  // joey
+  if(o.joey>0){
+    const jx=bcx+.5,jy=bcy+bry+2.5-o.joey;
+    E(jx,jy,3.4,2.9,6,(x,y,dy)=>dy>.6?'b':'l');
+    S(jx-2,jy-3,'p',6);S(jx-1,jy-3,'l',6);
+    S(jx+1,jy-1,'e',6);S(jx+3,jy+.2,'n',6);S(jx+2,jy+.2,'n',6);
+  }
+  // inner edges
+  const out=g.slice();
+  for(let y=0;y<WH;y++)for(let x=0;x<WW;x++){
+    const i=y*WW+x,p=pt[i];if(!p)continue;
+    for(const [qx,qy] of [[x-1,y],[x+1,y],[x,y+1],[x,y-1]]){
+      if(qx<0||qy<0||qx>=WW||qy>=WH)continue;const q=pt[qy*WW+qx];
+      if(p===3&&q===2&&(qx<x||qy>y)){out[i]='d';break;}
+      if(p===6&&(q===2||q===1)){out[i]='o';break;}
+      if(p===2&&q===1&&qy>y){out[i]='d';break;}
+    }
+  }
+  G.g=out;
+  const fin=outline(G);
+  // claws & whiskers drawn over the outline
+  const P=(x,y,c)=>{x=Math.floor(x);y=Math.floor(y);if(x>=0&&y>=0&&x<WW&&y<WH)fin[y*WW+x]=c;};
+  for(const [x,y] of claws)P(x,y,'k');
+  P(ncx-2.5,ncy+2.4,'v');P(ncx-1.5,ncy+3,'v');
+  P(ncx-3,ncy+1.6,'v');P(ncx-4,ncy+1.8,'v');
+  return {W:WW,H:WH,ax:AX,img:fin};
+}
+
+// ---------- front view ----------
+const FW=40,FH=32,FAX=20;
+function renderFront(o){
+  const G=mkGrid(FW,FH),{g,pt,S,SE,E}=G;
+  const sq=o.sq||0,cx=20,ty=o.bob||0;
+  const bry=10.6+(o.br||0)-sq*8,brx=14*(1+sq);
+  const bcy=27.5-bry;
+  // paws (behind body first)
+  const pawY=26;
+  // body
+  const fsh=(x,y)=>{const r=(y+.5-(bcy-bry))/(2*bry);return r<.18?(frost(x,y,r)?'f':'l'):r>.82?'d':(frost(x,y,r)?'f':'b');};
+  E(cx,bcy,brx,bry,2,fsh);
+  // head merges with body (no neck)
+  const hcy=bcy-3.2+ty+(o.hy||0),hrx=10.4*(1+sq*.5),hry=8.6;
+  E(cx,hcy,hrx,hry,3,(x,y,dy)=>dy<-.55?(frost(x,y,0)?'f':'l'):'b');
+  // ears: small, wide-set, pale rims
+  const eo=o.ear>0?1:0;
+  for(const s of [-1,1]){
+    const ex=cx+s*7.6,ey=hcy-7.4-eo;
+    E(ex,ey,2.2,2.6,4,(x,y,dy)=>dy<-.25||Math.abs(x+.5-ex)>1.4?'p':'d');
+  }
+  fuzz(G,[2,3],bcy);
+  // face: slightly lighter muzzle
+  E(cx,hcy+3.8,6,3.6,5,()=>'l');
+  // eyes: small, round, beady, wide-set
+  for(const s of [-1,1]){
+    const ex=Math.floor(cx+s*4.6-(s<0?1:0)),ey=Math.floor(hcy-1);
+    if(o.eye==='closed'){S(ex,ey+1,'e');S(ex+1,ey+1,'e');}
+    else if(o.eye==='half'){S(ex,ey,'d');S(ex+1,ey,'d');S(ex,ey+1,'e');S(ex+1,ey+1,'e');S(ex+(s<0?0:1),ey+1,'e');}
+    else if(o.eye==='happy'){S(ex,ey+1,'e');S(ex+1,ey,'e');S(ex+2,ey+1,'e');}
+    else {S(ex,ey,'e');S(ex+1,ey,'e');S(ex,ey+1,'e');S(ex+1,ey+1,'e');S(ex+(s<0?0:0),ey,'w');}
+  }
+  if(o.blush){S(cx-7,hcy+2,'c');S(cx-6,hcy+2,'c');S(cx+6,hcy+2,'c');S(cx+7,hcy+2,'c');}
+  // big bare nose
+  // big bare nose: wide top, rounded bottom (shield shape), nostrils at the lower sides
+  const ny=hcy+3.4+(o.nw||0);
+  for(let y=Math.floor(ny-2.9);y<=ny+2.9;y++){const t=(y+.5-(ny-2.9))/5.8;let hw=4.7-2.4*t*t;if(t<.22)hw-=(.22-t)*6;
+    for(let x=Math.floor(cx-hw);x<cx+hw;x++)S(x,y,t<.25?'nh':'n',6);}
+  S(cx-3,ny+.6,'e',6);S(cx-2,ny+1.4,'e',6);S(cx+2,ny+.6,'e',6);S(cx+1,ny+1.4,'e',6);
+  S(cx-.5,ny+2.2,'o',6);
+  // mouth
+  S(cx-.5,ny+3.3,'o');S(cx-1.5,ny+4,'o');S(cx+.5,ny+4,'o');
+  if(o.chew){S(cx-.5,ny+4.2,'o');}
+  G.g=g;
+  const fin=outline(G);
+  const P=(x,y,c)=>{x=Math.floor(x);y=Math.floor(y);if(x>=0&&y>=0&&x<FW&&y<FH)fin[y*FW+x]=c;};
+  // front paws with long pale claws, turned slightly inward
+  for(const s of [-1,1]){
+    const px=cx+s*5.5;
+    for(let y=pawY;y<=27;y++)for(let x=Math.floor(px-2);x<=Math.floor(px+1);x++)P(x,y,'d');
+    P(px-2,28,'o');P(px+1,28,'o');
+    const c0=s<0?px:px-2;P(c0-1,28,'k');P(c0,28,'k');P(c0+1,28,'k');
+    P(px-3,pawY,'o');P(px+2,pawY,'o');P(px-3,27,'o');P(px+2,27,'o');
+  }
+  // whiskers
+  for(const s of [-1,1]){
+    const b=s<0?-1:0;
+    P(cx+s*6.5+b,hcy+3.6,'v');P(cx+s*7.5+b,hcy+3.1,'v');P(cx+s*8.5+b,hcy+2.8,'v');
+    P(cx+s*6.5+b,hcy+5,'v');P(cx+s*7.5+b,hcy+5.4,'v');P(cx+s*8.5+b,hcy+6,'v');
+  }
+  return {W:FW,H:FH,ax:FAX,img:fin};
+}
+
+  return { renderWombat, renderFront, PAL };
+})();
+const XPAL = { r: '#d23a2a', rd: '#8f2018', g: '#e8c35a', gd: '#9a7a2a', h: '#2b2b36', hl: '#6a6a80', u: '#2f6fd6', ud: '#1d4a99', sw: '#f4f6ff', sg: '#7a8599', sk: '#1d2a3a', sf: '#e8eef8', gn: '#3aa655', gnl: '#e8f5e9', gnd: '#1f6b33', pk: '#ff8fc8', yl: '#ffd23f', bk: '#c9a46a', bkd: '#8a6a3a' };
+const FUR = {
+  me: {},
+  mia: { b: '#9a7448', l: '#b98f60', d: '#6e4e2f', f: '#c9a576', m: '#7d5c3a' },
+  leo: { b: '#a8683e', l: '#c4824f', d: '#774626', f: '#d49a6c', m: '#8a5430' },
+  ben: { b: '#6f5a46', l: '#8c745c', d: '#4a3a2c', f: '#a8907a', m: '#5a4838' },
+};
+const DRAW = {
+  scarf_red: (P) => { for (let x = 11; x <= 29; x++) { P(x, 23, 'r'); P(x, 24, x % 3 ? 'r' : 'rd'); } for (let y = 25; y <= 28; y++) { P(25, y, 'r'); P(26, y, y % 2 ? 'rd' : 'r'); } },
+  apron: (P) => { P(15, 21, 'gnd'); P(25, 21, 'gnd'); P(16, 22, 'gnd'); P(24, 22, 'gnd'); for (let y = 23; y <= 29; y++) for (let x = 14; x <= 26; x++) P(x, y, (x === 14 || x === 26) ? 'gnd' : 'gn'); for (let x = 18; x <= 22; x++) P(x, 26, 'gnd'); P(18, 27, 'gnd'); P(22, 27, 'gnd'); },
+  glasses_round: (P, ty, ey, ring) => { ring(13, 'g'); ring(23, 'g'); for (let x = 17; x <= 22; x++) P(x, ey, 'g'); },
+  flower: (P, ty) => { const fx = 28, fy = 6 + ty; [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1]].forEach(([dx, dy], k) => P(fx + dx, fy + dy, k < 4 ? 'pk' : 'r')); P(fx, fy, 'yl'); },
+  propeller: (P, ty) => { for (let x = 15; x <= 25; x++) P(x, 1 + ty, x === 20 ? 'h' : 'yl'); P(20, 2 + ty, 'h'); P(20, 3 + ty, 'h'); for (let y = 4; y <= 5; y++) for (let x = 15 - (y - 4); x <= 25 + (y - 4); x++) P(x, y + ty, Math.floor((x - 13) / 3) % 2 ? 'r' : 'u'); },
+};
+const ITEMS = { me: ['scarf_red'], mia: ['flower'], leo: ['propeller'], ben: ['glasses_round', 'apron'] };
+function accessory(who, img, ty) {
+  const W = 40, P = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < 32) img[y * W + x] = c; };
+  const ey = 12 + ty;
+  const ring = (x0, c) => { for (let x = x0 + 1; x <= x0 + 2; x++) { P(x, ey - 1, c); P(x, ey + 2, c); } for (let y = ey; y <= ey + 1; y++) { P(x0, y, c); P(x0 + 3, y, c); } };
+  (ITEMS[who] || []).forEach(id => DRAW[id] && DRAW[id](P, ty, ey, ring));
+}
+// 説明書とカード（ゲームの絵ではなく、白い紙の記号）
+function paperImg(kind, st) {
+  const W = 40, H = 32, img = new Array(W * H).fill(0), P = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) img[y * W + x] = c; };
+  if (kind === 'card') {
+    const dy = st.bob ? -1 : 0;
+    for (let y = 3; y <= 29; y++) for (let x = 11; x <= 29; x++) P(x, y + dy, (x === 11 || x === 29 || y === 3 || y === 29) ? 'sk' : 'sf');
+    for (let x = 13; x <= 27; x++) for (let y = 5; y <= 8; y++) P(x, y + dy, 'bk');
+    [12, 15, 18, 21].forEach((y, k) => { for (let x = 14; x <= (k === 3 ? 22 : 26); x++) P(x, y + dy, 'sg'); });
+    if (st.chew) for (let x = 14; x <= 26; x++) P(x, 25 + dy, 'yl');
+  } else {
+    for (let y = 6; y <= 27; y++) for (let x = 4; x <= 35; x++) P(x, y, (y === 6 || y === 27 || x === 4 || x === 35) ? 'bkd' : x === 19 || x === 20 ? 'sg' : 'sf');
+    for (const x0 of [7, 23]) [10, 13, 16, 19, 22].forEach(y => { for (let x = x0; x <= x0 + 9; x++) P(x, y, st.chew && y === 13 ? 'yl' : 'sg'); });
+  }
+  return { W, H, img };
+}
+const wbCache = {};
+function wbImg(who, st) {
+  const key = who + '|' + (st.side ? 's' + st.wp : '') + (st.eye || '') + (st.chew ? 'c' : '') + (st.bob || 0) + (st.blush ? 'b' : '');
+  if (wbCache[key]) return wbCache[key];
+  let R;
+  if (who === 'card' || who === 'book') R = paperImg(who, st);
+  else if (st.side) R = WB.renderWombat({ walk: true, wp: st.wp, bob: st.bob || 0, eye: st.eye, chew: st.chew });
+  else { R = WB.renderFront({ eye: st.eye, chew: st.chew, bob: st.bob || 0, blush: st.blush }); R = { W: R.W, H: R.H, img: R.img.slice() }; accessory(who, R.img, Math.round(st.bob || 0)); }
+  const pal = Object.assign({}, WB.PAL, FUR[who] || {}, XPAL);
+  const c = document.createElement('canvas'); c.width = R.W; c.height = R.H; const x = c.getContext('2d');
+  for (let y = 0; y < R.H; y++) for (let i = 0; i < R.W; i++) { const k = R.img[y * R.W + i]; if (k && pal[k]) { x.fillStyle = pal[k]; x.fillRect(i, y, 1, 1); } }
+  return (wbCache[key] = c);
+}
+const face = (who, px, o = {}) => `<canvas class="pix wb" data-who="${who}" data-eye="${o.eye || ''}" data-blush="${o.blush ? 1 : ''}" width="40" height="32" style="width:${px}px;height:${Math.round(px * .8)}px"></canvas>`;
+const BGT = {
+  living: 'linear-gradient(90deg,transparent 0 70%,#ffffff55 70% 88%,transparent 88%) 0 10%/100% 40% no-repeat,linear-gradient(#f3e3c3 0 64%,#8a5a3c 64% 67%,#a8744f 67%)',
+  rain: 'repeating-linear-gradient(100deg,transparent 0 9px,#ffffff22 9px 10px) 0 0/100% 60% no-repeat,linear-gradient(#9fb3c8 0 64%,#6b4b32 64% 67%,#8a6440 67%)',
+  evening: 'radial-gradient(circle at 82% 22%,#ffd27a 0 7%,transparent 8%),linear-gradient(#f2b483 0 64%,#7a5230 64% 67%,#94683f 67%)',
+  weekend: 'linear-gradient(#d9ecd0 0 64%,#6d4a2e 64% 67%,#3f7a4c 67%)',
+  night: 'radial-gradient(circle at 18% 20%,#fff8 0 2%,transparent 3%),radial-gradient(circle at 70% 14%,#fff6 0 1.5%,transparent 2.5%),linear-gradient(#25305a 0 64%,#5a3d2a 64% 67%,#2f6b45 67%)',
+};
+function stageHTML(bg, actors, label) {
+  return `<div class="stage" style="background:${BGT[bg] || BGT.living}">${label ? `<span class="lbl">${esc(label)}</span>` : ''}${actors.map(a => `<div class="actor ${a.dim ? 'dim' : ''} ${a.hop ? 'hop' : ''}">${a.emo ? `<i class="emo">${esc(a.emo)}</i>` : ''}${face(a.who, a.px || 88, a)}<span>${esc(CHARS[a.who].name)}</span></div>`).join('')}</div>`;
+}
+const castOf = sc => [...new Set(sc.lines.map(l => l.w))].filter(w => w !== 'book' && w !== 'card');
+const partnerOf = sc => sc.lines.find(l => l.w !== 'me' && l.w !== 'book' && l.w !== 'card')?.w || 'mia';
+let animT = 0;
+function paintFaces() {
+  animT++;
+  document.querySelectorAll('canvas.wb').forEach(cv => {
+    const who = cv.dataset.who;
+    const talking = SPK.who === who || (who === 'me' && MIC.on && MIC.loud);
+    const seed = who.length * 7 + (cv.dataset.eye ? 3 : 0);
+    const blink = !talking && !cv.dataset.eye && (animT + seed) % 29 === 0;
+    const st = { eye: blink ? 'closed' : (cv.dataset.eye || undefined), chew: talking && animT % 2 === 0, bob: talking && animT % 4 < 2 ? -1 : 0, blush: cv.dataset.blush === '1' };
+    const k = JSON.stringify(st); if (cv._k === k) return; cv._k = k;
+    const g = cv.getContext('2d'); g.clearRect(0, 0, 40, 32); g.drawImage(wbImg(who, st), 0, 0);
+  });
+}
+setInterval(paintFaces, 150);
+
+/* ---------- 演出 ---------- */
+function toast(t) {
+  let el = document.getElementById('toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
+  el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1600);
+}
+function buzz(p) { if (!S.sfx) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+function sfx(kind) {
+  if (!S.sfx || curRec) return;
+  const c = ac(); if (!c) return;
+  const seq = { ok: [[880, .07], [1320, .12]], hmm: [[440, .08], [392, .12]], clear: [[523, .09], [659, .09], [784, .09], [1047, .22]], tap: [[660, .04]], dice: [[300, .03], [500, .03], [400, .03]], type: [[1400, .012]], new: [[1047, .06], [1568, .1]] }[kind]; if (!seq) return;
+  const vol = kind === 'type' ? .015 : .05;
+  let t = c.currentTime + .01;
+  for (const [f, d] of seq) { const o = c.createOscillator(), gn = c.createGain(); o.type = 'square'; o.frequency.value = f; gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(gn).connect(c.destination); o.start(t); o.stop(t + d + .02); t += d * .9; }
+}
+
+/* ---------- 英文の表示（区切り・図鑑のフレーズ） ---------- */
+function enHTML(en, o = {}) {
+  const cs = chunks(en), text = cs.join(' '), nt = norm(text);
+  const bounds = new Set(); let pos = 0;
+  cs.forEach((c, i) => { pos += c.length; if (i < cs.length - 1) bounds.add(pos); pos += 1; });
+  const rs = [];
+  if (o.ph !== false) phrasesOf(en).forEach(p => {
+    const re = new RegExp(p.re.source, 'ig'); let m;
+    while ((m = re.exec(nt))) { const r = [m.index, m.index + m[0].length, p.id]; if (!rs.some(x => r[0] < x[1] && x[0] < r[1])) { rs.push(r); break; } }
+  });
+  rs.sort((a, b) => a[0] - b[0]);
+  const showCut = o.cut ?? S.cut;
+  let h = '', open = null;
+  for (let i = 0; i < text.length; i++) {
+    const st = rs.find(r => r[0] === i); if (st) { h += `<u class="pt" data-ph="${st[2]}">`; open = st; }
+    if (bounds.has(i)) h += showCut ? ' <span class="sep">/</span> ' : ' ';
+    else h += esc(text[i]);
+    if (open && open[1] === i + 1) { h += '</u>'; open = null; }
+  }
+  return h;
+}
+const phChips = en => { const ps = phrasesOf(en); return ps.length ? `<div class="phs">${ps.map(p => `<span class="phc ${S.seen[p.id] ? '' : 'nw'}" data-a="phGo" data-v="${p.id}">📖 ${esc(p.p)}<small>${esc(p.ja)}</small></span>`).join('')}</div>` : ''; };
+const badge = r => `<span class="badge ${REG[r].cls}">${REG[r].label}</span>`;
+const whoTag = w => `<span class="who ${w === 'me' ? 'me' : ''}">${esc(CHARS[w].name)}</span>`;
+
+/* ---------- 画面の土台 ---------- */
+let V = { name: 'title' };
+let ACTS = {};
+let tickers = [];
+let playAllTok = 0;
+const app = $('#app');
+let enterAnim = false;
+function go(name, p = {}) { stopAll(); V = Object.assign({ name }, p); enterAnim = true; render(); window.scrollTo(0, 0); }
+function stopAll() { stopSpeak(); stopAudio(); if (curRec) curRec.stop(); playAllTok++; tickers.forEach(clearInterval); tickers = []; }
+const SCREENS = {};
+function render() {
+  const r = SCREENS[V.name]();
+  app.innerHTML = r.html;
+  if (enterAnim) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); enterAnim = false; } else app.classList.remove('enter');
+  ACTS = Object.assign({
+    home: () => go('title'), story: () => go('story'),
+    tipok: k => { S.tips[k] = 1; save(); document.getElementById('coach-' + k)?.remove(); },
+    phGo: id => { const p = PH.find(x => x.id === id); if (p) go('word', { w: p.w[0], back: { ...V }, hl: id }); },
+  }, r.acts || {});
+  r.after && r.after();
+  paintFaces();
+}
+app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = ACTS[b.dataset.a]; if (f) { e.stopPropagation(); f(b.dataset.v, b, e); } });
+app.addEventListener('change', e => { const b = e.target.closest('[data-c]'); if (!b) return; const f = ACTS[b.dataset.c]; if (f) f(b, e); });
+app.addEventListener('input', e => { const b = e.target.closest('[data-i]'); if (!b) return; const f = ACTS[b.dataset.i]; if (f) f(b, e); });
+const topBar = (back, title) => `<div class="top"><button class="link" data-a="${back}">← もどる</button><span class="ttl">${esc(title)}</span></div>`;
+const TIPS = {
+  listen: 'まずは聞くだけで大丈夫。ゆっくり、区切りながら読み上げます。下線のフレーズは図鑑に入ります。',
+  mimic: '音声に重ねて言ってみよう。発音がずれていても気にしなくてOK。「つなげて」で、ふだんの速さも聞けます。',
+  say: '答えは1つじゃありません。単語だけでも、身ぶりつきでも、通じればOK。言えたら、近い言い方を選んでね。',
+  cards: 'カードの英語は短くてかたい「書き言葉」。それを、子どもに話すくだけた言い方に言いかえよう。まちがえても何度でも選び直せます。',
+  dict: 'get や take は、1つの日本語に決まりません。フレーズごとに、場面といっしょに覚えるのがコツ。',
+};
+function coach(key) {
+  if (!TIPS[key] || S.tips[key]) return '';
+  return `<div class="coach" id="coach-${key}"><div class="ci">💡</div><div><p>${esc(TIPS[key])}</p><button class="btn pri" data-a="tipok" data-v="${key}">わかった</button></div></div>`;
+}
+
+/* ---------- タイトル ---------- */
+function nextScene() { return ALL_SCENES.find(x => !S.scenes[x.sc.id]?.clear && chapterOpen(x.ch)); }
+SCREENS.title = () => {
+  const nClr = ALL_SCENES.filter(x => S.scenes[x.sc.id]?.clear).length, nx = nextScene();
+  return {
+    html: `
+<div class="top"><a href="../../trial/">← ゲーム一覧</a><span class="small">試作中</span></div>
+<div class="logo">BOARD GAME<br>ENGLISH</div>
+<div class="sub">ボードゲームで英語<br><span class="small">となりの子どもたちに、英語でルールを教えよう</span></div>
+${stageHTML('living', [{ who: 'mia', px: 80 }, { who: 'me', px: 92, eye: nClr ? 'happy' : '' }, { who: 'leo', px: 76 }], '🎲 ゲーム会')}
+<div class="win">
+  <div class="stat">
+    <div><b>${nClr}<small> / ${ALL_SCENES.length}</small></b><span>遊んだ場面</span></div>
+    <div><b>${seenCount()}<small> / ${PH.length}</small></b><span>図鑑のフレーズ</span></div>
+    <div><b>${saidCount()}</b><span>自分で言えた言い方</span></div>
+    <div><b>${Object.keys(S.cardsOk).length}<small> / ${Object.keys(CARDS).length}</small></b><span>読めたカード</span></div>
+  </div>
+  <p class="small" style="margin:6px 0 0">点数や星はありません。最後までやれば、次へ進めます。</p>
+</div>
+${!S.intro ? `<div class="win"><h2>はじめに</h2><p>このゲームは、英語を<b>完璧に言う</b>ためではなく、<b>通じる言い方をたくさん知る</b>ためのものです。最初に「このゲームの考え方」を読んでみてください。</p><button class="btn pri" data-a="about">💡 このゲームの考え方</button></div>` : ''}
+<button class="btn pri cur" data-a="story">🎲 ストーリー<span class="r">${nx ? esc(nx.sc.title) : 'ぜんぶ遊んだ！'}</span></button>
+<button class="btn" data-a="review">💬 おさらい：言ってみる<span class="r">${nClr ? '遊んだ場面から' : '1場面遊ぶと開く'}</span></button>
+<div class="grid2">
+<button class="btn" data-a="dict">📖 フレーズ図鑑</button>
+<button class="btn" data-a="cardbook">🃏 カード帳</button>
+<button class="btn" data-a="about">💡 考え方</button>
+<button class="btn" data-a="settings">⚙ せってい</button>
+</div>
+<p class="small center">ゲームの名前は実在のものですが、ゲームの絵は使っていません。<br>カードや説明書の英文は、本物の文ではなく、このゲーム用に書いたものです。</p>`,
+    acts: { about: () => go('about'), review: () => { if (!nClr) { toast('まず1つ場面を遊んでね'); return; } startReview(); }, dict: () => go('dict'), cardbook: () => go('cardbook'), settings: () => go('settings') },
+  };
+};
+
+/* ---------- 考え方 ---------- */
+SCREENS.about = () => {
+  S.intro = true; save();
+  const ex = PH.filter(p => p.w[0] === 'get').slice(0, 6);
+  return {
+    html: topBar('home', 'このゲームの考え方') + `
+<div class="win"><h2>① 完璧じゃなくていい</h2>
+<p>話し言葉は、文法がくずれていても、単語だけでも、身ぶりつきでも、通じれば OK。</p>
+<p>このゲームには点数も星もありません。最後までやれば、次の場面に進めます。</p>
+<div class="hint">「Who goes first?」の代わりに「Who's first?」でも、指をさして「You?」でも伝わります。</div></div>
+<div class="win"><h2>② 言い方はひとつじゃない</h2>
+<p>同じことを言うのに、いろいろな言い方があります。「言ってみる」では、どれで言っても正解。言えた言い方を集めていきます。</p>
+<p class="small">「これだけでも通じる」マークは、いちばん短い言い方です。思いつかないときは、まずそれだけ言ってみよう。</p></div>
+<div class="win"><h2>③ get・take・前置詞は、フレーズで覚える</h2>
+<p>get や take、on・up・out には、ぴったり1つの日本語訳はありません。同じ get でも、日本語にするとこんなにちがいます。</p>
+<ul class="ph">${ex.map(p => `<li><b>${esc(p.p)}</b> … ${esc(p.ja)}</li>`).join('')}</ul>
+<p>訳を1つ暗記するより、<b>場面とフレーズのまま</b>覚えるほうが使えます。台本の下線のフレーズが「フレーズ図鑑」にたまっていきます。</p></div>
+<div class="win"><h2>④ 書き言葉と話し言葉</h2>
+<p>後半のカタンやドミニオンでは、説明書やカードの英語（<span class="badge rw">書き言葉</span>）を読んで、子どもにくだけた言い方（<span class="badge rc">話し言葉</span>）で説明します。</p>
+<p class="small">カードと説明書の英文は、本物のカードの文ではなく、このゲーム用に書いたものです。ゲームのルールは実物に合わせていますが、細かいところは説明書で確かめてください。</p></div>
+<button class="btn pri" data-a="story">🎲 ストーリーへ</button>`,
+  };
+};
+
+/* ---------- ストーリー ---------- */
+function chapterOpen(ch) { const ci = CHAPTERS.indexOf(ch); return ci <= 0 || CHAPTERS[ci - 1].scenes.every(sc => S.scenes[sc.id]?.clear); }
+SCREENS.story = () => {
+  let h = topBar('home', 'ストーリー');
+  CHAPTERS.forEach(ch => {
+    const open = chapterOpen(ch), done = ch.scenes.every(sc => S.scenes[sc.id]?.clear);
+    h += `<div class="win ${open ? '' : 'lock'}"><h2>${esc(ch.title)}${done ? ' <span class="okc">✓</span>' : ''}</h2><p class="small" style="margin-top:0">🎲 ${esc(ch.games)}</p>`;
+    if (!open) { h += `<p class="small">🔒 前の章を最後まで遊ぶと開きます</p></div>`; return; }
+    ch.scenes.forEach((sc, i) => {
+      const r = S.scenes[sc.id] || {};
+      h += `<button class="btn sc ${r.clear ? 'clr' : ''}" data-a="open" data-v="${sc.id}">${face(partnerOf(sc), 44, { eye: r.clear ? 'happy' : '' })}<span class="t">${i + 1}. ${esc(sc.title)}${sc.cards ? ' 🃏' : ''}<small>${esc(sc.game)}</small></span><span class="okc">${r.clear ? '✓' : ''}</span></button>`;
+    });
+    h += '</div>';
+  });
+  h += `<p class="small">🃏 = カードや説明書を読む場面があります。</p>`;
+  return { html: h, acts: { open: id => go('scene', { id, step: 'intro' }) } };
+};
+
+/* ---------- 場面 ---------- */
+const stepsOf = sc => [['listen', '①聞く'], ['mimic', '②まねる'], ['say', '③言ってみる'], ...(sc.cards ? [['cards', '④カード']] : [])];
+function checkClear(sc) {
+  const r = scRec(sc.id);
+  if (!r.clear && r.say && (!sc.cards || r.cards)) { r.clear = true; r.justCleared = true; save(); }
+}
+function clearBox(sc) {
+  const r = S.scenes[sc.id];
+  if (!r || !r.justCleared) return '';
+  r.justCleared = false; save(); setTimeout(() => { sfx('clear'); buzz([60, 40, 140]); }, 250);
+  const x = sceneById(sc.id), all = ALL_SCENES.indexOf(x), nx = ALL_SCENES[all + 1];
+  const allDone = ALL_SCENES.every(y => S.scenes[y.sc.id]?.clear);
+  return `${stageHTML(sc.bg, [{ who: partnerOf(sc), px: 84, eye: 'happy', emo: '♪' }, { who: 'me', px: 96, eye: 'happy', blush: true, hop: true }], '場面クリア')}<div class="win pop"><h2>🎉 場面クリア！</h2><p>${esc(sc.outro)}</p>
+${allDone ? '<p class="okc">全部の場面を遊びました！ おさらいで、まだ言っていない言い方にも挑戦してみよう。</p>' : ''}
+${nx && chapterOpen(nx.ch) && !allDone ? `<button class="btn pri" data-a="goScene" data-v="${nx.sc.id}">次の場面：${esc(nx.sc.title)}</button>` : ''}
+<button class="btn" data-a="story">ストーリーへ</button></div>`;
+}
+SCREENS.scene = () => {
+  const x = sceneById(V.id), sc = x.sc, r = S.scenes[sc.id] || {};
+  const done = { listen: r.listen, mimic: r.mimic, say: r.say, cards: r.cards };
+  const tabs = `<div class="tabs">${stepsOf(sc).map(([k, l]) => `<button class="${V.step === k ? 'on' : ''} ${done[k] ? 'done' : ''}" data-a="step" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const out = (SCENE_STEPS[V.step] || SCENE_STEPS.intro)(x);
+  out.html = topBar('story', `${x.ch.title.split(' ')[0]}-${x.i + 1} ${sc.title}`) + tabs + coach(V.step) + out.html;
+  out.acts = Object.assign({ step: k => go('scene', { id: V.id, step: k }), goScene: id => go('scene', { id, step: 'intro' }) }, out.acts || {});
+  return out;
+};
+const SCENE_STEPS = {};
+SCENE_STEPS.intro = ({ sc }) => {
+  const nMe = sc.lines.filter(l => l.w === 'me').length;
+  return {
+    html: `
+${stageHTML(sc.bg, castOf(sc).map(w => ({ who: w, px: castOf(sc).length > 3 ? 70 : 86 })), sc.place)}
+<div class="win" data-a="twSkip"><h2>🎲 ${esc(sc.game)}</h2><p id="tw" style="min-height:4.6em"></p></div>
+<div class="win"><h3>この場面</h3>
+<p class="small">セリフ ${sc.lines.length}文（あなたのセリフ ${nMe}文）${sc.cards ? `・読むカード ${sc.cards.length}枚` : ''}</p>
+<p class="small">①聞く → ②まねる → ③言ってみる${sc.cards ? ' → ④カードを読む' : ''}。①②は飛ばしてもかまいません。${sc.cards ? '③と④' : '③'}を最後までやるとクリアです。</p></div>
+<button class="btn pri cur" data-a="step" data-v="listen">はじめる</button>`,
+    after: () => {
+      const el = $('#tw'), full = sc.intro; let i = 0;
+      const iv = setInterval(() => { i++; if (!el.isConnected) { clearInterval(iv); return; } el.textContent = full.slice(0, i); if (i % 3 === 0) sfx('type'); if (i >= full.length) clearInterval(iv); }, 40);
+      tickers.push(iv); V._tw = iv;
+    },
+    acts: { twSkip: () => { clearInterval(V._tw); const el = $('#tw'); if (el) el.textContent = sc.intro; } },
+  };
+};
+
+/* ① 聞く */
+SCENE_STEPS.listen = ({ sc }) => ({
+  html: `
+<div class="win">
+<div class="row"><button class="btn pri" data-a="all">${V.playing ? '■ 停止' : '▶ 全部聞く'}</button><button class="btn" data-a="ja">${V.showJa ? '訳をかくす' : '日本語訳'}</button></div>
+<label class="tg"><input type="checkbox" data-c="cutT" ${S.cut ? 'checked' : ''}>区切って読む（／で間を空ける）</label>
+<p class="small">文をタップすると、その文だけ聞けます。</p>
+<div class="chat">${sc.lines.map((l, i) => `<div class="msg ln ${l.w === 'me' ? 'me' : ''} ${l.r === 'written' ? 'paper' : ''} ${V.cur === i ? 'on' : ''}" data-a="one" data-v="${i}" id="ln${i}"><div class="face">${face(l.w, 50)}</div><div class="bub">${whoTag(l.w)}${l.r === 'written' ? badge('written') : ''}<div class="en">${enHTML(l.en)}</div>${V.showJa ? `<div class="ja">${esc(l.ja)}</div>` : ''}${phChips(l.en)}</div></div>`).join('')}</div>
+</div>
+<button class="btn pri cur" data-a="next">②まねる へ</button>`,
+  acts: {
+    ja: () => { V.showJa = !V.showJa; render(); },
+    cutT: b => { S.cut = b.checked; save(); render(); },
+    one: async v => { if (V.playing) return; const i = +v; mark(i); const ok = await speakLine(sc.lines[i].en, sc.lines[i].w); if (ok) markHeard(sc.id, i); mark(null); },
+    all: async () => {
+      if (V.playing) { playAllTok++; stopSpeak(); V.playing = false; V.cur = null; render(); return; }
+      const tok = ++playAllTok; V.playing = true; render();
+      for (let i = 0; i < sc.lines.length; i++) {
+        if (tok !== playAllTok) return;
+        mark(i); document.getElementById('ln' + i)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const ok = await speakLine(sc.lines[i].en, sc.lines[i].w);
+        if (tok !== playAllTok) return;
+        if (ok) markHeard(sc.id, i);
+        await sleep(Math.max(400, S.gap));
+      }
+      if (tok !== playAllTok) return;
+      V.playing = false; V.cur = null; scRec(sc.id).listen = true; save(); render();
+    },
+    next: () => { scRec(sc.id).listen = true; sc.lines.forEach((l, i) => { phrasesOf(l.en).forEach(p => { S.seen[p.id] = 1; }); }); save(); go('scene', { id: sc.id, step: 'mimic' }); },
+  },
+});
+function mark(i) { V.cur = i; document.querySelectorAll('.ln').forEach((e, k) => e.classList.toggle('on', k === i)); }
+
+/* ② まねる */
+const recs = {};
+SCENE_STEPS.mimic = ({ sc }) => {
+  let idx = sc.lines.map((l, i) => i).filter(i => (!V.onlyMe || sc.lines[i].w === 'me'));
+  if (!idx.length) idx = sc.lines.map((l, i) => i);
+  const k = Math.min(V.mi || 0, idx.length - 1), i = idx[k], l = sc.lines[i], id = lineKey(sc.id, i), rec = recs[id];
+  return {
+    html: `
+<div class="win">
+<p class="small">音声のすぐあとに、まねして言ってみよう。区切りごとに間があるので、そこで追いかけます。</p>
+<label class="tg"><input type="checkbox" data-c="onlyMe" ${V.onlyMe ? 'checked' : ''}>あなたのセリフだけ</label>
+<label class="tg"><input type="checkbox" data-c="hide" ${V.hide ? 'checked' : ''}>英文をかくす（耳だけでまねる）</label>
+</div>
+<div class="win">
+<p class="small">${k + 1} / ${idx.length}</p>
+${stageHTML(sc.bg, l.w === 'me' ? [{ who: 'me', px: 100 }] : l.w === 'card' || l.w === 'book' ? [{ who: l.w, px: 90 }, { who: 'me', px: 80 }] : [{ who: l.w, px: 92 }, { who: 'me', px: 80, dim: !V.recording }])}
+${whoTag(l.w)}${l.r === 'written' ? badge('written') : ''}
+${V.hide && !V.reveal ? `<div class="big" style="color:var(--sub)" data-a="reveal">（英文をかくしています。タップで表示）</div>` : `<div class="big">${enHTML(l.en)}</div>`}
+<div class="ja">${V.showJa ? esc(l.ja) : `<button class="mini" data-a="ja">日本語訳</button>`}</div>
+<div class="row"><button class="btn pri" data-a="cut">🔊 区切って</button><button class="btn" data-a="flow">🔊 つなげて</button><button class="btn" data-a="slow">🐢 もっと</button></div>
+${V.recording ? `${meterHTML}<button class="btn red" data-a="recStop">■ 録音を止める</button>` :
+  `<div class="row"><button class="btn red" data-a="rec">● 録音</button><button class="btn" data-a="mine" ${rec ? '' : 'disabled'}>🎧 自分</button><button class="btn" data-a="cmp" ${rec ? '' : 'disabled'}>🔁 聞き比べ</button></div>`}
+${V.err ? `<p class="ngc small">${esc(V.err)}</p>` : ''}
+${phChips(l.en)}
+</div>
+<div class="row"><button class="btn" data-a="prev" ${k > 0 ? '' : 'disabled'}>◀ 前</button>${k < idx.length - 1 ? `<button class="btn pri" data-a="nextL">次 ▶</button>` : `<button class="btn pri cur" data-a="done">③言ってみる へ</button>`}</div>`,
+    after: () => { if (!V.played) { V.played = true; speakLine(l.en, l.w).then(ok => ok && markHeard(sc.id, i)); } },
+    acts: {
+      onlyMe: b => { V.onlyMe = b.checked; V.mi = 0; V.played = false; render(); },
+      hide: b => { V.hide = b.checked; V.reveal = false; render(); },
+      reveal: () => { V.reveal = true; render(); },
+      ja: () => { V.showJa = true; render(); },
+      cut: () => speakLine(l.en, l.w, 'cut'), flow: () => speakLine(l.en, l.w, 'flow'), slow: () => speakLine(l.en, l.w, 'slow'),
+      rec: async () => {
+        stopSpeak(); stopAudio(); V.err = ''; V.recording = true; render();
+        const c = startRec({ autoStop: true, silence: 1800, max: 20000 });
+        try { const r = await c.done; if (r.blob) recs[id] = r; else V.err = '録音データが取れませんでした'; }
+        catch (e) { V.err = 'マイクが使えません：' + (e.message || e.name); }
+        V.recording = false; if (V.name === 'scene' && V.step === 'mimic') render();
+      },
+      recStop: () => { curRec && curRec.stop(); },
+      mine: () => { stopSpeak(); playBlob(rec.blob); },
+      cmp: async () => { stopAudio(); const tok = ++playAllTok; await speakLine(l.en, l.w); if (tok !== playAllTok) return; await sleep(300); await playBlob(rec.blob); },
+      prev: () => { stopAll(); Object.assign(V, { mi: k - 1, reveal: false, err: '', showJa: false, played: false }); render(); },
+      nextL: () => { stopAll(); Object.assign(V, { mi: k + 1, reveal: false, err: '', showJa: false, played: false }); render(); },
+      done: () => { scRec(sc.id).mimic = true; save(); go('scene', { id: sc.id, step: 'say' }); },
+    },
+  };
+};
+
+/* ③ 言ってみる（場面・おさらい共通） */
+SCENE_STEPS.say = ({ sc }) => {
+  if (!V.s) V.s = newSay(sc.lines.map((l, i) => i).filter(i => sc.lines[i].w === 'me').map(i => lineKey(sc.id, i)), 'scene');
+  return sayView();
+};
+function newSay(keys, src) { return { keys, i: 0, phase: 'ask', src, got: 0, nw: 0 }; }
+function startReview() {
+  const pool = ALL_SCENES.filter(x => S.scenes[x.sc.id]?.clear).flatMap(x => x.sc.lines.map((l, i) => l.w === 'me' ? lineKey(x.sc.id, i) : null).filter(Boolean));
+  // まだ言っていない言い方が多い文から
+  const left = k => waysOf(lineByKey(k).line).length - Object.keys(S.said[k] || {}).filter(x => x !== 'own').length;
+  const keys = shuffle(pool).sort((a, b) => left(b) - left(a)).slice(0, 8);
+  go('review', { s: newSay(shuffle(keys), 'review') });
+}
+SCREENS.review = () => { const r = sayView(); r.html = topBar('home', 'おさらい：言ってみる') + coach('say') + r.html; return r; };
+function sayView() {
+  const s = V.s;
+  if (s.i >= s.keys.length) return sayEnd();
+  const k = s.keys[s.i], { x, i, line: l } = lineByKey(k), sc = x.sc;
+  const prev = i > 0 ? sc.lines[i - 1] : null;
+  const ways = waysOf(l), said = S.said[k] || {};
+  const dots = ways.map((w, j) => `<i class="${said[j] ? 'on' : ''}" title="${esc(w.e)}"></i>`).join('');
+  const ctx = prev ? `<div class="ctx" data-a="ctx">${face(prev.w, 40)}<div><div class="small">${esc(CHARS[prev.w].name)}${s.src === 'review' ? `（${esc(sc.title)}）` : ''}</div><div>${enHTML(prev.en, { ph: false })}</div>${V.ctxJa ? `<div class="ja">${esc(prev.ja)}</div>` : ''}</div><span class="r">🔊</span></div>` : '';
+  let body = '';
+  if (s.phase === 'ask' || s.phase === 'rec') {
+    body = `
+<div class="win">
+${ctx}
+<div class="say"><span class="small">💬 あなたが伝えたいこと</span><div class="jaBig">${esc(l.say)}</div></div>
+${V.ex ? `<div class="hint">日本語の例：${esc(l.ja)}</div>` : `<button class="mini" data-a="ex">日本語の例を見る</button>`}
+<p class="small">単語だけでも、身ぶりつきでも OK。声に出して言ってみよう。</p>
+${s.phase === 'rec' ? `${meterHTML}<button class="btn red" data-a="recStop">■ 言い終わった</button>` : `
+<button class="btn pri cur" data-a="rec">● 録音しながら言う</button>
+<div class="row"><button class="btn" data-a="said">言った！</button><button class="btn" data-a="give">思いつかない…</button></div>`}
+${V.err ? `<p class="ngc small">${esc(V.err)}</p>` : ''}
+</div>`;
+  } else {
+    const order = s.gave ? [...ways.map((w, j) => j).filter(j => ways[j].min), ...ways.map((w, j) => j).filter(j => !ways[j].min)] : ways.map((w, j) => j);
+    body = `
+<div class="win">
+${s.gave ? `<p><b>だいじょうぶ。まずは「これだけでも通じる」から。</b>🔊 で聞いて、まねして言ってみよう。</p>` : `<p><b>どれで言っても正解。</b>自分が言ったのに近いものを選んでね。</p>`}
+${s.rec ? `<div class="row"><button class="btn" data-a="mine">🎧 自分の声</button></div>` : ''}
+<div class="ways">${order.map(j => { const w = ways[j]; return `<div class="way ${s.pick === j ? 'on' : ''} ${w.min ? 'min' : ''}">
+  <div class="tx">${w.min ? '<span class="pk">これだけでも通じる</span>' : j === 0 ? '<span class="pk sc">台本の言い方</span>' : ''}${said[j] ? '<span class="pk ok">言えた</span>' : ''}<div class="en">${enHTML(w.c, { ph: false })}</div>${w.note ? `<div class="small">📝 ${esc(w.note)}</div>` : ''}</div>
+  <div class="bt"><button class="mini" data-a="play" data-v="${j}">🔊</button><button class="mini pick" data-a="pick" data-v="${j}">${s.pick === j ? '✓ これ' : s.gave ? 'まねした' : 'これに近い'}</button></div></div>`; }).join('')}</div>
+<button class="btn ${s.pick === 'own' ? 'pri' : ''}" data-a="pick" data-v="own">✓ どれともちがうけど、自分の言い方で通じそう</button>
+<p class="small">この文で言えた言い方 <span class="dots">${dots}</span></p>
+${phChips(l.en)}
+</div>
+<button class="btn pri cur" data-a="nextS">${s.i < s.keys.length - 1 ? '次へ ▶' : 'おわり'}</button>`;
+  }
+  return {
+    html: `<p class="small">${s.i + 1} / ${s.keys.length}</p>
+${stageHTML(sc.bg, [{ who: prev && prev.w !== 'book' && prev.w !== 'card' ? prev.w : partnerOf(sc), px: 82, emo: s.phase === 'show' ? '♪' : '' }, { who: 'me', px: 92, eye: s.phase === 'show' ? 'happy' : '' }])}
+${body}`,
+    after: () => { if (s.phase === 'ask' && !s.ctxPlayed && prev) { s.ctxPlayed = true; speakLine(prev.en, prev.w); } },
+    acts: {
+      ctx: () => { V.ctxJa = true; speakLine(prev.en, prev.w); render(); },
+      ex: () => { V.ex = true; render(); },
+      rec: async () => {
+        stopSpeak(); V.err = ''; s.phase = 'rec'; render();
+        const c = startRec({ autoStop: true, silence: 1800, max: 15000 });
+        try { const r = await c.done; s.rec = r.blob ? r : null; s.phase = 'show'; }
+        catch (e) { V.err = 'マイクが使えません。声に出して言ってから「言った！」を押してください。'; s.phase = 'ask'; }
+        render();
+      },
+      recStop: () => { curRec && curRec.stop(); },
+      said: () => { stopSpeak(); s.phase = 'show'; render(); },
+      give: () => { stopSpeak(); s.gave = true; s.phase = 'show'; render(); const m = ways.findIndex(w => w.min); if (m >= 0) speakLine(ways[m].c, 'me'); },
+      play: v => speakLine(ways[+v].c, 'me'),
+      mine: () => { stopSpeak(); playBlob(s.rec.blob); },
+      pick: v => {
+        const j = v === 'own' ? 'own' : +v; s.pick = j;
+        const o = S.said[k] || (S.said[k] = {});
+        if (!o[j]) { o[j] = 1; s.nw++; save(); sfx('new'); toast(j === 'own' ? '自分の言い方 ＋1' : '新しい言い方を言えた！'); } else sfx('tap');
+        render();
+      },
+      nextS: () => {
+        stopAll();
+        if (s.pick != null) s.got++;
+        Object.assign(s, { i: s.i + 1, phase: 'ask', pick: null, gave: false, rec: null, ctxPlayed: false });
+        Object.assign(V, { ex: false, ctxJa: false, err: '' });
+        if (s.i >= s.keys.length && s.src === 'scene') { const sc2 = sceneById(V.id).sc; scRec(sc2.id).say = true; checkClear(sc2); save(); }
+        render(); window.scrollTo(0, 0);
+      },
+    },
+  };
+}
+function sayEnd() {
+  const s = V.s, sc = s.src === 'scene' ? sceneById(V.id).sc : null;
+  const clr = sc && S.scenes[sc.id]?.justCleared;
+  return {
+    html: `${clr ? clearBox(sc) : stageHTML(sc ? sc.bg : 'living', [{ who: sc ? partnerOf(sc) : 'mia', px: 84, eye: 'happy' }, { who: 'me', px: 96, eye: 'happy', hop: true, emo: '♪' }], '言ってみる おわり')}
+<div class="win center"><h2>おつかれさま！</h2>
+<p>新しく言えた言い方：<b style="font-size:24px;color:var(--acc)">${s.nw}</b></p>
+<p class="small">これまでに自分で言えた言い方は、ぜんぶで ${saidCount()} 個。<br>同じ文でも、ちがう言い方で言うと増えていきます。</p></div>
+${sc && sc.cards && !S.scenes[sc.id]?.cards ? `<button class="btn pri cur" data-a="step" data-v="cards">④カードを読む へ</button>` : ''}
+<div class="row"><button class="btn" data-a="again">もう一度</button>${s.src === 'review' ? `<button class="btn pri" data-a="more">ほかの文で</button>` : `<button class="btn pri" data-a="story">ストーリーへ</button>`}</div>`,
+    acts: { again: () => { V.s = newSay(s.keys, s.src); render(); }, more: () => startReview() },
+  };
+}
+
+/* ④ カードを読む */
+SCENE_STEPS.cards = ({ sc }) => {
+  if (!V.c) V.c = { i: 0 };
+  const c = V.c;
+  if (c.i >= sc.cards.length) return cardsEnd(sc);
+  const id = sc.cards[c.i], cd = CARDS[id];
+  if (!c.opts) c.opts = shuffle([{ e: cd.ok, ok: true }, ...cd.ng.map(([e, why]) => ({ e, why }))]);
+  const solved = c.opts.some(o => o.ok && o.picked);
+  const q = cd.who === 'leo' ? 'What does this one do?' : 'What does this card say?';
+  return {
+    html: `
+<p class="small">${c.i + 1} / ${sc.cards.length}</p>
+${stageHTML(sc.bg, [{ who: cd.who, px: 84, emo: solved ? '！' : '？' }, { who: 'me', px: 90, eye: solved ? 'happy' : '' }])}
+<div class="win">
+<div class="ctx" data-a="q">${face(cd.who, 40)}<div><div class="small">${esc(CHARS[cd.who].name)}</div><div>${esc(q)}</div></div><span class="r">🔊</span></div>
+${cardHTML(cd)}
+<div class="row"><button class="btn pri" data-a="read">🔊 カードを読む</button><button class="btn" data-a="ja">${V.showJa ? '訳をかくす' : '訳'}</button></div>
+${V.showJa ? `<div class="hint">${esc(cd.ja)}</div>` : ''}
+</div>
+<div class="win"><h3>${esc(CHARS[cd.who].name.split('（')[0])} に、かんたんに言うと？</h3>
+${c.opts.map((o, j) => `<button class="btn opt ${o.picked ? (o.ok ? 'j-o' : 'j-x') : ''}" data-a="opt" data-v="${j}" ${o.picked || solved ? 'disabled' : ''}>${o.picked ? (o.ok ? '○ ' : '△ ') : ''}${esc(o.e)}${o.picked && !o.ok ? `<small>ちがうところ：${esc(o.why)}</small>` : ''}</button>`).join('')}
+${solved ? `<div class="pop">
+<p class="okc"><b>そう！</b> ほかにも、こんな言い方で説明できます。</p>
+<div class="ways">${[{ e: cd.ok }, ...cd.alts.map(([e, m, n]) => ({ e, min: m, note: n }))].map((w, j) => `<div class="way ${w.min ? 'min' : ''}"><div class="tx">${w.min ? '<span class="pk">これだけでも通じる</span>' : ''}<div class="en">${esc(w.e)}</div>${w.note ? `<div class="small">📝 ${esc(w.note)}</div>` : ''}</div><div class="bt"><button class="mini" data-a="playW" data-v="${j}">🔊</button></div></div>`).join('')}</div>
+<p class="small">どれか1つ、${esc(CHARS[cd.who].name.split('（')[0])} に話すつもりで声に出してみよう。</p></div>` : '<p class="small">まちがえても大丈夫。何度でも選び直せます。</p>'}
+</div>
+${solved ? `<button class="btn pri cur" data-a="nextC">${c.i < sc.cards.length - 1 ? '次のカード ▶' : 'おわり'}</button>` : ''}`,
+    after: () => { if (!c.qPlayed) { c.qPlayed = true; speakLine(q, cd.who); } },
+    acts: {
+      q: () => speakLine(q, cd.who),
+      read: () => speakLine(cd.text, 'card'),
+      ja: () => { V.showJa = !V.showJa; render(); },
+      opt: v => {
+        const o = c.opts[+v]; o.picked = true;
+        if (o.ok) { sfx('ok'); buzz(25); if (!S.cardsOk[id]) { S.cardsOk[id] = 1; save(); toast('🃏 カード帳に追加'); } speakLine(cd.ok, 'me'); }
+        else { sfx('hmm'); }
+        render();
+      },
+      playW: v => { const ws = [cd.ok, ...cd.alts.map(a => a[0])]; speakLine(ws[+v], 'me'); },
+      nextC: () => { stopAll(); V.c = { i: c.i + 1 }; V.showJa = false; render(); window.scrollTo(0, 0); },
+    },
+  };
+};
+function cardHTML(cd) {
+  const cs = chunks(cd.text);
+  return `<div class="card"><div class="cn">${esc(cs[0])}</div><div class="cs">${esc(cd.game)}・${esc(cd.sub)}</div><div class="cb">${cs.slice(1).map(t => `<span>${esc(t)}</span>`).join(' ')}</div><div class="cf">練習用に書いた文です</div></div>`;
+}
+function cardsEnd(sc) {
+  const r = scRec(sc.id); if (!r.cards) { r.cards = true; checkClear(sc); save(); }
+  const clr = S.scenes[sc.id]?.justCleared;
+  return {
+    html: `${clr ? clearBox(sc) : stageHTML(sc.bg, [{ who: partnerOf(sc), px: 84, eye: 'happy', emo: '♪' }, { who: 'me', px: 96, eye: 'happy' }], 'カード おわり')}
+<div class="win center"><h2>カードを読めた！</h2><p class="small">カードの英語（書き言葉）を、くだけた話し言葉に言いかえられました。読んだカードは「カード帳」で見直せます。</p></div>
+${!S.scenes[sc.id]?.say ? `<button class="btn pri cur" data-a="step" data-v="say">③言ってみる へ</button>` : ''}
+<div class="row"><button class="btn" data-a="again">もう一度</button><button class="btn pri" data-a="story">ストーリーへ</button></div>`,
+    acts: { again: () => { V.c = null; render(); } },
+  };
+}
+
+/* ---------- カード帳 ---------- */
+SCREENS.cardbook = () => {
+  const ids = Object.keys(CARDS);
+  return {
+    html: topBar('home', 'カード帳') + `<div class="win"><p class="small">読めたカードをいつでも見直せます。カードの英文は、本物のカードの文ではなく、このゲーム用に書いたものです。</p></div>
+${['Catan', 'Dominion'].map(g => `<div class="win"><h2>${g === 'Catan' ? 'カタン' : 'ドミニオン'}</h2>${ids.filter(i => CARDS[i].game === g).map(i => { const cd = CARDS[i];
+  return S.cardsOk[i] ? `<div class="cbrow">${cardHTML(cd)}<div class="row"><button class="btn" data-a="read" data-v="${i}">🔊 カード</button><button class="btn" data-a="say" data-v="${i}">🔊 言いかえ</button></div><p class="small">${esc(cd.ok)}</p></div>` : `<div class="cbrow lock"><p>🔒 ？？？</p></div>`; }).join('')}</div>`).join('')}`,
+    acts: { read: i => speakLine(CARDS[i].text, 'card'), say: i => speakLine(CARDS[i].ok, 'me') },
+  };
+};
+
+/* ---------- フレーズ図鑑 ---------- */
+SCREENS.dict = () => ({
+  html: topBar('home', 'フレーズ図鑑') + coach('dict') + `
+<div class="win"><p>集めたフレーズ <b style="color:var(--acc)">${seenCount()}</b> / ${PH.length}</p>
+<p class="small">場面で聞いたフレーズがここにたまります。ことばを選ぶと、そのことばを使ったフレーズと、日本語にしたときの言い方の「ばらばらさ」が見られます。</p></div>
+<div class="words">${WORDS.map(([w]) => { const ps = PH.filter(p => p.w.includes(w)), n = ps.filter(p => S.seen[p.id]).length;
+  return `<button class="wd ${n ? '' : 'lock'}" data-a="word" data-v="${w}"><b>${esc(w)}</b><span>${n} / ${ps.length}</span></button>`; }).join('')}</div>`,
+  acts: { word: w => go('word', { w, back: { name: 'dict' } }) },
+});
+SCREENS.word = () => {
+  const w = V.w, memo = WORDS.find(x => x[0] === w)?.[1], ps = PH.filter(p => p.w.includes(w)), seen = ps.filter(p => S.seen[p.id]);
+  return {
+    html: `<div class="top"><button class="link" data-a="back">← もどる</button><span class="ttl">図鑑：${esc(w)}</span></div>
+<div class="win"><div class="wbig">${esc(w)}</div>
+${seen.length ? `<p class="small">日本語にすると…</p><div class="jas">${seen.map(p => `<span>${esc(p.ja)}</span>`).join('')}</div>
+<p class="small">${seen.length >= 2 ? `同じ ${esc(w)} でも、日本語の言い方はばらばら。訳を1つ覚えるより、フレーズのまま覚えよう。` : 'フレーズが増えると、日本語の言い方のちがいが見えてきます。'}</p>` : '<p class="small">まだこのことばのフレーズに出会っていません。</p>'}
+${memo ? `<div class="hint"><b>イメージ（覚え方のひとつ）</b><br>${esc(memo)}<br><span class="small">当てはまりにくい使い方もあります。イメージより、フレーズと場面が大事。</span></div>` : ''}</div>
+${ps.map(p => S.seen[p.id] ? `<div class="win ${V.hl === p.id ? 'hlw' : ''}" id="ph-${p.id}"><h3>${esc(p.p)}</h3><p style="margin:0">${esc(p.ja)}</p>${p.memo ? `<p class="small">📝 ${esc(p.memo)}</p>` : ''}
+${(PH_LINES[p.id] || []).filter(k => S.heard[k] || S.scenes[k.slice(0, k.lastIndexOf('-'))]?.listen).map(k => { const { x, line } = lineByKey(k); return `<div class="ex" data-a="play" data-v="${k}"><div class="en">${enHTML(line.en, { cut: false })}</div><div class="ja">${esc(line.ja)}</div><div class="src">${esc(x.sc.title)}・${esc(CHARS[line.w].name)}　🔊</div></div>`; }).join('')}</div>`
+  : `<div class="win lock"><h3>？？？</h3><p class="small">第${phFirstCh(p.id)}章で出会えるかも</p></div>`).join('')}`,
+    after: () => { if (V.hl) document.getElementById('ph-' + V.hl)?.scrollIntoView({ block: 'center' }); },
+    acts: { back: () => { const b = V.back || { name: 'dict' }; go(b.name, b); }, play: k => { const { line } = lineByKey(k); speakLine(line.en, line.w); } },
+  };
+};
+
+/* ---------- せってい ---------- */
+SCREENS.settings = () => {
+  const vs = TTS.voices;
+  return {
+    html: topBar('home', 'せってい') + `
+<div class="win"><h2>読み上げ</h2>
+${TTS.ok ? '' : '<p class="ngc">この端末のブラウザは、読み上げに対応していません。</p>'}
+<p>速さ：<b id="spv">${S.speed.toFixed(2)}倍</b></p>
+<input type="range" min="0.5" max="1.1" step="0.05" value="${S.speed}" data-i="speed">
+<p>区切りの間：<b id="gpv">${(S.gap / 1000).toFixed(1)}秒</b></p>
+<input type="range" min="0" max="1500" step="100" value="${S.gap}" data-i="gap">
+<label class="tg"><input type="checkbox" data-c="cut" ${S.cut ? 'checked' : ''}>区切って読む（／のところで間を空ける）</label>
+<p class="small">読み上げを遅くしすぎると、音がのびて聞き取りにくくなる端末があります。そのときは速さを少し上げて、区切りの間を長くしてみてください。</p>
+<button class="btn pri" data-a="test">🔊 ためしに聞く</button>
+<label class="tg"><input type="checkbox" data-c="multi" ${S.multi ? 'checked' : ''}>登場人物ごとに声を変える</label>
+<p class="small">声：</p>
+<select data-c="voice"><option value="">自動</option>${vs.map(v => `<option value="${esc(v.name)}" ${S.voice === v.name ? 'selected' : ''}>${esc(v.name)}（${esc(v.lang)}）</option>`).join('')}</select>
+${!vs.length && TTS.ok ? '<p class="small">英語の声が見つかりません。端末の設定で英語の音声を追加すると使えます。</p>' : ''}
+</div>
+<div class="win"><h2>マイク</h2><p class="small">録音した声は保存されず、その場で聞くだけです。</p>
+${V.recording ? `${meterHTML}<button class="btn red" data-a="recStop">■ 止める</button>` : `<div class="row"><button class="btn red" data-a="mic">● 録音テスト</button><button class="btn" data-a="micPlay" ${V.mt ? '' : 'disabled'}>🎧 聞く</button></div>`}
+${V.err ? `<p class="ngc small">${esc(V.err)}</p>` : ''}</div>
+<div class="win"><h2>そのほか</h2>
+<label class="tg"><input type="checkbox" data-c="sfx" ${S.sfx ? 'checked' : ''}>効果音・振動</label>
+<button class="btn" data-a="tipsReset">ヒントをもう一度出す</button>
+<button class="btn red" data-a="reset">記録を消す</button></div>`,
+    acts: {
+      speed: b => { S.speed = +b.value; $('#spv').textContent = S.speed.toFixed(2) + '倍'; save(); },
+      gap: b => { S.gap = +b.value; $('#gpv').textContent = (S.gap / 1000).toFixed(1) + '秒'; save(); },
+      cut: b => { S.cut = b.checked; save(); },
+      multi: b => { S.multi = b.checked; save(); },
+      voice: b => { S.voice = b.value; save(); },
+      sfx: b => { S.sfx = b.checked; save(); },
+      test: () => speakLine('On your turn, | take a card | and put it on the table.', 'mia'),
+      mic: async () => {
+        V.err = ''; V.recording = true; render();
+        try { const r = await startRec({ autoStop: true, max: 8000 }).done; V.mt = r.blob; }
+        catch (e) { V.err = 'マイクが使えません：' + (e.message || e.name); }
+        V.recording = false; render();
+      },
+      recStop: () => { curRec && curRec.stop(); },
+      micPlay: () => playBlob(V.mt),
+      tipsReset: () => { S.tips = {}; save(); toast('ヒントを出すようにしました'); },
+      reset: () => { if (V.rs) { const keep = { speed: S.speed, gap: S.gap, cut: S.cut, multi: S.multi, voice: S.voice, sfx: S.sfx }; S = Object.assign(DEF(), keep); save(); go('title'); toast('記録を消しました'); } else { V.rs = true; toast('もう一度押すと消えます'); } },
+    },
+  };
+};
+
+render();
+</script>
+</body>
+</html>
