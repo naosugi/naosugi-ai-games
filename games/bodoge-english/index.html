@@ -266,6 +266,33 @@ hr{border:none;border-top:1px dashed rgba(255,255,255,.25);margin:10px 0}
 .ear{background:#0005;border:2px dashed var(--me);border-radius:10px;padding:8px 10px;margin:8px 0}
 .ear .et{font-size:17px;font-weight:700;margin:4px 0}
 .pts .pk{background:#2b6fd6}
+#hud{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 8px);z-index:40;background:#10241aee;border:2px solid var(--acc);border-radius:12px;padding:2px 8px 4px;min-width:74px;text-align:center;pointer-events:none;box-shadow:0 2px 0 #0008}
+#hud b{font-family:"Courier New",monospace;font-size:13px;color:var(--acc)}
+#hud .hb{height:5px;background:#0008;border-radius:3px;overflow:hidden}#hud .hb i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff9f1c);transition:width .3s}
+#hud.bump{animation:hudb .25s ease-out}
+@keyframes hudb{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+.top .ttl{margin-right:92px}
+i.xp{position:fixed;z-index:70;width:9px;height:9px;margin:-4px 0 0 -4px;border-radius:50%;background:radial-gradient(#fff,#ffd23f 45%,#ff9f1c);box-shadow:0 0 8px #ffd23f;pointer-events:none}
+i.cf{position:fixed;z-index:71;width:7px;height:10px;margin:-5px 0 0 -3px;pointer-events:none}
+.bnr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translateX(-50%);z-index:65;display:flex;gap:10px;align-items:center;background:linear-gradient(#fff6d0,#ffd23f);color:#2a1a00;border:3px solid #fff;border-radius:14px;padding:8px 16px;box-shadow:0 6px 0 #0008;animation:bnrin .35s cubic-bezier(.2,1.6,.4,1);min-width:240px}
+.bnr .bi{font-size:30px}.bnr b{font-size:16px}.bnr.out{animation:bnrout .4s ease-in forwards}
+@keyframes bnrin{from{transform:translate(-50%,-30px) scale(.6);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
+@keyframes bnrout{to{transform:translate(-50%,-30px);opacity:0}}
+.card.flip{animation:cflip .7s ease-out}
+.card.flip,.card.shine{box-shadow:4px 4px 0 #0007,0 0 18px #ffd23f}
+@keyframes cflip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg) scale(1.05)}100%{transform:rotateY(0)}}
+.compst{display:inline-block;background:var(--acc);color:#2a1a00;font-weight:900;border-radius:8px;padding:0 6px;transform:rotate(-6deg);animation:pop .4s}
+.nwdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff4d4d;margin-left:6px;vertical-align:middle}
+.item small{display:block;font-size:10px;color:var(--sub)}
+.stks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stk{background:#fff;color:#2a1a00;border-radius:12px;padding:8px 4px;text-align:center;box-shadow:0 3px 0 #0008;border:3px solid var(--acc)}
+.stk .si{font-size:30px;line-height:1.2}.stk .sw{font-family:"Courier New",monospace;font-size:20px;color:#b3261e}
+.stk .sn{font-size:11px;font-weight:700;line-height:1.3}.stk .sp{font-size:11px;color:#666}
+.stk.lock{background:#ffffff1a;color:var(--sub);border:2px dashed #ffffff55;box-shadow:none}.stk.lock .si{opacity:.5}.stk.lock .sp{color:var(--sub)}
+.stk.nw{animation:pop .6s}
+.near{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0}.near b{color:var(--acc);white-space:nowrap}
+.gift{background:#0005;border-radius:10px;padding:6px;margin:6px 0}.gift .gi{display:inline-flex;flex-direction:column;align-items:center;margin:0 6px}
+.cheer{font-weight:700;color:var(--me)}
 </style>
 </head>
 <body>
@@ -876,7 +903,7 @@ function waysOf(l) {
 
 /* ---------- 保存 ---------- */
 const KEY = 'bodogeeng_save';
-const DEF = () => ({ v: 1, speed: 0.8, gap: 500, cut: true, multi: true, voice: '', sfx: true, scenes: {}, seen: {}, heard: {}, said: {}, cardsOk: {}, tips: {}, intro: false, quick: {}, useSR: false, srBoth: false });
+const DEF = () => ({ v: 1, speed: 0.8, gap: 500, cut: true, multi: true, voice: '', sfx: true, scenes: {}, seen: {}, heard: {}, said: {}, cardsOk: {}, tips: {}, intro: false, quick: {}, useSR: false, srBoth: false, exp: 0, day: '', outfit: { neck: 'scarf_red' }, itemSeen: {}, stk: {}, stkNew: {}, comp: {}, cnt: {}, bgm: true, bgmVol: 0.6 });
 let S = load();
 function load() {
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) return Object.assign(DEF(), j); } catch (e) {}
@@ -889,10 +916,11 @@ const seenCount = () => PH.filter(p => S.seen[p.id]).length;
 function markHeard(sid, i) {
   const l = sceneById(sid).sc.lines[i], k = lineKey(sid, i);
   let nw = 0;
-  if (!S.heard[k]) { S.heard[k] = 1; }
+  let first = false;
+  if (!S.heard[k]) { S.heard[k] = 1; first = true; }
   phrasesOf(l.en).forEach(p => { if (!S.seen[p.id]) { S.seen[p.id] = 1; nw++; } });
   save();
-  if (nw) toast(`📖 図鑑に ${nw}つ追加`);
+  if (nw) gainExp(2 * nw + (first ? 1 : 0), `📖 図鑑に ${nw}つ追加`); else if (first) gainExp(1);
 }
 
 /* ---------- 読み上げ（区切りで間を空ける） ---------- */
@@ -1412,7 +1440,7 @@ function renderFront(o){
 
   return { renderWombat, renderFront, PAL };
 })();
-const XPAL = { r: '#d23a2a', rd: '#8f2018', g: '#e8c35a', gd: '#9a7a2a', h: '#2b2b36', hl: '#6a6a80', u: '#2f6fd6', ud: '#1d4a99', sw: '#f4f6ff', sg: '#7a8599', sk: '#1d2a3a', sf: '#e8eef8', gn: '#3aa655', gnl: '#e8f5e9', gnd: '#1f6b33', pk: '#ff8fc8', yl: '#ffd23f', bk: '#c9a46a', bkd: '#8a6a3a' };
+const XPAL = { r: '#d23a2a', rd: '#8f2018', g: '#e8c35a', gd: '#9a7a2a', h: '#2b2b36', hl: '#6a6a80', u: '#2f6fd6', ud: '#1d4a99', sw: '#f4f6ff', sg: '#7a8599', sk: '#1d2a3a', sf: '#e8eef8', gn: '#3aa655', gnl: '#e8f5e9', gnd: '#1f6b33', pk: '#ff8fc8', yl: '#ffd23f', bk: '#c9a46a', bkd: '#8a6a3a', pu: '#a35be0', sb: '#3a7bd5', sr: '#e2553f' };
 const FUR = {
   me: {},
   mia: { b: '#9a7448', l: '#b98f60', d: '#6e4e2f', f: '#c9a576', m: '#7d5c3a' },
@@ -1421,17 +1449,34 @@ const FUR = {
 };
 const DRAW = {
   scarf_red: (P) => { for (let x = 11; x <= 29; x++) { P(x, 23, 'r'); P(x, 24, x % 3 ? 'r' : 'rd'); } for (let y = 25; y <= 28; y++) { P(25, y, 'r'); P(26, y, y % 2 ? 'rd' : 'r'); } },
+  scarf_blue: (P) => { for (let x = 11; x <= 29; x++) { P(x, 23, 'u'); P(x, 24, x % 3 ? 'u' : 'ud'); } for (let y = 25; y <= 28; y++) { P(25, y, 'u'); P(26, y, y % 2 ? 'ud' : 'u'); } },
+  bowtie: (P) => { [[17, 23], [18, 23], [22, 23], [23, 23], [16, 24], [17, 24], [18, 24], [19, 24], [21, 24], [22, 24], [23, 24], [24, 24], [17, 25], [18, 25], [22, 25], [23, 25]].forEach(([x, y]) => P(x, y, 'r')); P(20, 24, 'rd'); },
+  tie_blue: (P) => { for (let x = 19; x <= 21; x++) P(x, 23, 'ud'); for (let y = 24; y <= 29; y++) { P(20, y, 'u'); if (y >= 25 && y <= 28) { P(19, y, 'u'); P(21, y, 'ud'); } } },
+  badge: (P) => { for (let k = 0; k <= 4; k++) { P(15 + k, 22 + k, 'u'); P(25 - k, 22 + k, 'u'); } for (let y = 26; y <= 30; y++) for (let x = 17; x <= 23; x++) P(x, y, y === 26 ? 'u' : (x === 17 || x === 23 || y === 30) ? 'sg' : 'sw'); P(19, 28, 'sg'); P(20, 28, 'sg'); P(21, 28, 'sg'); },
   apron: (P) => { P(15, 21, 'gnd'); P(25, 21, 'gnd'); P(16, 22, 'gnd'); P(24, 22, 'gnd'); for (let y = 23; y <= 29; y++) for (let x = 14; x <= 26; x++) P(x, y, (x === 14 || x === 26) ? 'gnd' : 'gn'); for (let x = 18; x <= 22; x++) P(x, 26, 'gnd'); P(18, 27, 'gnd'); P(22, 27, 'gnd'); },
+  glasses_purple: (P, ty, ey, ring) => { ring(13, 'pu'); ring(23, 'pu'); for (let x = 17; x <= 22; x++) P(x, ey, 'pu'); },
   glasses_round: (P, ty, ey, ring) => { ring(13, 'g'); ring(23, 'g'); for (let x = 17; x <= 22; x++) P(x, ey, 'g'); },
+  glasses_square: (P, ty, ey) => { const sq = (x0) => { for (let x = x0; x <= x0 + 3; x++) { P(x, ey - 1, 'h'); P(x, ey + 2, 'h'); } for (let y = ey; y <= ey + 1; y++) { P(x0, y, 'h'); P(x0 + 3, y, 'h'); } }; sq(13); sq(23); for (let x = 17; x <= 22; x++) P(x, ey, 'h'); },
+  sunglasses: (P, ty, ey) => { for (const x0 of [12, 23]) for (let x = x0; x <= x0 + 4; x++) for (let y = ey - 1; y <= ey + 1; y++) P(x, y, (y === ey - 1 && x === x0 + 1) ? 'hl' : 'h'); for (let x = 17; x <= 22; x++) P(x, ey - 1, 'h'); },
+  monocle: (P, ty, ey, ring) => { ring(23, 'g'); for (let k = 0; k < 6; k++) P(27 + (k >> 1), ey + 3 + k, 'gd'); },
+  headphones: (P, ty) => { for (let x = 13; x <= 27; x++) P(x, 2 + ty, 'h'); P(12, 3 + ty, 'h'); P(28, 3 + ty, 'h'); P(11, 4 + ty, 'h'); P(29, 4 + ty, 'h'); for (let y = 5; y <= 10; y++) for (const x0 of [9, 28]) for (let x = x0; x <= x0 + 2; x++) P(x, y + ty, x === x0 + 1 && y > 5 && y < 10 ? 'hl' : 'h'); },
+  knit: (P, ty) => { for (let x = 18; x <= 22; x++) P(x, 1 + ty, 'gnl'); for (let y = 2; y <= 4; y++) for (let x = 14 - (y - 2); x <= 26 + (y - 2); x++) P(x, y + ty, (x + y) % 3 ? 'gn' : 'gnd'); for (let x = 12; x <= 28; x++) P(x, 5 + ty, 'gnd'); },
   flower: (P, ty) => { const fx = 28, fy = 6 + ty; [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1]].forEach(([dx, dy], k) => P(fx + dx, fy + dy, k < 4 ? 'pk' : 'r')); P(fx, fy, 'yl'); },
   propeller: (P, ty) => { for (let x = 15; x <= 25; x++) P(x, 1 + ty, x === 20 ? 'h' : 'yl'); P(20, 2 + ty, 'h'); P(20, 3 + ty, 'h'); for (let y = 4; y <= 5; y++) for (let x = 15 - (y - 4); x <= 25 + (y - 4); x++) P(x, y + ty, Math.floor((x - 13) / 3) % 2 ? 'r' : 'u'); },
+  mortar: (P, ty) => { for (let x = 11; x <= 29; x++) P(x, 3 + ty, 'h'); for (let x = 13; x <= 27; x++) P(x, 2 + ty, 'h'); for (let y = 4; y <= 5; y++) for (let x = 15; x <= 25; x++) P(x, y + ty, 'h'); P(20, 2 + ty, 'yl'); for (let y = 3; y <= 7; y++) P(28, y + ty, 'yl'); P(27, 3 + ty, 'yl'); },
+  leaf: (P, ty) => { [[23, 1], [24, 1], [22, 2], [23, 2], [24, 2], [25, 2], [22, 3], [23, 3], [24, 3], [23, 4]].forEach(([x, y]) => P(x, y + ty, 'gn')); P(24, 2 + ty, 'gnd'); P(23, 3 + ty, 'gnd'); P(22, 5 + ty, 'gnd'); P(21, 6 + ty, 'gnd'); },
+  crown: (P, ty) => { for (let x = 14; x <= 26; x++) { P(x, 4 + ty, 'g'); P(x, 5 + ty, x % 4 === 2 ? 'r' : 'g'); } [14, 17, 20, 23, 26].forEach(x => { P(x, 3 + ty, 'g'); P(x, 2 + ty, 'yl'); }); [15, 16, 18, 19, 21, 22, 24, 25].forEach(x => P(x, 3 + ty, (x % 3) ? 'gd' : 'g')); },
+  dice: (P, ty) => { for (let y = 0; y <= 6; y++) for (let x = 16; x <= 24; x++) P(x, y + ty, (x === 16 || x === 24 || y === 0 || y === 6) ? 'h' : 'sw'); [[18, 2], [20, 3], [22, 4]].forEach(([x, y]) => P(x, y + ty, 'r')); },
 };
-const ITEMS = { me: ['scarf_red'], mia: ['flower'], leo: ['propeller'], ben: ['glasses_round', 'apron'] };
-function accessory(who, img, ty) {
+const NPC_ITEMS = { mia: ['flower'], leo: ['propeller'], ben: ['glasses_round', 'apron'] };
+const outfitList = o => [o.neck, o.face, o.head].filter(Boolean);
+const outfitSig = o => outfitList(o).join('+');
+function accessory(who, img, ty, outfit) {
   const W = 40, P = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < 32) img[y * W + x] = c; };
   const ey = 12 + ty;
   const ring = (x0, c) => { for (let x = x0 + 1; x <= x0 + 2; x++) { P(x, ey - 1, c); P(x, ey + 2, c); } for (let y = ey; y <= ey + 1; y++) { P(x0, y, c); P(x0 + 3, y, c); } };
-  (ITEMS[who] || []).forEach(id => DRAW[id] && DRAW[id](P, ty, ey, ring));
+  const items = who === 'me' ? outfitList(outfit || S.outfit) : (NPC_ITEMS[who] || []);
+  items.forEach(id => DRAW[id] && DRAW[id](P, ty, ey, ring));
 }
 // 説明書とカード（ゲームの絵ではなく、白い紙の記号）
 function paperImg(kind, st) {
@@ -1450,18 +1495,19 @@ function paperImg(kind, st) {
 }
 const wbCache = {};
 function wbImg(who, st) {
-  const key = who + '|' + (st.side ? 's' + st.wp : '') + (st.eye || '') + (st.chew ? 'c' : '') + (st.bob || 0) + (st.blush ? 'b' : '');
+  const of = who === 'me' ? (st.outfit || S.outfit) : null;
+  const key = who + '|' + (st.side ? 's' + st.wp : '') + (st.eye || '') + (st.chew ? 'c' : '') + (st.bob || 0) + (st.blush ? 'b' : '') + (of ? '|' + outfitSig(of) : '');
   if (wbCache[key]) return wbCache[key];
   let R;
   if (who === 'card' || who === 'book') R = paperImg(who, st);
   else if (st.side) R = WB.renderWombat({ walk: true, wp: st.wp, bob: st.bob || 0, eye: st.eye, chew: st.chew });
-  else { R = WB.renderFront({ eye: st.eye, chew: st.chew, bob: st.bob || 0, blush: st.blush }); R = { W: R.W, H: R.H, img: R.img.slice() }; accessory(who, R.img, Math.round(st.bob || 0)); }
+  else { R = WB.renderFront({ eye: st.eye, chew: st.chew, bob: st.bob || 0, blush: st.blush }); R = { W: R.W, H: R.H, img: R.img.slice() }; accessory(who, R.img, Math.round(st.bob || 0), of); }
   const pal = Object.assign({}, WB.PAL, FUR[who] || {}, XPAL);
   const c = document.createElement('canvas'); c.width = R.W; c.height = R.H; const x = c.getContext('2d');
   for (let y = 0; y < R.H; y++) for (let i = 0; i < R.W; i++) { const k = R.img[y * R.W + i]; if (k && pal[k]) { x.fillStyle = pal[k]; x.fillRect(i, y, 1, 1); } }
   return (wbCache[key] = c);
 }
-const face = (who, px, o = {}) => `<canvas class="pix wb" data-who="${who}" data-eye="${o.eye || ''}" data-blush="${o.blush ? 1 : ''}" width="40" height="32" style="width:${px}px;height:${Math.round(px * .8)}px"></canvas>`;
+const face = (who, px, o = {}) => `<canvas class="pix wb" data-who="${who}" data-eye="${o.eye || ''}" data-blush="${o.blush ? 1 : ''}"${o.outfit ? ` data-outfit='${esc(JSON.stringify(o.outfit))}'` : ''} width="40" height="32" style="width:${px}px;height:${Math.round(px * .8)}px"></canvas>`;
 const BGT = {
   living: 'linear-gradient(90deg,transparent 0 70%,#ffffff55 70% 88%,transparent 88%) 0 10%/100% 40% no-repeat,linear-gradient(#f3e3c3 0 64%,#8a5a3c 64% 67%,#a8744f 67%)',
   rain: 'repeating-linear-gradient(100deg,transparent 0 9px,#ffffff22 9px 10px) 0 0/100% 60% no-repeat,linear-gradient(#9fb3c8 0 64%,#6b4b32 64% 67%,#8a6440 67%)',
@@ -1483,6 +1529,7 @@ function paintFaces() {
     const seed = who.length * 7 + (cv.dataset.eye ? 3 : 0);
     const blink = !talking && !cv.dataset.eye && (animT + seed) % 29 === 0;
     const st = { eye: blink ? 'closed' : (cv.dataset.eye || undefined), chew: talking && animT % 2 === 0, bob: talking && animT % 4 < 2 ? -1 : 0, blush: cv.dataset.blush === '1' };
+    if (who === 'me') st.outfit = cv.dataset.outfit ? JSON.parse(cv.dataset.outfit) : S.outfit;
     const k = JSON.stringify(st); if (cv._k === k) return; cv._k = k;
     const g = cv.getContext('2d'); g.clearRect(0, 0, 40, 32); g.drawImage(wbImg(who, st), 0, 0);
   });
@@ -1494,12 +1541,31 @@ function toast(t) {
   let el = document.getElementById('toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
   el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1600);
 }
+/* ---------- 経験値とレベル ----------
+   正確さではなく「やったこと」に経験値を出す（完璧主義で止まらないように） */
+const lvNeed = L => 60 + 30 * (L - 1);
+function lvInfo(exp) { let L = 1, e = exp || 0; while (e >= lvNeed(L)) { e -= lvNeed(L); L++; } return { L, cur: e, need: lvNeed(L) }; }
+const RANKS = [[1, 'ゲーム会の見習い'], [3, 'ルール読み上げ係'], [6, 'ルール説明係'], [10, 'ボドゲ通訳'], [15, 'ゲーム会の進行役'], [21, 'ゲームマスター']];
+const rank = L => RANKS.filter(r => L >= r[0]).pop()[1];
+const LV_MSG = ['英語力が少し上がった。', 'Leo が「すごい！」と言ってハイタッチしてきた。', 'Mia がメモをとりはじめた。', 'Ben がエプロンのままで拍手している。', 'サイコロが少し言うことを聞くようになった（気がする）。', '説明が1ターンぶん短くなった。', 'Leo のプロペラ帽が回った。', 'Mia の花かざりが揺れた。', 'カードの英語が、少しだけやさしく見えてきた。', '「Got it!」が自然に出るようになってきた。'];
+let expAcc = 0, expT = 0, expLabel = '';
+function gainExp(n, label) {
+  if (!n) return;
+  const today = new Date().toDateString();
+  if (S.day !== today) { S.day = today; n += 20; label = (label ? label + '　' : '') + '今日はじめて'; }
+  const before = lvInfo(S.exp).L; S.exp = (S.exp || 0) + n; save();
+  expAcc += n; if (label) expLabel = label;
+  toast(`${expLabel ? expLabel + '　' : ''}+${expAcc} EXP`); clearTimeout(expT); expT = setTimeout(() => { expAcc = 0; expLabel = ''; }, 1600);
+  const after = lvInfo(S.exp).L; if (after > before) setTimeout(() => levelUp(after), 900);
+  expFly(n); checkProgress();
+}
+const bar = f => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, f * 100)).toFixed(1)}%"></i></div>`;
 function buzz(p) { if (!S.sfx) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
 function sfx(kind) {
   if (!S.sfx || curRec) return;
   const c = ac(); if (!c) return;
-  const seq = { ok: [[880, .07], [1320, .12]], hmm: [[440, .08], [392, .12]], clear: [[523, .09], [659, .09], [784, .09], [1047, .22]], tap: [[660, .04]], dice: [[300, .03], [500, .03], [400, .03]], type: [[1400, .012]], new: [[1047, .06], [1568, .1]] }[kind]; if (!seq) return;
-  const vol = kind === 'type' ? .015 : .05;
+  const seq = { ok: [[880, .07], [1320, .12]], hmm: [[440, .08], [392, .12]], clear: [[523, .09], [659, .09], [784, .09], [1047, .22]], tap: [[660, .04]], dice: [[300, .03], [500, .03], [400, .03]], type: [[1400, .012]], new: [[1047, .06], [1319, .06], [1568, .12]], star: [[784, .07], [988, .07], [1175, .07], [1568, .16]], tick: [[1760, .025]], fan: [[523, .1], [523, .1], [523, .1], [659, .3], [587, .1], [659, .1], [784, .45]] }[kind]; if (!seq) return;
+  const vol = kind === 'type' || kind === 'tick' ? .015 : .05;
   let t = c.currentTime + .01;
   for (const [f, d] of seq) { const o = c.createOscillator(), gn = c.createGain(); o.type = 'square'; o.frequency.value = f; gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(gn).connect(c.destination); o.start(t); o.stop(t + d + .02); t += d * .9; }
 }
@@ -1554,6 +1620,7 @@ function render() {
   }, r.acts || {});
   r.after && r.after();
   paintFaces();
+  updateHud(); bgmTick();
 }
 app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = ACTS[b.dataset.a]; if (f) { e.stopPropagation(); f(b.dataset.v, b, e); } });
 app.addEventListener('change', e => { const b = e.target.closest('[data-c]'); if (!b) return; const f = ACTS[b.dataset.c]; if (f) f(b, e); });
@@ -1582,26 +1649,31 @@ SCREENS.title = () => {
 <div class="sub">ボードゲームで英語<br><span class="small">となりの子どもたちに、英語でルールを教えよう</span></div>
 ${stageHTML('living', [{ who: 'mia', px: 80 }, { who: 'me', px: 92, eye: nClr ? 'happy' : '' }, { who: 'leo', px: 76 }], '🎲 ゲーム会')}
 <div class="win">
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">${face('me', 64, { eye: nClr ? 'happy' : '' })}<div style="flex:1;min-width:0">
+  <p style="margin:0">Lv.<b style="font-size:22px;color:var(--acc)">${lvInfo(S.exp).L}</b>　<b>${esc(rank(lvInfo(S.exp).L))}</b></p>
+  ${bar(lvInfo(S.exp).cur / lvInfo(S.exp).need)}<p class="small" style="margin:0">次のレベルまで ${lvInfo(S.exp).need - lvInfo(S.exp).cur} EXP</p></div></div>
   <div class="stat">
     <div><b>${nClr}<small> / ${ALL_SCENES.length}</small></b><span>遊んだ場面</span></div>
     <div><b>${seenCount()}<small> / ${PH.length}</small></b><span>図鑑のフレーズ</span></div>
     <div><b>${saidCount()}</b><span>自分で言えた言い方</span></div>
     <div><b>${Object.keys(S.cardsOk).length}<small> / ${Object.keys(CARDS).length}</small></b><span>読めたカード</span></div>
   </div>
-  <p class="small" style="margin:6px 0 0">点数や星はありません。最後までやれば、次へ進めます。</p>
+  <p class="small" style="margin:6px 0 0">点数や星はありません。経験値は、うまく言えたかではなく、やった分だけたまります。</p>
 </div>
 ${!S.intro ? `<div class="win"><h2>はじめに</h2><p>このゲームは、英語を<b>完璧に言う</b>ためではなく、<b>通じる言い方をたくさん知る</b>ためのものです。最初に「このゲームの考え方」を読んでみてください。</p><button class="btn pri" data-a="about">💡 このゲームの考え方</button></div>` : ''}
 <button class="btn pri cur" data-a="story">🎲 ストーリー<span class="r">${nx ? esc(nx.sc.title) : 'ぜんぶ遊んだ！'}</span></button>
 <button class="btn" data-a="review">💬 おさらい：言ってみる<span class="r">${nClr ? '遊んだ場面から' : '1場面遊ぶと開く'}</span></button>
 <button class="btn" data-a="quick">⚡ とっさに言う<span class="r">${nClr ? '遊んだ場面から' : '1場面遊ぶと開く'}</span></button>
 <div class="grid2">
+<button class="btn" data-a="closet">👕 着せ替え${ITEMS.some(it => itemOk(it) && !S.itemSeen[it.id]) ? '<i class="nwdot"></i>' : ''}</button>
+<button class="btn" data-a="stickers">🏅 シール帳${Object.keys(S.stkNew).length ? '<i class="nwdot"></i>' : ''}</button>
 <button class="btn" data-a="dict">📖 フレーズ図鑑</button>
 <button class="btn" data-a="cardbook">🃏 カード帳</button>
 <button class="btn" data-a="about">💡 考え方</button>
 <button class="btn" data-a="settings">⚙ せってい</button>
 </div>
 <p class="small center">ゲームの名前は実在のものですが、ゲームの絵は使っていません。<br>カードや説明書の英文は、本物の文ではなく、このゲーム用に書いたものです。</p>`,
-    acts: { about: () => go('about'), review: () => { if (!nClr) { toast('まず1つ場面を遊んでね'); return; } startReview(); }, quick: () => { if (!nClr) { toast('まず1つ場面を遊んでね'); return; } startQuick(); }, dict: () => go('dict'), cardbook: () => go('cardbook'), settings: () => go('settings') },
+    acts: { about: () => go('about'), review: () => { if (!nClr) { toast('まず1つ場面を遊んでね'); return; } startReview(); }, quick: () => { if (!nClr) { toast('まず1つ場面を遊んでね'); return; } startQuick(); }, dict: () => go('dict'), cardbook: () => go('cardbook'), settings: () => go('settings'), closet: () => go('closet'), stickers: () => go('stickers') },
   };
 };
 
@@ -1614,6 +1686,7 @@ SCREENS.about = () => {
 <div class="win"><h2>① 完璧じゃなくていい</h2>
 <p>話し言葉は、文法がくずれていても、単語だけでも、身ぶりつきでも、通じれば OK。</p>
 <p>このゲームには点数も星もありません。最後までやれば、次の場面に進めます。</p>
+<p>経験値とレベルはあります。でも経験値は、うまく言えたかどうかではなく、聞いた・言った・ためした分だけたまります。</p>
 <div class="hint">「Who goes first?」の代わりに「Who's first?」でも、指をさして「You?」でも伝わります。</div></div>
 <div class="win"><h2>② 言い方はひとつじゃない</h2>
 <p>同じことを言うのに、いろいろな言い方があります。「言ってみる」では、どれで言っても正解。言えた言い方を集めていきます。</p>
@@ -1652,7 +1725,11 @@ SCREENS.story = () => {
 const stepsOf = sc => [['listen', '①聞く'], ['mimic', '②まねる'], ['say', '③言ってみる'], ...(sc.cards ? [['cards', '④カード']] : [])];
 function checkClear(sc) {
   const r = scRec(sc.id);
-  if (!r.clear && r.say && (!sc.cards || r.cards)) { r.clear = true; r.justCleared = true; save(); }
+  if (!r.clear && r.say && (!sc.cards || r.cards)) {
+    r.clear = true; r.justCleared = true; save();
+    const ch = sceneById(sc.id).ch, chDone = ch.scenes.every(s2 => S.scenes[s2.id]?.clear);
+    setTimeout(() => gainExp(chDone ? 80 : 30, chDone ? '章クリア' : '場面クリア'), 900);
+  }
 }
 // 章で出会ったフレーズを、ことばごとにまとめる（日本語訳のばらばらさを見せる）
 function chapterPhHTML(ch) {
@@ -1676,7 +1753,7 @@ SCREENS.chsum = () => {
 function clearBox(sc) {
   const r = S.scenes[sc.id];
   if (!r || !r.justCleared) return '';
-  r.justCleared = false; save(); setTimeout(() => { sfx('clear'); buzz([60, 40, 140]); }, 250);
+  r.justCleared = false; save(); setTimeout(() => { sfx('fan'); buzz([60, 40, 140]); centerBurst(70); }, 250);
   const x = sceneById(sc.id), all = ALL_SCENES.indexOf(x), nx = ALL_SCENES[all + 1];
   const allDone = ALL_SCENES.every(y => S.scenes[y.sc.id]?.clear);
   const chDone = x.ch.scenes.every(s2 => S.scenes[s2.id]?.clear);
@@ -1742,7 +1819,7 @@ SCENE_STEPS.listen = ({ sc }) => ({
         await sleep(Math.max(400, S.gap));
       }
       if (tok !== playAllTok) return;
-      V.playing = false; V.cur = null; scRec(sc.id).listen = true; save(); render();
+      V.playing = false; V.cur = null; scRec(sc.id).listen = true; save(); render(); gainExp(5, '全部聞いた');
     },
     next: () => { scRec(sc.id).listen = true; sc.lines.forEach((l, i) => { phrasesOf(l.en).forEach(p => { S.seen[p.id] = 1; }); }); save(); go('scene', { id: sc.id, step: 'mimic' }); },
   },
@@ -1798,7 +1875,7 @@ ${phChips(l.en)}
         stopSpeak(); stopAudio(); V.err = ''; V.recording = true; delete srs[id]; render();
         const srP = useSR() && S.srBoth ? recognize() : null;
         const c = startRec({ autoStop: true, silence: 1800, max: 20000 });
-        try { const r = await c.done; if (r.blob) recs[id] = r; else V.err = '録音データが取れませんでした'; if (srP) srs[id] = await srP; }
+        try { const r = await c.done; if (r.blob) { recs[id] = r; gainExp(2); } else V.err = '録音データが取れませんでした'; if (srP) srs[id] = await srP; }
         catch (e) { V.err = 'マイクが使えません：' + (e.message || e.name); }
         V.recording = false; if (V.name === 'scene' && V.step === 'mimic') render();
       },
@@ -1845,6 +1922,13 @@ function earHTML(ear, who, ways) {
 async function runEar(st) { stopSpeak(); stopAudio(); st.ear = { busy: true }; render(); const r = await recognize(); st.ear = r; render(); }
 
 // 言ったあとの相手の返事：台本の次のセリフ。なければ短いあいづち
+// 1つの文の言い方を全部言えたら「コンプ」
+function checkComp(k, ways) {
+  const o = S.said[k] || {};
+  if (S.comp[k] || !ways.every((w, j) => o[j])) return;
+  S.comp[k] = 1; save();
+  setTimeout(() => { sfx('star'); centerBurst(50); banner('🏅', '言い方コンプ！', 'この文の言い方を全部言えた'); gainExp(10); }, 500);
+}
 const NODS = [['Okay!', 'うん！'], ['Cool!', 'いいね！'], ['Sure!', 'いいよ！'], ['Uh-huh!', 'うんうん！']];
 function replyOf(sc, i) {
   const n = sc.lines[i + 1];
@@ -1886,7 +1970,7 @@ ${earHTML(s.ear, s.reply ? s.reply.w : partnerOf(sc), ways)}
   <div class="tx">${w.min ? '<span class="pk">これだけでも通じる</span>' : j === 0 ? '<span class="pk sc">台本の言い方</span>' : ''}${said[j] ? '<span class="pk ok">言えた</span>' : ''}<div class="en">${enHTML(w.c, { ph: false })}</div>${w.note ? `<div class="small">📝 ${esc(w.note)}</div>` : ''}</div>
   <div class="bt"><button class="mini" data-a="play" data-v="${j}">🔊</button><button class="mini pick" data-a="pick" data-v="${j}">${s.pick === j ? '✓ これ' : s.gave ? 'まねした' : 'これに近い'}</button></div></div>`; }).join('')}</div>
 <button class="btn ${s.pick === 'own' ? 'pri' : ''}" data-a="pick" data-v="own">✓ どれともちがうけど、自分の言い方で通じそう</button>
-<p class="small">この文で言えた言い方 <span class="dots">${dots}</span></p>
+<p class="small">この文で言えた言い方 <span class="dots">${dots}</span>${S.comp[k] ? ' <span class="compst">🏅 コンプ</span>' : ''}</p>
 ${phChips(l.en)}
 </div>
 <button class="btn pri cur" data-a="nextS">${s.i < s.keys.length - 1 ? '次へ ▶' : 'おわり'}</button>`;
@@ -1921,12 +2005,13 @@ ${body}`,
         const j = v === 'own' ? 'own' : +v; s.pick = j;
         const o = S.said[k] || (S.said[k] = {});
         if (!s.reply) s.reply = replyOf(sc, i);
-        if (!o[j]) { o[j] = 1; s.nw++; save(); sfx('new'); toast(j === 'own' ? '自分の言い方 ＋1' : '新しい言い方を言えた！'); } else sfx('tap');
+        if (!o[j]) { o[j] = 1; s.nw++; save(); sfx('new'); confetti(PT.x, PT.y, 18); gainExp(j === 'own' ? 3 : 5, j === 'own' ? '自分の言い方' : '新しい言い方'); checkComp(k, ways); } else sfx('tap');
         render();
       },
       nextS: () => {
         stopAll();
         if (s.pick != null) s.got++;
+        gainExp(3);
         Object.assign(s, { i: s.i + 1, phase: 'ask', pick: null, gave: false, rec: null, ctxPlayed: false, reply: null, replyPlayed: false, ear: null });
         Object.assign(V, { ex: false, ctxJa: false, err: '' });
         if (s.i >= s.keys.length && s.src === 'scene') { const sc2 = sceneById(V.id).sc; scRec(sc2.id).say = true; checkClear(sc2); save(); }
@@ -1965,7 +2050,7 @@ SCENE_STEPS.cards = ({ sc }) => {
 ${stageHTML(sc.bg, [{ who: cd.who, px: 84, emo: solved ? '！' : '？' }, { who: 'me', px: 90, eye: solved ? 'happy' : '' }])}
 <div class="win">
 <div class="ctx" data-a="q">${face(cd.who, 40)}<div><div class="small">${esc(CHARS[cd.who].name)}</div><div>${esc(q)}</div></div><span class="r">🔊</span></div>
-${cardHTML(cd)}
+${cardHTML(cd, c.flip)}
 <div class="row"><button class="btn pri" data-a="read">🔊 カードを読む</button><button class="btn" data-a="ja">${V.showJa ? '訳をかくす' : '訳'}</button></div>
 ${V.showJa ? `<div class="hint">${esc(cd.ja)}</div>` : ''}
 </div>
@@ -1984,7 +2069,7 @@ ${solved ? `<button class="btn pri cur" data-a="nextC">${c.i < sc.cards.length -
       ja: () => { V.showJa = !V.showJa; render(); },
       opt: v => {
         const o = c.opts[+v]; o.picked = true;
-        if (o.ok) { sfx('ok'); buzz(25); if (!S.cardsOk[id]) { S.cardsOk[id] = 1; save(); toast('🃏 カード帳に追加'); } speakLine(cd.ok, 'me'); }
+        if (o.ok) { sfx('ok'); buzz(25); c.flip = true; setTimeout(() => { const el = document.querySelector('.card'); if (el) { const r = el.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 30); } }, 350); if (!S.cardsOk[id]) { S.cardsOk[id] = 1; save(); gainExp(5, '🃏 カード帳に追加'); } else gainExp(2); speakLine(cd.ok, 'me'); }
         else { sfx('hmm'); }
         render();
       },
@@ -1993,9 +2078,10 @@ ${solved ? `<button class="btn pri cur" data-a="nextC">${c.i < sc.cards.length -
     },
   };
 };
-function cardHTML(cd) {
+function cardHTML(cd, flip) {
   const cs = chunks(cd.text);
-  return `<div class="card enw" data-h="${hashEn(cd.text)}"><div class="cn"><span class="ck" data-k="0">${esc(cs[0])}</span></div><div class="cs">${esc(cd.game)}・${esc(cd.sub)}</div><div class="cb">${cs.slice(1).map((t, i) => `<span class="ck" data-k="${i + 1}">${esc(t)}</span>`).join(' ')}</div><div class="cf">練習用に書いた文です</div></div>`;
+  if (flip === true) setTimeout(() => { if (V.c) V.c.flip = 'done'; }, 0);
+  return `<div class="card enw ${flip === true ? 'flip' : flip ? 'shine' : ''}" data-h=""${hashEn(cd.text)}"><div class="cn"><span class="ck" data-k="0">${esc(cs[0])}</span></div><div class="cs">${esc(cd.game)}・${esc(cd.sub)}</div><div class="cb">${cs.slice(1).map((t, i) => `<span class="ck" data-k="${i + 1}">${esc(t)}</span>`).join(' ')}</div><div class="cf">練習用に書いた文です</div></div>`;
 }
 function cardsEnd(sc) {
   const r = scRec(sc.id); if (!r.cards) { r.cards = true; checkClear(sc); save(); }
@@ -2113,7 +2199,7 @@ ${lv.id !== 'pass' ? earHTML(q.ear, rp ? rp.w : partner, ways) : ''}
       pick: v => {
         const j = +v; q.pick = j;
         const o = S.said[k] || (S.said[k] = {});
-        if (!o[j]) { o[j] = 1; save(); sfx('new'); toast('新しい言い方を言えた！'); } else sfx('tap');
+        if (!o[j]) { o[j] = 1; save(); sfx('new'); confetti(PT.x, PT.y, 18); gainExp(5, '新しい言い方'); checkComp(k, ways); } else sfx('tap');
         render();
       },
       next: () => { stopAll(); V.q = { ...q, i: q.i + 1, phase: 'ready', pick: null, rec: null, ear: null, reply: null, replyPlayed: false, minPlayed: false, sec: null, prevSec: null, lv: null, err: '' }; render(); window.scrollTo(0, 0); },
@@ -2128,6 +2214,9 @@ ${lv.id !== 'pass' ? earHTML(q.ear, rp ? rp.w : partner, ways) : ''}
     save();
     q.reply = lv.id === 'pass' ? null : replyOf(sc, i);
     q.phase = 'result';
+    S.cnt.quick = (S.cnt.quick || 0) + 1; if (lv.id === 'fast') S.cnt.fast = (S.cnt.fast || 0) + 1;
+    gainExp(lv.id === 'pass' ? 1 : 3);
+    if (lv.id === 'fast') setTimeout(() => centerBurst(30), 200);
     if (lv.id === 'fast') { sfx('clear'); buzz([30, 30, 60]); } else if (lv.id !== 'pass') sfx('ok');
     render();
   }
@@ -2196,8 +2285,11 @@ ${SR ? `<label class="tg"><input type="checkbox" data-c="useSR" ${S.useSR ? 'che
 <div class="win"><h2>マイク</h2><p class="small">録音した声は保存されず、その場で聞くだけです。</p>
 ${V.recording ? `${meterHTML}<button class="btn red" data-a="recStop">■ 止める</button>` : `<div class="row"><button class="btn red" data-a="mic">● 録音テスト</button><button class="btn" data-a="micPlay" ${V.mt ? '' : 'disabled'}>🎧 聞く</button></div>`}
 ${V.err ? `<p class="ngc small">${esc(V.err)}</p>` : ''}</div>
+<div class="win"><h2>音楽と効果音</h2>
+<label class="tg"><input type="checkbox" data-c="bgm" ${S.bgm ? 'checked' : ''}>BGM（メニューで流れます。聞く・話す練習のあいだは止まります）</label>
+<p>BGMの音量</p><input type="range" min="0.1" max="1" step="0.1" value="${S.bgmVol}" data-i="bgmVol">
+<label class="tg"><input type="checkbox" data-c="sfx" ${S.sfx ? 'checked' : ''}>効果音・振動</label></div>
 <div class="win"><h2>そのほか</h2>
-<label class="tg"><input type="checkbox" data-c="sfx" ${S.sfx ? 'checked' : ''}>効果音・振動</label>
 <button class="btn" data-a="tipsReset">ヒントをもう一度出す</button>
 <button class="btn red" data-a="reset">記録を消す</button></div>`,
     acts: {
@@ -2209,6 +2301,8 @@ ${V.err ? `<p class="ngc small">${esc(V.err)}</p>` : ''}</div>
       srBoth: b => { S.srBoth = b.checked; save(); },
       voice: b => { S.voice = b.value; save(); },
       sfx: b => { S.sfx = b.checked; save(); },
+      bgm: b => { S.bgm = b.checked; save(); bgmTick(); },
+      bgmVol: b => { S.bgmVol = +b.value; save(); },
       test: () => speakLine('On your turn, | take a card | and put it on the table.', 'mia'),
       mic: async () => {
         V.err = ''; V.recording = true; render();
@@ -2219,9 +2313,257 @@ ${V.err ? `<p class="ngc small">${esc(V.err)}</p>` : ''}</div>
       recStop: () => { curRec && curRec.stop(); },
       micPlay: () => playBlob(V.mt),
       tipsReset: () => { S.tips = {}; save(); toast('ヒントを出すようにしました'); },
-      reset: () => { if (V.rs) { const keep = { speed: S.speed, gap: S.gap, cut: S.cut, multi: S.multi, voice: S.voice, sfx: S.sfx, useSR: S.useSR, srBoth: S.srBoth }; S = Object.assign(DEF(), keep); save(); go('title'); toast('記録を消しました'); } else { V.rs = true; toast('もう一度押すと消えます'); } },
+      reset: () => { if (V.rs) { const keep = { speed: S.speed, gap: S.gap, cut: S.cut, multi: S.multi, voice: S.voice, sfx: S.sfx, useSR: S.useSR, srBoth: S.srBoth, bgm: S.bgm, bgmVol: S.bgmVol }; S = Object.assign(DEF(), keep); save(); go('title'); toast('記録を消しました'); } else { V.rs = true; toast('もう一度押すと消えます'); } },
     },
   };
+};
+
+
+/* =========================================================
+   演出・BGM・着せ替え・シール帳
+   ========================================================= */
+
+/* ---------- 着せ替え（ごほうびの中心。レベルで増える） ---------- */
+const ITEMS = [
+  { id: 'scarf_red', slot: 'neck', name: '赤いマフラー', lv: 1 },
+  { id: 'scarf_blue', slot: 'neck', name: '青いマフラー', lv: 2 },
+  { id: 'glasses_round', slot: 'face', name: '金の丸めがね', lv: 3, note: 'Ben とおそろい' },
+  { id: 'bowtie', slot: 'neck', name: '蝶ネクタイ', lv: 4 },
+  { id: 'leaf', slot: 'head', name: '頭の葉っぱ', lv: 5 },
+  { id: 'glasses_square', slot: 'face', name: '四角いめがね', lv: 6 },
+  { id: 'tie_blue', slot: 'neck', name: '青いネクタイ', lv: 7 },
+  { id: 'flower', slot: 'head', name: '耳もとの花', lv: 8, note: 'Mia とおそろい' },
+  { id: 'sunglasses', slot: 'face', name: 'サングラス', lv: 9 },
+  { id: 'propeller', slot: 'head', name: 'プロペラ帽', lv: 10, note: 'Leo とおそろい' },
+  { id: 'glasses_purple', slot: 'face', name: 'むらさきのめがね', lv: 11 },
+  { id: 'badge', slot: 'neck', name: '名札', lv: 12 },
+  { id: 'knit', slot: 'head', name: 'ニット帽', lv: 13 },
+  { id: 'monocle', slot: 'face', name: '片めがね', lv: 14 },
+  { id: 'headphones', slot: 'head', name: 'ヘッドホン', lv: 15 },
+  { id: 'apron', slot: 'neck', name: 'エプロン', lv: 16, note: 'Ben とおそろい' },
+  { id: 'dice', slot: 'head', name: 'サイコロの帽子', lv: 18 },
+  { id: 'mortar', slot: 'head', name: '角帽', lv: 19 },
+  { id: 'crown', slot: 'head', name: 'ゲームマスターの王冠', lv: 21 },
+];
+const SLOTS = [['head', '頭'], ['face', '顔'], ['neck', '首']];
+const itemOk = it => lvInfo(S.exp).L >= it.lv;
+const nextItem = () => ITEMS.find(it => !itemOk(it));
+SCREENS.closet = () => {
+  V.slot = V.slot || 'head';
+  const of = S.outfit, list = ITEMS.filter(it => it.slot === V.slot);
+  ITEMS.forEach(it => { if (itemOk(it)) S.itemSeen[it.id] = 1; }); save();
+  const nx = nextItem();
+  return {
+    html: topBar('home', '着せ替え') + `
+${stageHTML('living', [{ who: 'mia', px: 64, eye: 'happy' }, { who: 'me', px: 120, eye: 'happy', hop: true }, { who: 'leo', px: 60, eye: 'happy' }], 'あなたのウォンバット')}
+<div class="win"><div class="chips">${SLOTS.map(([k, l]) => `<button class="chip ${V.slot === k ? 'on' : ''}" data-a="slot" data-v="${k}">${l}</button>`).join('')}</div>
+<div class="items">
+<button class="item ${!of[V.slot] ? 'on' : ''}" data-a="wear" data-v="">${face('me', 72, { outfit: Object.assign({}, of, { [V.slot]: '' }) })}<span>なし</span></button>
+${list.map(it => { const ok = itemOk(it); return `<button class="item ${of[V.slot] === it.id ? 'on' : ''} ${ok ? '' : 'lock'}" data-a="wear" data-v="${it.id}" ${ok ? '' : 'disabled'}>${face('me', 72, { outfit: Object.assign({}, of, { [V.slot]: it.id }) })}<span>${ok ? esc(it.name) : '🔒 Lv.' + it.lv}</span>${ok && it.note ? `<small>${esc(it.note)}</small>` : ''}</button>`; }).join('')}
+</div>
+<p class="small">小物はレベルが上がると増えます。${nx ? `次は <b>Lv.${nx.lv}</b> で「${esc(nx.name)}」。` : 'ぜんぶ集めました！'}</p></div>`,
+    acts: {
+      slot: v => { V.slot = v; render(); },
+      wear: (v, b) => { S.outfit = Object.assign({}, S.outfit, { [V.slot]: v }); save(); sfx('tap'); render(); if (v) { const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 14); } },
+    },
+  };
+};
+
+/* ---------- シール帳（集めたものの記念） ---------- */
+const cnt = {
+  clears: () => ALL_SCENES.filter(x => S.scenes[x.sc.id]?.clear).length,
+  said: () => saidCount(),
+  comp: () => Object.keys(S.comp).length,
+  fast: () => S.cnt.fast || 0,
+  quick: () => S.cnt.quick || 0,
+  items: () => ITEMS.filter(itemOk).length,
+  lv: () => lvInfo(S.exp).L,
+  seen: () => seenCount(),
+};
+const chDone = n => CHAPTERS[n - 1].scenes.every(sc => S.scenes[sc.id]?.clear);
+const gameCards = g => Object.keys(CARDS).filter(k => CARDS[k].game === g);
+const STICKERS = [
+  { id: 'first', ic: '🌱', name: 'はじめの一歩', desc: '場面を1つクリア', p: () => [cnt.clears(), 1] },
+  { id: 'ch1', ic: '🎲', name: 'はじめてのゲーム会', desc: '第1章をクリア', t: () => chDone(1) },
+  { id: 'ch2', ic: '🃏', name: 'カードゲームの日', desc: '第2章をクリア', t: () => chDone(2) },
+  { id: 'ch3', ic: '🗺', name: '地図をつくる人', desc: '第3章をクリア', t: () => chDone(3) },
+  { id: 'ch4', ic: '🌾', name: 'カタンの開拓者', desc: '第4章をクリア', t: () => chDone(4) },
+  { id: 'ch5', ic: '🏰', name: 'ドミニオンの領主', desc: '第5章をクリア', t: () => chDone(5) },
+  { id: 'catan', ic: '🐑', name: 'カタンのカード博士', desc: 'カタンのカードを全部読む', p: () => [gameCards('Catan').filter(k => S.cardsOk[k]).length, gameCards('Catan').length] },
+  { id: 'dominion', ic: '👑', name: 'ドミニオンのカード博士', desc: 'ドミニオンのカードを全部読む', p: () => [gameCards('Dominion').filter(k => S.cardsOk[k]).length, gameCards('Dominion').length] },
+  { id: 'said10', ic: '💬', name: '言い方コレクター', desc: '言えた言い方 10個', p: () => [cnt.said(), 10] },
+  { id: 'said50', ic: '🗨', name: '言い方マニア', desc: '言えた言い方 50個', p: () => [cnt.said(), 50] },
+  { id: 'said150', ic: '📚', name: '言い方の百科事典', desc: '言えた言い方 150個', p: () => [cnt.said(), 150] },
+  { id: 'comp1', ic: '🏅', name: 'はじめてのコンプ', desc: '1つの文の言い方を全部言う', p: () => [cnt.comp(), 1] },
+  { id: 'comp10', ic: '🎖', name: 'コンプ職人', desc: '言い方コンプの文 10個', p: () => [cnt.comp(), 10] },
+  { id: 'comp30', ic: '🏆', name: 'コンプの達人', desc: '言い方コンプの文 30個', p: () => [cnt.comp(), 30] },
+  { id: 'fast10', ic: '⚡', name: 'すぐ返せる人', desc: '「すぐ返せた！」10回', p: () => [cnt.fast(), 10] },
+  { id: 'fast50', ic: '🌩', name: '会話のテンポ名人', desc: '「すぐ返せた！」50回', p: () => [cnt.fast(), 50] },
+  { id: 'quick100', ic: '🗣', name: '口が覚えた', desc: '「とっさに言う」100回', p: () => [cnt.quick(), 100] },
+  { id: 'lv5', ic: '⭐', name: 'Lv.5', desc: 'レベル5になる', p: () => [cnt.lv(), 5] },
+  { id: 'lv10', ic: '🌟', name: 'Lv.10', desc: 'レベル10になる', p: () => [cnt.lv(), 10] },
+  { id: 'lv21', ic: '💫', name: 'ゲームマスター', desc: 'レベル21になる', p: () => [cnt.lv(), 21] },
+  { id: 'items10', ic: '👕', name: 'おしゃれウォンバット', desc: '小物を10個集める', p: () => [cnt.items(), 10] },
+  ...WORDS.map(([w]) => { const ps = PH.filter(p => p.w.includes(w)); return { id: 'w-' + w, ic: '📖', word: w, name: `${w} コンプ`, desc: `${w} のフレーズを全部集める`, p: () => [ps.filter(p => S.seen[p.id]).length, ps.length] }; }),
+];
+const stkDone = st => st.t ? st.t() : (([a, b]) => a >= b)(st.p());
+SCREENS.stickers = () => {
+  const got = STICKERS.filter(st => S.stk[st.id]).length;
+  const near = STICKERS.filter(st => !S.stk[st.id] && st.p).map(st => ({ st, r: st.p()[0] / st.p()[1] })).filter(x => x.r > 0).sort((a, b) => b.r - a.r).slice(0, 3);
+  const cell = st => { const ok = S.stk[st.id], pr = st.p ? st.p() : null;
+    return `<div class="stk ${ok ? '' : 'lock'} ${S.stkNew[st.id] ? 'nw' : ''}"><div class="si">${ok ? (st.word ? `<b class="sw">${esc(st.word)}</b>` : st.ic) : '？'}</div><div class="sn">${ok ? esc(st.name) : esc(st.desc)}</div>${!ok && pr ? `<div class="sp">${Math.min(pr[0], pr[1])} / ${pr[1]}</div>` : ''}</div>`; };
+  const html = topBar('home', 'シール帳') + `
+<div class="win"><p>集めたシール <b style="color:var(--acc);font-size:22px">${got}</b> / ${STICKERS.length}</p>${bar(got / STICKERS.length)}
+${near.length ? `<p class="small" style="margin-top:8px">もうすぐ：</p>${near.map(({ st }) => { const [a, b] = st.p(); return `<div class="near"><span>${st.word ? '📖' : st.ic} ${esc(st.desc)}</span><b>あと ${b - a}</b></div>`; }).join('')}` : ''}</div>
+<div class="win"><h2>ごほうびシール</h2><div class="stks">${STICKERS.filter(st => !st.word).map(cell).join('')}</div></div>
+<div class="win"><h2>フレーズ図鑑のシール</h2><p class="small">ことばごとに、フレーズを全部集めるともらえます。</p><div class="stks">${STICKERS.filter(st => st.word).map(cell).join('')}</div></div>`;
+  S.stkNew = {}; save();
+  return { html };
+};
+
+/* ---------- 新しいシール・小物の知らせ ---------- */
+let progT = 0;
+function checkProgress() {
+  clearTimeout(progT);
+  progT = setTimeout(() => {
+    const news = [];
+    STICKERS.forEach(st => { if (!S.stk[st.id] && stkDone(st)) { S.stk[st.id] = 1; S.stkNew[st.id] = 1; news.push({ ic: st.word ? '📖' : st.ic, t: 'シール GET！', d: st.name }); } });
+    if (!news.length) return;
+    save(); news.slice(0, 4).forEach(n => banner(n.ic, n.t, n.d));
+  }, 500);
+}
+const bannerQ = []; let bannerOn = false;
+function banner(ic, t, d) { bannerQ.push({ ic, t, d }); if (!bannerOn) nextBanner(); }
+function nextBanner() {
+  const n = bannerQ.shift(); if (!n) { bannerOn = false; return; }
+  bannerOn = true;
+  const el = document.createElement('div'); el.className = 'bnr';
+  el.innerHTML = `<span class="bi">${esc(n.ic)}</span><div><b>${esc(n.t)}</b><div>${esc(n.d)}</div></div>`;
+  document.body.appendChild(el); sfx('star'); buzz(30);
+  const r = el.getBoundingClientRect(); setTimeout(() => confetti(r.left + 30, r.top + 20, 16), 120);
+  setTimeout(() => el.classList.add('out'), 2100);
+  setTimeout(() => { el.remove(); nextBanner(); }, 2500);
+}
+
+/* ---------- 経験値のつぶ・紙ふぶき・HUD ---------- */
+const PT = { x: innerWidth / 2, y: innerHeight / 2 };
+document.addEventListener('pointerdown', e => { PT.x = e.clientX; PT.y = e.clientY; ac(); bgmTick(); }, true);
+function hudEl() {
+  let h = document.getElementById('hud');
+  if (!h) { h = document.createElement('div'); h.id = 'hud'; h.innerHTML = '<b></b><div class="hb"><i></i></div>'; document.body.appendChild(h); }
+  return h;
+}
+function updateHud() {
+  const h = hudEl(), lv = lvInfo(S.exp);
+  h.style.display = V.name === 'title' ? 'none' : '';
+  h.querySelector('b').textContent = 'Lv.' + lv.L;
+  h.querySelector('i').style.width = (lv.cur / lv.need * 100).toFixed(1) + '%';
+}
+function expFly(n) {
+  const h = hudEl(); if (V.name === 'title') { updateHud(); return; }
+  const tr = h.getBoundingClientRect(), tx = tr.left + tr.width / 2, ty = tr.top + tr.height / 2;
+  const k = Math.min(14, 3 + Math.round(n / 3));
+  for (let i = 0; i < k; i++) {
+    const d = document.createElement('i'); d.className = 'xp';
+    const sx = PT.x + (Math.random() - .5) * 60, sy = PT.y + (Math.random() - .5) * 40;
+    d.style.left = sx + 'px'; d.style.top = sy + 'px'; document.body.appendChild(d);
+    const mx = (sx + tx) / 2 + (Math.random() - .5) * 160, my = Math.min(sy, ty) - 40 - Math.random() * 80;
+    d.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 1 }, { transform: `translate(${mx - sx}px,${my - sy}px) scale(1.2)`, opacity: 1, offset: .45 }, { transform: `translate(${tx - sx}px,${ty - sy}px) scale(.4)`, opacity: .9 }],
+      { duration: 650 + i * 45, easing: 'cubic-bezier(.3,.1,.3,1)' }).onfinish = () => { d.remove(); h.classList.remove('bump'); void h.offsetWidth; h.classList.add('bump'); updateHud(); if (i % 3 === 0) sfx('tick'); };
+  }
+}
+const CONF = ['#ffd23f', '#ff8fc8', '#7fe39a', '#8fe3ff', '#ff9f1c', '#ffffff'];
+function confetti(x, y, n = 24) {
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i'); c.className = 'cf'; c.style.left = x + 'px'; c.style.top = y + 'px';
+    c.style.background = CONF[i % CONF.length]; if (i % 3 === 0) c.style.borderRadius = '50%';
+    document.body.appendChild(c);
+    const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 120, dx = Math.cos(a) * v, dy = Math.sin(a) * v - 60;
+    c.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${dx}px,${dy + 140}px) rotate(${(Math.random() - .5) * 720}deg)`, opacity: 0 }],
+      { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.2,.6,.4,1)' }).onfinish = () => c.remove();
+  }
+}
+const centerBurst = (n = 40) => confetti(innerWidth / 2, innerHeight * .35, n);
+
+/* ---------- BGM（ブラウザの中で鳴らすピコピコ音楽。練習中は止める） ---------- */
+// 1文字ずつではなく、空白区切りの「8分音符」。- はのばす、. は休み、| は小節の区切り（読みやすさのため）
+const TRACKS = {
+  title: { bpm: 132, m: 'C5 E5 G5 E5 C6 - G5 - | A5 G5 E5 G5 F5 - D5 - | E5 G5 C6 G5 A5 - G5 - | F5 E5 D5 E5 C5 - . .', b: 'C3 . G3 . C3 . G3 . | F3 . C4 . F3 . C4 . | C3 . G3 . F3 . A3 . | G3 . D3 . C3 . . .' },
+  c1: { bpm: 120, m: 'F5 . A5 . C6 A5 F5 . | G5 . A5 . G5 F5 D5 . | F5 . A5 . C6 D6 C6 A5 | G5 F5 G5 A5 F5 - . .', b: 'F3 . C4 . F3 . C4 . | A#2 . F3 . A#2 . F3 . | F3 . C4 . D3 . A3 . | C3 . G3 . F3 . . .' },
+  c2: { bpm: 96, m: 'A4 - C5 - E5 - D5 C5 | B4 - G4 - A4 - - - | C5 - E5 - A5 - G5 E5 | F5 - E5 - D5 - - -', b: 'A2 . E3 . A2 . E3 . | G2 . D3 . A2 . E3 . | F2 . C3 . F2 . C3 . | D3 . A3 . E3 . . .' },
+  c3: { bpm: 108, m: 'G4 B4 D5 G5 - D5 B4 . | C5 E5 G5 - E5 C5 . . | B4 D5 G5 - A5 G5 F#5 . | G5 - D5 - B4 - . .', b: 'G2 . D3 . G2 . D3 . | C3 . G3 . C3 . G3 . | G2 . D3 . D3 . A2 . | G2 . D3 . G2 . . .' },
+  c4: { bpm: 140, m: 'D5 . D5 F5 A5 - G5 F5 | E5 . C5 E5 G5 - F5 E5 | D5 . D5 F5 A5 - C6 A5 | G5 E5 F5 D5 D5 - . .', b: 'D3 D3 A2 D3 D3 D3 A2 D3 | C3 C3 G2 C3 C3 C3 G2 C3 | A#2 A#2 F2 A#2 A#2 A#2 F2 A#2 | A2 A2 E2 A2 D3 . . .' },
+  c5: { bpm: 100, m: 'E5 - B4 - E5 G5 F#5 E5 | D5 - A4 - D5 F#5 E5 D5 | C5 - G4 - C5 E5 D5 C5 | B4 - D#5 - F#5 - B5 -', b: 'E3 - - - B2 - - - | D3 - - - A2 - - - | C3 - - - G2 - - - | B2 - - - B2 - - -' },
+};
+const NOTE = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+const hz = n => { const m = n.match(/^([A-G]#?)(\d)$/); return 440 * Math.pow(2, (NOTE[m[1]] + (+m[2] + 1) * 12 - 69) / 12); };
+function parseVoice(str) { // [{f, len}] を 8分音符の位置ごとに
+  const tk = str.split(/\s+/).filter(t => t && t !== '|'), out = [];
+  tk.forEach((t, i) => { if (t === '-') { for (let j = out.length - 1; j >= 0; j--) if (out[j]) { out[j].len++; break; } out.push(null); } else out.push(t === '.' ? null : { f: hz(t), len: 1 }); });
+  return out;
+}
+const BGM = { id: null, step: 0, next: 0, iv: 0, g: null, voices: null };
+function bgmWant() {
+  if (!S.bgm || document.hidden) return null;
+  const quiet = ['title', 'story', 'about', 'dict', 'word', 'cardbook', 'settings', 'chsum', 'closet', 'stickers'];
+  if (V.name === 'scene' && V.step === 'intro') return 'c' + sceneById(V.id).ch.id;
+  return quiet.includes(V.name) ? 'title' : null;
+}
+function bgmTick() {
+  const want = bgmWant(), c = AC;
+  if (!c || c.state !== 'running') return;
+  if (want !== BGM.id) {
+    if (BGM.g) { const g = BGM.g; g.gain.setTargetAtTime(0, c.currentTime, .08); setTimeout(() => g.disconnect(), 400); }
+    BGM.id = want; BGM.g = null;
+    if (!want) return;
+    const t = TRACKS[want];
+    BGM.voices = [parseVoice(t.m), parseVoice(t.b)]; BGM.step = 0; BGM.next = c.currentTime + .1; BGM.spb = 60 / t.bpm / 2;
+    BGM.g = c.createGain(); BGM.g.gain.value = 0; BGM.g.connect(c.destination);
+  }
+  if (!BGM.g) return;
+  // 読み上げ・録音・自分の声の再生中は音を下げる
+  const duck = SPK.who || curRec || curAudio || MIC.on;
+  BGM.g.gain.setTargetAtTime(duck ? 0 : 0.05 * S.bgmVol, c.currentTime, .1);
+  const len = BGM.voices[0].length;
+  while (BGM.next < c.currentTime + .25) {
+    BGM.voices.forEach((vc, vi) => {
+      const n = vc[BGM.step % vc.length]; if (!n) return;
+      const o = c.createOscillator(), e = c.createGain(), t0 = BGM.next, d = n.len * BGM.spb;
+      o.type = vi ? 'triangle' : 'square'; o.frequency.value = n.f;
+      const pk = vi ? .9 : .35;
+      e.gain.setValueAtTime(0, t0); e.gain.linearRampToValueAtTime(pk, t0 + .01); e.gain.setTargetAtTime(pk * .5, t0 + .05, .08); e.gain.setTargetAtTime(0, t0 + d * .85, .03);
+      o.connect(e).connect(BGM.g); o.start(t0); o.stop(t0 + d + .2);
+    });
+    BGM.step = (BGM.step + 1) % len; BGM.next += BGM.spb;
+  }
+}
+setInterval(bgmTick, 100);
+document.addEventListener('visibilitychange', bgmTick);
+
+/* ---------- レベルアップ（小物がもらえる） ---------- */
+const CHEERS = [['leo', 'Level up! | So cool!'], ['mia', 'You leveled up! | Nice!'], ['leo', 'Whoa! | You got stronger!'], ['mia', 'Wow, | you’re getting really good!']];
+function levelUp(L) {
+  if (curRec) { setTimeout(() => levelUp(L), 1000); return; }
+  sfx('fan'); buzz([60, 40, 140]);
+  document.getElementById('ov')?.remove();
+  const ov = document.createElement('div'); ov.id = 'ov';
+  const nr = RANKS.find(r => r[0] === L), gifts = ITEMS.filter(it => it.lv === L), nx = nextItem();
+  gifts.forEach(it => { S.itemSeen[it.id] = 1; }); save();
+  const [cw, cl] = CHEERS[L % CHEERS.length];
+  ov.innerHTML = `<div class="ovbox pop">${stageHTML('living', [{ who: 'mia', px: 66, eye: 'happy', emo: '♪', hop: cw === 'mia' }, { who: 'me', px: 100, eye: 'happy', blush: true, hop: true }, { who: 'leo', px: 62, eye: 'happy', emo: '！', hop: cw === 'leo' }], 'LEVEL UP')}
+<div class="lvup">LEVEL UP!</div><div class="lvn">Lv.${L}</div>
+<p class="cheer">${esc(CHARS[cw].name.split('（')[0])}：「${esc(plain(cl))}」</p>
+${nr ? `<p>称号が「<b>${esc(nr[1])}</b>」になった！</p>` : ''}
+${gifts.length ? `<div class="gift"><div class="small">🎁 ごほうび</div>${gifts.map(it => `<div class="gi">${face('me', 84, { eye: 'happy', outfit: Object.assign({}, S.outfit, { [it.slot]: it.id }) })}<b>${esc(it.name)}</b></div>`).join('')}</div>
+<button class="btn pri" id="ovw" style="text-align:center">さっそく着てみる</button>` : `<p class="small">${esc(LV_MSG[(L * 7) % LV_MSG.length])}</p>`}
+${nx ? `<p class="small">次のごほうびは Lv.${nx.lv}「${esc(nx.name)}」</p>` : ''}
+<button class="btn ${gifts.length ? '' : 'pri'}" id="ovx" style="text-align:center">つづける</button></div>`;
+  document.body.appendChild(ov); paintFaces();
+  setTimeout(() => { centerBurst(60); }, 150);
+  setTimeout(() => speakLine(cl, cw), 500);
+  ov.querySelector('#ovx').onclick = () => { ov.remove(); stopSpeak(); };
+  const w = ov.querySelector('#ovw');
+  if (w) w.onclick = () => { gifts.forEach(it => { S.outfit = Object.assign({}, S.outfit, { [it.slot]: it.id }); }); save(); ov.remove(); stopSpeak(); go('closet', { slot: gifts[0].slot }); };
 };
 
 render();
