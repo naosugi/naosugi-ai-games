@@ -1,8 +1,8 @@
 # 動物ドット絵（24×24）
 
-ウォンバット☆シリーズで使う動物のドット絵です。129体（128種＋番外のヒメウォンバット。うち絶滅動物16体）。どれも **右向き・全身**、地面の高さをそろえてあります。輪郭線は自動で付けています。
+ウォンバット☆シリーズで使う動物のドット絵です。168体。ウォンバット☆シリーズの129体（128種＋番外のヒメウォンバット。うち絶滅動物16体）に、[しんかルーレット](../../games/shinka-roulette/) 用の39体（植物・菌類・初期の生き物・古生物など）を足しています。どれも **右向き・全身**、地面の高さをそろえてあります。輪郭線は自動で付けています。
 
-最初の利用先は [ウォンバット☆どうぶつ陣取り](../../games/wombat-jintori/) です。
+最初の利用先は [ウォンバット☆どうぶつ陣取り](../../games/wombat-jintori/) です。しんかルーレット用の39体は `meta.json` で `"group":"shinka"`、`rank` は 9 にしてあり、どうぶつ陣取りの動物には入っていません。
 
 ## ファイル
 
@@ -103,3 +103,49 @@
 | `tiger` | トラ |
 | `koala` | コアラ |
 | `echidna` | ハリモグラ |
+
+## しんかルーレット用（39体）
+
+植物・菌類もふくみます。`src/animals_src.py` の最後にまとめてあります。
+
+| id | 名前 |
+|---|---|
+| `cell` | 単細胞生物 |
+| `cyano` | シアノバクテリア |
+| `earlyanimal` | 初期の動物 |
+| `alga` | 藻類 |
+| `cooksonia` | クックソニア |
+| `lepidodendron` | リンボク |
+| `ginkgo` | イチョウ |
+| `cycad` | ソテツ |
+| `conifer` | 針葉樹 |
+| `flower` | 花 |
+| `oak` | ドングリの木 |
+| `broadleaf` | 広葉樹 |
+| `grass` | イネ科の草 |
+| `sprout` | 芽生え |
+| `chytrid` | ツボカビ |
+| `mycorrhiza` | 菌根菌 |
+| `bracket` | サルノコシカケ |
+| `lichen` | 地衣類 |
+| `mold` | カビ |
+| `mushroom` | キノコ |
+| `cordyceps` | 冬虫夏草 |
+| `yeast` | 酵母 |
+| `eurypterid` | ウミサソリ |
+| `scorpion` | サソリ |
+| `arthropleura` | アースロプレウラ |
+| `roach` | ゴキブリのなかま |
+| `butterfly` | チョウ |
+| `myllokunmingia` | ミロクンミンギア |
+| `lobefish` | 肉鰭類の魚 |
+| `ichthyostega` | イクチオステガ |
+| `edaphosaurus` | エダフォサウルス |
+| `protoreptile` | 初期の爬虫類 |
+| `earlymammal` | 初期のほにゅうるい |
+| `plateosaurus` | プラテオサウルス |
+| `eodino` | 初期の恐竜 |
+| `brachiosaurus` | ブラキオサウルス |
+| `archaeopteryx` | 始祖鳥 |
+| `eohippus` | エオヒップス |
+| `smilodon` | スミロドン |
