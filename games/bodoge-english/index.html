@@ -263,6 +263,9 @@ hr{border:none;border-top:1px dashed rgba(255,255,255,.25);margin:10px 0}
 .qres .qsec{margin-top:8px;font-weight:700}
 .qsum{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #ffffff33;font-size:16px}
 .qsum b{color:var(--acc);font-size:20px}
+.ear{background:#0005;border:2px dashed var(--me);border-radius:10px;padding:8px 10px;margin:8px 0}
+.ear .et{font-size:17px;font-weight:700;margin:4px 0}
+.pts .pk{background:#2b6fd6}
 </style>
 </head>
 <body>
@@ -873,7 +876,7 @@ function waysOf(l) {
 
 /* ---------- 保存 ---------- */
 const KEY = 'bodogeeng_save';
-const DEF = () => ({ v: 1, speed: 0.8, gap: 500, cut: true, multi: true, voice: '', sfx: true, scenes: {}, seen: {}, heard: {}, said: {}, cardsOk: {}, tips: {}, intro: false, quick: {} });
+const DEF = () => ({ v: 1, speed: 0.8, gap: 500, cut: true, multi: true, voice: '', sfx: true, scenes: {}, seen: {}, heard: {}, said: {}, cardsOk: {}, tips: {}, intro: false, quick: {}, useSR: false, srBoth: false });
 let S = load();
 function load() {
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) return Object.assign(DEF(), j); } catch (e) {}
@@ -947,6 +950,212 @@ async function speakLine(en, who = 'me', mode) {
 }
 function stopSpeak() { speakTok++; SPK.who = null; hlChunk(null); if (TTS.ok) speechSynthesis.cancel(); }
 
+
+/* ---------- 発音のポイント ----------
+   しくみ（音節の数え方・録音からの推定・音声認識とのずれ）は ENGLISH ROAD から流用。辞書はこのゲームの台本に合わせて作り直した */
+const STRESS = {
+  across: 'a-CROSS', action: 'AC-tion', actions: 'AC-tions', almost: 'AL-most', always: 'AL-ways', another: 'a-NOTH-er', anyone: 'AN-y-one',
+  anything: 'AN-y-thing', anywhere: 'AN-y-where', attack: 'at-TACK', between: 'be-TWEEN', brother: 'BROTH-er', building: 'BUILD-ing',
+  careful: 'CARE-ful', chapel: 'CHAP-el', cities: 'CIT-ies', collects: 'col-LECTS', connect: 'con-NECT', copper: 'COP-per', coppers: 'COP-pers',
+  corner: 'COR-ner', decide: 'de-CIDE', desert: 'DES-ert', development: 'de-VEL-op-ment', different: 'DIF-fer-ent', dinner: 'DIN-ner',
+  discards: 'dis-CARDS', divided: 'di-VID-ed', easier: 'EAS-i-er', enough: 'e-NOUGH', everyone: 'EV-ery-one', everything: 'EV-ery-thing',
+  exactly: 'ex-ACT-ly', exciting: 'ex-CIT-ing', expensive: 'ex-PEN-sive', explain: 'ex-PLAIN', favorite: 'FA-vor-ite', finish: 'FIN-ish',
+  finished: 'FIN-ished', forget: 'for-GET', forgetting: 'for-GET-ting', hundred: 'HUN-dred', instead: 'in-STEAD', ladder: 'LAD-der',
+  locomotives: 'lo-co-MO-tives', lumber: 'LUM-ber', meeple: 'MEE-ple', meeples: 'MEE-ples', middle: 'MID-dle', militia: 'mi-LI-tia',
+  neighbor: 'NEIGH-bor', ninety: 'NINE-ty', nobody: 'NO-bod-y', nothing: 'NOTH-ing', official: 'of-FI-cial', player: 'PLAY-er', problem: 'PROB-lem',
+  produces: 'pro-DUC-es', province: 'PROV-ince', provinces: 'PROV-in-ces', puzzle: 'PUZ-zle', rainbow: 'RAIN-bow', random: 'RAN-dom',
+  rebuild: 're-BUILD', rematch: 'RE-match', remember: 're-MEM-ber', revenge: 're-VENGE', reverse: 're-VERSE', robber: 'ROB-ber',
+  scissors: 'SCIS-sors', settlement: 'SET-tle-ment', shuffle: 'SHUF-fle', silver: 'SIL-ver', simple: 'SIM-ple', someone: 'SOME-one',
+  something: 'SOME-thing', stronger: 'STRONG-er', thirty: 'THIR-ty', ticket: 'TICK-et', tickets: 'TICK-ets', together: 'to-GETH-er',
+  village: 'VIL-lage', winning: 'WIN-ning', sugoroku: 'su-go-RO-ku',
+};
+const KATA = {
+  desert: '「デザート（dessert）」とちがい、最初の DES を強く',
+  ladder: '「ラダー」と平らにしない。最初の LAD を強く',
+  official: '「オフィシャル」の「フィ」を強く',
+  exciting: '「エキサイティング」の「サイ」を強く',
+  remember: '「リメンバー」の「メン」を強く',
+  village: '「ビレッジ」より「ヴィリッジ」に近い。最初の VIL を強く',
+  revenge: '「リベンジ」の後ろの VENGE を強く',
+  favorite: '「フェイバリット」の「フェイ」を強く',
+  reverse: '「リバース」の後ろの VERSE を強く',
+  puzzle: '「パズル」の「パ」を強く',
+};
+const FUNC = new Set('a an the to of and or in on at for with is are was were be been am i you he she it we they me my your our their this that these those do does did have has had will would can could should may might not no so but if as by from up out about into than then there here what which who how when where why just also very really too its it\'s i\'m i\'ll i\'d that\'s'.split(' '));
+const NAMES = new Set(['Mia', 'Leo', 'Ben', 'Dad', 'Uno', 'Jenga', 'Catan', 'Dominion', 'Smithy', 'Village', 'Chapel', 'Militia', 'Moat', 'Copper', 'Silver', 'Gold', 'Estate', 'Estates', 'Coppers', 'Province', 'Provinces', 'Japan', 'Snakes', 'Ladders', 'Connect', 'Four', 'Carcassonne', 'Ticket', 'Ride', 'Monopoly', 'Knight']);
+const LINKS = [
+  [/\bpick (it )?up\b/i, '「ピッカップ」：k と up をつなげる'],
+  [/\btake out\b/i, '「テイカウト」：k と out をつなげる'],
+  [/\bput it\b/i, '「プリッ」：t が弾む音になり、最後の t は止めるだけ（アメリカ英語）'],
+  [/\bset it up\b/i, '「セリラップ」：3語をつなげる（アメリカ英語）'],
+  [/\bget it\b/i, '「ゲリッ」：t が弾む音になる（アメリカ英語）'],
+  [/\bGot it\b/i, '「ガリッ」：t が弾む音になる（アメリカ英語）'],
+  [/\bgot me\b/i, 'got の t は止めるだけで、すぐ me へ'],
+  [/\bgot a\b/i, '「ガラ」：t と a がつながる（アメリカ英語）'],
+  [/\brun out\b/i, '「ラナウト」：n と out をつなげる'],
+  [/\bran out\b/i, '「ラナウト」：n と out をつなげる'],
+  [/\bgo out\b/i, '「ゴウアウト」：go を「ゴー」と平らにのばさない'],
+  [/\bBack at you\b/i, '「バッカッチュ」：3語をつなげる'],
+  [/\bCome over\b/i, '「カモウヴァ」：m と over をつなげる'],
+  [/\blook at\b/i, '「ルッカッ」：k と at をつなげる'],
+  [/\bWhat if\b/i, '「ワリフ」：t が弾む音になる（アメリカ英語）'],
+  [/\bCan I have\b/i, '「キャナイ」：can と I をつなげる'],
+  [/\bgive it a try\b/i, '「ギヴィラ」：give it a をつなげる'],
+  [/\bLet me\b/i, 'let の t は止めるだけで「レッミ」'],
+  [/\bin a row\b/i, '「イナロウ」：n と a をつなげる'],
+  [/\bone of\b/i, '「ワノヴ」：n と of をつなげ、of は弱く'],
+  [/\bhave to\b/i, '「ハフタ」：have の v が f のように聞こえ、to は弱く'],
+  [/\bhas to\b/i, '「ハスタ」：to は弱く'],
+  [/\bWho's first\b/i, 'first の st は止めるだけで、母音を足さない'],
+  [/\bThanks for\b/i, 'for は弱く「ファ」くらい'],
+  [/\bwant to\b/i, '話し言葉では「ワナ」に近く聞こえることが多い'],
+  [/\bDon't worry\b/i, "don't の t はほぼ消えて「ドンウォリー」"],
+  [/\bnext to\b/i, 'next の t はほぼ消えて「ネクストゥ」'],
+  [/\bnext week\b/i, 'next の t はほぼ消える'],
+  [/\bwatch out\b/i, '「ウォッチャウト」：ch と out をつなげる'],
+  [/\bfell down\b/i, 'fell の l は舌先を上の歯ぐきにつけたまま down へ'],
+  [/\bwork as\b/i, '「ワーカズ」：k と as をつなげる'],
+  [/\bthat works\b/i, 'that の t は止めるだけで、すぐ works へ'],
+];
+function sylCount(w) {
+  w = w.toLowerCase().replace(/[^a-z]/g, ''); if (!w) return 0; if (w.length <= 3) return 1;
+  w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, '');
+  const m = w.match(/[aeiouy]{1,2}/g); return m ? m.length : 1;
+}
+const sylOf = en => en.split(/[\s-]+/).reduce((a, w) => a + sylCount(w), 0);
+const ptCache = {};
+function makePoints(en) {
+  if (ptCache[en]) return ptCache[en];
+  const pts = [];
+  for (const [re, tip] of LINKS) { const m = en.match(re); if (m) { pts.push({ k: '音のつながり', hl: m[0], tip: m[0] + '：' + tip }); break; } }
+  const toks = en.match(/[A-Za-z][A-Za-z'’]*/g) || [];
+  for (const t of toks) { const w = t.toLowerCase().replace(/['’]s$/, ''); if (STRESS[w]) { pts.push({ k: '強勢', hl: t, tip: `${STRESS[w]}：大文字の部分を強く・長く・はっきり${KATA[w] ? '。' + KATA[w] : ''}` }); break; } }
+  let best = null, bs = 0, letter = '';
+  toks.forEach(t => {
+    if (NAMES.has(t) || pts.some(p => p.hl.includes(t))) return;
+    const w = t.toLowerCase().replace(/ly$/, ''); if (FUNC.has(t.toLowerCase())) return;
+    let sc = 0, le = '', m;
+    if (/^[lr]/.test(w)) { sc = 3; le = w[0]; } else if ((m = w.match(/[bcdfgkpt]([lr])/))) { sc = 2; le = m[1]; } else if ((m = w.match(/[aeiou]([lr])[aeiou]/))) { sc = 1; le = m[1]; }
+    if (sc > bs) { bs = sc; best = t; letter = le; }
+  });
+  if (best) pts.push({ k: 'L と R', hl: best, tip: letter === 'l' ? `${best} の l：舌先を上の前歯の裏の歯ぐきにしっかりつけて声を出す` : `${best} の r：舌先はどこにもつけず、少し奥に引いて唇を軽く丸める` });
+  const th = toks.find(t => /th/i.test(t) && !/^the$/i.test(t));
+  if (th) pts.push({ k: 'th', hl: th, tip: `${th} の th：舌先を上の前歯に軽く当てて出す（s・z・d にならないように）` });
+  const v = toks.find(t => /v/i.test(t));
+  if (v) pts.push({ k: 'v', hl: v, tip: `${v} の v：上の前歯を下唇に軽く当てて声を出す（b にならないように）` });
+  const okEp = t => { const w = t.toLowerCase(); return w.length >= 3 && !FUNC.has(w) && !/ing$/.test(w) && !NAMES.has(t) && !pts.some(p => p.hl.includes(t)); };
+  const ep = toks.find(t => okEp(t) && /(st|sk|nt|nd|ld|lt|ks|ct|pt|ft|sp|mp|nk|rk|rd|rt|lp|lk|ts|ds)$/i.test(t)) || toks.find(t => okEp(t) && /[kgtdpb]$/i.test(t));
+  if (ep) pts.push({ k: '語末の子音', hl: ep, tip: `${ep}：最後の子音で止める。「ウ」「オ」などの母音を足さない` });
+  return (ptCache[en] = pts.slice(0, 3));
+}
+const pointsHTML = pts => pts.length ? `<div class="pts"><b>注意ポイント</b><ul>${pts.map(p => `<li><span class="pk">${esc(p.k)}</span>${esc(p.tip)}</li>`).join('')}</ul></div>` : '';
+
+/* ---------- 録音から気になるところを推定（正確ではない） ---------- */
+// お手本の長さのめやす：音節数から計算し、区切りの間（区切って読む設定のとき）を足す
+function modelMs(line) { const t = plain(line.en); return sylOf(t) * 220 / S.speed + 200 + (S.cut ? (chunks(line.en).length - 1) * S.gap : 0); }
+function wordsAround(en, f) {
+  const ws = en.split(/\s+/), sy = ws.map(w => Math.max(1, sylOf(w))), tot = sy.reduce((a, b) => a + b, 0);
+  const cl = w => (w || '').replace(/[^A-Za-z'’-]/g, '');
+  let c = 0; for (let i = 0; i < ws.length; i++) { c += sy[i]; if (c / tot >= f) return i + 1 < ws.length ? `${cl(ws[i])} … ${cl(ws[i + 1])}` : null; }
+  return null;
+}
+function analyzeRec(rec, line, full) {
+  const out = []; if (!rec || !rec.env || rec.env.length < 8) return out;
+  const env = rec.env, thr = rec.thr, T = i => env[i][0];
+  const s = env.map((e, i) => { let a = 0, n = 0; for (let k = i - 1; k <= i + 1; k++) if (env[k]) { a += env[k][1]; n++; } return a / n; });
+  const first = s.findIndex(v => v > thr); let last = -1; for (let i = s.length - 1; i >= 0; i--) if (s[i] > thr) { last = i; break; }
+  if (first < 0 || T(last) - T(first) < 250) { out.push({ k: '音量', t: '声があまり拾えていないようです。マイクとの距離や声の大きさを確かめてください' }); return out; }
+  const span = T(last) - T(first);
+  const gaps = []; let gs = null;
+  for (let i = first; i <= last; i++) { if (s[i] < thr) { if (gs === null) gs = i; } else if (gs !== null) { if (T(i) - T(gs) >= 450) gaps.push(gs); gs = null; } }
+  const en = plain(line.en);
+  // 句読点と、区切り（|）のところで止まるのは自然なので数えない
+  const allowed = (en.slice(0, -1).match(/[,.?!:;]/g) || []).length + chunks(line.en).length - 1;
+  if (gaps.length > allowed) {
+    const where = gaps.map(g => wordsAround(en, (T(g) - T(first)) / span)).filter(Boolean);
+    out.push({ k: '止まり', t: `途中で${gaps.length}回、0.5秒以上止まっています（言いよどみかも）${full && where.length ? `。「${where.slice(0, 2).join('」「')}」のあたり（おおよそ）` : ''}` });
+  }
+  if (!full) return out;
+  const ratio = span / modelMs(line);
+  if (ratio > 1.6) out.push({ k: '長さ', t: `お手本の約${ratio.toFixed(1)}倍の長さです。ゆっくりすぎるか、つかえているかも` });
+  else if (ratio < 0.65) out.push({ k: '長さ', t: 'お手本よりかなり短めです。音が抜けていないか聞き比べてください' });
+  const pk = []; for (let i = Math.max(first, 1); i < Math.min(last + 1, s.length - 1); i++) if (s[i] >= s[i - 1] && s[i] > s[i + 1] && s[i] > thr * 1.3) pk.push(i);
+  const kept = [];
+  for (const i of pk) {
+    if (!kept.length) { kept.push(i); continue; }
+    const j = kept[kept.length - 1]; let v = Infinity; for (let k = j; k <= i; k++) v = Math.min(v, s[k]);
+    if (T(i) - T(j) >= 90 && v < Math.min(s[i], s[j]) * 0.75) kept.push(i); else if (s[i] > s[j]) kept[kept.length - 1] = i;
+  }
+  const exp = sylOf(en);
+  if (kept.length >= exp * 1.3 && kept.length - exp >= 2) out.push({ k: '母音', t: `声のかたまりが多めです（推定${kept.length}個／この文の音節は約${exp}個）。子音のあとに「ウ」「オ」を足していないか聞いてみてください` });
+  if (kept.length >= 5) { const h = kept.map(i => s[i]), m = h.reduce((a, b) => a + b, 0) / h.length, sd = Math.sqrt(h.reduce((a, b) => a + (b - m) ** 2, 0) / h.length); if (sd / m < 0.12) out.push({ k: '強弱', t: '声の強弱が平らぎみです。強く言う音節をもっとはっきり' }); }
+  return out;
+}
+// 音声認識の結果とのずれ
+const NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const numWords = n => n < 20 ? NUMW[n] : n < 100 ? TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + NUMW[n % 10] : '') : n < 1000 ? NUMW[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' ' + numWords(n % 100) : '') : String(n);
+function normWords(s) {
+  const out = [];
+  s.replace(/[’]/g, "'").replace(/\./g, '').split(/[\s-]+/).forEach((tok, ti) => {
+    let w = tok.toLowerCase().replace(/[^a-z0-9']/g, ''); if (!w) return;
+    if (/^\d+$/.test(w)) { numWords(+w).split(' ').forEach(x => out.push({ w: x, o: tok, ti })); return; }
+    w = w.replace(/^can't$/, 'can not').replace(/^won't$/, 'will not').replace(/n't$/, ' not').replace(/'re$/, ' are').replace(/'ll$/, ' will').replace(/'ve$/, ' have').replace(/'m$/, ' am').replace(/'d$/, ' would').replace(/'s$/, ' is').replace(/'/g, '');
+    w.split(' ').forEach(x => out.push({ w: x, o: tok, ti }));
+  });
+  return out;
+}
+function srFindings(exp, got) {
+  const A = normWords(exp), B = normWords(got), n = A.length, m = B.length;
+  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i].w === B[j].w ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const runs = []; let cur = null, i = 0, j = 0;
+  const flush = () => { if (cur && cur.miss.length) runs.push(cur); cur = null; };
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i].w === B[j].w) { flush(); i++; j++; continue; }
+    cur = cur || { miss: [], heard: [] };
+    if (j < m && (i >= n || dp[i][j + 1] >= dp[i + 1][j])) { cur.heard.push(B[j].w); j++; } else { cur.miss.push(A[i]); i++; }
+  }
+  flush();
+  const out = [];
+  for (const r of runs) {
+    const miss = r.miss.filter(x => !FUNC.has(x.w) && !(x.ti > 0 && /^[A-Z]/.test(x.o)));
+    if (!miss.length) continue;
+    const mw = [...new Set(miss.map(x => x.o.replace(/[^A-Za-z'’-]/g, '')))].join(' '), hw = r.heard.join(' ');
+    const lr = miss.length === 1 && r.heard.length === 1 && miss[0].w !== r.heard[0] && miss[0].w.replace(/l/g, 'r') === r.heard[0].replace(/l/g, 'r');
+    out.push({ k: '認識', t: hw ? `「${mw}」が「${hw}」と聞き取られました${lr ? '。L と R の区別が原因かも' : ''}` : `「${mw}」が聞き取られませんでした（弱い・抜けているかも）` });
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+function findingsHTML(list, note) {
+  return `<div class="pts fd"><b>🔍 気になるところ（推定）</b>${list.length ? `<ul>${list.slice(0, 3).map(f => `<li><span class="pk">${esc(f.k)}</span>${esc(f.t)}</li>`).join('')}</ul>` : '<p style="margin:4px 0">目立つところは見つかりませんでした。</p>'}<div class="small">※ ${note}正確な判定ではありません。聞き比べて自分の耳で確かめてください。</div></div>`;
+}
+
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function recognize() {
+  return new Promise(res => {
+    if (!SR) { res({ err: 'この端末のブラウザは音声認識に対応していません' }); return; }
+    const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
+    let got = null, done = false;
+    const fin = x => { if (done) return; done = true; clearTimeout(t); try { r.abort(); } catch (e) {} res(x); };
+    r.onresult = e => { got = e.results[0][0].transcript; fin({ text: got }); };
+    r.onerror = e => fin({ err: e.error });
+    r.onend = () => fin(got !== null ? { text: got } : { err: 'no-speech' });
+    const t = setTimeout(() => fin({ err: 'timeout' }), 12000);
+    try { r.start(); } catch (e) { fin({ err: String(e) }); }
+  });
+}
+const words = s => s.toLowerCase().replace(/[’]/g, "'").replace(/-/g, ' ').replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(Boolean);
+function matchRate(exp, got) {
+  const a = words(exp), b = words(got); if (!a.length) return 0;
+  const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  return dp[a.length][b.length] / a.length;
+}
+const SR_ERR = { 'no-speech': '声が聞き取れませんでした', 'not-allowed': 'マイクの使用が許可されていません', 'network': 'ネットに接続できません（音声認識はオンラインで動きます）', 'timeout': '時間切れです', 'aborted': '中断しました', 'audio-capture': 'マイクが見つかりません' };
+
 /* ---------- 録音 ---------- */
 let AC = null;
 function ac() {
@@ -975,7 +1184,7 @@ function startRec(o = {}) {
       mr.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
       mr.start();
     } catch (e) { mr = null; }
-    const t0 = performance.now(); let thr = 0.02, fSum = 0, fN = 0, ready = false, onset = null, above = 0, lastLoud = 0, stopped = false, iv = 0;
+    const t0 = performance.now(); let thr = 0.02, fSum = 0, fN = 0, ready = false, onset = null, above = 0, lastLoud = 0, stopped = false, iv = 0; const env = [];
     const finish = () => {
       if (stopped) return; stopped = true; clearInterval(iv);
       const out = () => {
@@ -983,7 +1192,7 @@ function startRec(o = {}) {
         try { src && src.disconnect(); } catch (e) {}
         if (curRec === ctl) curRec = null;
         MIC.on = false; MIC.loud = false;
-        resolve({ blob: parts.length ? new Blob(parts, { type: (mr && mr.mimeType) || 'audio/webm' }) : null, onset });
+        resolve({ blob: parts.length ? new Blob(parts, { type: (mr && mr.mimeType) || 'audio/webm' }) : null, onset, env, thr });
       };
       if (mr && mr.state !== 'inactive') { mr.onstop = out; try { mr.stop(); } catch (e) { out(); } } else out();
     };
@@ -993,6 +1202,7 @@ function startRec(o = {}) {
       const now = performance.now(), r = rms();
       if (!ready) { fSum += r; fN++; if (now - t0 >= 300) { thr = Math.max(0.012, (fN ? fSum / fN : 0) * 2.5 + 0.008); ready = true; } }
       meterUpdate(r, thr);
+      if (env.length < 3000) env.push([now - t0, r]);
       if (!ready) return;
       if (r > thr) { above++; lastLoud = now; if (onset === null && above >= 3) onset = now - t0; } else above = 0;
       if (o.autoStop && onset !== null && now - lastLoud > (o.silence || 1800)) finish();
@@ -1540,11 +1750,18 @@ SCENE_STEPS.listen = ({ sc }) => ({
 function mark(i) { V.cur = i; document.querySelectorAll('.ln').forEach((e, k) => e.classList.toggle('on', k === i)); }
 
 /* ② まねる */
-const recs = {};
+const recs = {}, srs = {};
 SCENE_STEPS.mimic = ({ sc }) => {
   let idx = sc.lines.map((l, i) => i).filter(i => (!V.onlyMe || sc.lines[i].w === 'me'));
   if (!idx.length) idx = sc.lines.map((l, i) => i);
   const k = Math.min(V.mi || 0, idx.length - 1), i = idx[k], l = sc.lines[i], id = lineKey(sc.id, i), rec = recs[id];
+  const hide = V.hide && !V.reveal, pts = makePoints(plain(l.en)), srR = srs[id];
+  let fd = '';
+  if (rec && !V.recording) {
+    const list = [...(srR && srR.text != null ? srFindings(plain(l.en), srR.text) : []), ...analyzeRec(rec, l, true)];
+    fd = findingsHTML(list, srR && srR.text != null ? '声の大きさの変化と音声認識の結果から機械的に推定したもので、' : '声の大きさの変化から機械的に推定したもので、');
+  }
+  const srLine = srR ? (srR.busy ? '<div class="small">🗣 どうぞ話してください…</div>' : srR.text != null ? `<div class="small">認識結果：「${esc(srR.text)}」</div>` : `<div class="small ngc">音声認識：${esc(SR_ERR[srR.err] || srR.err)}</div>`) : '';
   return {
     html: `
 <div class="win">
@@ -1556,11 +1773,16 @@ SCENE_STEPS.mimic = ({ sc }) => {
 <p class="small">${k + 1} / ${idx.length}</p>
 ${stageHTML(sc.bg, l.w === 'me' ? [{ who: 'me', px: 100 }] : l.w === 'card' || l.w === 'book' ? [{ who: l.w, px: 90 }, { who: 'me', px: 80 }] : [{ who: l.w, px: 92 }, { who: 'me', px: 80, dim: !V.recording }])}
 ${whoTag(l.w)}${l.r === 'written' ? badge('written') : ''}
-${V.hide && !V.reveal ? `<div class="big" style="color:var(--sub)" data-a="reveal">（英文をかくしています。タップで表示）</div>` : `<div class="big">${enHTML(l.en)}</div>`}
+${hide ? `<div class="big" style="color:var(--sub)" data-a="reveal">（英文をかくしています。タップで表示）</div>` : `<div class="big">${enHTML(l.en)}</div>`}
 <div class="ja">${V.showJa ? esc(l.ja) : `<button class="mini" data-a="ja">日本語訳</button>`}</div>
+${hide ? '' : pointsHTML(pts)}
 <div class="row"><button class="btn pri" data-a="cut">🔊 区切って</button><button class="btn" data-a="flow">🔊 つなげて</button><button class="btn" data-a="slow">🐢 もっと</button></div>
 ${V.recording ? `${meterHTML}<button class="btn red" data-a="recStop">■ 録音を止める</button>` :
   `<div class="row"><button class="btn red" data-a="rec">● 録音</button><button class="btn" data-a="mine" ${rec ? '' : 'disabled'}>🎧 自分</button><button class="btn" data-a="cmp" ${rec ? '' : 'disabled'}>🔁 聞き比べ</button></div>`}
+${fd}${srLine}
+${useSR() && !S.srBoth && !V.recording ? `<button class="btn" data-a="sr">🗣 音声認識で確認（もう一度言う）</button>` : ''}
+${useSR() && S.srBoth && V.recording ? '<p class="small">音声認識も同時に動かしています</p>' : ''}
+${!useSR() && SR && rec && !V.recording ? '<p class="small">「せってい」で音声認識をオンにすると、聞き取られなかった単語も出ます。</p>' : ''}
 ${V.err ? `<p class="ngc small">${esc(V.err)}</p>` : ''}
 ${phChips(l.en)}
 </div>
@@ -1573,13 +1795,15 @@ ${phChips(l.en)}
       ja: () => { V.showJa = true; render(); },
       cut: () => speakLine(l.en, l.w, 'cut'), flow: () => speakLine(l.en, l.w, 'flow'), slow: () => speakLine(l.en, l.w, 'slow'),
       rec: async () => {
-        stopSpeak(); stopAudio(); V.err = ''; V.recording = true; render();
+        stopSpeak(); stopAudio(); V.err = ''; V.recording = true; delete srs[id]; render();
+        const srP = useSR() && S.srBoth ? recognize() : null;
         const c = startRec({ autoStop: true, silence: 1800, max: 20000 });
-        try { const r = await c.done; if (r.blob) recs[id] = r; else V.err = '録音データが取れませんでした'; }
+        try { const r = await c.done; if (r.blob) recs[id] = r; else V.err = '録音データが取れませんでした'; if (srP) srs[id] = await srP; }
         catch (e) { V.err = 'マイクが使えません：' + (e.message || e.name); }
         V.recording = false; if (V.name === 'scene' && V.step === 'mimic') render();
       },
       recStop: () => { curRec && curRec.stop(); },
+      sr: async () => { stopSpeak(); stopAudio(); srs[id] = { busy: true }; render(); srs[id] = await recognize(); if (V.name === 'scene' && V.step === 'mimic') render(); },
       mine: () => { stopSpeak(); playBlob(rec.blob); },
       cmp: async () => { stopAudio(); const tok = ++playAllTok; await speakLine(l.en, l.w); if (tok !== playAllTok) return; await sleep(300); await playBlob(rec.blob); },
       prev: () => { stopAll(); Object.assign(V, { mi: k - 1, reveal: false, err: '', showJa: false, played: false }); render(); },
@@ -1603,6 +1827,23 @@ function startReview() {
   go('review', { s: newSay(shuffle(keys), 'review') });
 }
 SCREENS.review = () => { const r = sayView(); r.html = topBar('home', 'おさらい：言ってみる') + coach('say') + r.html; return r; };
+/* ---------- 相手の耳（音声認識の結果を「こう聞こえたかも」として見せる。判定はしない） ---------- */
+const useSR = () => !!(S.useSR && SR);
+function nearestWay(ways, text) {
+  let best = -1, br = 0; ways.forEach((w, j) => { const r = Math.sqrt(matchRate(w.e, text) * matchRate(text, w.e)); if (r > br) { br = r; best = j; } });
+  return br >= 0.5 ? best : -1;
+}
+function earHTML(ear, who, ways) {
+  const nm = esc(CHARS[who].name.split('（')[0]);
+  let h = '';
+  if (ear && ear.busy) h = `<div class="ear">👂 ${nm} が聞いています… どうぞ話して</div>`;
+  else if (ear && ear.text != null) { const j = nearestWay(ways, ear.text); h = `<div class="ear">👂 ${nm} にはこう聞こえたかも<div class="et">「${esc(ear.text)}」</div>${j >= 0 ? `<div class="small">「${esc(ways[j].e)}」に近い言い方だったみたい</div>` : ''}<div class="small">※ 音声認識は、ありそうな単語に直して聞き取るので、人の耳とはちがいます。判定ではありません。</div></div>`; }
+  else if (ear && ear.err) h = `<div class="ear">👂 ${esc(SR_ERR[ear.err] || ear.err)}</div>`;
+  if (useSR() && !S.srBoth && !(ear && ear.busy)) h += `<button class="btn" data-a="ear">👂 ${nm} に聞いてもらう（もう一度言う）</button>`;
+  return h;
+}
+async function runEar(st) { stopSpeak(); stopAudio(); st.ear = { busy: true }; render(); const r = await recognize(); st.ear = r; render(); }
+
 // 言ったあとの相手の返事：台本の次のセリフ。なければ短いあいづち
 const NODS = [['Okay!', 'うん！'], ['Cool!', 'いいね！'], ['Sure!', 'いいよ！'], ['Uh-huh!', 'うんうん！']];
 function replyOf(sc, i) {
@@ -1640,6 +1881,7 @@ ${rp ? `<div class="reply pop" data-a="replay">${face(rp.w, 44, { eye: 'happy' }
 <div class="win">
 ${s.gave ? `<p><b>だいじょうぶ。まずは「これだけでも通じる」から。</b>🔊 で聞いて、まねして言ってみよう。</p>` : `<p><b>どれで言っても正解。</b>自分が言ったのに近いものを選んでね。</p>`}
 ${s.rec ? `<div class="row"><button class="btn" data-a="mine">🎧 自分の声</button></div>` : ''}
+${earHTML(s.ear, s.reply ? s.reply.w : partnerOf(sc), ways)}
 <div class="ways">${order.map(j => { const w = ways[j]; return `<div class="way ${s.pick === j ? 'on' : ''} ${w.min ? 'min' : ''}">
   <div class="tx">${w.min ? '<span class="pk">これだけでも通じる</span>' : j === 0 ? '<span class="pk sc">台本の言い方</span>' : ''}${said[j] ? '<span class="pk ok">言えた</span>' : ''}<div class="en">${enHTML(w.c, { ph: false })}</div>${w.note ? `<div class="small">📝 ${esc(w.note)}</div>` : ''}</div>
   <div class="bt"><button class="mini" data-a="play" data-v="${j}">🔊</button><button class="mini pick" data-a="pick" data-v="${j}">${s.pick === j ? '✓ これ' : s.gave ? 'まねした' : 'これに近い'}</button></div></div>`; }).join('')}</div>
@@ -1661,15 +1903,17 @@ ${body}`,
       ctx: () => { V.ctxJa = true; speakLine(prev.en, prev.w); render(); },
       ex: () => { V.ex = true; render(); },
       rec: async () => {
-        stopSpeak(); V.err = ''; s.phase = 'rec'; render();
+        stopSpeak(); V.err = ''; s.phase = 'rec'; s.ear = null; render();
+        const srP = useSR() && S.srBoth ? recognize() : null;
         const c = startRec({ autoStop: true, silence: 1800, max: 15000 });
-        try { const r = await c.done; s.rec = r.blob ? r : null; s.phase = 'show'; s.reply = replyOf(sc, i); }
+        try { const r = await c.done; s.rec = r.blob ? r : null; s.phase = 'show'; s.reply = replyOf(sc, i); if (srP) s.ear = await srP; }
         catch (e) { V.err = 'マイクが使えません。声に出して言ってから「言った！」を押してください。'; s.phase = 'ask'; }
         render();
       },
       recStop: () => { curRec && curRec.stop(); },
       said: () => { stopSpeak(); s.phase = 'show'; s.reply = replyOf(sc, i); render(); },
       replay: () => speakLine(s.reply.en, s.reply.w),
+      ear: () => runEar(s),
       give: () => { stopSpeak(); s.gave = true; s.phase = 'show'; render(); const m = ways.findIndex(w => w.min); if (m >= 0) speakLine(ways[m].c, 'me'); },
       play: v => speakLine(ways[+v].c, 'me'),
       mine: () => { stopSpeak(); playBlob(s.rec.blob); },
@@ -1683,7 +1927,7 @@ ${body}`,
       nextS: () => {
         stopAll();
         if (s.pick != null) s.got++;
-        Object.assign(s, { i: s.i + 1, phase: 'ask', pick: null, gave: false, rec: null, ctxPlayed: false, reply: null, replyPlayed: false });
+        Object.assign(s, { i: s.i + 1, phase: 'ask', pick: null, gave: false, rec: null, ctxPlayed: false, reply: null, replyPlayed: false, ear: null });
         Object.assign(V, { ex: false, ctxJa: false, err: '' });
         if (s.i >= s.keys.length && s.src === 'scene') { const sc2 = sceneById(V.id).sc; scRec(sc2.id).say = true; checkClear(sc2); save(); }
         render(); window.scrollTo(0, 0);
@@ -1827,6 +2071,7 @@ ${q.sec != null ? `<div class="qsec">言い始めるまで ${q.sec.toFixed(1)}�
 ${rp && lv.id !== 'pass' ? `<div class="reply" data-a="replay">${face(rp.w, 44, { eye: 'happy' })}<div><div class="small">${esc(CHARS[rp.w].name)} のへんじ</div><div class="en">${enHTML(rp.en, { ph: false })}</div><div class="small">${esc(rp.ja)}</div></div><span class="r">🔊</span></div>` : ''}
 <div class="win">
 ${q.rec ? `<button class="btn" data-a="mine">🎧 自分の声</button>` : ''}
+${lv.id !== 'pass' ? earHTML(q.ear, rp ? rp.w : partner, ways) : ''}
 <p class="small">${lv.id === 'pass' ? 'まずは「これだけでも通じる」から。' : 'どれに近かった？（選ばなくても次へ進めます）'}</p>
 <div class="ways">${order.map(j => { const w = ways[j]; return `<div class="way ${q.pick === j ? 'on' : ''} ${w.min ? 'min' : ''}"><div class="tx">${w.min ? '<span class="pk">これだけでも通じる</span>' : ''}<div class="en">${enHTML(w.c, { ph: false })}</div></div>
 <div class="bt"><button class="mini" data-a="play" data-v="${j}">🔊</button>${lv.id === 'pass' ? '' : `<button class="mini pick" data-a="pick" data-v="${j}">${q.pick === j ? '✓ これ' : 'これに近い'}</button>`}</div></div>`; }).join('')}</div>
@@ -1849,17 +2094,20 @@ ${q.rec ? `<button class="btn" data-a="mine">🎧 自分の声</button>` : ''}
         else await sleep(800);
         if (tok !== playAllTok) return;
         q.phase = 'rec'; render(); sfx('tap');
+        const srP = useSR() && S.srBoth ? recognize() : null;
         const c = startRec({ autoStop: true, silence: 1300, max: 15000 });
         const giveUp = setTimeout(() => { if (q.phase === 'rec' && curRec === c) c.stop(); }, QWAIT);
         try {
           const r = await c.done; clearTimeout(giveUp);
           if (tok !== playAllTok) return;
+          if (srP) q.ear = await srP;
           finish(r.onset == null ? null : Math.max(0.1, r.onset / 1000), r.blob ? r : null);
         } catch (e) { clearTimeout(giveUp); if (tok !== playAllTok) return; q.phase = 'self'; render(); }
       },
       stop: () => { curRec && curRec.stop(); },
       selfLv: id => { const lv = [...QLV, QPASS].find(l => l.id === id); finish(null, null, lv); },
       replay: () => speakLine(q.reply.en, q.reply.w),
+      ear: () => runEar(q),
       mine: () => { stopSpeak(); playBlob(q.rec.blob); },
       play: v => speakLine(ways[+v].c, 'me'),
       pick: v => {
@@ -1868,7 +2116,7 @@ ${q.rec ? `<button class="btn" data-a="mine">🎧 自分の声</button>` : ''}
         if (!o[j]) { o[j] = 1; save(); sfx('new'); toast('新しい言い方を言えた！'); } else sfx('tap');
         render();
       },
-      next: () => { stopAll(); V.q = { ...q, i: q.i + 1, phase: 'ready', pick: null, rec: null, reply: null, replyPlayed: false, minPlayed: false, sec: null, prevSec: null, lv: null, err: '' }; render(); window.scrollTo(0, 0); },
+      next: () => { stopAll(); V.q = { ...q, i: q.i + 1, phase: 'ready', pick: null, rec: null, ear: null, reply: null, replyPlayed: false, minPlayed: false, sec: null, prevSec: null, lv: null, err: '' }; render(); window.scrollTo(0, 0); },
     },
   };
   function finish(sec, rec, lvForced) {
@@ -1939,6 +2187,12 @@ ${TTS.ok ? '' : '<p class="ngc">この端末のブラウザは、読み上げに
 <select data-c="voice"><option value="">自動</option>${vs.map(v => `<option value="${esc(v.name)}" ${S.voice === v.name ? 'selected' : ''}>${esc(v.name)}（${esc(v.lang)}）</option>`).join('')}</select>
 ${!vs.length && TTS.ok ? '<p class="small">英語の声が見つかりません。端末の設定で英語の音声を追加すると使えます。</p>' : ''}
 </div>
+<div class="win"><h2>音声認識（発音の確認）</h2>
+${SR ? `<label class="tg"><input type="checkbox" data-c="useSR" ${S.useSR ? 'checked' : ''}>音声認識を使う</label>
+<p class="small">「まねる」で聞き取られなかった単語を出し、「言ってみる」「とっさに言う」で「相手にはこう聞こえたかも」を出します。</p>
+<label class="tg"><input type="checkbox" data-c="srBoth" ${S.srBoth ? 'checked' : ''}>録音と同時に聞き取る（端末によっては録音か聞き取りが失敗します。そのときはオフにすると、もう一度言う方式になります）</label>
+<p class="small">ブラウザによっては、声がインターネット上のサービスに送られて文字にされます。認識はありそうな単語に直して聞き取るので、発音の判定としては甘めです。</p>` : '<p class="small">このブラウザは音声認識に対応していません。なくても遊べます（録音からの推定は使えます）。</p>'}
+</div>
 <div class="win"><h2>マイク</h2><p class="small">録音した声は保存されず、その場で聞くだけです。</p>
 ${V.recording ? `${meterHTML}<button class="btn red" data-a="recStop">■ 止める</button>` : `<div class="row"><button class="btn red" data-a="mic">● 録音テスト</button><button class="btn" data-a="micPlay" ${V.mt ? '' : 'disabled'}>🎧 聞く</button></div>`}
 ${V.err ? `<p class="ngc small">${esc(V.err)}</p>` : ''}</div>
@@ -1951,6 +2205,8 @@ ${V.err ? `<p class="ngc small">${esc(V.err)}</p>` : ''}</div>
       gap: b => { S.gap = +b.value; $('#gpv').textContent = (S.gap / 1000).toFixed(1) + '秒'; save(); },
       cut: b => { S.cut = b.checked; save(); },
       multi: b => { S.multi = b.checked; save(); },
+      useSR: b => { S.useSR = b.checked; save(); },
+      srBoth: b => { S.srBoth = b.checked; save(); },
       voice: b => { S.voice = b.value; save(); },
       sfx: b => { S.sfx = b.checked; save(); },
       test: () => speakLine('On your turn, | take a card | and put it on the table.', 'mia'),
@@ -1963,7 +2219,7 @@ ${V.err ? `<p class="ngc small">${esc(V.err)}</p>` : ''}</div>
       recStop: () => { curRec && curRec.stop(); },
       micPlay: () => playBlob(V.mt),
       tipsReset: () => { S.tips = {}; save(); toast('ヒントを出すようにしました'); },
-      reset: () => { if (V.rs) { const keep = { speed: S.speed, gap: S.gap, cut: S.cut, multi: S.multi, voice: S.voice, sfx: S.sfx }; S = Object.assign(DEF(), keep); save(); go('title'); toast('記録を消しました'); } else { V.rs = true; toast('もう一度押すと消えます'); } },
+      reset: () => { if (V.rs) { const keep = { speed: S.speed, gap: S.gap, cut: S.cut, multi: S.multi, voice: S.voice, sfx: S.sfx, useSR: S.useSR, srBoth: S.srBoth }; S = Object.assign(DEF(), keep); save(); go('title'); toast('記録を消しました'); } else { V.rs = true; toast('もう一度押すと消えます'); } },
     },
   };
 };
