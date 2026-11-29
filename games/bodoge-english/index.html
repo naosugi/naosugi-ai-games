@@ -257,6 +257,12 @@ hr{border:none;border-top:1px dashed rgba(255,255,255,.25);margin:10px 0}
 .chw .jas{margin:0}
 .jas span.nwj,span.nwj{background:var(--acc);color:#1a1a1a;border-radius:14px;padding:0 8px;font-weight:700}
 .jas span.old{background:#ffffff33;color:var(--txt)}
+.qres .qic{font-size:44px;line-height:1.1}
+.qres .qt{font-size:24px;font-weight:900;color:var(--acc);margin:2px 0}
+.qres.q-fast{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--acc)}
+.qres .qsec{margin-top:8px;font-weight:700}
+.qsum{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #ffffff33;font-size:16px}
+.qsum b{color:var(--acc);font-size:20px}
 </style>
 </head>
 <body>
@@ -867,7 +873,7 @@ function waysOf(l) {
 
 /* ---------- 保存 ---------- */
 const KEY = 'bodogeeng_save';
-const DEF = () => ({ v: 1, speed: 0.8, gap: 500, cut: true, multi: true, voice: '', sfx: true, scenes: {}, seen: {}, heard: {}, said: {}, cardsOk: {}, tips: {}, intro: false });
+const DEF = () => ({ v: 1, speed: 0.8, gap: 500, cut: true, multi: true, voice: '', sfx: true, scenes: {}, seen: {}, heard: {}, said: {}, cardsOk: {}, tips: {}, intro: false, quick: {} });
 let S = load();
 function load() {
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) return Object.assign(DEF(), j); } catch (e) {}
@@ -1377,6 +1383,7 @@ ${stageHTML('living', [{ who: 'mia', px: 80 }, { who: 'me', px: 92, eye: nClr ? 
 ${!S.intro ? `<div class="win"><h2>はじめに</h2><p>このゲームは、英語を<b>完璧に言う</b>ためではなく、<b>通じる言い方をたくさん知る</b>ためのものです。最初に「このゲームの考え方」を読んでみてください。</p><button class="btn pri" data-a="about">💡 このゲームの考え方</button></div>` : ''}
 <button class="btn pri cur" data-a="story">🎲 ストーリー<span class="r">${nx ? esc(nx.sc.title) : 'ぜんぶ遊んだ！'}</span></button>
 <button class="btn" data-a="review">💬 おさらい：言ってみる<span class="r">${nClr ? '遊んだ場面から' : '1場面遊ぶと開く'}</span></button>
+<button class="btn" data-a="quick">⚡ とっさに言う<span class="r">${nClr ? '遊んだ場面から' : '1場面遊ぶと開く'}</span></button>
 <div class="grid2">
 <button class="btn" data-a="dict">📖 フレーズ図鑑</button>
 <button class="btn" data-a="cardbook">🃏 カード帳</button>
@@ -1384,7 +1391,7 @@ ${!S.intro ? `<div class="win"><h2>はじめに</h2><p>このゲームは、英�
 <button class="btn" data-a="settings">⚙ せってい</button>
 </div>
 <p class="small center">ゲームの名前は実在のものですが、ゲームの絵は使っていません。<br>カードや説明書の英文は、本物の文ではなく、このゲーム用に書いたものです。</p>`,
-    acts: { about: () => go('about'), review: () => { if (!nClr) { toast('まず1つ場面を遊んでね'); return; } startReview(); }, dict: () => go('dict'), cardbook: () => go('cardbook'), settings: () => go('settings') },
+    acts: { about: () => go('about'), review: () => { if (!nClr) { toast('まず1つ場面を遊んでね'); return; } startReview(); }, quick: () => { if (!nClr) { toast('まず1つ場面を遊んでね'); return; } startQuick(); }, dict: () => go('dict'), cardbook: () => go('cardbook'), settings: () => go('settings') },
   };
 };
 
@@ -1693,8 +1700,9 @@ function sayEnd() {
 <p>新しく言えた言い方：<b style="font-size:24px;color:var(--acc)">${s.nw}</b></p>
 <p class="small">これまでに自分で言えた言い方は、ぜんぶで ${saidCount()} 個。<br>同じ文でも、ちがう言い方で言うと増えていきます。</p></div>
 ${sc && sc.cards && !S.scenes[sc.id]?.cards ? `<button class="btn pri cur" data-a="step" data-v="cards">④カードを読む へ</button>` : ''}
+<button class="btn" data-a="quickGo">⚡ とっさに言う にも挑戦</button>
 <div class="row"><button class="btn" data-a="again">もう一度</button>${s.src === 'review' ? `<button class="btn pri" data-a="more">ほかの文で</button>` : `<button class="btn pri" data-a="story">ストーリーへ</button>`}</div>`,
-    acts: { again: () => { V.s = newSay(s.keys, s.src); render(); }, more: () => startReview() },
+    acts: { again: () => { V.s = newSay(s.keys, s.src); render(); }, more: () => startReview(), quickGo: () => startQuick(s.keys) },
   };
 }
 
@@ -1758,6 +1766,125 @@ ${!S.scenes[sc.id]?.say ? `<button class="btn pri cur" data-a="step" data-v="say
 }
 
 /* ---------- カード帳 ---------- */
+/* ---------- とっさに言う ----------
+   相手のセリフが終わってから、言い始めるまでの時間を測る。どの言い方でもOK。
+   合格・不合格はなく、3段階のラベル（めやす）と、自分の前回の記録だけを出す */
+const QLV = [
+  { max: 1.5, id: 'fast', ic: '⚡', t: 'すぐ返せた！', d: '会話がテンポよく続く速さ' },
+  { max: 3, id: 'ok', ic: '💬', t: '会話になる速さ', d: '少し間があっても、会話は自然に続きます' },
+  { max: Infinity, id: 'slow', ic: '🙂', t: '言えた！', d: '考えてからでもOK。くり返すと早くなります' },
+];
+const QPASS = { id: 'pass', ic: '⏸', t: '今回はパス', d: '短い言い方を聞いて、まねしてみよう' };
+const QWAIT = 7000;
+const qLevel = sec => sec == null ? QPASS : QLV.find(l => sec <= l.max);
+function startQuick(keys) {
+  if (!keys) {
+    const pool = ALL_SCENES.filter(x => S.scenes[x.sc.id]?.clear).flatMap(x => x.sc.lines.map((l, i) => l.w === 'me' ? lineKey(x.sc.id, i) : null).filter(Boolean));
+    keys = shuffle(pool).slice(0, 8);
+  }
+  go('quick', { q: { keys: shuffle(keys), i: 0, phase: 'ready', log: [] } });
+}
+SCREENS.quick = () => {
+  const q = V.q;
+  const head = topBar('home', 'とっさに言う');
+  if (q.i >= q.keys.length) {
+    const cnt = id => q.log.filter(x => x === id).length;
+    return {
+      html: head + stageHTML('living', [{ who: 'mia', px: 80, eye: 'happy' }, { who: 'me', px: 96, eye: 'happy', hop: true, emo: '♪' }, { who: 'leo', px: 76, eye: 'happy' }], 'おつかれさま') + `
+<div class="win"><h2>おつかれさま！</h2>
+${[...QLV, QPASS].map(l => `<div class="qsum"><span>${l.ic} ${l.t}</span><b>${cnt(l.id)}</b></div>`).join('')}
+<p class="small">速さは自分の前回とくらべてみよう。言い方は、どれで言っても OK です。</p></div>
+<div class="row"><button class="btn" data-a="again">もう一度</button><button class="btn pri" data-a="more">ほかの文で</button></div>`,
+      acts: { again: () => startQuick(q.keys), more: () => startQuick() },
+    };
+  }
+  const k = q.keys[q.i], { x, i, line: l } = lineByKey(k), sc = x.sc;
+  const prev = i > 0 && !['me'].includes(sc.lines[i - 1].w) ? sc.lines[i - 1] : null;
+  const ways = waysOf(l), rec0 = S.quick[k];
+  const partner = prev && prev.w !== 'book' && prev.w !== 'card' ? prev.w : partnerOf(sc);
+  let body = '';
+  if (q.phase === 'ready') {
+    body = `<div class="win center"><p>相手のセリフが終わったら、すぐに英語で返そう。</p>
+<p class="small">言い方は何でも OK。単語だけでも大丈夫。<br>言い始めるまでの時間を、マイクで測ります。</p>
+${rec0 ? `<p class="small">この文の前回：${esc(qLevel(rec0.last).t)}（${rec0.last == null ? 'パス' : rec0.last.toFixed(1) + '秒'}）</p>` : ''}
+<button class="btn pri cur" data-a="go">▶ スタート</button></div>`;
+  } else if (q.phase === 'listen' || q.phase === 'rec') {
+    body = `<div class="win">
+${prev ? `<div class="ctx">${face(prev.w, 40)}<div><div class="small">${esc(CHARS[prev.w].name)}</div><div>${enHTML(prev.en, { ph: false })}</div></div></div>` : ''}
+<div class="say"><span class="small">💬 伝えたいこと</span><div class="jaBig">${esc(l.say)}</div></div>
+${q.phase === 'rec' ? `<p class="center"><b class="okc">いま！ 英語で言おう</b></p>${meterHTML}<button class="btn red" data-a="stop">■ 言い終わった</button>` : '<p class="center small">聞いて…</p>'}
+${q.err ? `<p class="ngc small">${esc(q.err)}</p>` : ''}</div>`;
+  } else if (q.phase === 'self') {
+    body = `<div class="win"><div class="say"><span class="small">💬 伝えたいこと</span><div class="jaBig">${esc(l.say)}</div></div>
+<p class="small">マイクが使えないので、自分で選んでください。</p>
+${[...QLV, QPASS].map(lv => `<button class="btn" data-a="selfLv" data-v="${lv.id}">${lv.ic} ${lv.t}<small style="display:block;font-weight:400;font-size:12px">${lv.d}</small></button>`).join('')}</div>`;
+  } else {
+    const lv = q.lv, rp = q.reply;
+    const order = lv.id === 'pass' ? [...ways.map((w, j) => j).filter(j => ways[j].min), ...ways.map((w, j) => j).filter(j => !ways[j].min)] : ways.map((w, j) => j);
+    body = `<div class="win center pop qres q-${lv.id}"><div class="qic">${lv.ic}</div><div class="qt">${lv.t}</div><div class="small">${lv.d}</div>
+${q.sec != null ? `<div class="qsec">言い始めるまで ${q.sec.toFixed(1)}秒${q.prevSec != null ? `（前回 ${q.prevSec.toFixed(1)}秒）` : ''}</div>` : ''}
+<div class="small" style="opacity:.8">ラベルの区切り（1.5秒・3秒）はめやすです</div></div>
+${rp && lv.id !== 'pass' ? `<div class="reply" data-a="replay">${face(rp.w, 44, { eye: 'happy' })}<div><div class="small">${esc(CHARS[rp.w].name)} のへんじ</div><div class="en">${enHTML(rp.en, { ph: false })}</div><div class="small">${esc(rp.ja)}</div></div><span class="r">🔊</span></div>` : ''}
+<div class="win">
+${q.rec ? `<button class="btn" data-a="mine">🎧 自分の声</button>` : ''}
+<p class="small">${lv.id === 'pass' ? 'まずは「これだけでも通じる」から。' : 'どれに近かった？（選ばなくても次へ進めます）'}</p>
+<div class="ways">${order.map(j => { const w = ways[j]; return `<div class="way ${q.pick === j ? 'on' : ''} ${w.min ? 'min' : ''}"><div class="tx">${w.min ? '<span class="pk">これだけでも通じる</span>' : ''}<div class="en">${enHTML(w.c, { ph: false })}</div></div>
+<div class="bt"><button class="mini" data-a="play" data-v="${j}">🔊</button>${lv.id === 'pass' ? '' : `<button class="mini pick" data-a="pick" data-v="${j}">${q.pick === j ? '✓ これ' : 'これに近い'}</button>`}</div></div>`; }).join('')}</div>
+</div>
+<button class="btn pri cur" data-a="next">${q.i < q.keys.length - 1 ? '次へ ▶' : 'おわり'}</button>`;
+  }
+  const result = q.phase === 'result';
+  return {
+    html: head + `<p class="small">${q.i + 1} / ${q.keys.length}　${esc(sc.title)}</p>` +
+      stageHTML(sc.bg, [{ who: result && q.reply ? q.reply.w : partner, px: 82, emo: result && q.lv.id !== 'pass' ? '！' : '', hop: result && q.lv.id !== 'pass' }, { who: 'me', px: 92, eye: result ? 'happy' : '' }]) + body,
+    after: () => {
+      if (result && q.reply && q.lv.id !== 'pass' && !q.replyPlayed) { q.replyPlayed = true; sleep(250).then(() => speakLine(q.reply.en, q.reply.w)).then(ok => { if (ok && q.reply.sid) markHeard(q.reply.sid, q.reply.li); }); }
+      if (result && q.lv.id === 'pass' && !q.minPlayed) { q.minPlayed = true; const m = ways.findIndex(w => w.min); if (m >= 0) sleep(250).then(() => speakLine(ways[m].c, 'me')); }
+    },
+    acts: {
+      go: async () => {
+        ac(); q.err = ''; q.phase = 'listen'; render();
+        const tok = playAllTok;
+        if (prev) { await speakLine(prev.en, prev.w); if (tok !== playAllTok) return; }
+        else await sleep(800);
+        if (tok !== playAllTok) return;
+        q.phase = 'rec'; render(); sfx('tap');
+        const c = startRec({ autoStop: true, silence: 1300, max: 15000 });
+        const giveUp = setTimeout(() => { if (q.phase === 'rec' && curRec === c) c.stop(); }, QWAIT);
+        try {
+          const r = await c.done; clearTimeout(giveUp);
+          if (tok !== playAllTok) return;
+          finish(r.onset == null ? null : Math.max(0.1, r.onset / 1000), r.blob ? r : null);
+        } catch (e) { clearTimeout(giveUp); if (tok !== playAllTok) return; q.phase = 'self'; render(); }
+      },
+      stop: () => { curRec && curRec.stop(); },
+      selfLv: id => { const lv = [...QLV, QPASS].find(l => l.id === id); finish(null, null, lv); },
+      replay: () => speakLine(q.reply.en, q.reply.w),
+      mine: () => { stopSpeak(); playBlob(q.rec.blob); },
+      play: v => speakLine(ways[+v].c, 'me'),
+      pick: v => {
+        const j = +v; q.pick = j;
+        const o = S.said[k] || (S.said[k] = {});
+        if (!o[j]) { o[j] = 1; save(); sfx('new'); toast('新しい言い方を言えた！'); } else sfx('tap');
+        render();
+      },
+      next: () => { stopAll(); V.q = { ...q, i: q.i + 1, phase: 'ready', pick: null, rec: null, reply: null, replyPlayed: false, minPlayed: false, sec: null, prevSec: null, lv: null, err: '' }; render(); window.scrollTo(0, 0); },
+    },
+  };
+  function finish(sec, rec, lvForced) {
+    const lv = lvForced || qLevel(sec);
+    const old = S.quick[k];
+    q.prevSec = old && old.last != null ? old.last : null;
+    q.sec = sec; q.rec = rec; q.lv = lv; q.log.push(lv.id);
+    if (sec != null || lvForced) S.quick[k] = { last: sec, lv: lv.id, n: (old?.n || 0) + 1 };
+    save();
+    q.reply = lv.id === 'pass' ? null : replyOf(sc, i);
+    q.phase = 'result';
+    if (lv.id === 'fast') { sfx('clear'); buzz([30, 30, 60]); } else if (lv.id !== 'pass') sfx('ok');
+    render();
+  }
+};
+
 SCREENS.cardbook = () => {
   const ids = Object.keys(CARDS);
   return {
