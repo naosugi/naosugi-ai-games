@@ -77,6 +77,16 @@ button{font-family:inherit;border:none;cursor:pointer}
 .row .rn small{font-size:12px;color:#666}
 .row .rm{font-size:22px}
 .lost{opacity:.3}
+.chip{display:inline-flex;align-items:center;gap:1px;background:#fff;border-radius:10px;padding:1px 5px;font-size:22px;line-height:1.2;border:2px solid #eee}
+.chip small{font-size:11px}
+.chip.hot{border-color:#f2b134;box-shadow:0 0 0 2px #ffe39a;animation:pulse 1.2s infinite}
+.fxdone{opacity:.3}
+.why{display:inline-block;font-size:12px;background:#fff8d8;border-radius:8px;padding:0 6px;margin-top:2px;color:#7a5a00}
+.tchoice{width:46%;background:#f7f7f7;border:4px solid #eee;border-radius:18px;padding:8px 4px;font-size:14px;line-height:1.35}
+.tchoice .ti{font-size:44px;display:block}
+.tchoice .tf{font-size:13px;color:#666;display:block}
+.tchoice .tp{font-size:30px;display:block;margin-top:2px}
+.tchoice.hot{border-color:#f2b134}
 /* ジオラマ */
 #ecoBox{position:relative;margin-top:8px;border-radius:14px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.15)}
 #eco{display:block;width:100%;aspect-ratio:192/72;image-rendering:pixelated;image-rendering:crisp-edges;background:#bde}
@@ -160,7 +170,7 @@ button{font-family:inherit;border:none;cursor:pointer}
 const UNITS = 12;          // ルーレットの目盛り(1目盛り30度)
 const SHINKA_UNITS = 4;    // ✨しんか の目盛り。のこり8目盛りは ➕(または なにもない)
 const GROW_SLOTS = 8;
-const MAXN = 10, START_N = 2, MAX_TRAITS = 3;
+const MAXN = 10, START_N = 2, MAX_TRAITS = 4;
 const ROUNDS = 14;          // 12ラウンドで5回の危機。そのあと新生代を2ラウンド
 const CRISIS_END = [4, 6, 8, 10, 12];   // このラウンドの終わりに大量絶滅
 const EVENT_END  = [5, 7, 9, 11, 13];   // このラウンドの終わりにできごと(13は新生代のできごと)
@@ -203,36 +213,36 @@ const FORM_TABLE = {
     [{e:'s:alga', n:'藻類'}],
     [{e:'s:cooksonia', n:'クックソニア(初期の陸上植物)'}],
     [{e:'s:lepidodendron', n:'リンボク(シダ植物のなかま)'}],
-    [{need:'sleep', e:'s:ginkgo', n:'イチョウのなかま'}, {e:'s:cycad', n:'ソテツのなかま'}],
-    [{need:'sleep', e:'s:conifer', n:'マツなどの針葉樹'}, {e:'s:flower', n:'花をさかせる植物'}],
-    [{need:'sleep', e:'s:oak', n:'ドングリのなる木(ブナのなかま)'}, {e:'s:broadleaf', n:'あたたかい広葉樹の森'}],
-    [{need:'coat', e:'s:conifer', n:'寒さに強い針葉樹の森'}, {e:'s:grass', n:'草原の草'}],
+    [{need:'sleep', e:'s:ginkgo', n:'イチョウのなかま'}, {need:'tall', e:'s:conifer', n:'針葉樹のなかま'}, {e:'s:cycad', n:'ソテツのなかま'}],
+    [{need:'bloom', e:'s:flower', n:'花をさかせる植物'}, {need:'tall', e:'s:conifer', n:'マツなどの針葉樹'}, {need:'sleep', e:'s:ginkgo', n:'イチョウのなかま'}, {e:'s:cycad', n:'ソテツのなかま'}],
+    [{need:'bloom', e:'s:flower', n:'花をさかせる植物'}, {need:'sleep', e:'s:oak', n:'ドングリのなる木(ブナのなかま)'}, {e:'s:broadleaf', n:'あたたかい広葉樹の森'}],
+    [{need:'coat', e:'s:conifer', n:'寒さに強い針葉樹の森'}, {need:'bloom', e:'s:flower', n:'花をさかせる植物'}, {need:'tall', e:'s:broadleaf', n:'広葉樹の森'}, {e:'s:grass', n:'草原の草'}],
   ],
   fun: [
     [{e:'s:chytrid', n:'ツボカビのなかま(水の中の菌類)'}],
-    [{e:'s:mycorrhiza', n:'植物の根とくらす菌類'}],
-    [{need:'coat', e:'s:lichen', n:'地衣類(菌類と藻類がいっしょにくらすもの)'}, {e:'s:bracket', n:'倒木を分解する菌類(サルノコシカケのなかまなど)'}],
-    [{need:'sleep', e:'s:mold', n:'カビのなかま'}, {e:'s:mushroom', n:'キノコのなかま'}],
-    [{need:'coat', e:'s:lichen', n:'地衣類(菌類と藻類がいっしょにくらすもの)'}, {e:'s:cordyceps', n:'虫につくキノコ(冬虫夏草のなかま)'}],
-    [{need:'small', e:'s:yeast', n:'酵母のなかま(1つの細胞の菌類)'}, {e:'s:mushroom', n:'キノコのなかま'}],
-    [{need:'coat', e:'s:lichen', n:'地衣類(トナカイなどの食べものにもなる)'}, {need:'small', e:'s:yeast', n:'酵母のなかま(1つの細胞の菌類)'}, {e:'s:mushroom', n:'キノコのなかま'}],
+    [{need:'symb', e:'s:mycorrhiza', n:'植物の根とくらす菌類'}, {need:'coat', e:'s:lichen', n:'地衣類(菌類と藻類がいっしょにくらすもの)'}, {e:'s:chytrid', n:'ツボカビのなかま'}],
+    [{need:'symb', e:'s:mycorrhiza', n:'植物の根とくらす菌類'}, {need:'coat', e:'s:lichen', n:'地衣類(菌類と藻類がいっしょにくらすもの)'}, {e:'s:bracket', n:'倒木を分解する菌類(サルノコシカケのなかまなど)'}],
+    [{need:'para', e:'s:cordyceps', n:'虫につくキノコ(冬虫夏草のなかま)'}, {need:'sleep', e:'s:mold', n:'カビのなかま'}, {need:'symb', e:'s:mycorrhiza', n:'植物の根とくらす菌類'}, {e:'s:mushroom', n:'キノコのなかま'}],
+    [{need:'para', e:'s:cordyceps', n:'虫につくキノコ(冬虫夏草のなかま)'}, {need:'symb', e:'s:mycorrhiza', n:'植物の根とくらす菌類'}, {need:'coat', e:'s:lichen', n:'地衣類'}, {e:'s:mushroom', n:'キノコのなかま'}],
+    [{need:'small', e:'s:yeast', n:'酵母のなかま(1つの細胞の菌類)'}, {need:'symb', e:'s:mycorrhiza', n:'植物の根とくらす菌類'}, {need:'para', e:'s:cordyceps', n:'虫につくキノコ'}, {e:'s:mushroom', n:'キノコのなかま'}],
+    [{need:'coat', e:'s:lichen', n:'地衣類(トナカイなどの食べものにもなる)'}, {need:'small', e:'s:yeast', n:'酵母のなかま(1つの細胞の菌類)'}, {need:'para', e:'s:cordyceps', n:'虫につくキノコ'}, {e:'s:mushroom', n:'キノコのなかま'}],
   ],
   art: [
     [{need:'fang', e:'s:anomalocaris', n:'アノマロカリス'}, {need:'eye', e:'s:anomalocaris', n:'アノマロカリス'}, {e:'s:trilobite', n:'三葉虫'}],
     [{need:'fang', e:'s:eurypterid', n:'ウミサソリ'}, {need:'lung', e:'s:scorpion', n:'サソリのなかま'}, {e:'s:trilobite', n:'三葉虫'}],
-    [{need:'eye', e:'s:meganeura', n:'メガネウラ'}, {need:'herb', e:'s:arthropleura', n:'アースロプレウラ'}, {need:'fang', e:'s:meganeura', n:'メガネウラ'}, {e:'s:roach', n:'ゴキブリに近いなかま'}],
-    [{need:'herb', e:'s:beetle', n:'甲虫のなかま'}, {e:'s:locust', n:'バッタのなかま'}],
-    [{need:'fang', e:'s:spider', n:'クモのなかま'}, {need:'herb', e:'s:bee', n:'ハチのなかま'}, {e:'s:ant', n:'アリやシロアリのなかま'}],
-    [{need:'fang', e:'s:spider', n:'クモのなかま'}, {need:'herb', e:'s:butterfly', n:'チョウのなかま'}, {e:'s:ant', n:'アリのなかま'}],
+    [{need:'fly', e:'s:meganeura', n:'メガネウラ'}, {need:'herb', e:'s:arthropleura', n:'アースロプレウラ'}, {need:'fang', e:'s:scorpion', n:'サソリのなかま'}, {e:'s:roach', n:'ゴキブリに近いなかま'}],
+    [{need:'herb', e:'s:beetle', n:'甲虫のなかま'}, {need:'fang', e:'s:spider', n:'クモのなかま'}, {e:'s:locust', n:'バッタのなかま'}],
+    [{need:'fly', e:'s:bee', n:'ハチのなかま'}, {need:'fang', e:'s:spider', n:'クモのなかま'}, {need:'herb', e:'s:beetle', n:'甲虫のなかま'}, {e:'s:ant', n:'アリやシロアリのなかま'}],
+    [{need:'fly', e:'s:butterfly', n:'チョウのなかま'}, {need:'fang', e:'s:spider', n:'クモのなかま'}, {need:'herb', e:'s:locust', n:'バッタのなかま'}, {e:'s:ant', n:'アリのなかま'}],
   ],
   ver: [
     [{e:'s:myllokunmingia', n:'ミロクンミンギア(あごのない魚)'}],
     [{need:'lung', e:'s:ichthyostega', n:'イクチオステガ'}, {need:'fang', e:'s:dunkleosteus', n:'ダンクルオステウス'}, {e:'s:lobefish', n:'デボン紀の魚(肉鰭類のなかま)'}],
     [{need:'fang', e:'s:dimetrodon', n:'ディメトロドン'}, {need:'herb', e:'s:edaphosaurus', n:'エダフォサウルス'}, {need:'lung', e:'s:salamander', n:'両生類のなかま'}, {e:'s:protoreptile', n:'初期の爬虫類のなかま'}],
     [{need:'small', e:'s:earlymammal', n:'初期のほにゅうるい'}, {need:'fang', e:'s:croc', n:'ワニに近いなかま'}, {need:'herb', e:'s:plateosaurus', n:'プラテオサウルス'}, {e:'s:eodino', n:'初期の恐竜のなかま'}],
-    [{need:'small', e:'s:earlymammal', n:'恐竜時代のほにゅうるい'}, {need:'fang', e:'s:trex', n:'ティラノサウルス'}, {need:'shell', e:'s:triceratops', n:'トリケラトプス'}, {need:'eye', e:'s:archaeopteryx', n:'鳥のなかま(始祖鳥など)'}, {e:'s:brachiosaurus', n:'ブラキオサウルスなどの恐竜'}],
-    [{need:'small', e:'s:mouse', n:'ネズミのなかま'}, {need:'fang', e:'s:weasel', n:'肉食のほにゅうるいのなかま'}, {need:'herb', e:'s:eohippus', n:'エオヒップス(ウマの祖先)'}, {need:'eye', e:'s:sparrow', n:'鳥のなかま'}, {e:'s:vbat', n:'コウモリのなかま'}],
-    [{need:'coat', e:'s:mammoth', n:'マンモス'}, {need:'fang', e:'s:smilodon', n:'スミロドン'}, {need:'herb', e:'s:zebra', n:'ウマのなかま'}, {need:'small', e:'s:mouse', n:'ネズミのなかま'}, {e:'s:monkey', n:'サルのなかま'}],
+    [{need:'fly', e:'s:archaeopteryx', n:'鳥のなかま(始祖鳥など)'}, {need:'small', e:'s:earlymammal', n:'恐竜時代のほにゅうるい'}, {need:'fang', e:'s:trex', n:'ティラノサウルス'}, {need:'shell', e:'s:triceratops', n:'トリケラトプス'}, {e:'s:brachiosaurus', n:'ブラキオサウルスなどの恐竜'}],
+    [{need:'fly', e:'s:vbat', n:'コウモリのなかま'}, {need:'small', e:'s:mouse', n:'ネズミのなかま'}, {need:'fang', e:'s:weasel', n:'肉食のほにゅうるいのなかま'}, {need:'herb', e:'s:eohippus', n:'エオヒップス(ウマの祖先)'}, {need:'eye', e:'s:sparrow', n:'鳥のなかま'}, {e:'s:monkey', n:'サルのなかま(初期の霊長類)'}],
+    [{need:'fly', e:'s:sparrow', n:'鳥のなかま'}, {need:'coat', e:'s:mammoth', n:'マンモス'}, {need:'fang', e:'s:smilodon', n:'スミロドン'}, {need:'herb', e:'s:zebra', n:'ウマのなかま'}, {need:'small', e:'s:mouse', n:'ネズミのなかま'}, {e:'s:monkey', n:'サルのなかま'}],
   ],
 };
 const SMALL = {cell:'s:cell', opi:'s:cell', ani:'s:worm', pla:'s:sprout', fun:'s:yeast', art:'s:ant', ver:'s:mouse'};
@@ -259,7 +269,28 @@ const TRAITS = {
          ad:'まわりの色にまぎれて、目のある動物に見つかりにくい。'},
   shell:{icon:'🛡️', name:'かたい からだ', ok:A, grow:'biter', needs:'fang',
          ad:'かたい殻や皮で、ほかの動物に食べられにくい。'},
+  tall: {icon:'🌳', name:'たかく のびる', ok:['pla'], grow:'always',
+         ad:'高くのびて、まわりの植物より多くの光を受けられる。'},
+  bloom:{icon:'🌸', name:'はなを さかせる', ok:['pla'], grow:'art', minEra:4,
+         ad:'花の蜜や花粉を食べにくる虫が、花粉をほかの花へ運ぶ。虫(🦐のなかま)がいると、ふえやすい。花をさかせる植物が広がったのは白亜紀ごろから。'},
+  symb: {icon:'🤝', name:'しょくぶつと くらす', ok:['fun'], grow:'pla',
+         ad:'植物の根とくらし(菌根)、土の中の水や栄養と、植物が光合成でつくった栄養をやりとりする。植物がいるとふえやすく、植物のふえられる上限も上がる。'},
+  para: {icon:'🐛', name:'むしに とりつく', ok:['fun'], grow:'art', minEra:3,
+         ad:'虫にとりついて栄養をとる(冬虫夏草のなかまなど)。虫(🦐のなかま)がいると、ふえやすい。'},
+  fly:  {icon:'🪶', name:'そらを とぶ', ok:['art','ver'], minEra:2,
+         ad:'空を飛べるので、ほかの動物に食べられにくい。昆虫は石炭紀にはもう飛んでいて、鳥はジュラ紀に現れた。'},
 };
+// とくちょうの効きめ(絵で見せる)
+function traitFx(t){
+  const T = TRAITS[t], out = [];
+  CRISES.forEach((c, i) => { if(c.save.includes(t)) out.push(`<span class="${S && i < S.crisis ? 'fxdone' : ''}">${c.icon}</span>`); });
+  if(T.grow) out.push('➕');
+  if(['camo','shell','fly'].includes(t)) out.push('🦷🚫');
+  if(t === 'symb') out.push('🌿⬆️');
+  return out.join('');
+}
+const traitHot = t => S && S.crisis < 5 && CRISES[S.crisis].save.includes(t);
+const traitChip = t => `<span class="chip${traitHot(t) ? ' hot' : ''}">${TRAITS[t].icon}<small>${traitFx(t)}</small></span>`;
 const COEVO = {
   eye: {gives:'camo', kid:'👁️ めの ある どうぶつが あらわれた！<br>これからは ✨から 🎨かくれいろ も でるよ',
         ad:'目で獲物をさがす動物がいると、まわりにまぎれる色のものほど食べられにくく、生き残りやすくなります。それがくり返されて、かくれいろのような特徴が広がったと考えられています(自然選択)。食べる側と食べられる側がおたがいに影響しあう進化を「共進化」といいます。目の誕生がカンブリア紀の多様化にかかわったという説もありますが、仮説のひとつです。'},
@@ -279,15 +310,20 @@ const ERAS = [
 ];
 const CRISES = [
   {icon:'❄️', name:'こおりの じだい',        era:'オルドビス紀の終わり', save:['coat','sleep'],
-   t:'約4億4千万年前。氷河期による寒冷化などが主な原因と考えられています。'},
+   t:'約4億4千万年前。氷河期による寒冷化などが主な原因と考えられています。',
+   why:'寒さに強いもの(🧥)や、休眠・胞子などでじっと待てるもの(💤)が、生き残りやすかったと考えられます。'},
   {icon:'🫧', name:'うみの さんそが へった', era:'デボン紀の後期', save:['lung','small'],
-   t:'海の酸素不足などが原因の候補とされていますが、はっきりとは分かっていません。'},
-  {icon:'🌋', name:'おおきな ふんか',        era:'ペルム紀の終わり', save:['lung','sleep'],
-   t:'史上最大の大量絶滅。シベリアでの巨大な火山活動が引き金になったと考えられています。'},
-  {icon:'🔥', name:'ふんかで あつく なった', era:'三畳紀の終わり', save:['small','shell'],
-   t:'大規模な火山活動による環境の変化が主な原因と考えられています。'},
+   t:'海の酸素不足などが原因の候補とされていますが、はっきりとは分かっていません。',
+   why:'海の酸素が少なくなっても、空気を吸えるもの(🫁)や、体が小さく少しの酸素ですむもの(🔹)は、生き残りやすかったと考えられます。'},
+  {icon:'🌋', name:'おおきな ふんか',        era:'ペルム紀の終わり', save:['sleep','small'],
+   t:'史上最大の大量絶滅。シベリアでの巨大な火山活動が引き金になり、地球が暑くなり、海の酸素も減ったと考えられています。',
+   why:'穴にもぐって休むことができ、体が小さめだったリストロサウルスのなかまなどが生き残りました。リストロサウルスが冬眠に近い状態をとれた証拠を示す研究もあります(💤🔹)。'},
+  {icon:'🔥', name:'ふんかで あつく なった', era:'三畳紀の終わり', save:['coat','lung'],
+   t:'大規模な火山活動による環境の変化が主な原因と考えられています。',
+   why:'噴火のあとの寒い時期を、羽毛のような体毛をもつ恐竜が乗りこえたという説(🧥)や、酸素の少ない環境で、恐竜の効率のよい呼吸のしくみが有利だったという説(🫁)があります。'},
   {icon:'☄️', name:'いんせきが おちた',      era:'白亜紀の終わり', save:['small','sleep'],
-   t:'約6600万年前。巨大な隕石の衝突が主な原因と考えられ、鳥をのぞく恐竜が絶滅しました。'},
+   t:'約6600万年前。巨大な隕石の衝突が主な原因と考えられ、鳥をのぞく恐竜が絶滅しました。',
+   why:'体が小さいもの(🔹)や、タネ・巣穴・休眠などでじっと待てるもの(💤)が、生き残りやすかったと考えられています。'},
 ];
 
 /* ============ 図鑑(説明は読み聞かせ用の下書き。要事実確認) ============ */
@@ -298,7 +334,7 @@ const ZUKAN = [
   {id:'anoma', e:'s:anomalocaris', name:'アノマロカリス', era:0, st:'art', tr:'eye', t:'カンブリア紀の海の大きな捕食者だったと考えられている、節足動物に近いなかま。大きな複眼をもっていたことが化石からわかっています。'},
   {id:'myllo', e:'s:myllokunmingia', name:'ミロクンミンギア', era:0, st:'ver', tr:null, t:'カンブリア紀の、とても古い魚のなかま。あごはまだありませんでした。脊椎動物の初期の例のひとつと考えられています。'},
   {id:'cookso', e:'s:cooksonia', name:'クックソニア', era:1, st:'pla', tr:null, t:'陸に上がった初期の植物のひとつ。高さ数cmほどの、小さな植物でした。'},
-  {id:'myco', e:'s:mycorrhiza', name:'植物の根とくらす菌類', era:1, st:'fun', tr:null, t:'初期の陸上植物の化石の中から、菌類がすみついたあとが見つかっています。植物と菌類の両方に利益がある関係(共生)だったと考えられています。'},
+  {id:'myco', e:'s:mycorrhiza', name:'植物の根とくらす菌類', era:1, st:'fun', tr:'symb', t:'初期の陸上植物の化石の中から、菌類がすみついたあとが見つかっています。植物と菌類の両方に利益がある関係(共生)だったと考えられています。'},
   {id:'eurypt', e:'s:eurypterid', name:'ウミサソリ', era:1, st:'art', tr:'fang', t:'シルル紀などの海や川にいた節足動物の捕食者。大きなものは2mをこえたとされます。'},
   {id:'dunkle', e:'s:dunkleosteus', name:'ダンクルオステウス', era:1, st:'ver', tr:'fang', t:'デボン紀の海にいた大型の魚。頭がかたい骨の板でおおわれ、強いあごをもつ捕食者でした。'},
   {id:'chytrid', e:'s:chytrid', name:'ツボカビのなかま', era:0, st:'fun', tr:null, t:'水の中でくらす菌類のなかま。しっぽ(べん毛)で泳ぐ胞子をつくります。菌類の中でも古いタイプのなかまと考えられています。'},
@@ -308,24 +344,24 @@ const ZUKAN = [
   {id:'edapho', e:'s:edaphosaurus', name:'エダフォサウルス', era:2, st:'ver', tr:'herb', t:'ディメトロドンに似た、背中に帆をもつ動物。こちらは植物を食べていたと考えられています。'},
   {id:'lichen', e:'s:lichen', name:'地衣類(ちいるい)', era:2, st:'fun', tr:'coat', t:'菌類と藻類がいっしょにくらしている生き物。岩や木の表面に生え、寒さや乾燥にとても強いものが多くいます。'},
   {id:'linbo', e:'s:lepidodendron', name:'リンボク', era:2, st:'pla', tr:null, t:'石炭紀の森に生えていた、木のように大きくなるシダ植物のなかま。のちに石炭のもとになりました。'},
-  {id:'megan', e:'s:meganeura', name:'メガネウラ', era:2, st:'art', tr:'eye', t:'石炭紀にいた、とても大きなトンボのなかま。はねを広げると70cmほどあったとされます。'},
+  {id:'megan', e:'s:meganeura', name:'メガネウラ', era:2, st:'art', tr:'fly', t:'石炭紀にいた、とても大きなトンボのなかま。はねを広げると70cmほどあったとされます。'},
   {id:'arthro', e:'s:arthropleura', name:'アースロプレウラ', era:2, st:'art', tr:'herb', t:'石炭紀にいた、とても大きなヤスデのなかま。植物などを食べていたと考えられています。'},
   {id:'dimet', e:'s:dimetrodon', name:'ディメトロドン', era:2, st:'ver', tr:'fang', t:'ペルム紀の、背中に大きな帆をもつ捕食者。恐竜ではなく、ほにゅうるいに近いなかまです。'},
   {id:'ginkgo', e:'s:ginkgo', name:'イチョウのなかま', era:3, st:'pla', tr:'sleep', t:'恐竜の時代に栄えた植物のなかま。タネでふえます。いまも生き残っているので「生きた化石」とよばれます。'},
   {id:'plateo', e:'s:plateosaurus', name:'プラテオサウルス', era:3, st:'ver', tr:'herb', t:'三畳紀の後期にいた、首の長い植物食の恐竜。'},
   {id:'mammal0', e:'s:earlymammal', name:'さいしょの ほにゅうるい', era:3, st:'ver', tr:'small', t:'三畳紀の終わりごろに、小さなほにゅうるいのなかまが現れたと考えられています。虫などを食べていたようです。'},
-  {id:'flower', e:'s:flower', name:'花をさかせる植物', era:4, st:'pla', tr:null, t:'恐竜の時代の後半に広がった植物。虫が花の蜜や花粉を食べるときに、花粉が別の花に運ばれます。花と虫の両方に利益がある関係(相利共生)です。'},
+  {id:'flower', e:'s:flower', name:'花をさかせる植物', era:4, st:'pla', tr:'bloom', t:'恐竜の時代の後半に広がった植物。虫が花の蜜や花粉を食べるときに、花粉が別の花に運ばれます。花と虫の両方に利益がある関係(相利共生)です。'},
   {id:'termi', e:'s:ant', name:'シロアリのなかま', era:4, st:'art', tr:null, t:'恐竜の時代にはもういたことが化石からわかっている昆虫。木を食べて分解します。'},
   {id:'brachi', e:'s:brachiosaurus', name:'ブラキオサウルス', era:4, st:'ver', tr:'herb', t:'首の長い、とても大きな植物食の恐竜。高いところの葉を食べていたと考えられています。'},
   {id:'trice', e:'s:triceratops', name:'トリケラトプス', era:4, st:'ver', tr:'shell', t:'3本の角と大きなえりをもつ植物食の恐竜。白亜紀の終わりごろに生きていました。'},
   {id:'trex', e:'s:trex', name:'ティラノサウルス', era:4, st:'ver', tr:'fang', t:'白亜紀の終わりにいた大型の肉食恐竜。とても強い、かむ力をもっていたと考えられています。'},
   {id:'mold', e:'s:mold', name:'カビのなかま', era:3, st:'fun', tr:'sleep', t:'たくさんの胞子をつくってふえる菌類。胞子は乾燥などに強いものが多く、悪い時期をのりこえやすいとされます。'},
-  {id:'cordy', e:'s:cordyceps', name:'虫につくキノコ', era:4, st:'fun', tr:null, t:'白亜紀の琥珀の中から、虫にとりついた菌類の化石が見つかっています。いまも、冬虫夏草とよばれる、虫にとりつくキノコのなかまがいます。'},
+  {id:'cordy', e:'s:cordyceps', name:'虫につくキノコ', era:4, st:'fun', tr:'para', t:'白亜紀の琥珀の中から、虫にとりついた菌類の化石が見つかっています。いまも、冬虫夏草とよばれる、虫にとりつくキノコのなかまがいます。'},
   {id:'spider', e:'s:spider', name:'クモのなかま', era:4, st:'art', tr:'fang', t:'ほかの虫を食べる節足動物。クモのなかまはとても古く、恐竜の時代にはもう多くの種類がいました。'},
-  {id:'bird', e:'s:archaeopteryx', name:'鳥のなかま', era:4, st:'ver', tr:'eye', t:'鳥は恐竜のなかまから現れました。ジュラ紀の始祖鳥などが知られています。'},
+  {id:'bird', e:'s:archaeopteryx', name:'鳥のなかま', era:4, st:'ver', tr:'fly', t:'鳥は恐竜のなかまから現れました。ジュラ紀の始祖鳥などが知られています。'},
   {id:'rodent', e:'s:mouse', name:'ネズミのなかま', era:5, st:'ver', tr:'small', t:'新生代のはじめに、ネズミのような小さなほにゅうるい(げっ歯類)が広がりました。いまも、ほにゅうるいの中でいちばん種類が多いなかまです。'},
   {id:'eohip', e:'s:eohippus', name:'エオヒップス', era:5, st:'ver', tr:'herb', t:'新生代のはじめにいた、キツネくらいの大きさのウマの祖先。森で木の葉などを食べていたと考えられています。'},
-  {id:'bat', e:'s:vbat', name:'コウモリのなかま', era:5, st:'ver', tr:null, t:'新生代のはじめごろの地層から、コウモリの化石が見つかっています。空を飛ぶほにゅうるいです。'},
+  {id:'bat', e:'s:vbat', name:'コウモリのなかま', era:5, st:'ver', tr:'fly', t:'新生代のはじめごろの地層から、コウモリの化石が見つかっています。空を飛ぶほにゅうるいです。'},
   {id:'yeast', e:'s:yeast', name:'酵母のなかま', era:5, st:'fun', tr:'small', t:'1つの細胞でくらす菌類。パンやお酒づくりに使われるなかまもいます。'},
   {id:'grass', e:'s:grass', name:'イネ科の草', era:6, st:'pla', tr:null, t:'新生代に草原が大きく広がりました。草原では、草を食べる動物がふえました。'},
   {id:'mush', e:'s:mushroom', name:'キノコのなかま', era:5, st:'fun', tr:null, t:'落ち葉や倒れた木を分解して、土に栄養を戻す分解者。菌類はとても古くからいます。'},
@@ -381,10 +417,16 @@ let soundOn = store.get('shinka_sound', true);
 const SAY_WORDS = {'🦠':'ちいさな いきもの','🌿':'しょくぶつ','🍽️':'たべる なかま','🍄':'きのこ','🐾':'どうぶつ','🦐':'むしや えび','🐟':'せぼねの なかま',
   '⭐':'ほし','🌙':'つき','☀️':'たいよう','💎':'ダイヤ','❤️':'ハート','🔶':'オレンジ','🤖':'コンピューター',
   '💤':'じっと まつ','🔹':'ちいさい からだ','🧥':'さむさに つよい','🫁':'くうきを すう','👁️':'め','🌱':'しょくぶつを たべる','🦷':'どうぶつを たべる','🎨':'かくれいろ','🛡️':'かたい からだ',
-  '❄️':'こおり','🫧':'さんそ','🌋':'ふんか','🔥':'ひ','☄️':'いんせき','➕':''};
+  '❄️':'こおり','🫧':'さんそ','🌋':'ふんか','🔥':'ひ','☄️':'いんせき','➕':'',
+  '🌳':'たかく のびる','🌸':'はなを さかせる','🤝':'しょくぶつと くらす','🐛':'むしに とりつく','🪶':'そらを とぶ'};
 function sayText(t){
   let s = String(t).replace(/<img[^>]*alt="([^"]*)"[^>]*>/g, ' $1 ').replace(/<[^>]+>/g, '、');
-  Object.keys(SAY_WORDS).sort((a, b) => b.length - a.length).forEach(k => { s = s.split(k).join(SAY_WORDS[k] ? ' ' + SAY_WORDS[k] + ' ' : ' '); });
+  Object.keys(SAY_WORDS).sort((a, b) => b.length - a.length).forEach(k => {
+    const w = SAY_WORDS[k];
+    const rest = s.split(k).join('');
+    // 同じ文の中に その言葉が あれば 絵文字は 読まない(「☄️ いんせきが」を「いんせき いんせきが」と読まないように)
+    s = s.split(k).join(w && !rest.includes(w.split(' ')[0]) ? ' ' + w + ' ' : ' ');
+  });
   s = s.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}○●・→➡️⬆️⬇️]/gu, ' ');
   return s.replace(/\s+/g, ' ').replace(/(、\s*)+/g, '、').trim();
 }
@@ -425,7 +467,7 @@ const markOf = p => p.human ? (p.mark || MARKS[p.id]) : '🤖';
 const markHtml = (p, size = 40) => `<span class="mark" style="width:${size}px;height:${size}px;border:${Math.round(size / 8)}px solid ${colorOf(p)};font-size:${Math.round(size * 0.5)}px">${markOf(p)}</span>`;
 const sumN = k => S.pieces.filter(p => p.st === k).reduce((a, p) => a + p.n, 0);
 const isAnimal = p => STAGES[p.st].animal;
-const unlocked = t => !TRAITS[t].needs || S.pieces.some(p => p.traits.includes(TRAITS[t].needs));
+const unlocked = t => (!TRAITS[t].needs || S.pieces.some(p => p.traits.includes(TRAITS[t].needs))) && eraNow() >= (TRAITS[t].minEra || 0);
 const traitOK = (t, st) => TRAITS[t].ok.includes(st);
 
 function newGame(nh, marks = []){
@@ -441,7 +483,7 @@ function capOf(p){
   const others = S.pieces.filter(q => q.st !== p.st).reduce((a, q) => a + q.n, 0);
   let c = MAXN;
   switch(p.st){
-    case 'pla': c = 4 + Math.floor(sumN('fun') / 2); break;
+    case 'pla': c = 4 + Math.floor(sumN('fun') / 2) + (S.pieces.some(q => q.st === 'fun' && q.traits.includes('symb')) ? 2 : 0); break;
     case 'fun': c = 3 + Math.floor(others / 3) + Math.floor((S.dead || 0) / 4); break;   // しがいが多いと ふえられる
     case 'ani': case 'art': case 'ver':
       c = (p.st === 'art' ? 4 : 2) + Math.floor(sumN('pla') * 2 / 3) + (p.traits.includes('fang') ? Math.floor(S.pieces.filter(q => q !== p && isAnimal(q)).reduce((a, q) => a + q.n, 0) / 4) : 0);
@@ -678,12 +720,14 @@ function render(){
   const meEl = $('#me');
   meEl.style.borderColor = colorOf(me); meEl.style.background = STAGES[me.st].color; meEl.dataset.id = me.id;
   meEl.innerHTML = `<div class="mm">${markHtml(me, 62)}</div><div class="mb">
-    <div class="mh"><span class="mf">${f}</span><span class="mnm">${stIcon(me.st)} ${STAGES[me.st].name}<br>${formName(me)}</span></div>
+    <div class="mh"><span class="mf">${f}</span><span class="mnm">${stIcon(me.st)} ${STAGES[me.st].name}<br>${formName(me)}${whyForm(me)}</span></div>
     <div class="mn">${nRow(f, me.n, 0, capOf(me))}</div>
-    <div class="mt">${me.traits.map(t => TRAITS[t].icon).join('') || '<span style="font-size:13px;color:#888">とくちょう なし</span>'}${tag}</div></div>`;
+    <div class="mt">${me.traits.map(traitChip).join('') || '<span style="font-size:13px;color:#888">とくちょう なし</span>'}${tag}</div></div>`;
   $('#panels').innerHTML = S.pieces.map(p => `<div class="pn${p.id === S.cur ? ' cur' : ''}" data-id="${p.id}" style="border-color:${colorOf(p)};background:${STAGES[p.st].color}">
     ${markHtml(p, 26)}<span class="pf">${form(p)}</span>${p.n}<span style="opacity:.5">/${capOf(p)}</span><div class="pt">${p.traits.map(t => TRAITS[t].icon).join('')}</div></div>`).join('');
 }
+// その姿に なった りゆう(形質)
+function whyForm(p){ const v = formInfo(p); return v.need && !p.small ? `<br><span class="why">${TRAITS[v.need].icon} ${TRAITS[v.need].name} から この すがた</span>` : ''; }
 function narr(t, say = true, a = ''){ $('#narrK').innerHTML = t; $('#narrA').innerHTML = a; if(say) speak(t); }
 
 /* ============ オーバーレイ ============ */
@@ -733,6 +777,7 @@ function growBonus(p){
     if(g === 'prey' && others.some(isAnimal)) return t;
     if(g === 'seer' && others.some(q => q.traits.includes('eye'))) return t;
     if(g === 'biter' && others.some(q => q.traits.includes('fang'))) return t;
+    if(g === 'art' && others.some(q => q.st === 'art')) return t;
   }
   return null;
 }
@@ -750,16 +795,7 @@ const addN = (p, k) => { const b = p.n; p.n = Math.max(p.n, Math.min(capOf(p), p
 // 結果を {big, kid, ad, html, after} で返す(表示は呼び出し側)
 function resultOf(p, k){
   if(k === 'none') return {big:'・', kid:'なにも ない ばしょ', ad:'いまは、どの生き物の食べものもない場所です。生き物がふえて食べもののつながりが広がると、ここも➕になります。'};
-  if(k === 'shinka'){
-    const pool = Object.keys(TRAITS).filter(t => traitOK(t, p.st) && unlocked(t) && !p.traits.includes(t));
-    if(!pool.length) return {big:'✨', kid:'もう ぜんぶ そろってる', ad:'持てるとくちょうは、もう全部そろっています。'};
-    const t = pick(pool), T = TRAITS[t];
-    p.traits.push(t); const dropped = p.traits.length > MAX_TRAITS ? p.traits.shift() : null;
-    let after = null;
-    if(COEVO[t] && !S.coevo[t]){ S.coevo[t] = true; after = COEVO[t]; (S.log = S.log || {}).coevo = 1; }
-    return {big:'✨' + T.icon, kid:`しんか！ ${T.name} が あらわれた`, short:`✨${T.icon} あらわれた`,
-      ad:`「${T.name}」をもつものが、${formName(p)}の中に現れて広がりました。${T.ad}${dropped ? `(とくちょうは${MAX_TRAITS}つまで。${TRAITS[dropped].name}はなくなりました)` : ''}`, after, fan:true};
-  }
+  if(k === 'shinka') return null;   // ✨は shinkaFlow で あつかう
   if(k === p.st){
     const bt = growBonus(p), ceno = S.crisis >= 5 ? 1 : 0, got = addN(p, (p.st === 'art' ? 3 : 2) + (bt ? 1 : 0) + ceno), cap = capOf(p);
     return got ? {big:'➕' + form(p), kid:`${form(p)} が ${got}ひき ふえた！`, short:`➕ ${got}ひき ふえた`, html:pRow(p), fan:true,
@@ -776,6 +812,64 @@ function resultOf(p, k){
           ad: got ? `${STAGES[k].name}の➕でした。${STAGES[k].name}が${got}ひきふえます。プレイヤーどうしの「プレゼント」です。いろいろな系統がいるほど、プレゼントのチャンスもふえます。` : `${STAGES[k].name}の➕でしたが、食べものが足りず、ふえられませんでした。`};
 }
 
+/* ============ ✨しんか:2つから えらぶ ============ */
+const usefulNow = (p, t) => traitHot(t) || growBonus({...p, traits:[t]}) === t || (['camo','shell','fly'].includes(t) && S.pieces.some(q => q !== p && q.traits.includes('fang')));
+function shinkaOptions(p){
+  const pool = Object.keys(TRAITS).filter(t => traitOK(t, p.st) && unlocked(t) && !p.traits.includes(t));
+  if(pool.length <= 2) return pool;
+  const hot = pool.filter(traitHot), a = hot.length ? pick(hot) : pick(pool);
+  return [a, pick(pool.filter(t => t !== a))];
+}
+// とくちょうを 加えたら 姿が どう変わるか
+function previewForm(p, t, drop){ const q = {...p, traits:[...p.traits.filter(x => x !== drop), t]}; return formInfo(q); }
+function choose(title, items, foot){
+  return new Promise(res => {
+    const ov = overlay(`<div class="msg">${title}</div><div class="btnrow">${items.map((it, i) => `<button class="tchoice${it.hot ? ' hot' : ''}" data-i="${i}">${it.html}</button>`).join('')}</div>${foot ? `<div class="sub" style="margin-top:10px">${foot}</div>` : ''}`);
+    ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { beep(760); ov.remove(); res(+b.dataset.i); });
+  });
+}
+async function shinkaFlow(p, human){
+  const opts = shinkaOptions(p);
+  if(!opts.length) return {big:'✨', kid:'もう ぜんぶ そろってる', short:'✨ もう ぜんぶ', ad:'持てるとくちょうは、もう全部そろっています。'};
+  const before = formInfo(p);
+  let t;
+  if(human){
+    speak('どっちを えらぶ？');
+    const i = await choose('✨ しんか！<br>どっちを えらぶ？', opts.map(x => {
+      const nf = previewForm(p, x), ch = nf.e !== before.e;
+      return {hot:traitHot(x), html:`<span class="ti">${TRAITS[x].icon}</span><b>${TRAITS[x].name}</b><span class="tf">${traitFx(x)}${traitHot(x) ? ' ← つぎの ききに つよい' : ''}</span>${ch ? `<span class="tp">▶${icon(nf.e)}</span>` : ''}`};
+    }), '実際の生き物は、選んで進化するわけではありません。ゲームでは、どの特徴をもつなかまが広がるかを、プレイヤーが選びます。<br>' + opts.map(x => `${TRAITS[x].icon}${TRAITS[x].name}：${TRAITS[x].ad}`).join('<br>'));
+    t = opts[i];
+  } else {
+    t = opts.find(x => traitHot(x)) || opts.find(x => usefulNow(p, x)) || opts[0];
+  }
+  let dropped = null;
+  if(p.traits.length >= MAX_TRAITS){
+    if(human){
+      speak('とくちょうは 4つまで。どれと とりかえる？');
+      const items = p.traits.map(x => ({hot:false, html:`<span class="ti">${TRAITS[x].icon}</span>${TRAITS[x].name}<span class="tf">${traitFx(x)}</span>`}));
+      items.push({hot:false, html:`<span class="ti">🙅</span>とりかえない<span class="tf">${TRAITS[t].icon}は あきらめる</span>`});
+      const i = await choose(`とくちょうは ${MAX_TRAITS}つまで<br>${TRAITS[t].icon} と どれを とりかえる？`, items, 'いま持っているとくちょうと入れかえるか、新しいとくちょうをあきらめるかを選びます。');
+      if(i === p.traits.length) return {big:TRAITS[t].icon + '🙅', kid:'とりかえなかった', short:'✨ とりかえなかった', ad:'いまのとくちょうのままにしました。'};
+      dropped = p.traits[i];
+    } else {
+      const useless = p.traits.find(x => !usefulNow(p, x));
+      if(!useless && !traitHot(t)) return {big:'✨', kid:'とりかえなかった', short:`✨${TRAITS[t].icon} とりかえなかった`, ad:''};
+      dropped = useless || p.traits[0];
+    }
+    p.traits = p.traits.filter(x => x !== dropped);
+  }
+  p.traits.push(t);
+  const T = TRAITS[t], nowF = formInfo(p), changed = nowF.e !== before.e;
+  let after = null;
+  if(COEVO[t] && !S.coevo[t]){ S.coevo[t] = true; after = COEVO[t]; (S.log = S.log || {}).coevo = 1; }
+  return {big: changed ? `<span class="swap" style="justify-content:center;font-size:56px"><span class="old">${icon(before.e)}</span><i>▶</i><span class="pop">${icon(nowF.e)}</span></span>` : '✨' + T.icon,
+    kid: changed ? `${T.icon} ${T.name} で<br>すがたが かわった！` : `しんか！ ${T.name} が あらわれた`,
+    short: changed ? `✨${T.icon} → ${icon(nowF.e)}` : `✨${T.icon} あらわれた`,
+    html:`<div class="mt" style="justify-content:center;font-size:24px">${p.traits.map(traitChip).join('')}</div>`,
+    ad:`「${T.name}」をもつものが、なかまの中に現れて広がりました。${T.ad}${changed ? `この特徴をもつなかまとして、「${nowF.n}」のすがたになりました。` : ''}${dropped ? `(とくちょうは${MAX_TRAITS}つまで。${TRAITS[dropped].name}はなくなりました)` : ''}`, after, fan:true};
+}
+
 /* ============ 手番 ============ */
 async function humanTurn(p){
   S.cur = p.id; S.lastCur = p.id; render();
@@ -783,7 +877,7 @@ async function humanTurn(p){
   narr(`${markOf(p)} の ばん！ ルーレットを まわしてね`, true, `${formName(p)}(${STAGES[p.st].name})の番です。止まったところで、なかまがふえたり、とくちょうが現れたりします。`);
   await waitSpin(p);
   const k = await spin(false);
-  const r = resultOf(p, k); render(); if(r.fan) fanfare();
+  const r = k === 'shinka' ? await shinkaFlow(p, true) : resultOf(p, k); render(); if(r.fan) fanfare();
   await popup(r.big, r.kid, {html:r.html || '', sub:r.ad});
   if(r.after) await popup('✨' + TRAITS[r.after.gives].icon, r.after.kid, {sub:r.after.ad});
   await checkZukan(p);
@@ -797,7 +891,7 @@ async function cpuTurns(){
     $('#spin').innerHTML = '<span class="sm">🤖</span>まわす';
     narr(`🤖 が まわすよ`, false, `コンピューターの${formName(p)}(${STAGES[p.st].name})の番です。`);
     const k = await spin(true);
-    const r = resultOf(p, k); render();
+    const r = k === 'shinka' ? await shinkaFlow(p, false) : resultOf(p, k); render();
     rows.push(`<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span><span class="rn">${r.short || r.kid}</span></div>`);
     if(r.after) afters.push(r.after);
     await sleep(300);
@@ -955,7 +1049,7 @@ const EVENTS = [
    run(){
      const hunter = pick(S.pieces.filter(p => isAnimal(p) && p.traits.includes('fang') && S.pieces.some(q => q !== p && isAnimal(q))));
      const rows = S.pieces.filter(q => q !== hunter && isAnimal(q)).map(q => {
-       const guard = q.traits.filter(t => t === 'camo' || t === 'shell');
+       const guard = q.traits.filter(t => t === 'camo' || t === 'shell' || t === 'fly');
        return guard.length ? safeRow(q, `${guard.map(t => TRAITS[t].icon).join('')} で たべられにくかった`) : lostRow(q, subN(q, Math.ceil(q.n / 3)));
      });
      const hurt = S.pieces.some(q => q !== hunter && isAnimal(q) && !q.traits.some(t => t === 'camo' || t === 'shell'));
@@ -1057,7 +1151,7 @@ async function doCrisis(){
   }
   render(); await sleep(900);
   await popup(c.icon, `${c.name}！`, {html:rows.join('') + funRows.join('') + revived.map(p => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span><span class="rn">ちいさな なかまが いきのこっていた</span></div>`).join(''),
-    sub:`${c.era}。${c.t}<br>${c.save.map(t => TRAITS[t].icon + TRAITS[t].name).join('か')}をもつ生き物は生き残りました(✨)。もたない生き物は、なかまが半分にへりました(💨)。${funRows.length ? '<br>たくさんの死がいは、分解者である菌類の食べものになります。白亜紀の終わりなどの地層からは、菌類の胞子が一時的にふえたあとが報告されていますが、どこまで一般的なことかは議論があります。' : ''}${revived.length ? '<br>全部いなくなったように見えても、小さななかまが少しだけ生き残っていました。実際の大量絶滅のあとも、生き残った小さな生き物が、空いた場所に広がっていったことが知られています。' : ''}`,
+    sub:`${c.era}。${c.t}<br>${c.why}<br>${c.save.map(t => TRAITS[t].icon + TRAITS[t].name).join('か')}をもつ生き物は生き残りました(✨)。もたない生き物は、なかまが半分にへりました(💨)。${funRows.length ? '<br>たくさんの死がいは、分解者である菌類の食べものになります。白亜紀の終わりなどの地層からは、菌類の胞子が一時的にふえたあとが報告されていますが、どこまで一般的なことかは議論があります。' : ''}${revived.length ? '<br>全部いなくなったように見えても、小さななかまが少しだけ生き残っていました。実際の大量絶滅のあとも、生き残った小さな生き物が、空いた場所に広がっていったことが知られています。' : ''}`,
     say:c.name + '！'});
   S.crisis++;
   render();
@@ -1081,7 +1175,7 @@ async function doCrisis(){
 // まえの姿 → いまの姿
 function swapRow(p, old){
   const was = old ? `<span class="old">${icon(old.e)}</span><i>▶</i>` : '';
-  return `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="swap">${was}<span class="pop">${form(p)}</span></span><span class="rn"><small>${old && old.n !== formName(p) ? old.n + ' → ' : ''}</small>${formName(p)}</span></div>`;
+  return `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="swap">${was}<span class="pop">${form(p)}</span></span><span class="rn"><small>${old && old.n !== formName(p) ? old.n + ' → ' : ''}</small>${formName(p)}${whyForm(p)}</span></div>`;
 }
 /* ============ 図鑑 ============ */
 async function checkZukan(p, era = eraNow()){
@@ -1138,7 +1232,7 @@ async function lateCeno(){
   for(const p of S.pieces.filter(q => q.human)) await checkZukan(p);
 }
 /* ============ エンディング ============ */
-let STAR_N = 34;   // ⭐3つめ:なかまの合計
+let STAR_N = 36;   // ⭐3つめ:なかまの合計
 const FOUR = ['pla','fun','art','ver'];
 const STAMPS = [
   {id:'clear',  e:'🌍', name:'5かいの ききを のりこえた', test:c => true},
@@ -1295,7 +1389,8 @@ $('#bHelp').onclick = () => {
   const ov = overlay(`<div class="msg">あそびかた</div>
     ${L('🎡', 'ルーレットを回して、止まったところで何かが起こります。ルーレットをタップすると中身が見られます。')}
     ${L('🐟➕', 'その系統のなかまがふえます。ほかの人の系統なら、その人へのプレゼント。')}
-    ${L('✨', 'とくちょうが現れます。')}
+    ${L('✨', 'とくちょうを2つから1つ選びます。とくちょうは4つまで。横の小さな絵は効きめ(❄️など=その危機に強い、➕=ふえやすい、🦷🚫=食べられにくい)。光っているのは、つぎの危機に強いとくちょう。')}
+    ${L('🫁▶🐊', 'とくちょうによって、すがた(進化先)が変わります。カードに「〇〇 から この すがた」と出ます。')}
     ${L('○', 'ふえられる上限。いろいろな系統がいると食べものがつながって、みんなの上限が上がります。')}
     ${L('🔄', 'ラウンドの終わりに、生き物の数に合わせてルーレットの広さが変わります。')}
     ${L('🔀', '1〜3ラウンドの終わりに、系統が枝分かれします。')}
