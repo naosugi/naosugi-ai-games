@@ -876,7 +876,7 @@ function waysOf(l) {
 
 /* ---------- 保存 ---------- */
 const KEY = 'bodogeeng_save';
-const DEF = () => ({ v: 1, speed: 0.8, gap: 500, cut: true, multi: true, voice: '', sfx: true, scenes: {}, seen: {}, heard: {}, said: {}, cardsOk: {}, tips: {}, intro: false, quick: {}, useSR: false, srBoth: false });
+const DEF = () => ({ v: 1, speed: 0.8, gap: 500, cut: true, multi: true, voice: '', sfx: true, scenes: {}, seen: {}, heard: {}, said: {}, cardsOk: {}, tips: {}, intro: false, quick: {}, useSR: false, srBoth: false, exp: 0, day: '' });
 let S = load();
 function load() {
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) return Object.assign(DEF(), j); } catch (e) {}
@@ -889,10 +889,11 @@ const seenCount = () => PH.filter(p => S.seen[p.id]).length;
 function markHeard(sid, i) {
   const l = sceneById(sid).sc.lines[i], k = lineKey(sid, i);
   let nw = 0;
-  if (!S.heard[k]) { S.heard[k] = 1; }
+  let first = false;
+  if (!S.heard[k]) { S.heard[k] = 1; first = true; }
   phrasesOf(l.en).forEach(p => { if (!S.seen[p.id]) { S.seen[p.id] = 1; nw++; } });
   save();
-  if (nw) toast(`📖 図鑑に ${nw}つ追加`);
+  if (nw) gainExp(2 * nw + (first ? 1 : 0), `📖 図鑑に ${nw}つ追加`); else if (first) gainExp(1);
 }
 
 /* ---------- 読み上げ（区切りで間を空ける） ---------- */
@@ -1494,6 +1495,34 @@ function toast(t) {
   let el = document.getElementById('toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
   el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1600);
 }
+/* ---------- 経験値とレベル ----------
+   正確さではなく「やったこと」に経験値を出す（完璧主義で止まらないように） */
+const lvNeed = L => 60 + 30 * (L - 1);
+function lvInfo(exp) { let L = 1, e = exp || 0; while (e >= lvNeed(L)) { e -= lvNeed(L); L++; } return { L, cur: e, need: lvNeed(L) }; }
+const RANKS = [[1, 'ゲーム会の見習い'], [3, 'ルール読み上げ係'], [6, 'ルール説明係'], [10, 'ボドゲ通訳'], [15, 'ゲーム会の進行役'], [21, 'ゲームマスター']];
+const rank = L => RANKS.filter(r => L >= r[0]).pop()[1];
+const LV_MSG = ['英語力が少し上がった。', 'Leo が「すごい！」と言ってハイタッチしてきた。', 'Mia がメモをとりはじめた。', 'Ben がエプロンのままで拍手している。', 'サイコロが少し言うことを聞くようになった（気がする）。', '説明が1ターンぶん短くなった。', 'Leo のプロペラ帽が回った。', 'Mia の花かざりが揺れた。', 'カードの英語が、少しだけやさしく見えてきた。', '「Got it!」が自然に出るようになってきた。'];
+let expAcc = 0, expT = 0, expLabel = '';
+function gainExp(n, label) {
+  if (!n) return;
+  const today = new Date().toDateString();
+  if (S.day !== today) { S.day = today; n += 20; label = (label ? label + '　' : '') + '今日はじめて'; }
+  const before = lvInfo(S.exp).L; S.exp = (S.exp || 0) + n; save();
+  expAcc += n; if (label) expLabel = label;
+  toast(`${expLabel ? expLabel + '　' : ''}+${expAcc} EXP`); clearTimeout(expT); expT = setTimeout(() => { expAcc = 0; expLabel = ''; }, 1600);
+  const after = lvInfo(S.exp).L; if (after > before) setTimeout(() => levelUp(after), 800);
+}
+function levelUp(L) {
+  if (curRec) { setTimeout(() => levelUp(L), 1000); return; }
+  sfx('clear'); buzz([60, 40, 140]);
+  document.getElementById('ov')?.remove();
+  const ov = document.createElement('div'); ov.id = 'ov';
+  const nr = RANKS.find(r => r[0] === L);
+  ov.innerHTML = `<div class="ovbox pop">${stageHTML('living', [{ who: 'mia', px: 70, eye: 'happy', emo: '♪' }, { who: 'me', px: 100, eye: 'happy', blush: true, hop: true }, { who: 'leo', px: 66, eye: 'happy', emo: '！' }], 'LEVEL UP')}<div class="lvup">LEVEL UP!</div><div class="lvn">Lv.${L}</div>${nr ? `<p>称号が「<b>${esc(nr[1])}</b>」になった！</p>` : ''}<p>${esc(LV_MSG[(L * 7) % LV_MSG.length])}</p><button class="btn pri" id="ovx" style="text-align:center">つづける</button></div>`;
+  document.body.appendChild(ov); paintFaces();
+  ov.querySelector('#ovx').onclick = () => ov.remove();
+}
+const bar = f => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, f * 100)).toFixed(1)}%"></i></div>`;
 function buzz(p) { if (!S.sfx) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
 function sfx(kind) {
   if (!S.sfx || curRec) return;
@@ -1582,13 +1611,16 @@ SCREENS.title = () => {
 <div class="sub">ボードゲームで英語<br><span class="small">となりの子どもたちに、英語でルールを教えよう</span></div>
 ${stageHTML('living', [{ who: 'mia', px: 80 }, { who: 'me', px: 92, eye: nClr ? 'happy' : '' }, { who: 'leo', px: 76 }], '🎲 ゲーム会')}
 <div class="win">
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">${face('me', 64, { eye: nClr ? 'happy' : '' })}<div style="flex:1;min-width:0">
+  <p style="margin:0">Lv.<b style="font-size:22px;color:var(--acc)">${lvInfo(S.exp).L}</b>　<b>${esc(rank(lvInfo(S.exp).L))}</b></p>
+  ${bar(lvInfo(S.exp).cur / lvInfo(S.exp).need)}<p class="small" style="margin:0">次のレベルまで ${lvInfo(S.exp).need - lvInfo(S.exp).cur} EXP</p></div></div>
   <div class="stat">
     <div><b>${nClr}<small> / ${ALL_SCENES.length}</small></b><span>遊んだ場面</span></div>
     <div><b>${seenCount()}<small> / ${PH.length}</small></b><span>図鑑のフレーズ</span></div>
     <div><b>${saidCount()}</b><span>自分で言えた言い方</span></div>
     <div><b>${Object.keys(S.cardsOk).length}<small> / ${Object.keys(CARDS).length}</small></b><span>読めたカード</span></div>
   </div>
-  <p class="small" style="margin:6px 0 0">点数や星はありません。最後までやれば、次へ進めます。</p>
+  <p class="small" style="margin:6px 0 0">点数や星はありません。経験値は、うまく言えたかではなく、やった分だけたまります。</p>
 </div>
 ${!S.intro ? `<div class="win"><h2>はじめに</h2><p>このゲームは、英語を<b>完璧に言う</b>ためではなく、<b>通じる言い方をたくさん知る</b>ためのものです。最初に「このゲームの考え方」を読んでみてください。</p><button class="btn pri" data-a="about">💡 このゲームの考え方</button></div>` : ''}
 <button class="btn pri cur" data-a="story">🎲 ストーリー<span class="r">${nx ? esc(nx.sc.title) : 'ぜんぶ遊んだ！'}</span></button>
@@ -1614,6 +1646,7 @@ SCREENS.about = () => {
 <div class="win"><h2>① 完璧じゃなくていい</h2>
 <p>話し言葉は、文法がくずれていても、単語だけでも、身ぶりつきでも、通じれば OK。</p>
 <p>このゲームには点数も星もありません。最後までやれば、次の場面に進めます。</p>
+<p>経験値とレベルはあります。でも経験値は、うまく言えたかどうかではなく、聞いた・言った・ためした分だけたまります。</p>
 <div class="hint">「Who goes first?」の代わりに「Who's first?」でも、指をさして「You?」でも伝わります。</div></div>
 <div class="win"><h2>② 言い方はひとつじゃない</h2>
 <p>同じことを言うのに、いろいろな言い方があります。「言ってみる」では、どれで言っても正解。言えた言い方を集めていきます。</p>
@@ -1652,7 +1685,11 @@ SCREENS.story = () => {
 const stepsOf = sc => [['listen', '①聞く'], ['mimic', '②まねる'], ['say', '③言ってみる'], ...(sc.cards ? [['cards', '④カード']] : [])];
 function checkClear(sc) {
   const r = scRec(sc.id);
-  if (!r.clear && r.say && (!sc.cards || r.cards)) { r.clear = true; r.justCleared = true; save(); }
+  if (!r.clear && r.say && (!sc.cards || r.cards)) {
+    r.clear = true; r.justCleared = true; save();
+    const ch = sceneById(sc.id).ch, chDone = ch.scenes.every(s2 => S.scenes[s2.id]?.clear);
+    setTimeout(() => gainExp(chDone ? 80 : 30, chDone ? '章クリア' : '場面クリア'), 900);
+  }
 }
 // 章で出会ったフレーズを、ことばごとにまとめる（日本語訳のばらばらさを見せる）
 function chapterPhHTML(ch) {
@@ -1742,7 +1779,7 @@ SCENE_STEPS.listen = ({ sc }) => ({
         await sleep(Math.max(400, S.gap));
       }
       if (tok !== playAllTok) return;
-      V.playing = false; V.cur = null; scRec(sc.id).listen = true; save(); render();
+      V.playing = false; V.cur = null; scRec(sc.id).listen = true; save(); render(); gainExp(5, '全部聞いた');
     },
     next: () => { scRec(sc.id).listen = true; sc.lines.forEach((l, i) => { phrasesOf(l.en).forEach(p => { S.seen[p.id] = 1; }); }); save(); go('scene', { id: sc.id, step: 'mimic' }); },
   },
@@ -1798,7 +1835,7 @@ ${phChips(l.en)}
         stopSpeak(); stopAudio(); V.err = ''; V.recording = true; delete srs[id]; render();
         const srP = useSR() && S.srBoth ? recognize() : null;
         const c = startRec({ autoStop: true, silence: 1800, max: 20000 });
-        try { const r = await c.done; if (r.blob) recs[id] = r; else V.err = '録音データが取れませんでした'; if (srP) srs[id] = await srP; }
+        try { const r = await c.done; if (r.blob) { recs[id] = r; gainExp(2); } else V.err = '録音データが取れませんでした'; if (srP) srs[id] = await srP; }
         catch (e) { V.err = 'マイクが使えません：' + (e.message || e.name); }
         V.recording = false; if (V.name === 'scene' && V.step === 'mimic') render();
       },
@@ -1921,12 +1958,13 @@ ${body}`,
         const j = v === 'own' ? 'own' : +v; s.pick = j;
         const o = S.said[k] || (S.said[k] = {});
         if (!s.reply) s.reply = replyOf(sc, i);
-        if (!o[j]) { o[j] = 1; s.nw++; save(); sfx('new'); toast(j === 'own' ? '自分の言い方 ＋1' : '新しい言い方を言えた！'); } else sfx('tap');
+        if (!o[j]) { o[j] = 1; s.nw++; save(); sfx('new'); gainExp(j === 'own' ? 3 : 5, j === 'own' ? '自分の言い方' : '新しい言い方'); } else sfx('tap');
         render();
       },
       nextS: () => {
         stopAll();
         if (s.pick != null) s.got++;
+        gainExp(3);
         Object.assign(s, { i: s.i + 1, phase: 'ask', pick: null, gave: false, rec: null, ctxPlayed: false, reply: null, replyPlayed: false, ear: null });
         Object.assign(V, { ex: false, ctxJa: false, err: '' });
         if (s.i >= s.keys.length && s.src === 'scene') { const sc2 = sceneById(V.id).sc; scRec(sc2.id).say = true; checkClear(sc2); save(); }
@@ -1984,7 +2022,7 @@ ${solved ? `<button class="btn pri cur" data-a="nextC">${c.i < sc.cards.length -
       ja: () => { V.showJa = !V.showJa; render(); },
       opt: v => {
         const o = c.opts[+v]; o.picked = true;
-        if (o.ok) { sfx('ok'); buzz(25); if (!S.cardsOk[id]) { S.cardsOk[id] = 1; save(); toast('🃏 カード帳に追加'); } speakLine(cd.ok, 'me'); }
+        if (o.ok) { sfx('ok'); buzz(25); if (!S.cardsOk[id]) { S.cardsOk[id] = 1; save(); gainExp(5, '🃏 カード帳に追加'); } else gainExp(2); speakLine(cd.ok, 'me'); }
         else { sfx('hmm'); }
         render();
       },
@@ -2113,7 +2151,7 @@ ${lv.id !== 'pass' ? earHTML(q.ear, rp ? rp.w : partner, ways) : ''}
       pick: v => {
         const j = +v; q.pick = j;
         const o = S.said[k] || (S.said[k] = {});
-        if (!o[j]) { o[j] = 1; save(); sfx('new'); toast('新しい言い方を言えた！'); } else sfx('tap');
+        if (!o[j]) { o[j] = 1; save(); sfx('new'); gainExp(5, '新しい言い方'); } else sfx('tap');
         render();
       },
       next: () => { stopAll(); V.q = { ...q, i: q.i + 1, phase: 'ready', pick: null, rec: null, ear: null, reply: null, replyPlayed: false, minPlayed: false, sec: null, prevSec: null, lv: null, err: '' }; render(); window.scrollTo(0, 0); },
@@ -2128,6 +2166,7 @@ ${lv.id !== 'pass' ? earHTML(q.ear, rp ? rp.w : partner, ways) : ''}
     save();
     q.reply = lv.id === 'pass' ? null : replyOf(sc, i);
     q.phase = 'result';
+    gainExp(lv.id === 'pass' ? 1 : 3);
     if (lv.id === 'fast') { sfx('clear'); buzz([30, 30, 60]); } else if (lv.id !== 'pass') sfx('ok');
     render();
   }
