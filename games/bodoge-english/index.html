@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="作ってみたゲームの発表会（仮）">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="BOARD GAME ENGLISH（試作中）">
-<meta property="og:description" content="となりの子どもたちに、英語でボードゲームのルールを教える英語練習。聞く・まねる・言ってみるをくり返し、後半はカタンやドミニオン風のカードを読んで言いかえる。点数や星はなく、通じる言い方を集めていく。get や take はフレーズ図鑑で覚える。">
+<meta property="og:description" content="となりの子どもたちに、英語でボードゲームのルールを教える英語練習。聞く・まねる・言ってみるをくり返し、後半はカタンやドミニオン風のカードを読んで言いかえる。点数や星はなく、通じる言い方を集めていく。get・run などはフレーズ図鑑で覚える。">
 <meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/bodoge-english/">
 <meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/bodoge-english/thumb.jpg">
 <meta property="og:image:width" content="960">
@@ -245,6 +245,18 @@ hr{border:none;border-top:1px dashed rgba(255,255,255,.25);margin:10px 0}
 .coach .ci{font-size:28px}
 #toast{background:#ffd23f}
 .btn.opt.j-o:disabled{opacity:1}
+.ck{transition:background .15s;border-radius:4px}
+.ck.now{background:#ffd23f4d;box-shadow:0 0 0 2px #ffd23f4d}
+.paper .ck.now,.card .ck.now{background:#ffd23f99;box-shadow:0 0 0 2px #ffd23f99}
+.reply{display:flex;gap:8px;align-items:center;background:#fff;color:#1a1a1a;border:3px solid var(--ok);border-radius:12px;padding:8px 10px;margin:0 4px 12px;cursor:pointer}
+.reply>div{flex:1;min-width:0}.reply .small{color:#555}.reply .r{font-size:18px}
+.reply .sep{color:#b08a1f}
+.chw{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #ffffff33;cursor:pointer}
+.chw:last-child{border-bottom:none}
+.chw b{font-family:"Courier New",monospace;font-size:20px;color:var(--acc);min-width:52px}
+.chw .jas{margin:0}
+.jas span.nwj,span.nwj{background:var(--acc);color:#1a1a1a;border-radius:14px;padding:0 8px;font-weight:700}
+.jas span.old{background:#ffffff33;color:var(--txt)}
 </style>
 </head>
 <body>
@@ -311,7 +323,7 @@ const CHAPTERS = [
   N('mia', "That's okay. | I can still win.", 'だいじょうぶ。まだ勝てるもん。'),
   M("Leo, | it's your turn.", 'Leo、きみの番だよ。', 'Leo の番だと伝える',
     ['Your turn, Leo.', 'Leo, you’re up.', ['Leo!', 1, 'サイコロを指さしながらなら、名前だけでも通じる']]),
-  N('leo', 'Ninety-eight! | Two more!', '98！ あと2つ！'),
+  N('leo', 'Run, run, run! | Ninety-eight! | Two more!', '走れ、走れー！ 98！ あと2つ！'),
   N('mia', "You need a two exactly. | That's our rule.", 'ぴったり2が出ないとだめ。それがうちのルールなの。'),
   M('Oh, | you have to land right on a hundred?', 'へえ、100 にぴったり止まらなきゃいけないの？', 'ぴったり 100 に止まらないといけないのか確かめる',
     ['So you need a two?', 'Exactly two? Okay.', ['Exactly?', 1]]),
@@ -383,6 +395,7 @@ const CHAPTERS = [
   M('Then you have to pick up a card.', 'じゃあ1枚引かなきゃ。', '赤がないなら1枚引くと伝える',
     ['No red? Take a card.', 'Pick one up, Leo.', ['Draw one!', 1]]),
   N('leo', 'Not again!', 'またー！'),
+  N('mia', 'Oh, | the pile ran out. | Let\u2019s shuffle the old cards.', 'あ、山がなくなっちゃった。使ったカードを切りなおそう。'),
   ] },
 { id: 'c2s3', title: 'コネクトフォー', game: 'Connect Four', place: 'Mia と Leo の家・雨の日', bg: 'rain',
   intro: '次は「コネクトフォー」。たてに立てたわくに、赤と黄色のコマを上から落として、4つ並べたら勝ちだ。',
@@ -502,7 +515,7 @@ const CHAPTERS = [
   N('mia', 'No way! | One sheep.', 'だめ！ 1まい。'),
   M('Or you can trade with the bank. | Give four of the same card | and take one.', '銀行と交換することもできる。同じカードを4枚わたして、1枚もらう。', '銀行と4対1で交換できると説明する',
     ['The bank gives you one for four.', 'Four of the same, and the bank gives you any one.', ['Four for one with the bank.', 1]]),
-  N('leo', 'Okay, okay. | One sheep.', 'わかったよ。1まいでいい。'),
+  N('leo', 'Okay, that works. | One sheep.', 'うん、それでいいよ。1まいね。'),
   N('mia', 'Deal! | Now I can build a road.', '決まり！ これで道が作れる。'),
   M('Nice trade, Mia!', 'いい交換だったね、Mia！', 'いい交換だったとほめる',
     ['Smart move!', 'Nice, you got what you needed.', ['Good deal!', 1]]),
@@ -613,7 +626,8 @@ const CHAPTERS = [
   N('mia', 'I have thirty points!', '30点ある！'),
   M('Wow, | you got really good at this!', 'すごい、すっかり上手になったね！', 'すっかり上手になったとほめる',
     ['You learned so fast!', 'You’re so good now!', ['Wow, Mia!', 1]]),
-  N('ben', 'Thanks for teaching them. | Come over again next week!', '教えてくれてありがとう。来週もまた遊びにおいで！'),
+  N('ben', 'Thanks for teaching them. | Next time, | you can run the game!', '教えてくれてありがとう。次は、きみがゲームを仕切ってね！'),
+  N('ben', 'Come over again next week!', '来週もまた遊びにおいで！'),
   M("I'd love to. | See you next week!", 'ぜひ。また来週！', 'ぜひ来たい、また来週と言う',
     ['Of course. Thanks for having me.', 'Sure! See you!', ['See you!', 1]]),
   ] },
@@ -745,6 +759,10 @@ const WORDS = [
   ['make', '手を加えて、何かを生み出す感じ'],
   ['come', '話している人のいる所へ近づいてくる感じ'],
   ['keep', '同じ状態をたもち続ける感じ'],
+  ['run', '止まらずに動き続ける感じ。「流れていって、なくなる」「物事を回す」にも'],
+  ['play', 'ルールのある遊びの中で動く感じ'],
+  ['work', 'ちゃんと働く・役目をはたす感じ'],
+  ['look', '目を向ける感じ。「〜に見える」にも'],
   ['on', 'くっついている・乗っている感じ'],
   ['in', 'わくの中にある感じ'],
   ['up', '上へ。そこから「すっかり」「準備ができる」にも'],
@@ -793,20 +811,28 @@ const PH = [
   { id: 'keep-ing', w: ['keep'], p: 'keep ～ing', ja: 'ずっと〜する・何度も〜してしまう', re: /\bkeeps \w+ing\b/i },
   { id: 'on-turn', w: ['on'], p: 'on your turn', ja: '自分の番に', re: /\bon (your|the) turn\b/i },
   { id: 'land-on', w: ['on'], p: 'land on', ja: '（マスに）止まる', re: /\bland (right )?on\b/i },
-  { id: 'work-on', w: ['on'], p: 'work on (人)', ja: '（人に）きく', re: /\bwork on\b/i },
+  { id: 'work-on', w: ['work', 'on'], p: 'work on (人)', ja: '（人に）きく', re: /\bwork on\b/i },
   { id: 'in-row', w: ['in'], p: 'in a row', ja: '一列に・続けて', re: /\bin a row\b/i },
   { id: 'in-middle', w: ['in'], p: 'in the middle', ja: 'まん中に', re: /\bin the middle\b/i },
   { id: 'set-up', w: ['up'], p: 'set up', ja: '準備する・組み立てる', re: /\bset (it )?up\b/i },
   { id: 'pick-up', w: ['up'], p: 'pick up', ja: '（カードを）引く・拾う', re: /\bpick up\b/i },
   { id: 'up-down', w: ['up', 'down'], p: 'up and down', ja: 'たてに（上下に）', re: /\bup and down\b/i },
   { id: 'watch-out', w: ['out'], p: 'Watch out.', ja: '気をつけて', re: /\bwatch out\b/i },
-  { id: 'run-out', w: ['out'], p: 'run out', ja: 'なくなる・切れる', re: /\brun out\b/i },
+  { id: 'run-out', w: ['run', 'out'], p: 'run out', ja: 'なくなる・切れる', re: /\b(run|ran) out\b/i },
   { id: 'fall-down', w: ['down'], p: 'fall down', ja: 'たおれる・くずれる', re: /\b(fell|fall|falls) down\b/i },
   { id: 'round-down', w: ['down'], p: 'round down', ja: '切り捨てる', re: /\brounded down\b/i },
   { id: 'back-to', w: ['back'], p: 'It’s back to (人).', ja: '（順番が）〜にもどる', re: /\bback to\b/i },
   { id: 'back-at', w: ['back', 'at'], p: 'Back at you!', ja: 'お返し！', re: /\bback at you\b/i },
   { id: 'at-time', w: ['at'], p: 'at a time', ja: '一度に', re: /\bat a time\b/i },
-  { id: 'look-at', w: ['at'], p: 'look at', ja: '見る', re: /\blook at\b/i },
+  { id: 'look-at', w: ['look', 'at'], p: 'look at', ja: '見る', re: /\blook at\b/i },
+  { id: 'run', w: ['run'], p: 'run', ja: '走る', re: /\brun, run\b/i },
+  { id: 'run-game', w: ['run'], p: 'run the game', ja: '（ゲームを）仕切る・進める', re: /\brun the game\b/i },
+  { id: 'play-game', w: ['play'], p: 'play ＋ ゲーム', ja: '遊ぶ・（ゲームを）やる', re: /\b(let's play|play (jenga|connect four|again|with me))\b/i },
+  { id: 'play-card', w: ['play'], p: 'play ＋ カード', ja: '（カードを）出す・使う', re: /\b(play|playing) (an action|one action|village|militia|my smithy|two more actions)\b/i },
+  { id: 'work-as', w: ['work'], p: 'work as ～', ja: '〜のかわりになる・〜として使える', re: /\bwork as\b/i },
+  { id: 'that-works', w: ['work'], p: 'That works.', ja: 'それでいい・それで決まり', re: /\bthat works\b/i },
+  { id: 'look', w: ['look'], p: 'Look!', ja: '見て', re: /\blook, /i },
+  { id: 'look-adj', w: ['look'], p: 'look ＋ 様子', ja: '〜に見える・〜そう', re: /\blooks (hard|like)\b/i },
 ];
 
 /* ---------- 便利関数 ---------- */
@@ -890,20 +916,30 @@ function speakRaw(text, who, rate, tok) {
   });
 }
 // mode: cut = 区切って / flow = つなげて / slow = もっとゆっくり
+// 文を見分ける短い印（読んでいる区切りを光らせるのに使う）
+const hashEn = en => { let h = 0; for (let i = 0; i < en.length; i++) h = (h * 31 + en.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+function hlChunk(en, k) {
+  document.querySelectorAll('.ck.now').forEach(e => e.classList.remove('now'));
+  if (en == null) return;
+  document.querySelectorAll(`.enw[data-h="${hashEn(en)}"] .ck${k === 'all' ? '' : `[data-k="${k}"]`}`).forEach(e => e.classList.add('now'));
+}
 async function speakLine(en, who = 'me', mode) {
   mode = mode || (S.cut ? 'cut' : 'flow');
   const tok = ++speakTok; if (TTS.ok) speechSynthesis.cancel();
   await sleep(60);
-  if (mode === 'flow') return speakRaw(plain(en), who, S.speed, tok);
+  const end = ok => { if (tok === speakTok) hlChunk(null); return ok; };
+  if (mode === 'flow') { hlChunk(en, 'all'); return end(await speakRaw(plain(en), who, S.speed, tok)); }
   const rate = mode === 'slow' ? Math.max(0.5, S.speed - 0.15) : S.speed, gap = mode === 'slow' ? S.gap * 1.6 + 200 : S.gap;
   const cs = chunks(en);
   for (let i = 0; i < cs.length; i++) {
-    const ok = await speakRaw(cs[i], who, rate, tok); if (!ok) return false;
+    if (tok !== speakTok) return false;
+    hlChunk(en, i);
+    const ok = await speakRaw(cs[i], who, rate, tok); if (!ok) return end(false);
     if (i < cs.length - 1) { await sleep(gap); if (tok !== speakTok) return false; }
   }
-  return true;
+  return end(true);
 }
-function stopSpeak() { speakTok++; SPK.who = null; if (TTS.ok) speechSynthesis.cancel(); }
+function stopSpeak() { speakTok++; SPK.who = null; hlChunk(null); if (TTS.ok) speechSynthesis.cancel(); }
 
 /* ---------- 録音 ---------- */
 let AC = null;
@@ -1264,14 +1300,15 @@ function enHTML(en, o = {}) {
   });
   rs.sort((a, b) => a[0] - b[0]);
   const showCut = o.cut ?? S.cut;
-  let h = '', open = null;
+  let h = `<span class="enw" data-h="${hashEn(en)}"><span class="ck" data-k="0">`, open = null, k = 0;
+  const uo = r => `<u class="pt" data-ph="${r[2]}">`;
   for (let i = 0; i < text.length; i++) {
-    const st = rs.find(r => r[0] === i); if (st) { h += `<u class="pt" data-ph="${st[2]}">`; open = st; }
-    if (bounds.has(i)) h += showCut ? ' <span class="sep">/</span> ' : ' ';
+    const st = rs.find(r => r[0] === i); if (st) { h += uo(st); open = st; }
+    if (bounds.has(i)) { k++; h += (open ? '</u>' : '') + '</span>' + (showCut ? ' <span class="sep">/</span> ' : ' ') + `<span class="ck" data-k="${k}">` + (open ? uo(open) : ''); }
     else h += esc(text[i]);
     if (open && open[1] === i + 1) { h += '</u>'; open = null; }
   }
-  return h;
+  return h + '</span></span>';
 }
 const phChips = en => { const ps = phrasesOf(en); return ps.length ? `<div class="phs">${ps.map(p => `<span class="phc ${S.seen[p.id] ? '' : 'nw'}" data-a="phGo" data-v="${p.id}">📖 ${esc(p.p)}<small>${esc(p.ja)}</small></span>`).join('')}</div>` : ''; };
 const badge = r => `<span class="badge ${REG[r].cls}">${REG[r].label}</span>`;
@@ -1280,6 +1317,7 @@ const whoTag = w => `<span class="who ${w === 'me' ? 'me' : ''}">${esc(CHARS[w].
 /* ---------- 画面の土台 ---------- */
 let V = { name: 'title' };
 let ACTS = {};
+let ACTS_EXTRA = {};
 let tickers = [];
 let playAllTok = 0;
 const app = $('#app');
@@ -1288,12 +1326,14 @@ function go(name, p = {}) { stopAll(); V = Object.assign({ name }, p); enterAnim
 function stopAll() { stopSpeak(); stopAudio(); if (curRec) curRec.stop(); playAllTok++; tickers.forEach(clearInterval); tickers = []; }
 const SCREENS = {};
 function render() {
+  ACTS_EXTRA = {};
   const r = SCREENS[V.name]();
   app.innerHTML = r.html;
   if (enterAnim) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); enterAnim = false; } else app.classList.remove('enter');
   ACTS = Object.assign({
     home: () => go('title'), story: () => go('story'),
     tipok: k => { S.tips[k] = 1; save(); document.getElementById('coach-' + k)?.remove(); },
+    ...ACTS_EXTRA,
     phGo: id => { const p = PH.find(x => x.id === id); if (p) go('word', { w: p.w[0], back: { ...V }, hl: id }); },
   }, r.acts || {});
   r.after && r.after();
@@ -1308,7 +1348,7 @@ const TIPS = {
   mimic: '音声に重ねて言ってみよう。発音がずれていても気にしなくてOK。「つなげて」で、ふだんの速さも聞けます。',
   say: '答えは1つじゃありません。単語だけでも、身ぶりつきでも、通じればOK。言えたら、近い言い方を選んでね。',
   cards: 'カードの英語は短くてかたい「書き言葉」。それを、子どもに話すくだけた言い方に言いかえよう。まちがえても何度でも選び直せます。',
-  dict: 'get や take は、1つの日本語に決まりません。フレーズごとに、場面といっしょに覚えるのがコツ。',
+  dict: 'get・take・run・play などは、1つの日本語に決まりません。フレーズごとに、場面といっしょに覚えるのがコツ。',
 };
 function coach(key) {
   if (!TIPS[key] || S.tips[key]) return '';
@@ -1351,7 +1391,7 @@ ${!S.intro ? `<div class="win"><h2>はじめに</h2><p>このゲームは、英�
 /* ---------- 考え方 ---------- */
 SCREENS.about = () => {
   S.intro = true; save();
-  const ex = PH.filter(p => p.w[0] === 'get').slice(0, 6);
+  const exW = ['get', 'run', 'play', 'take'];
   return {
     html: topBar('home', 'このゲームの考え方') + `
 <div class="win"><h2>① 完璧じゃなくていい</h2>
@@ -1362,8 +1402,8 @@ SCREENS.about = () => {
 <p>同じことを言うのに、いろいろな言い方があります。「言ってみる」では、どれで言っても正解。言えた言い方を集めていきます。</p>
 <p class="small">「これだけでも通じる」マークは、いちばん短い言い方です。思いつかないときは、まずそれだけ言ってみよう。</p></div>
 <div class="win"><h2>③ get・take・前置詞は、フレーズで覚える</h2>
-<p>get や take、on・up・out には、ぴったり1つの日本語訳はありません。同じ get でも、日本語にするとこんなにちがいます。</p>
-<ul class="ph">${ex.map(p => `<li><b>${esc(p.p)}</b> … ${esc(p.ja)}</li>`).join('')}</ul>
+<p>get・take・run・play・work のような、よく使うやさしい動詞や、on・up・out には、ぴったり1つの日本語訳はありません。英語を話す子どもは使いこなしているのに、日本語にしようとすると、こんなにばらばらになります。</p>
+${exW.map(w => `<div class="chw"><b>${w}</b><div class="jas">${PH.filter(p => p.w.includes(w)).slice(0, 5).map(p => `<span title="${esc(p.p)}">${esc(p.ja.split('・')[0])}</span>`).join('')}</div></div>`).join('')}
 <p>訳を1つ暗記するより、<b>場面とフレーズのまま</b>覚えるほうが使えます。台本の下線のフレーズが「フレーズ図鑑」にたまっていきます。</p></div>
 <div class="win"><h2>④ 書き言葉と話し言葉</h2>
 <p>後半のカタンやドミニオンでは、説明書やカードの英語（<span class="badge rw">書き言葉</span>）を読んで、子どもにくだけた言い方（<span class="badge rc">話し言葉</span>）で説明します。</p>
@@ -1384,10 +1424,11 @@ SCREENS.story = () => {
       const r = S.scenes[sc.id] || {};
       h += `<button class="btn sc ${r.clear ? 'clr' : ''}" data-a="open" data-v="${sc.id}">${face(partnerOf(sc), 44, { eye: r.clear ? 'happy' : '' })}<span class="t">${i + 1}. ${esc(sc.title)}${sc.cards ? ' 🃏' : ''}<small>${esc(sc.game)}</small></span><span class="okc">${r.clear ? '✓' : ''}</span></button>`;
     });
+    if (ch.scenes.some(sc => S.scenes[sc.id]?.listen || S.scenes[sc.id]?.clear)) h += `<button class="btn" data-a="chsum" data-v="${ch.id}">📖 この章のフレーズ</button>`;
     h += '</div>';
   });
   h += `<p class="small">🃏 = カードや説明書を読む場面があります。</p>`;
-  return { html: h, acts: { open: id => go('scene', { id, step: 'intro' }) } };
+  return { html: h, acts: { open: id => go('scene', { id, step: 'intro' }), chsum: id => go('chsum', { ch: +id }) } };
 };
 
 /* ---------- 場面 ---------- */
@@ -1396,16 +1437,38 @@ function checkClear(sc) {
   const r = scRec(sc.id);
   if (!r.clear && r.say && (!sc.cards || r.cards)) { r.clear = true; r.justCleared = true; save(); }
 }
+// 章で出会ったフレーズを、ことばごとにまとめる（日本語訳のばらばらさを見せる）
+function chapterPhHTML(ch) {
+  const inCh = id => (PH_LINES[id] || []).some(k => lineByKey(k).x.ch === ch);
+  const rows = WORDS.map(([w]) => {
+    const ps = PH.filter(p => p.w.includes(w) && S.seen[p.id]);
+    const here = ps.filter(p => inCh(p.id) && phFirstCh(p.id) === ch.id), before = ps.filter(p => !here.includes(p));
+    return here.length ? { w, here, before } : null;
+  }).filter(Boolean);
+  if (!rows.length) return '';
+  return `<div class="win"><h2>📖 ${esc(ch.title.split(' ')[0])}で出会ったフレーズ</h2>
+<p class="small">同じことばでも、日本語にすると言い方がばらばら。<span class="nwj">黄色</span>がこの章で新しく出会ったもの、灰色はそれまでに集めたものです。</p>
+${rows.map(r => `<div class="chw" data-a="chWord" data-v="${r.w}"><b>${esc(r.w)}</b><div class="jas">${r.here.map(p => `<span class="nwj" title="${esc(p.p)}">${esc(p.ja)}</span>`).join('')}${r.before.map(p => `<span class="old">${esc(p.ja)}</span>`).join('')}</div></div>`).join('')}
+<p class="small">ことばをタップすると図鑑が開きます。</p></div>`;
+}
+SCREENS.chsum = () => {
+  const ch = CHAPTERS.find(c => c.id === V.ch);
+  return { html: topBar('story', ch.title) + (chapterPhHTML(ch) || '<div class="win"><p>まだこの章のフレーズを集めていません。①聞くで集まります。</p></div>'),
+    acts: { chWord: w => go('word', { w, back: { name: 'chsum', ch: V.ch } }) } };
+};
 function clearBox(sc) {
   const r = S.scenes[sc.id];
   if (!r || !r.justCleared) return '';
   r.justCleared = false; save(); setTimeout(() => { sfx('clear'); buzz([60, 40, 140]); }, 250);
   const x = sceneById(sc.id), all = ALL_SCENES.indexOf(x), nx = ALL_SCENES[all + 1];
   const allDone = ALL_SCENES.every(y => S.scenes[y.sc.id]?.clear);
+  const chDone = x.ch.scenes.every(s2 => S.scenes[s2.id]?.clear);
+  ACTS_EXTRA.chWord = w => go('word', { w, back: { name: 'chsum', ch: x.ch.id } });
   return `${stageHTML(sc.bg, [{ who: partnerOf(sc), px: 84, eye: 'happy', emo: '♪' }, { who: 'me', px: 96, eye: 'happy', blush: true, hop: true }], '場面クリア')}<div class="win pop"><h2>🎉 場面クリア！</h2><p>${esc(sc.outro)}</p>
 ${allDone ? '<p class="okc">全部の場面を遊びました！ おさらいで、まだ言っていない言い方にも挑戦してみよう。</p>' : ''}
 ${nx && chapterOpen(nx.ch) && !allDone ? `<button class="btn pri" data-a="goScene" data-v="${nx.sc.id}">次の場面：${esc(nx.sc.title)}</button>` : ''}
-<button class="btn" data-a="story">ストーリーへ</button></div>`;
+<button class="btn" data-a="story">ストーリーへ</button></div>
+${chDone ? `<div class="win pop center"><h2>🏆 ${esc(x.ch.title)} クリア！</h2></div>${chapterPhHTML(x.ch)}` : ''}`;
 }
 SCREENS.scene = () => {
   const x = sceneById(V.id), sc = x.sc, r = S.scenes[sc.id] || {};
@@ -1533,6 +1596,14 @@ function startReview() {
   go('review', { s: newSay(shuffle(keys), 'review') });
 }
 SCREENS.review = () => { const r = sayView(); r.html = topBar('home', 'おさらい：言ってみる') + coach('say') + r.html; return r; };
+// 言ったあとの相手の返事：台本の次のセリフ。なければ短いあいづち
+const NODS = [['Okay!', 'うん！'], ['Cool!', 'いいね！'], ['Sure!', 'いいよ！'], ['Uh-huh!', 'うんうん！']];
+function replyOf(sc, i) {
+  const n = sc.lines[i + 1];
+  if (n && n.w !== 'me' && n.w !== 'book' && n.w !== 'card') return { w: n.w, en: n.en, ja: n.ja, sid: sc.id, li: i + 1 };
+  const [en, ja] = NODS[i % NODS.length];
+  return { w: partnerOf(sc), en, ja };
+}
 function sayView() {
   const s = V.s;
   if (s.i >= s.keys.length) return sayEnd();
@@ -1556,7 +1627,9 @@ ${V.err ? `<p class="ngc small">${esc(V.err)}</p>` : ''}
 </div>`;
   } else {
     const order = s.gave ? [...ways.map((w, j) => j).filter(j => ways[j].min), ...ways.map((w, j) => j).filter(j => !ways[j].min)] : ways.map((w, j) => j);
+    const rp = s.reply;
     body = `
+${rp ? `<div class="reply pop" data-a="replay">${face(rp.w, 44, { eye: 'happy' })}<div><div class="small">${esc(CHARS[rp.w].name)} のへんじ</div><div class="en">${enHTML(rp.en, { ph: false })}</div><div class="small">${esc(rp.ja)}</div></div><span class="r">🔊</span></div>` : ''}
 <div class="win">
 ${s.gave ? `<p><b>だいじょうぶ。まずは「これだけでも通じる」から。</b>🔊 で聞いて、まねして言ってみよう。</p>` : `<p><b>どれで言っても正解。</b>自分が言ったのに近いものを選んでね。</p>`}
 ${s.rec ? `<div class="row"><button class="btn" data-a="mine">🎧 自分の声</button></div>` : ''}
@@ -1571,34 +1644,39 @@ ${phChips(l.en)}
   }
   return {
     html: `<p class="small">${s.i + 1} / ${s.keys.length}</p>
-${stageHTML(sc.bg, [{ who: prev && prev.w !== 'book' && prev.w !== 'card' ? prev.w : partnerOf(sc), px: 82, emo: s.phase === 'show' ? '♪' : '' }, { who: 'me', px: 92, eye: s.phase === 'show' ? 'happy' : '' }])}
+${stageHTML(sc.bg, [{ who: s.reply ? s.reply.w : prev && prev.w !== 'book' && prev.w !== 'card' ? prev.w : partnerOf(sc), px: 82, emo: s.reply ? '！' : '', hop: !!s.reply }, { who: 'me', px: 92, eye: s.phase === 'show' ? 'happy' : '' }])}
 ${body}`,
-    after: () => { if (s.phase === 'ask' && !s.ctxPlayed && prev) { s.ctxPlayed = true; speakLine(prev.en, prev.w); } },
+    after: () => {
+      if (s.phase === 'ask' && !s.ctxPlayed && prev) { s.ctxPlayed = true; speakLine(prev.en, prev.w); }
+      if (s.phase === 'show' && s.reply && !s.replyPlayed) { s.replyPlayed = true; const rp = s.reply; sleep(250).then(() => speakLine(rp.en, rp.w)).then(ok => { if (ok && rp.sid) markHeard(rp.sid, rp.li); }); }
+    },
     acts: {
       ctx: () => { V.ctxJa = true; speakLine(prev.en, prev.w); render(); },
       ex: () => { V.ex = true; render(); },
       rec: async () => {
         stopSpeak(); V.err = ''; s.phase = 'rec'; render();
         const c = startRec({ autoStop: true, silence: 1800, max: 15000 });
-        try { const r = await c.done; s.rec = r.blob ? r : null; s.phase = 'show'; }
+        try { const r = await c.done; s.rec = r.blob ? r : null; s.phase = 'show'; s.reply = replyOf(sc, i); }
         catch (e) { V.err = 'マイクが使えません。声に出して言ってから「言った！」を押してください。'; s.phase = 'ask'; }
         render();
       },
       recStop: () => { curRec && curRec.stop(); },
-      said: () => { stopSpeak(); s.phase = 'show'; render(); },
+      said: () => { stopSpeak(); s.phase = 'show'; s.reply = replyOf(sc, i); render(); },
+      replay: () => speakLine(s.reply.en, s.reply.w),
       give: () => { stopSpeak(); s.gave = true; s.phase = 'show'; render(); const m = ways.findIndex(w => w.min); if (m >= 0) speakLine(ways[m].c, 'me'); },
       play: v => speakLine(ways[+v].c, 'me'),
       mine: () => { stopSpeak(); playBlob(s.rec.blob); },
       pick: v => {
         const j = v === 'own' ? 'own' : +v; s.pick = j;
         const o = S.said[k] || (S.said[k] = {});
+        if (!s.reply) s.reply = replyOf(sc, i);
         if (!o[j]) { o[j] = 1; s.nw++; save(); sfx('new'); toast(j === 'own' ? '自分の言い方 ＋1' : '新しい言い方を言えた！'); } else sfx('tap');
         render();
       },
       nextS: () => {
         stopAll();
         if (s.pick != null) s.got++;
-        Object.assign(s, { i: s.i + 1, phase: 'ask', pick: null, gave: false, rec: null, ctxPlayed: false });
+        Object.assign(s, { i: s.i + 1, phase: 'ask', pick: null, gave: false, rec: null, ctxPlayed: false, reply: null, replyPlayed: false });
         Object.assign(V, { ex: false, ctxJa: false, err: '' });
         if (s.i >= s.keys.length && s.src === 'scene') { const sc2 = sceneById(V.id).sc; scRec(sc2.id).say = true; checkClear(sc2); save(); }
         render(); window.scrollTo(0, 0);
@@ -1643,7 +1721,7 @@ ${V.showJa ? `<div class="hint">${esc(cd.ja)}</div>` : ''}
 ${c.opts.map((o, j) => `<button class="btn opt ${o.picked ? (o.ok ? 'j-o' : 'j-x') : ''}" data-a="opt" data-v="${j}" ${o.picked || solved ? 'disabled' : ''}>${o.picked ? (o.ok ? '○ ' : '△ ') : ''}${esc(o.e)}${o.picked && !o.ok ? `<small>ちがうところ：${esc(o.why)}</small>` : ''}</button>`).join('')}
 ${solved ? `<div class="pop">
 <p class="okc"><b>そう！</b> ほかにも、こんな言い方で説明できます。</p>
-<div class="ways">${[{ e: cd.ok }, ...cd.alts.map(([e, m, n]) => ({ e, min: m, note: n }))].map((w, j) => `<div class="way ${w.min ? 'min' : ''}"><div class="tx">${w.min ? '<span class="pk">これだけでも通じる</span>' : ''}<div class="en">${esc(w.e)}</div>${w.note ? `<div class="small">📝 ${esc(w.note)}</div>` : ''}</div><div class="bt"><button class="mini" data-a="playW" data-v="${j}">🔊</button></div></div>`).join('')}</div>
+<div class="ways">${[{ e: cd.ok }, ...cd.alts.map(([e, m, n]) => ({ e, min: m, note: n }))].map((w, j) => `<div class="way ${w.min ? 'min' : ''}"><div class="tx">${w.min ? '<span class="pk">これだけでも通じる</span>' : ''}<div class="en">${enHTML(w.e, { ph: false })}</div>${w.note ? `<div class="small">📝 ${esc(w.note)}</div>` : ''}</div><div class="bt"><button class="mini" data-a="playW" data-v="${j}">🔊</button></div></div>`).join('')}</div>
 <p class="small">どれか1つ、${esc(CHARS[cd.who].name.split('（')[0])} に話すつもりで声に出してみよう。</p></div>` : '<p class="small">まちがえても大丈夫。何度でも選び直せます。</p>'}
 </div>
 ${solved ? `<button class="btn pri cur" data-a="nextC">${c.i < sc.cards.length - 1 ? '次のカード ▶' : 'おわり'}</button>` : ''}`,
@@ -1665,7 +1743,7 @@ ${solved ? `<button class="btn pri cur" data-a="nextC">${c.i < sc.cards.length -
 };
 function cardHTML(cd) {
   const cs = chunks(cd.text);
-  return `<div class="card"><div class="cn">${esc(cs[0])}</div><div class="cs">${esc(cd.game)}・${esc(cd.sub)}</div><div class="cb">${cs.slice(1).map(t => `<span>${esc(t)}</span>`).join(' ')}</div><div class="cf">練習用に書いた文です</div></div>`;
+  return `<div class="card enw" data-h="${hashEn(cd.text)}"><div class="cn"><span class="ck" data-k="0">${esc(cs[0])}</span></div><div class="cs">${esc(cd.game)}・${esc(cd.sub)}</div><div class="cb">${cs.slice(1).map((t, i) => `<span class="ck" data-k="${i + 1}">${esc(t)}</span>`).join(' ')}</div><div class="cf">練習用に書いた文です</div></div>`;
 }
 function cardsEnd(sc) {
   const r = scRec(sc.id); if (!r.cards) { r.cards = true; checkClear(sc); save(); }
