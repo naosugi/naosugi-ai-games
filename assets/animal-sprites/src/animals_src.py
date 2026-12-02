@@ -1397,3 +1397,13 @@ def _(c):
     c.ell(21,12.5,2,1.4,L); eye(c,19,10); c.px(22,12,'#151515')
     c.rect(19,14,20,19,'#FFFFFF'); c.px(20,20,'#FFFFFF')
     legs(c,[5,8,12,15],18,21,D,2)
+
+@sprite('fern')
+def _(c):
+    D='#2F7A3A'; L='#5DAE4A'
+    for (x0,y0,x1,y1,col) in ((12,21,3,6,D),(12,21,8,3,L),(12,21,15,3,D),(12,21,21,7,L),(12,21,2,13,L),(12,21,22,14,D)):
+        c.line(x0,y0,x1,y1,col)
+        for i in range(1,6):
+            t=i/6; x=x0+(x1-x0)*t; y=y0+(y1-y0)*t
+            c.px(int(x)-1,int(y),col); c.px(int(x)+1,int(y)-1,col)
+    c.path([(3,6),(2,4),(4,3)],D); c.path([(21,7),(23,5),(21,4)],L)
