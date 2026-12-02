@@ -1449,3 +1449,43 @@ def _(c):
     S='#F0E2C0'; H='#9A7040'; D='#5A3A1A'
     c.rect(10,15,13,21,S); c.ell(11.5,10,4,6,H)
     for (x,y) in ((10,6),(13,7),(9,10),(12,10),(14,12),(10,13),(12,4)): c.px(x,y,D)
+
+@sprite('ammonite')
+def _(c):
+    S='#C89A5A'; D='#7A5228'; L='#E8C890'; T='#C88A7A'
+    c.circ(10,13,7.5,S); c.circ(10,13,5.2,L); c.circ(10,13,3.6,S); c.circ(10,13,1.8,D)
+    import math
+    for i in range(10):
+        a=i*math.pi/5; c.line(10+math.cos(a)*5.4,13+math.sin(a)*5.4,10+math.cos(a)*7.3,13+math.sin(a)*7.3,D)
+    c.ell(17,17,2.6,2.6,S)
+    for y in (16,18,20): c.line(18,y,22,y+1,T,1.1)
+    c.px(17,15,K)
+
+@sprite('nautilus')
+def _(c):
+    S='#F2E8D6'; B='#B0562A'; T='#D8A890'
+    c.circ(10,13,7.5,S)
+    for (x0,y0,x1,y1) in ((5,8,8,11),(4,12,7,13),(5,16,8,15),(9,19,10,16),(13,19,12,16)): c.line(x0,y0,x1,y1,B,1.2)
+    c.circ(10,12,2.2,'#E0D0B0'); c.circ(10,12,1,B)
+    c.ell(17.5,15.5,2.4,3,'#C08A6A')
+    for y in (14,16,18,19): c.line(19,y,23,y+1,T,1.0)
+    c.px(17,13,K)
+
+@sprite('orthocone')
+def _(c):
+    S='#D8C090'; D='#8A6A3A'; T='#C88A7A'
+    c.poly([(1,12),(15,9),(15,17),(1,14)],S)
+    for x in (4,7,10,13): c.line(x,10.5-(x-1)*0.05,x,15.5+(x-1)*0.05,D)
+    c.ell(16.5,13,2.2,3.6,'#C09060')
+    for y in (11,13,15,16): c.line(18,y,23,y+(y-13)*0.6,T,1.0)
+    c.px(16,11,K)
+
+@sprite('clam')
+def _(c):
+    S='#E8D2B0'; D='#A88050'; P='#F0B8A0'
+    c.ell(12,15,8.5,6,S); c.rect(3,15,21,21,'#00000000') if False else None
+    import math
+    for i in range(7):
+        a=math.pi*(0.12+0.76*i/6); c.line(12,20,12-math.cos(a)*8,20-math.sin(a)*9,D)
+    c.ell(12,20.2,9,1.4,D); c.ell(12,9.6,2.4,1.2,'#C8A878')
+    c.ell(20,21,2,.8,P)
