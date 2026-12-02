@@ -45,7 +45,7 @@ button{font-family:inherit;border:none;cursor:pointer}
 #me .mc{font-size:13px;font-weight:bold;border-radius:8px;padding:2px 6px;margin-left:auto}
 .mark{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;vertical-align:middle}
 /* ルーレット */
-#wheelBox{position:relative;width:min(74%,42vh);margin:10px auto 0;aspect-ratio:1/1}
+#wheelBox{position:relative;width:min(56%,32vh);margin:10px auto 0;aspect-ratio:1/1}
 #wheel{width:100%;height:100%;display:block}
 #wheelG{transition:transform 2.6s cubic-bezier(.15,.8,.2,1);transform-origin:0 0}
 #wheelG.fast{transition-duration:1.2s}
@@ -89,7 +89,7 @@ button{font-family:inherit;border:none;cursor:pointer}
 .tchoice.hot{border-color:#f2b134}
 /* ジオラマ */
 #ecoBox{position:relative;margin-top:8px;border-radius:14px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.15)}
-#eco{display:block;width:100%;aspect-ratio:192/72;image-rendering:pixelated;image-rendering:crisp-edges;background:#bde}
+#eco{display:block;width:100%;aspect-ratio:192/108;image-rendering:pixelated;image-rendering:crisp-edges;background:#bde}
 #ecoLabel{position:absolute;left:6px;top:4px;font-size:11px;font-weight:bold;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #ecoSkip{position:absolute;right:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.35);border-radius:8px;padding:1px 6px;display:none}
 .shake{animation:shake .4s 3}
@@ -154,7 +154,7 @@ button{font-family:inherit;border:none;cursor:pointer}
   </div>
   <div id="eraBox"></div>
   <div id="nextC"></div>
-  <div id="ecoBox"><canvas id="eco" width="192" height="72"></canvas><div id="ecoLabel"></div><div id="ecoSkip">タップで とばす</div></div>
+  <div id="ecoBox"><canvas id="eco" width="192" height="108"></canvas><div id="ecoLabel"></div><div id="ecoSkip">タップで とばす</div></div>
   <div id="panels"></div>
 </div>
 <div id="ovs"></div>
@@ -777,9 +777,22 @@ function pieSVG(alloc, size, id){
 
 /* ============ ジオラマ(生態系のようす) ============ */
 // なかまの数だけ ドット絵が 動く。植物・菌類は地面にならび、動物は歩いたり泳いだり飛んだりする
-const ECO_W = 192, ECO_H = 72, GROUND = 66, ECO_MAX = 12;
-const SWIM = new Set(['cell','cyano','earlyanimal','trilobite','anomalocaris','myllokunmingia','lobefish','dunkleosteus','eurypterid']);
-const FLY = new Set(['meganeura','archaeopteryx','sparrow','vbat','butterfly','bee']);
+const ECO_W = 192, ECO_H = 108, GROUND = 50, ECO_MAX = 12;   // 上が 陸(GROUND が 地面)、下が 海
+// すむ場所: 海を およぐ / 海の そこ / 海の そこで うごかない / 空 / 陸(うごく) / 陸(うごかない)
+const SWIM = new Set(['cell','earlyanimal','anomalocaris','myllokunmingia','lobefish','dunkleosteus','ammonite','nautilus','orthocone','giantsquid','octopus','fugu','greatwhite','medaka','megalodon','penguin']);
+const FLOOR = new Set(['trilobite','eurypterid','crab','hermit']);
+const SEASTILL = new Set(['alga','clam','chytrid']);
+const FLY = new Set(['meganeura','archaeopteryx','sparrow','vbat','butterfly','bee','eagle']);
+const WATER_TOP = 58, SEA_FLOOR = 104;
+function habitat(k, p){
+  if(SWIM.has(k)) return 'swim';
+  if(FLOOR.has(k)) return 'floor';
+  if(SEASTILL.has(k)) return 'seastill';
+  if(k === 'snail') return p && p.traits.includes('lung') ? 'land' : 'floor';   // カタツムリだけ 陸
+  if(FLY.has(k)) return 'fly';
+  return p && isAnimal(p) ? 'land' : 'still';
+}
+const isSea = h => h === 'swim' || h === 'floor' || h === 'seastill';
 const SPR_CV = {};
 function sprCanvas(k, flip){
   const key = k + (flip ? '|f' : '');
@@ -798,7 +811,7 @@ function ecoSync(instant){
     for(let i = mine.length; i < want; i++){
       const seed = p.id * 31 + i * 7 + 1;
       const ring = ['mush','rot','ecto'].includes(p.br), ang = (i / Math.max(4, want)) * Math.PI * 2;
-      ECO.ents.push({pid:p.id, k, x: ring ? 112 + Math.cos(ang) * 30 : 8 + ecoRand(seed) * (ECO_W - 40), dy: ring ? Math.round(Math.sin(ang) * 3) : 0, y:0, dir:ecoRand(seed + 3) < .5 ? -1 : 1,
+      ECO.ents.push({pid:p.id, k, x:0, u: ring ? .55 + Math.cos(ang) * .22 : .04 + ecoRand(seed) * .92, dy: ring ? Math.round(Math.sin(ang) * 3) : 0, y:0, dir:ecoRand(seed + 3) < .5 ? -1 : 1,
         spd:.08 + ecoRand(seed + 5) * .12, ph:ecoRand(seed + 9) * 6, born: instant ? now - 9999 : now + (i - mine.length) * 90, dying:0, next:null, swapAt:0});
     }
     mine.slice(want).forEach((e, i) => e.dying = now + i * 80);
@@ -807,7 +820,7 @@ function ecoSync(instant){
 }
 const ERA_BG = [
   {sky:'#2a6fa8', sky2:'#1d4f80', ground:'#d9c58a', water:true},
-  {sky:'#9fd3ea', sky2:'#cfeaf3', ground:'#8a7a52', shore:true},
+  {sky:'#9fd3ea', sky2:'#cfeaf3', ground:'#8a7a52'},
   {sky:'#8fb8a0', sky2:'#c4dcc4', ground:'#4a5a32'},
   {sky:'#f2c48a', sky2:'#f8e2b8', ground:'#b8743a'},
   {sky:'#9fd0f0', sky2:'#dff0fa', ground:'#6a9a4a'},
@@ -822,13 +835,21 @@ function ecoBg(g, era, t){
     g.fillStyle = 'rgba(255,255,255,.12)';
     for(let i = 0; i < 6; i++){ const x = (i * 37 + t * .01) % ECO_W; g.fillRect(x, 4 + i * 3, 10, 1); }
   }
-  if(b.shore){ g.fillStyle = '#5aa0d0'; g.fillRect(0, GROUND - 6, 70, ECO_H); }
-  if(era === 2){ g.fillStyle = '#5a7a4a'; for(let i = 0; i < 8; i++) g.fillRect(i * 26 + 6, 8, 3, GROUND - 8); }
-  if(era === 3){ g.fillStyle = '#d9945a'; g.beginPath(); g.moveTo(120, GROUND); g.lineTo(150, 24); g.lineTo(180, GROUND); g.fill(); }
-  if(b.snow){ g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, GROUND); g.lineTo(30, 30); g.lineTo(60, GROUND); g.fill(); g.beginPath(); g.moveTo(130, GROUND); g.lineTo(165, 22); g.lineTo(192, GROUND); g.fill(); }
-  g.fillStyle = b.ground; g.fillRect(b.shore ? 70 : 0, GROUND, ECO_W, ECO_H - GROUND);
-  if(b.shore){ g.fillStyle = '#c9b880'; g.fillRect(0, GROUND + 2, 70, ECO_H); }
-  g.fillStyle = 'rgba(0,0,0,.08)'; for(let x = 0; x < ECO_W; x += 6) g.fillRect(x + ((x / 6) % 2) * 3, GROUND + 3, 2, 1);
+  if(!b.water){
+    // 上: 陸(奥)
+    if(era === 2){ g.fillStyle = '#5a7a4a'; for(let i = 0; i < 8; i++) g.fillRect(i * 26 + 6, 4, 3, GROUND - 4); }
+    if(era === 3){ g.fillStyle = '#d9945a'; g.beginPath(); g.moveTo(120, GROUND); g.lineTo(150, 12); g.lineTo(180, GROUND); g.fill(); }
+    if(b.snow){ g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, GROUND); g.lineTo(30, 14); g.lineTo(60, GROUND); g.fill(); g.beginPath(); g.moveTo(130, GROUND); g.lineTo(165, 10); g.lineTo(192, GROUND); g.fill(); }
+    g.fillStyle = b.ground; g.fillRect(0, GROUND, ECO_W, 4);
+    g.fillStyle = '#e6d6a0'; g.fillRect(0, GROUND + 4, ECO_W, WATER_TOP - GROUND - 4);   // なぎさ
+    // 下: 海(手前)
+    const wg = g.createLinearGradient(0, WATER_TOP, 0, SEA_FLOOR); wg.addColorStop(0, '#4aa0d8'); wg.addColorStop(1, '#1f5f96');
+    g.fillStyle = wg; g.fillRect(0, WATER_TOP, ECO_W, SEA_FLOOR - WATER_TOP);
+    g.fillStyle = 'rgba(255,255,255,.6)'; for(let x = 0; x < ECO_W; x += 8) g.fillRect(x + Math.round(Math.sin(t / 500 + x) * 2), WATER_TOP, 5, 1);
+    g.fillStyle = 'rgba(255,255,255,.12)'; for(let i = 0; i < 5; i++){ const x = (i * 41 + t * .01) % ECO_W; g.fillRect(x, WATER_TOP + 8 + i * 7, 8, 1); }
+  }
+  g.fillStyle = '#c9b880'; g.fillRect(0, SEA_FLOOR, ECO_W, ECO_H - SEA_FLOOR);
+  if(!b.water){ g.fillStyle = 'rgba(0,0,0,.08)'; for(let x = 0; x < ECO_W; x += 6) g.fillRect(x + ((x / 6) % 2) * 3, GROUND + 2, 2, 1); }
 }
 function ecoDraw(t){
   const cv = document.getElementById('eco'); if(!cv || !S) return;
@@ -844,16 +865,21 @@ function ecoDraw(t){
   for(const e of order){
     const p = S.pieces[e.pid]; if(!p) continue;
     if(e.next && t >= e.swapAt){ e.k = e.next; e.next = null; e.flash = t; }
-    const still = !isAnimal(p) && !SWIM.has(e.k) && !FLY.has(e.k);
-    const swim = water || SWIM.has(e.k), fly = FLY.has(e.k);
+    const h = habitat(e.k, p), still = h === 'still' || h === 'seastill';
+    const swim = h === 'swim', fly = h === 'fly';
+    const sea = water || isSea(h), zw = ECO_W - 20;
     if(!still){
-      e.x += e.dir * e.spd * dt * .06 * (fly ? 1.6 : 1);
-      if(e.x < -4){ e.x = -4; e.dir = 1; } if(e.x > ECO_W - 20){ e.x = ECO_W - 20; e.dir = -1; }
+      e.u += e.dir * e.spd * dt * .06 * (fly ? 1.6 : 1) / zw;
+      if(e.u < 0){ e.u = 0; e.dir = 1; } if(e.u > 1){ e.u = 1; e.dir = -1; }
     }
-    let y = GROUND - 22 + (e.dy || 0);
-    if(swim && !still) y = 14 + ((e.ph * 10) % 34) + Math.sin(t / 600 + e.ph) * 2;
-    if(fly) y = 6 + ((e.ph * 7) % 16) + Math.sin(t / 250 + e.ph) * 2;
-    if(!swim && !fly && !still) y += Math.abs(Math.sin(t / 160 + e.ph)) * -1.2;
+    e.x = Math.min(1, Math.max(0, e.u)) * zw;
+    // 陸の 生き物は 上の 地面、海の 生き物は 下の 海
+    let y = (sea ? SEA_FLOOR : GROUND) - 22 + (e.dy || 0);
+    const top = water ? 4 : WATER_TOP;
+    if(swim) y = top + 1 + ((e.ph * 10) % Math.max(1, SEA_FLOOR - 24 - top)) + Math.sin(t / 600 + e.ph) * 2;
+    if(fly) y = 2 + ((e.ph * 7) % 10) + Math.sin(t / 250 + e.ph) * 2;
+    if(h === 'land' || h === 'floor') y += Math.abs(Math.sin(t / 160 + e.ph)) * -1.2;
+    e.y = y;
     let a = 1, sc = 1;
     if(t < e.born){ continue; }
     if(t - e.born < 300){ sc = Math.min(1, (t - e.born) / 300) * 1.15; }
@@ -876,8 +902,8 @@ function ecoDraw(t){
     const under = [p, q].some(x => x.st === 'fun');
     A.forEach((a, i) => { const b = Bq[i % Math.max(1, Bq.length)]; if(!b) return;
       g.beginPath();
-      if(under){ g.moveTo(a.x + 12, GROUND + 2); g.quadraticCurveTo((a.x + b.x) / 2 + 12, ECO_H - 1, b.x + 12, GROUND + 2); }
-      else { g.moveTo(a.x + 12, GROUND - 10); g.lineTo(b.x + 12, GROUND - 10); }
+      if(under){ g.moveTo(a.x + 12, GROUND + 1); g.quadraticCurveTo((a.x + b.x) / 2 + 12, GROUND + 7, b.x + 12, GROUND + 1); }
+      else { g.moveTo(a.x + 12, (a.y || GROUND - 22) + 14); g.lineTo(b.x + 12, (b.y || GROUND - 22) + 14); }
       g.stroke(); });
     g.restore();
   }));
