@@ -224,13 +224,13 @@ const FORM_TABLE = {
      fern:[{e:'s:fern', n:'シダのなかま'}],
      gymno:[{need:'tall', e:'s:conifer', n:'マツなどの針葉樹'}, {need:'sleep', e:'s:ginkgo', n:'イチョウのなかま'}, {e:'s:cycad', n:'ソテツのなかま'}],
      angio:[{e:'s:flower', n:'花をさかせる植物'}]},
-    {moss:[{need:'tall', e:'s:moss', n:'ミズゴケのなかま(湿地をつくるコケ)'}, {need:'small', e:'s:liverwort', n:'ゼニゴケのなかま'}, {e:'s:moss', n:'コケのなかま'}],
+    {moss:[{need:'coat', e:'s:moss', n:'ミズゴケのなかま(寒い湿地をつくるコケ)'}, {need:'small', e:'s:liverwort', n:'ゼニゴケのなかま'}, {e:'s:moss', n:'コケのなかま'}],
      fern:[{e:'s:fern', n:'シダのなかま'}],
      gymno:[{need:'tall', e:'s:conifer', n:'針葉樹の森'}, {e:'s:ginkgo', n:'イチョウのなかま'}],
      tree:[{need:'sleep', e:'s:oak', n:'ドングリのなる木(ブナのなかま)'}, {need:'tall', e:'s:broadleaf', n:'あたたかい広葉樹の森'}, {e:'s:flower', n:'花をさかせる木や草'}],
      grass:[{e:'s:grass', n:'イネ科の草のなかま'}],
      angio:[{e:'s:flower', n:'花をさかせる植物'}]},
-    {moss:[{need:'tall', e:'s:moss', n:'ミズゴケのなかま(湿地をつくるコケ)'}, {need:'small', e:'s:liverwort', n:'ゼニゴケのなかま'}, {e:'s:moss', n:'コケのなかま'}],
+    {moss:[{need:'coat', e:'s:moss', n:'ミズゴケのなかま(寒い湿地をつくるコケ)'}, {need:'small', e:'s:liverwort', n:'ゼニゴケのなかま'}, {e:'s:moss', n:'コケのなかま'}],
      fern:[{e:'s:fern', n:'シダのなかま'}],
      gymno:[{e:'s:conifer', n:'寒さに強い針葉樹の森'}],
      tree:[{need:'sleep', e:'s:oak', n:'ドングリのなる木(ブナのなかま)'}, {need:'tall', e:'s:broadleaf', n:'広葉樹の森'}, {e:'s:flower', n:'花をさかせる木や草'}],
@@ -321,7 +321,7 @@ const SMALL_NAME = '生き残った小さななかま';
 /* ============ 系統の中の えだ(2段めの 枝分かれ) ============ */
 // era: その時代の はじめに 分かれる。grow:➕で ふえる数+、cap:上限+、safe:その危機で かならず 生き残る、weak:その危機に弱い(とくちょうがあっても3分の1、なければ3分の2 へる)
 const BRANCHES = {
-  fish: {st:'ver', icon:'🐟', name:'うみに のこる さかなの えだ', grow:1, weak:[1], pic:'s:lobefish',
+  fish: {st:'ver', no:['fly'], noWhy:'魚は水の中でくらすので、空は飛びません。', icon:'🐟', name:'うみに のこる さかなの えだ', grow:1, weak:[1], pic:'s:lobefish',
          ad:'水の中にのこる魚のなかま。卵をたくさん産むので、ふえやすい。デボン紀後期の、海の酸素不足に弱い。いまの魚の多くは、このなかまです。'},
   tetra:{st:'ver', icon:'🦎', name:'りくへ あがる えだ', pic:'s:ichthyostega',
          ad:'あしをもち、陸へ上がりはじめたなかま(四肢動物)。両生類・はちゅうるい・ほにゅうるい・鳥は、みんなこのなかまから分かれました。'},
@@ -337,45 +337,45 @@ const BRANCHES = {
          ad:'恐竜のなかまのうち、隕石のあとまで生き残った鳥。空を飛べるので、ほかの動物に食べられにくい。'},
   arth: {st:'art', icon:'🦐', name:'ふしの ある あしの えだ', grow:1, pic:'s:trilobite',
          ad:'節足動物(三葉虫・昆虫・エビ・クモなど)。体がかたい殻(外骨格)でおおわれ、あしに節がある。一度にたくさん生まれるので、ふえやすい。'},
-  moll: {st:'art', icon:'🐚', name:'やわらかい からだの えだ', cap:2, pic:'s:snail',
+  moll: {st:'art', no:['fly'], noWhy:'貝やイカのなかまは、空は飛びません。', icon:'🐚', name:'やわらかい からだの えだ', cap:2, pic:'s:snail',
          ad:'軟体動物(貝・イカ・タコなど)。やわらかい体を、殻でまもるものが多い。海の中のいろいろな場所にすめるので、上限が高い。'},
-  sea:  {st:'art', icon:'🦀', name:'うみに のこる えだ', cap:2, weak:[2], pic:'s:eurypterid',
+  sea:  {st:'art', no:['fly'], noWhy:'海でくらすので、空は飛びません。', icon:'🦀', name:'うみに のこる えだ', cap:2, weak:[2], pic:'s:eurypterid',
          ad:'海にのこる節足動物(ウミサソリやカニ・エビのなかまなど)。海は広いので上限が高い。三葉虫やウミサソリはペルム紀末の大量絶滅でいなくなったので、その危機に弱い。ここは系統ではなく、すむ場所で分けています(実際には、陸に上がる節足動物はもっと早いシルル紀ごろから現れています)。'},
   land: {st:'art', icon:'🦗', name:'りくへ あがる むしの えだ', grow:1, weak:[2], pic:'s:arthropleura',
          ad:'陸に上がった節足動物(昆虫・クモ・ヤスデなど)。数がとても多く、ふえやすい。昆虫がたくさん絶滅した大量絶滅は、ペルム紀末だけとされています。ここは系統ではなく、すむ場所で分けています。'},
-  ceph: {st:'art', icon:'🦑', name:'アンモナイトや イカの えだ', grow:1, weak:[4], pic:'s:ammonite',
-         ad:'頭足類(アンモナイト・オウムガイ・イカ・タコ)。泳いで獲物をとるなかまで、中生代の海で大きく栄えたので、ふえやすい。でもアンモナイトは白亜紀末の大量絶滅でいなくなったので、その危機に弱い。そのあとは、生き残ったイカ・タコ・オウムガイのなかまとして続く。'},
-  gast: {st:'art', icon:'🐌', name:'まきがいや かいの えだ', cap:2, pic:'s:clam',
+  ceph: {st:'art', no:['fly','lung','herb','coat','sleep'], noWhy:'頭足類(アンモナイト・イカ)は海でくらすので、空を飛んだり、空気を吸ったり、冬眠したり、植物を食べたりはしません。', icon:'🦑', name:'アンモナイトや イカの えだ', grow:1, pic:'s:ammonite',
+         ad:'頭足類(アンモナイト・オウムガイ・イカ・タコ)。泳いで獲物をとるなかまで、ふえやすい。アンモナイトは、大量絶滅で数が大きく減っても、そのあとまた種類をふやしたことが知られています。白亜紀末の大量絶滅でアンモナイトはいなくなりましたが、イカ・タコ・オウムガイのなかまは生き残ったので、この枝は続きます。'},
+  gast: {st:'art', no:['fly'], noWhy:'貝のなかまは、空は飛びません。', icon:'🐌', name:'まきがいや かいの えだ', cap:2, pic:'s:clam',
          ad:'巻貝と二枚貝のなかま。かたい殻があるので、肉を食べる動物に食べられにくい(🦷のできごとでへらない)。海の底や陸(カタツムリ)など、いろいろな場所にすめるので、上限が高い。'},
   bee:  {st:'art', icon:'🐝', name:'はなと くらす えだ', partner:'br:angio|br:tree', pic:'s:bee',
          ad:'花の蜜や花粉を食べ、花粉を運ぶ昆虫(ハチ・チョウ・一部の甲虫など)。🌸はなの さく えだの植物と「なかま」になり、どちらかがふえると、もう一方も1ぴきふえる(受粉の共生)。'},
   colony:{st:'art', icon:'🐜', name:'むれで くらす えだ', cap:2, pic:'s:ant',
          ad:'たくさんで巣をつくってくらす昆虫(アリ・シロアリ)。役わりを分けてくらし、巣に食べものをためるので、上限が高い。アリもシロアリも、白亜紀の地層から化石が見つかっています。'},
-  moss: {st:'pla', icon:'🪴', name:'コケの なかまの えだ', cold:true, dry:true, pic:'s:moss',
+  moss: {st:'pla', no:['tall','bloom'], noWhy:'コケは水を運ぶ管がないので高くはのびず、花もさかせません。', icon:'🪴', name:'コケの なかまの えだ', cold:true, dry:true, pic:'s:moss',
          ad:'コケのなかま(コケ植物)。水を運ぶ管(維管束)がないので、背は低いまま。でも、かわくと休んで、水がもどるとまた育つものが多く、岩の上や寒い土地でも生きられる。ひでりと寒さのできごとに強い。実際には、コケと維管束植物は、陸に上がったころにはもう分かれていたと考えられています。'},
   vasc: {st:'pla', icon:'🌿', name:'みずを はこぶ くだの えだ', grow:1, pic:'s:cooksonia',
          ad:'体の中に水や栄養を運ぶ管(維管束)をもつ植物。高くのびられるので、ふえやすい。このなかまから、シダ・タネの植物・花の植物が現れた。'},
-  fern: {st:'pla', icon:'🍃', name:'シダの なかまの えだ', safe:[4], pic:'s:fern',
+  fern: {st:'pla', no:['bloom'], noWhy:'花をさかせるのは被子植物だけです。', icon:'🍃', name:'シダの なかまの えだ', safe:[4], pic:'s:fern',
          ad:'胞子でふえるシダのなかま。白亜紀末の隕石のあと、シダが一時的にふえたことが地層から分かっています(シダの急増)。'},
   seed: {st:'pla', icon:'🌰', name:'タネの なかまの えだ', grow:1, pic:'s:conifer',
          ad:'タネでふえる植物。タネは乾燥に強く、遠くへ運ばれるので、ふえやすい。'},
-  gymno:{st:'pla', icon:'🌲', name:'はだかの タネの えだ', cap:1, cold:true, pic:'s:conifer',
+  gymno:{st:'pla', no:['bloom'], noWhy:'花をさかせるのは被子植物だけです。', icon:'🌲', name:'はだかの タネの えだ', cap:1, cold:true, pic:'s:conifer',
          ad:'マツやイチョウなど、タネがむき出しの植物(裸子植物)。寒さに強いものが多い。'},
   angio:{st:'pla', icon:'🌸', name:'はなの さく えだ', bloom:true, pic:'s:flower',
          ad:'花をさかせる植物(被子植物)。虫に花粉を運んでもらうので、虫がいるとふえやすい。いまの植物の多くは、このなかまです。'},
   tree: {st:'pla', icon:'🍁', name:'きに なる えだ', bloom:true, cap:2, pic:'s:broadleaf',
          ad:'花をさかせる木(広葉樹など)。大きな森をつくるので、上限が高い。花の植物なので、虫がいるとふえやすく、🐝はなと くらす 虫とも「なかま」のまま。'},
-  grass:{st:'pla', icon:'🌾', name:'くさに なる えだ', grass:true, pic:'s:grass',
+  grass:{st:'pla', no:['bloom'], noWhy:'草は風で花粉を運ぶので、虫をよぶ花はさかせません。', icon:'🌾', name:'くさに なる えだ', grass:true, pic:'s:grass',
          ad:'イネ科などの草。根もとから何度ものびるので、山火事や、動物に食べられることに強い(🔥のできごとでへらない)。草原が広がると、「しょくぶつを たべる」動物のふえられる上限が上がる。花粉は風で運ぶので、虫の「なかま」にはならない。草原が大きく広がったのは、新生代のなかごろからです。'},
-  mush: {st:'fun', icon:'🍄', name:'キノコの なかまの えだ', cap:2, pic:'s:bracket',
+  mush: {st:'fun', no:['para'], noWhy:'虫にとりつく菌類は、このゲームでは🐛の枝の役目です。', icon:'🍄', name:'キノコの なかまの えだ', cap:2, pic:'s:bracket',
          ad:'キノコをつくる菌類(担子菌)。倒れた木を分解するものや、木の根とくらすものがいて、上限が高い。実際には、もっと古い時代に分かれていたと考えられています。'},
-  ecto: {st:'fun', icon:'🌲', name:'きの ねと くらす えだ', partner:'pla', pic:'s:amanita',
+  ecto: {st:'fun', no:['para'], noWhy:'虫にとりつく菌類は、このゲームでは🐛の枝の役目です。', icon:'🌲', name:'きの ねと くらす えだ', partner:'pla', pic:'s:amanita',
          ad:'木の根とくらすキノコのなかま(テングタケ・マツタケなど。外生菌根菌)。植物と「なかま」になり、どちらかがふえると、もう一方も1ぴきふえる。植物のふえられる上限も上がる。'},
-  rot:  {st:'fun', icon:'🪵', name:'きを くさらせる えだ', growIf:'pla', soil:true, pic:'s:shiitake',
+  rot:  {st:'fun', no:['para','symb'], noWhy:'このゲームでは、木の根とくらすのは🌲の枝、虫にとりつくのは🐛の枝の役目です。', icon:'🪵', name:'きを くさらせる えだ', growIf:'pla', soil:true, pic:'s:shiitake',
          ad:'倒れた木や枯れ木を分解するキノコのなかま(シイタケ・サルノコシカケ・ヤコウタケなど)。植物がいるとふえやすく、土を豊かにするので、ルーレットの植物の➕が広がる。'},
-  lich: {st:'fun', icon:'🪨', name:'もと くらす えだ', grow:-1, safe:[4], cold:true, pic:'s:lichen',
+  lich: {st:'fun', no:['para','symb'], noWhy:'地衣類は、藻とくらす菌類です。植物の根とくらしたり、虫にとりついたりするのは、ほかの枝の役目です。', icon:'🪨', name:'もと くらす えだ', grow:-1, safe:[4], cold:true, pic:'s:lichen',
          ad:'藻類といっしょにくらす菌類(地衣類)。ふえるのはゆっくりだが、岩の上でも生きられ、寒さや乾燥にとても強い。白亜紀末の隕石も生きのびる。'},
-  ent:  {st:'fun', icon:'🐛', name:'むしに とりつく えだ', growIf:'art', sick:true, pic:'s:cordyceps',
+  ent:  {st:'fun', no:['symb'], noWhy:'このゲームでは、植物の根とくらすのは🌲の枝の役目です。', icon:'🐛', name:'むしに とりつく えだ', growIf:'art', sick:true, pic:'s:cordyceps',
          ad:'虫にとりついて栄養をとる菌類(冬虫夏草のなかまなど)。虫(🦐ふしの ある あしの なかま)がいるとふえやすい。病気のできごとが起きると、ふえる。'},
   mold: {st:'fun', icon:'🧫', name:'カビや こうぼの えだ', deadx:true, pic:'s:mold',
          ad:'カビや酵母、冬虫夏草などの菌類(子嚢菌)。危機のあとに死がいがふえると、とくにふえやすい。実際には、もっと古い時代に分かれていたと考えられています。'},
@@ -492,8 +492,8 @@ const CRISES = [
   {icon:'🌋', name:'おおきな ふんか',        era:'ペルム紀の終わり', save:['sleep','small'],
    t:'史上最大の大量絶滅。シベリアでの巨大な火山活動が引き金になり、地球が暑くなり、海の酸素も減ったと考えられています。',
    why:'穴にもぐって休むことができ、体が小さめだったリストロサウルスのなかまなどが生き残りました。リストロサウルスが冬眠に近い状態をとれた証拠を示す研究もあります(💤🔹)。'},
-  {icon:'🔥', name:'ふんかで あつく なった', era:'三畳紀の終わり', save:['coat','lung'],
-   t:'大規模な火山活動による環境の変化が主な原因と考えられています。',
+  {icon:'🌡️', name:'ふんかで きおんが おおきく かわった', era:'三畳紀の終わり', save:['coat','lung'],
+   t:'大規模な火山活動が主な原因と考えられています。噴火のガスで、短い寒い時期と、長く続く暑い時期の両方が起きたという説があります。',
    why:'噴火のあとの寒い時期を、羽毛のような体毛をもつ恐竜が乗りこえたという説(🧥)や、酸素の少ない環境で、恐竜の効率のよい呼吸のしくみが有利だったという説(🫁)があります。'},
   {icon:'☄️', name:'いんせきが おちた',      era:'白亜紀の終わり', save:['small','sleep'],
    t:'約6600万年前。巨大な隕石の衝突が主な原因と考えられ、鳥をのぞく恐竜が絶滅しました。',
@@ -563,7 +563,7 @@ const ZUKAN = [
   {id:'squid', e:'s:giantsquid', name:'イカのなかま', era:6, st:'art', tr:null, br:'ceph', t:'殻を体の中に小さく残した頭足類。深い海にすむダイオウイカは、長さ10mをこえることがあります。'},
   {id:'moss', e:'s:moss', name:'コケのなかま', era:1, st:'pla', tr:null, br:'moss', t:'水を運ぶ管(維管束)をもたない植物。背は低いけれど、かわいても休んで、雨がふるとまた育つものが多く、岩の上や寒い土地にも生えます。'},
   {id:'liver', e:'s:liverwort', name:'ゼニゴケのなかま', era:2, st:'pla', tr:'small', br:'moss', t:'平たい葉のような体で地面にはりつくコケのなかま(苔類)。陸の植物の中でも、とても古いなかまと考えられています。'},
-  {id:'sphag', e:'s:moss', name:'ミズゴケのなかま', era:5, st:'pla', tr:'tall', br:'moss', t:'水をたくさんためこむコケ。寒い土地の湿地(泥炭地)をつくり、枯れたあとも分解されにくいので、炭素を長くためこみます。'},
+  {id:'sphag', e:'s:moss', name:'ミズゴケのなかま', era:5, st:'pla', tr:'coat', br:'moss', t:'水をたくさんためこむコケ。寒い土地の湿地(泥炭地)をつくり、枯れたあとも分解されにくいので、炭素を長くためこみます。'},
   {id:'oak', e:'s:oak', name:'ドングリのなる木', era:5, st:'pla', tr:'sleep', br:'tree', t:'ブナやナラ、カシのなかま。ドングリは、ネズミやリスなどの動物が運んで土にうめ、食べ残しから芽が出ることがあります。'},
   {id:'bamboo', e:'s:bamboo', name:'タケやササのなかま', era:6, st:'pla', tr:'tall', br:'grass', t:'タケやササは、イネ科の植物です。草のなかまですが、とても高くのびるものがあります。'},
   {id:'grass', e:'s:grass', name:'イネ科の草', era:6, st:'pla', tr:null, br:'grass', t:'新生代に草原が大きく広がりました。草原では、草を食べる動物がふえました。'},
@@ -622,7 +622,7 @@ let soundOn = store.get('shinka_sound', true);
 const SAY_WORDS = {'🦠':'ちいさな いきもの','🌿':'しょくぶつ','🍽️':'たべる なかま','🍄':'きのこ','🐾':'どうぶつ','🦐':'せぼねの ない なかま','🪴':'こけ','🍁':'き','🌾':'くさ','🐚':'かい','🦑':'いか','🐌':'まきがい','🐝':'はち','🐜':'あり','🐟':'せぼねの なかま',
   '⭐':'ほし','🌙':'つき','☀️':'たいよう','💎':'ダイヤ','❤️':'ハート','🔶':'オレンジ','🤖':'コンピューター',
   '💤':'じっと まつ','🔹':'ちいさい からだ','🧥':'さむさに つよい','🫁':'くうきを すう','👁️':'め','🌱':'しょくぶつを たべる','🦷':'どうぶつを たべる','🎨':'かくれいろ','🛡️':'かたい からだ',
-  '❄️':'こおり','🫧':'さんそ','🌋':'ふんか','🔥':'ひ','☄️':'いんせき','➕':'',
+  '❄️':'こおり','🫧':'さんそ','🌋':'ふんか','🔥':'ひ','🌡️':'きおん','☄️':'いんせき','➕':'',
   '🌳':'たかく のびる','🌸':'はなを さかせる','🤝':'しょくぶつと くらす','🐛':'むしに とりつく','🪶':'そらを とぶ'};
 function sayText(t){
   let s = String(t).replace(/<img[^>]*alt="([^"]*)"[^>]*>/g, ' $1 ').replace(/<[^>]+>/g, '、');
@@ -674,7 +674,7 @@ const markHtml = (p, size = 40) => `<span class="mark" style="width:${size}px;he
 const sumN = k => S.pieces.filter(p => p.st === k).reduce((a, p) => a + p.n, 0);
 const isAnimal = p => STAGES[p.st].animal;
 const unlocked = t => (!TRAITS[t].needs || S.pieces.some(p => p.traits.includes(TRAITS[t].needs))) && eraNow() >= (TRAITS[t].minEra || 0);
-const traitOK = (t, st) => TRAITS[t].ok.includes(st);
+const traitOK = (t, p) => TRAITS[t].ok.includes(p.st) && !(brOf(p).no || []).includes(t);   // 枝に合わない とくちょうは 出さない
 
 function newGame(nh, marks = []){
   S = {round:1, idx:0, crisis:0, done:{}, cur:-1, lastCur:0, coevo:{}, rot:0,
@@ -886,7 +886,7 @@ function ecoDraw(t){
   const lab = document.getElementById('ecoLabel'); if(lab){ const er = ERAS[era]; lab.textContent = er ? `${er.icon} ${er.name}` : ''; }
 }
 // 危機や できごとの 演出(1.8秒。タップで とばせる)
-const FX_OF_CRISIS = ['ice', 'bubbles', 'volcano', 'heat', 'meteor'];
+const FX_OF_CRISIS = ['ice', 'bubbles', 'volcano', 'volcano', 'meteor'];
 const FX_OF_EVENT = {drought:'heat', fire:'fire', cold:'ice', iceage:'ice', disease:'sick', plantdisease:'sick', grassland:'sun', calm:'sun', oxygen:'sun', myco:'sun'};
 function ecoFx(type, dur = 1800){
   if(!type) return Promise.resolve();
@@ -1042,7 +1042,7 @@ function resultOf(p, k){
 /* ============ ✨しんか:2つから えらぶ ============ */
 const usefulNow = (p, t) => traitHot(t) || growBonus({...p, traits:[t]}) === t || (['camo','shell','fly'].includes(t) && S.pieces.some(q => q !== p && q.traits.includes('fang')));
 function shinkaOptions(p){
-  const pool = Object.keys(TRAITS).filter(t => traitOK(t, p.st) && unlocked(t) && !p.traits.includes(t));
+  const pool = Object.keys(TRAITS).filter(t => traitOK(t, p) && unlocked(t) && !p.traits.includes(t));
   if(pool.length <= 2) return pool;
   const hot = pool.filter(traitHot), a = hot.length ? pick(hot) : pick(pool);
   return [a, pick(pool.filter(t => t !== a))];
@@ -1374,7 +1374,11 @@ async function doSubForks(era){
       } else { const fk = typeof SIM_FORCE !== 'undefined' && SIM_FORCE['b' + era + f.st]; k = fk && f.opts.includes(fk) ? fk : pick(f.opts); }
       p.br = k; p.brs = (p.brs || []).concat(k);
       (S.log = S.log || {})['br_' + k] = 1;
+      const drop = p.traits.filter(t => (BRANCHES[k].no || []).includes(t));
+      p.traits = p.traits.filter(t => !drop.includes(t));
       if(p.human){ fanfare(); render(); }
+      if(p.human && drop.length) await popup(drop.map(t => `<span class="chip">${TRAITS[t].icon}</span>`).join(''), `${BRANCHES[k].icon}の えだでは つかわない とくちょうは なくなった`,
+        {sub:`${BRANCHES[k].name}には合わないとくちょう(${drop.map(t => TRAITS[t].icon + TRAITS[t].name).join('、')})をなくしました。${BRANCHES[k].noWhy || ''}そのぶん、合うとくちょうを新しく選べます。`});
     }
     saveGame();
   }
@@ -1660,7 +1664,7 @@ function title(){
     loop();
   });
   const c = ov.querySelector('#cont');
-  if(c) c.onclick = () => { ov.remove(); S = saved; loop(); };
+  if(c) c.onclick = () => { ov.remove(); S = saved; S.pieces.forEach(p => p.traits = p.traits.filter(t => traitOK(t, p))); loop(); };   // 前の版の保存で、枝に合わない とくちょうが あれば はずす
 }
 
 /* ============ 起動 ============ */
@@ -1696,7 +1700,7 @@ $('#bHelp').onclick = () => {
     ${L('○', 'ふえられる上限。いろいろな系統がいると食べものがつながって、みんなの上限が上がります。')}
     ${L('🔄', 'ラウンドの終わりに、生き物の数に合わせてルーレットの広さが変わります。')}
     ${L('🔀', '1〜3ラウンドの終わりに、系統が枝分かれします。')}
-    ${L('❄️🫧🌋🔥☄️', '5回の大量絶滅(4・6・8・10・12ラウンドの終わり)。')}
+    ${L('❄️🫧🌋🌡️☄️', '5回の大量絶滅(4・6・8・10・12ラウンドの終わり)。')}
     ${L('🐘', '5回をのりこえたら、さいごに新生代(ほにゅうるいの じだい)を2ラウンド。生き物が広がりやすい時代です。')}
     ${L('⭐', 'ほしは3つ。のりこえた・4つの系統がそろった・なかまがたくさんふえた、で1つずつ。')}
     ${L('🤒🏜️🦷', 'そのあいだのラウンドの終わりには、病気・ひでり・食べられるなどの「できごと」が起こります。形質や、系統のバランスで防げるものもあります。')}
