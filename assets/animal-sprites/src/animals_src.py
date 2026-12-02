@@ -1407,3 +1407,45 @@ def _(c):
             t=i/6; x=x0+(x1-x0)*t; y=y0+(y1-y0)*t
             c.px(int(x)-1,int(y),col); c.px(int(x)+1,int(y)-1,col)
     c.path([(3,6),(2,4),(4,3)],D); c.path([(21,7),(23,5),(21,4)],L)
+
+@sprite('prototaxites')
+def _(c):
+    T='#B8A27A'; D='#8A7650'
+    c.rect(9,2,14,21,T); c.ell(11.5,2.5,2.5,1.4,T)
+    for y in range(4,21,3): c.line(9,y,14,y+1,D)
+    c.rect(4,20,20,21,'#7A6A4A'); c.line(4,18,6,21,'#6FA040'); c.line(18,19,19,21,'#6FA040')
+
+@sprite('amanita')
+def _(c):
+    S='#F4EEE0'
+    c.rect(10,13,13,21,S); c.ell(11.5,15,2.6,.8,'#E2D8C2'); c.ell(11.5,20.5,3.4,1.2,S)
+    c.ell(11.5,11,7.5,4.6,'#D8342A'); c.ell(11.5,13.6,6.5,1,'#F2E6D0')
+    for (x,y) in ((7,10),(10,8),(14,9),(16,11),(11,11),(5,12)): c.px(x,y,'#FFFFFF')
+
+@sprite('shiitake')
+def _(c):
+    S='#EADCC0'
+    c.line(11,14,10,21,S,1.4); c.ell(11,12,7,3.6,'#7A4A28'); c.ell(11,14.2,6,1,'#D8C4A0')
+    for (x,y) in ((7,11),(11,10),(14,11)): c.px(x,y,'#C8A070')
+    c.line(17,19,17,21,S); c.ell(17.5,18,3,1.6,'#8A5A30')
+
+@sprite('glowcap')
+def _(c):
+    G='#B8F06A'; L='#E8FFB0'
+    c.rect(0,20,23,21,'#5A3A20')
+    for (x,h,r) in ((5,5,2.6),(11,8,3.4),(17,4,2.4)):
+        c.line(x,20,x,20-h,L); c.ell(x,20-h,r,r*.6,G); c.px(x,20-h-1,L)
+    for (x,y) in ((3,12),(8,9),(15,10),(20,13),(13,6)): c.px(x,y,'#F4FFC8')
+
+@sprite('usnea')
+def _(c):
+    B='#5A3A20'; U='#B8C8A0'; D='#8AA078'
+    c.line(0,4,23,6,B,1.4)
+    for x in (4,8,12,16,20):
+        c.path([(x,5),(x-1,10),(x+1,14),(x,19)],U); c.path([(x,9),(x+2,12)],D); c.px(x-1,15,D)
+
+@sprite('morel')
+def _(c):
+    S='#F0E2C0'; H='#9A7040'; D='#5A3A1A'
+    c.rect(10,15,13,21,S); c.ell(11.5,10,4,6,H)
+    for (x,y) in ((10,6),(13,7),(9,10),(12,10),(14,12),(10,13),(12,4)): c.px(x,y,D)
