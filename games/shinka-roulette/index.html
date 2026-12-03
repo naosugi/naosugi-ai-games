@@ -1226,6 +1226,7 @@ async function humanTurn(p){
   await waitSpin(p);
   const k = await spin(false);
   const r = k === 'shinka' ? await shinkaFlow(p, true) : resultOf(p, k); render(); if(r.fan) fanfare();
+  S.done['h' + S.round + '_' + S.idx] = 1; saveGame();   // オートセーブ: けっかが 出たら すぐ ほぞん(よみこみ なおしても まわし なおさない)
   await popup(r.big, r.kid, {html:r.html || '', sub:r.ad});
   if(r.after) await popup('✨' + TRAITS[r.after.gives].icon, r.after.kid, {sub:r.after.ad});
   await checkZukan(p);
@@ -1611,13 +1612,13 @@ async function loop(){
   render();
   while(S.round <= ROUNDS){
     const r = S.round, hs = S.pieces.filter(p => p.human);
-    while(S.idx < hs.length){ saveGame(); await humanTurn(hs[S.idx]); S.idx++; }
+    while(S.idx < hs.length){ saveGame(); if(!S.done['h' + r + '_' + S.idx]) await humanTurn(hs[S.idx]); S.idx++; }
     if(!S.done['cpu' + r]){ await cpuTurns(); S.done['cpu' + r] = 1; saveGame(); }
     narr(`${r}ラウンドめの おわり`, false, 'ラウンドの終わりに、枝分かれ・ルーレットの変化・大量絶滅やできごとが起こります。');
     if(FORKS[r] && !S.done['fork' + r]){ await doFork(r); S.done['fork' + r] = 1; saveGame(); }
     if(!S.done['chg' + r]){ await roundChanges(); S.done['chg' + r] = 1; saveGame(); }
-    if(CRISIS_END.includes(r) && !S.done['cr' + r]){ await doCrisis(); S.done['cr' + r] = 1; }
-    if(EVENT_END.includes(r) && !S.done['ev' + r]){ await doEvent(); S.done['ev' + r] = 1; }
+    if(CRISIS_END.includes(r) && !S.done['cr' + r]){ await doCrisis(); S.done['cr' + r] = 1; saveGame(); }
+    if(EVENT_END.includes(r) && !S.done['ev' + r]){ await doEvent(); S.done['ev' + r] = 1; saveGame(); }
     S.idx = 0; S.round++; saveGame(); render();
     if(S.round === ROUNDS && S.crisis >= 5 && !S.done.late){ await lateCeno(); S.done.late = 1; saveGame(); }
   }
@@ -1766,18 +1767,23 @@ async function ending(){
 /* ============ タイトル ============ */
 function title(){
   $('#ovs').innerHTML = '';
+  const saved = store.get('shinka_game', null);   // オートセーブ
   const parade = ['cell','trilobite','anomalocaris','cooksonia','meganeura','ginkgo','triceratops','archaeopteryx','flower','mushroom','ammonite','mammoth'].map(k => icon('s:' + k)).join('');
   const ov = overlay(`<div class="parade"><div class="pw">${parade}${parade}</div></div><div class="msg">しんか ルーレット</div>
     <div class="home">
-      <button class="hbig" id="hGame"><span>🎡</span>ゲーム スタート</button>
+      ${saved ? `<button class="hbig" id="hCont" style="background:#ffd9b8;box-shadow:0 4px 0 #e0a070"><span>▶️</span>つづきから <small>${saved.round}ラウンドめ</small></button>` : ''}
+      <button class="hbig" id="hGame"><span>🎡</span>${saved ? 'あたらしく はじめる' : 'ゲーム スタート'}</button>
       <button class="hbig" id="hZk"><span>📖</span>ずかん <small>${zukan.size} / ${ZUKAN.length}</small></button>
       <button class="hbig" id="hDio"><span>🏞️</span>ジオラマ</button>
     </div>
     <div><a class="back" href="../../samples/">← ゲーム一覧</a></div>`);
+  if(saved) ov.querySelector('#hCont').onclick = () => { ov.remove(); resumeGame(saved); };
   ov.querySelector('#hGame').onclick = () => { beep(700); ov.remove(); gameStart(); };
   ov.querySelector('#hZk').onclick = () => { beep(700); openZukan(); };
   ov.querySelector('#hDio').onclick = () => { beep(700); ov.remove(); openDiorama(); };
 }
+// つづきから(前の版の保存で、枝に合わない とくちょうが あれば はずす)
+function resumeGame(saved){ beep(700); S = saved; S.done = S.done || {}; S.pieces.forEach(p => p.traits = p.traits.filter(t => traitOK(t, p))); speak('つづきから'); loop(); }
 // ゲーム スタート(なんにんで あそぶ？ / つづきから)
 function gameStart(){
   $('#ovs').innerHTML = '';
@@ -1808,7 +1814,7 @@ function gameStart(){
     loop();
   });
   const c = ov.querySelector('#cont');
-  if(c) c.onclick = () => { ov.remove(); S = saved; S.pieces.forEach(p => p.traits = p.traits.filter(t => traitOK(t, p))); loop(); };   // 前の版の保存で、枝に合わない とくちょうが あれば はずす
+  if(c) c.onclick = () => { ov.remove(); resumeGame(saved); };   // 前の版の保存で、枝に合わない とくちょうが あれば はずす
 }
 
 /* ============ ジオラマモード ============ */
