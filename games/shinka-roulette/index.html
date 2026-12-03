@@ -113,6 +113,9 @@ button{font-family:inherit;border:none;cursor:pointer}
 #dio .pc{border:none;border-radius:12px;background:#fff;box-shadow:0 2px 0 #ddd;padding:4px 2px;font-size:10px;line-height:1.2;color:#555}
 #dio .pc .spr{width:44px;height:44px}
 #dio .pc.lock{background:#eee;color:#aaa}#dio .pc.lock .spr{filter:brightness(0) opacity(.25)}
+#dio .bgms{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px;margin-top:6px}
+#dio .bgms button{border:2px solid transparent;border-radius:10px;background:#fff;font-size:12px;padding:2px 6px}
+#dio .bgms button.on{border-color:#ff8c42;background:#fff3c4}
 #dio .hint{font-size:12px;color:#888;margin:2px 0}
 #ecoSkip{position:absolute;right:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.35);border-radius:8px;padding:1px 6px;display:none}
 .shake{animation:shake .4s 3}
@@ -165,6 +168,7 @@ button{font-family:inherit;border:none;cursor:pointer}
     <div id="track"></div>
     <button class="hb" id="bHelp">❓</button>
     <button class="hb" id="bSnd">🔊</button>
+    <button class="hb" id="bBgm">🎵</button>
     <button class="hb" id="bZk">📖</button>
     <button class="hb" id="bMenu">⟲</button>
   </div>
@@ -723,6 +727,83 @@ function beep(f = 600, d = 0.08, type = 'sine'){
     g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + d); o.stop(actx.currentTime + d);
   }catch(e){}
 }
+/* ============ BGM(その場で 音を つくる。読み上げの じゃまを しない) ============ */
+// 古生代(海・しずか) / 中生代(太鼓・ふしぎ) / 新生代(明るい)。音の ファイルは つかわない
+// ・低い音と、ときどき鳴る 高い音だけ。読み上げの あいだは 音を 小さく する
+// ・危機や できごとの アニメーションの あいだは 止める
+const BGM = {on:store.get('shinka_bgm', true), theme:null, want:null, g:null, next:0, step:0, timer:null, hold:false, mel:0};
+const BGM_VOL = 0.07;
+const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);   // MIDIの 音の 番号 → 周波数
+const pickOf = a => a[Math.floor(Math.random() * a.length)];
+function bgmNote(t, f, dur, {type = 'sine', vol = .5, atk = .01, rel = null, slide = 0} = {}){
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + atk);
+  if(rel === null) g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  else { g.gain.setValueAtTime(vol, t + Math.max(atk, dur - rel)); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
+  o.connect(g); g.connect(BGM.g); o.start(t); o.stop(t + dur + .05);
+}
+// 1目盛り = 8分音符。16目盛りで 1小節
+const THEMES = {
+  paleo:{bpm:56, play(s, t, sp){
+    const bar = Math.floor(s / 16), root = [45, 41, 48, 43][Math.floor(bar / 2) % 4];   // A F C G(低い)
+    if(s % 32 === 0){ [0, 7, 12].forEach((iv, i) => bgmNote(t, NOTE(root + iv - 12), sp * 32, {vol:[.45, .3, .2][i], atk:2, rel:2})); }
+    if(Math.random() < .13) bgmNote(t, NOTE(pickOf([81, 84, 86, 88, 91])), .5, {vol:.32, slide:.93});   // しずく
+    if(s % 16 === 8 && Math.random() < .5) bgmNote(t, NOTE(57), .35, {vol:.25, slide:1.8});             // あわ
+  }},
+  meso:{bpm:80, play(s, t, sp){
+    const i = s % 16, bar = Math.floor(s / 16), root = [38, 38, 41, 36][bar % 4];   // D D F C
+    if([0, 6, 8, 11].includes(i)) bgmNote(t, 110, .28, {vol:.8, slide:.42});      // たいこ
+    if(i === 0 || i === 8) bgmNote(t, NOTE(root), sp * 7, {type:'triangle', vol:.4, atk:.02});
+    if(i === 0) bgmNote(t, NOTE(root + 12 + 7), sp * 16, {vol:.15, atk:1, rel:1});
+    if(i % 2 === 0 && Math.random() < .24){
+      const sc = [74, 77, 79, 81, 84]; BGM.mel = Math.max(0, Math.min(sc.length - 1, BGM.mel + pickOf([-1, 0, 1])));
+      bgmNote(t, NOTE(sc[BGM.mel]), .3, {type:'triangle', vol:.2});
+    }
+  }},
+  ceno:{bpm:92, play(s, t, sp){
+    const i = s % 16, bar = Math.floor(s / 16), root = [36, 33, 41, 43][bar % 4];   // C A F G
+    if(i % 4 === 0) bgmNote(t, NOTE(root + (i % 8 ? 7 : 0)), sp * 3, {type:'triangle', vol:.38});
+    if(i === 0){ const third = root === 33 ? 3 : 4; [12, 12 + third, 19].forEach(iv => bgmNote(t, NOTE(root + iv), sp * 16, {vol:.14, atk:.6, rel:.8})); }
+    if(i % 2 === 0 && Math.random() < .3){
+      const sc = [72, 74, 76, 79, 81, 84]; BGM.mel = Math.max(0, Math.min(sc.length - 1, BGM.mel + pickOf([-1, -1, 1, 1, 2])));
+      const f = NOTE(sc[BGM.mel]); bgmNote(t, f, .7, {vol:.13}); bgmNote(t, f * 2, .35, {vol:.04});   // ベル
+    }
+  }},
+};
+const themeOfEra = era => era <= 2 ? 'paleo' : era <= 4 ? 'meso' : 'ceno';
+function bgmSet(theme){ BGM.want = theme || null; bgmStart(); }
+function bgmStart(){
+  if(BGM.timer || !actx) return;
+  try{
+    BGM.g = actx.createGain(); BGM.g.gain.value = 0; BGM.g.connect(actx.destination);
+    BGM.timer = setInterval(bgmTick, 100);
+  }catch(e){}
+}
+function bgmTick(){
+  if(!actx || !BGM.g) return;
+  const now = actx.currentTime, speaking = (() => { try{ return speechSynthesis.speaking; }catch(e){ return false; } })();
+  const want = BGM.on ? BGM.want : null;
+  if(want !== BGM.theme){
+    // いまの 曲を 小さく してから きりかえる
+    if(!BGM.theme || BGM.g.gain.value < .002){ BGM.theme = want; BGM.step = 0; BGM.next = now + .2; }
+    else { BGM.g.gain.setTargetAtTime(0, now, .25); return; }
+  }
+  const th = THEMES[BGM.theme];
+  const vol = th && !BGM.hold && actx.state === 'running' ? BGM_VOL * (speaking ? .3 : 1) : 0;
+  BGM.g.gain.setTargetAtTime(vol, now, speaking ? .08 : .5);
+  if(!th) return;
+  const sp = 60 / th.bpm / 2;
+  if(BGM.next < now) BGM.next = now + .05;
+  while(BGM.next < now + .35){ try{ th.play(BGM.step, BGM.next, sp); }catch(e){} BGM.next += sp; BGM.step++; }
+}
+// さいしょに タップしたときに 音を 出せるように する(ブラウザの きまり)
+document.addEventListener('pointerdown', () => {
+  try{ actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if(actx.state === 'suspended') actx.resume(); bgmStart(); }catch(e){}
+}, {passive:true, capture:true});
+document.addEventListener('visibilitychange', () => { try{ if(!actx) return; document.hidden ? actx.suspend() : actx.resume(); }catch(e){} });
+
 const fanfare = () => [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f, 0.15, 'triangle'), i * 110));
 
 /* ============ 状態 ============ */
@@ -997,14 +1078,14 @@ function ecoFx(type, dur = 1800){
   // 画面いっぱいに 大きく して、みんなで 見られるように する
   const box = document.getElementById('ecoBox');
   const ph = document.createElement('div'); ph.style.height = box.offsetHeight + 'px'; ph.style.marginTop = '8px';
-  box.parentNode.insertBefore(ph, box); box.classList.add('big');
+  box.parentNode.insertBefore(ph, box); box.classList.add('big'); BGM.hold = true;
   ECO.fx = {type, t0:performance.now() + 250, dur};
   ECO.parts = [];
   if(type === 'meteor') setTimeout(() => { ECO.shakeT = performance.now() + 900; beep(90, .6, 'sawtooth'); }, 250 + dur * .45);
   const skip = document.getElementById('ecoSkip'); skip.style.display = 'block';
   return new Promise(res => {
     let done = false;
-    const fin = () => { if(done) return; done = true; skip.style.display = 'none'; ECO.fx = null; box.classList.remove('big'); ph.remove(); document.removeEventListener('pointerdown', fin, true); res(); };
+    const fin = () => { if(done) return; done = true; skip.style.display = 'none'; ECO.fx = null; box.classList.remove('big'); ph.remove(); BGM.hold = false; document.removeEventListener('pointerdown', fin, true); res(); };
     setTimeout(fin, dur + 300);
     setTimeout(() => document.addEventListener('pointerdown', fin, true), 200);
   });
@@ -1031,6 +1112,7 @@ function ecoFxDraw(g, t){
 function render(){
   if(!S) return;
   ecoSync();
+  bgmSet(themeOfEra(eraNow()));
   $('#track').innerHTML = CRISES.map((c, i) => i < S.crisis ? '<div class="ci done">✅</div>' : i === S.crisis ? `<div class="ci now">${c.icon}</div>` : '<div class="ci">❔</div>').join('') + `<div class="ci${S.crisis >= 5 ? ' now' : ''}">🌳</div>`;
   $('#wheelG').innerHTML = pieSVG(S.alloc, 0, true);
   $('#wheelG').style.transform = `rotate(${S.rot}deg)`;
@@ -1767,6 +1849,7 @@ async function ending(){
 /* ============ タイトル ============ */
 function title(){
   $('#ovs').innerHTML = '';
+  bgmSet('ceno');
   const saved = store.get('shinka_game', null);   // オートセーブ
   const parade = ['cell','trilobite','anomalocaris','cooksonia','meganeura','ginkgo','triceratops','archaeopteryx','flower','mushroom','ammonite','mammoth'].map(k => icon('s:' + k)).join('');
   const ov = overlay(`<div class="parade"><div class="pw">${parade}${parade}</div></div><div class="msg">しんか ルーレット</div>
@@ -1850,6 +1933,7 @@ function openDiorama(){
       ${[0,1,2].map(i => `<button class="slot" data-s="${i}">${i + 1}</button>`).join('')}<button id="dClr">🗑️</button><button id="dOpt">⚙️</button></div>
     <div class="eras">${ERAS.map((er, i) => `<button data-e="${i}">${er.icon}</button>`).join('')}</div>
     <canvas id="dioCv" width="192" height="108"></canvas>
+    <div class="bgms">🎵 ${[['auto','じだいに あわせる'],['paleo','🌊 こせいだい'],['meso','🦕 ちゅうせいだい'],['ceno','🦣 しんせいだい'],['off','なし']].map(([k, n]) => `<button data-b="${k}">${n}</button>`).join('')}</div>
     <div class="dname"></div><div class="dream">🌈 ゆめの ジオラマ(ほんとうは いっしょに いなかった なかまも いるよ)</div>
     <div class="hint">いきものを タップすると ふえるよ。ジオラマの いきものを タップすると きえるよ</div>
     <div class="pal"></div>`;
@@ -1865,8 +1949,16 @@ function openDiorama(){
   };
   const dream = () => DIO.ents.some(e => !e.dying && !dioOK(zOf(e.zid), DIO.cur.era));
   const showDream = () => { q('.dream').style.display = dream() ? 'block' : 'none'; };
+  // ジオラマの BGM(じだいに あわせる / えらぶ / なし)
+  const bgmDio = () => {
+    const b = DIO.data.bgm || 'auto';
+    box.querySelectorAll('.bgms button').forEach(x => x.classList.toggle('on', x.dataset.b === b));
+    bgmSet(b === 'off' ? null : b === 'auto' ? themeOfEra(DIO.cur.era) : b);
+  };
+  box.querySelectorAll('.bgms button').forEach(x => x.onclick = () => { beep(650); DIO.data.bgm = x.dataset.b; store.set('shinka_dio', DIO.data); bgmDio(); });
   function draw(){
     const era = DIO.cur.era;
+    bgmDio();
     box.querySelectorAll('.eras button').forEach(b => b.classList.toggle('on', +b.dataset.e === era));
     box.querySelectorAll('.slot').forEach(b => b.classList.toggle('on', +b.dataset.s === DIO.data.slot));
     q('.dname').textContent = `${ERAS[era].icon} ${ERAS[era].name}(${ERAS[era].sub})`;
@@ -1928,6 +2020,9 @@ function openDiorama(){
 }
 
 /* ============ 起動 ============ */
+const bgmBtn = () => { $('#bBgm').style.opacity = BGM.on ? 1 : .35; };
+bgmBtn();
+$('#bBgm').onclick = () => { BGM.on = !BGM.on; store.set('shinka_bgm', BGM.on); bgmBtn(); };
 $('#bSnd').textContent = soundOn ? '🔊' : '🔇';
 $('#bSnd').onclick = () => { soundOn = !soundOn; store.set('shinka_sound', soundOn); $('#bSnd').textContent = soundOn ? '🔊' : '🔇'; };
 $('#bZk').onclick = openZukan;
