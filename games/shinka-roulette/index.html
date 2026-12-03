@@ -159,6 +159,26 @@ button{font-family:inherit;border:none;cursor:pointer}
 .swap i{font-style:normal;font-size:14px;color:#999}
 .stars{display:flex;justify-content:center;gap:6px;font-size:52px;margin:4px 0 8px}
 .stars .off{filter:grayscale(1);opacity:.25}
+.stars span{display:inline-block;animation:starIn .6s cubic-bezier(.2,1.6,.4,1) both}
+.stars span:nth-child(1){animation-delay:.3s}.stars span:nth-child(2){animation-delay:.9s}.stars span:nth-child(3){animation-delay:1.5s}
+@keyframes starIn{0%{transform:scale(0) rotate(-180deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.shine{position:relative;display:inline-block;padding:18px}
+.shine::before{content:'';position:absolute;inset:-14px;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,74,.55) 0 12deg,rgba(255,214,74,0) 12deg 30deg);animation:rays 4s linear infinite;z-index:0}
+.shine > .spr{position:relative;z-index:1}
+.shine .spr{width:96px;height:96px}
+.shine .newb{position:absolute;right:-6px;top:0;background:#ff4d6d;color:#fff;font-size:13px;font-weight:bold;border-radius:10px;padding:1px 6px;animation:pulse 1s infinite}
+@keyframes rays{to{transform:rotate(360deg)}}
+.warp{position:fixed;inset:0;z-index:45;background:radial-gradient(circle,#2b2f6b,#0b0d24);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;animation:warpIn .3s}
+@keyframes warpIn{from{opacity:0}}
+.warp .tl{position:relative;width:min(92vw,520px);height:64px}
+.warp .tl .bar{position:absolute;left:0;right:0;top:40px;height:6px;border-radius:3px;background:linear-gradient(90deg,#3a7bd5,#6bbf59,#c9a25a,#d9945a,#e86f9f,#6bbf59,#f0c674)}
+.warp .tl .ei{position:absolute;top:0;transform:translateX(-50%);font-size:22px;opacity:.45;transition:opacity .3s,transform .3s}
+.warp .tl .ei.on{opacity:1;transform:translateX(-50%) scale(1.35)}
+.warp .tl .mk{position:absolute;top:34px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff;transition:left 1.2s cubic-bezier(.5,0,.3,1)}
+.warp .yr{font-size:30px;font-weight:bold;text-shadow:0 0 12px rgba(255,255,255,.6)}
+.warp .nm{font-size:20px}
+.warp .st{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:streak .8s linear infinite}
+@keyframes streak{from{transform:translateX(0);opacity:1}to{transform:translateX(-60vw);opacity:0}}
 .srow{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px;border-radius:12px;margin-bottom:6px;font-size:15px;line-height:1.4}
 .srow.on{background:#fff4c2}
 .srow.off{background:#f2f2f2;color:#888}
@@ -556,6 +576,8 @@ const ERAS = [
     art:['くさはらで バッタや アリが ふえた', '草原では、バッタやアリ、シロアリなどがたくさんくらしています。'],
     ver:['マンモスや ヒトの なかまが あらわれた', 'マンモスなど寒さに強い動物や、ヒトのなかまが現れました。']}},
 ];
+// 時代の はじまり(いまから なん年まえ。国際年代層序表の値を まるめた めやす)
+const ERA_AGO = ['46億年まえ〜', '約4億4000万年まえ', '約3億6000万年まえ', '約2億5000万年まえ', '約2億年まえ', '約6600万年まえ', '約2300万年まえ'];
 // その時代に、4つの系統で それぞれ どんな ことが あったか(恐竜だけの 時代に しない)
 function eraWho(i){
   const w = ERAS[i] && ERAS[i].who; if(!w) return {html:'', ad:''};
@@ -1773,6 +1795,7 @@ async function doCrisis(){
       sub:olds.map(e => GONE_AT[e.slice(2)][1]).join('') + 'このゲームでは、同じ系統の生き残ったなかまの姿で続きます。',
       say:`${oldNames.join('と ')}は いなくなった。でも なかまは いきのこった`});
   }
+  await timeWarp(S.crisis - 1, S.crisis);
   await doSubForks(S.crisis);
   render();
   narr('じだいが すすんで、なかまの すがたが かわった', true, '絵は、その時代の同じ系統の代表です。1ぴきが変身したのではなく、時代とともに、なかまの顔ぶれが入れかわりました。');
@@ -1792,6 +1815,26 @@ async function doCrisis(){
   }
 }
 
+// 時代が すすむ 演出: 年表の 上を しるしが すすむ(タップで とばせる)
+function timeWarp(from, to){
+  return new Promise(res => {
+    const pos = i => (i + .5) / ERAS.length * 100;
+    const w = document.createElement('div'); w.className = 'warp';
+    w.innerHTML = Array.from({length:24}, (_, i) => `<span class="st" style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${-Math.random()}s"></span>`).join('')
+      + `<div class="nm">⏳ なが〜い じかんが たった…</div>
+      <div class="tl"><div class="bar"></div>${ERAS.map((er, i) => `<span class="ei${i === from ? ' on' : ''}" style="left:${pos(i)}%">${er.icon}</span>`).join('')}<div class="mk" style="left:${pos(from)}%"></div></div>
+      <div class="yr" style="opacity:0">${ERA_AGO[to]}</div><div class="nm" style="opacity:0">${ERAS[to].icon} ${ERAS[to].name}</div>`;
+    document.body.appendChild(w);
+    let done = false;
+    const fin = () => { if(done) return; done = true; w.remove(); res(); };
+    w.addEventListener('pointerdown', fin);
+    // ヒューン
+    try{ if(actx && soundOn){ const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(300, actx.currentTime); o.frequency.exponentialRampToValueAtTime(900, actx.currentTime + 1.1); g.gain.setValueAtTime(.06, actx.currentTime); g.gain.linearRampToValueAtTime(0, actx.currentTime + 1.2); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 1.25); } }catch(e){}
+    setTimeout(() => { const m = w.querySelector('.mk'); if(m) m.style.left = pos(to) + '%'; }, 120);
+    setTimeout(() => { if(done) return; w.querySelectorAll('.ei').forEach((e, i) => e.classList.toggle('on', i === to)); w.querySelectorAll('.yr,.nm').forEach(e => { e.style.transition = 'opacity .4s'; e.style.opacity = 1; }); beep(880, .12, 'triangle'); speak(ERA_AGO[to].replace('〜', '')); }, 1350);
+    setTimeout(fin, 3000);
+  });
+}
 // まえの姿 → いまの姿
 function swapRow(p, old){
   const was = old ? `<span class="old">${icon(old.e)}</span><i>▶</i>` : '';
@@ -1808,7 +1851,7 @@ async function checkZukan(p, era = eraNow()){
     if(z.tr && !p.traits.includes(z.tr)) continue;
     if(z.br && z.br !== p.br) continue;
     zukan.add(z.id); saveZukan(); (S.found = S.found || []).push(z.id); fanfare();
-    await popup(icon(z.e), `📖 ずかんに<br>${z.name}`, {say:'ずかんに あたらしい いきものが のった！', sub:z.t});
+    await popup(`<span class="shine">${icon(z.e)}<span class="newb">NEW</span></span>`, `📖 ずかんに<br>${z.name}`, {say:'ずかんに あたらしい いきものが のった！ ' + z.name, sub:z.t});
   }
 }
 function openZukan(){
@@ -1845,6 +1888,7 @@ async function loop(){
 async function lateCeno(){
   S.hist = S.hist || {};
   S.pieces.forEach(p => (S.hist[p.id] = S.hist[p.id] || [])[5] = formInfo(p, 5));
+  await timeWarp(5, 6);
   const er = ERAS[6];
   S.cur = -1; render();
   narr('じだいが すすんで、なかまの すがたが かわった', true, '');
@@ -1955,6 +1999,7 @@ async function ending(){
     html: starRows.map(r => `<div class="srow ${r.on ? 'on' : 'off'}"><span class="si">${r.on ? '⭐' : '☆'}</span><span>${r.e} ${r.t}</span></div>`).join('')
       + '<div class="sec">じぶんの しんかの みち</div>' + paths,
     sub:`${pathNames}<br>絵は、それぞれの時代の同じ系統の代表です。もっているとくちょうがちがえば、ちがうすがたになっていたかもしれません。つぎは別のとくちょうや系統で、ちがう道をためしてみましょう。`,
+    _end: (() => { [0, 1, 2].forEach(i => setTimeout(() => { if(i < stars){ beep(660 + i * 220, .18, 'triangle'); if(i === stars - 1) confetti(stars * 15); } }, 300 + i * 600 + 250)); })(),
     say: (stars === 3 ? 'とても ゆたかな せいたいけい！' : stars === 2 ? 'ゆたかな せいたいけい！' : 'みんなで いきのこった！') + ' ほしは ' + stars + 'つ'});
   // 2まいめ:みつけた いきもの・つぎの もくひょう・スタンプ・きょうの おはなし
   const mine = humans.map(p => p.st);
