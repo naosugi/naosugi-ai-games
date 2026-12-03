@@ -51,6 +51,29 @@ button{font-family:inherit;border:none;cursor:pointer}
 #wheelG.fast{transition-duration:1.2s}
 #pointer{position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #333;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));z-index:2}
 #spin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:31%;height:31%;border-radius:50%;background:#ff8c42;color:#fff;font-size:15px;font-weight:bold;box-shadow:0 5px 0 #c9621f,0 0 0 5px #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+#spin:not(:disabled){animation:spinPulse 1.1s ease-in-out infinite}
+@keyframes spinPulse{50%{box-shadow:0 5px 0 #c9621f,0 0 0 5px #fff,0 0 0 12px rgba(255,140,66,.45)}}
+#bulbs .bulb{fill:#ffe9a8;transition:fill .1s}
+#bulbs .bulb.on{fill:#fff;filter:drop-shadow(0 0 3px #ffd84a)}
+#wheelBox.spinning #bulbs .bulb:nth-child(odd){animation:blink .25s steps(1) infinite}
+#wheelBox.spinning #bulbs .bulb:nth-child(even){animation:blink .25s steps(1) infinite .125s}
+@keyframes blink{50%{fill:#fff6cf}0%{fill:#ffb84a}}
+#winW.flash{animation:winFlash .35s ease-in-out 4}
+@keyframes winFlash{50%{opacity:.55}}
+#pointer.tick{animation:tick .12s ease-out}
+@keyframes tick{40%{transform:translateX(-50%) rotate(-18deg)}}
+#pointer{transform-origin:50% 0}
+.card{animation:cardIn .28s cubic-bezier(.2,1.4,.4,1)}
+@keyframes cardIn{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+.card > .big{animation:bigIn .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bigIn{0%{transform:scale(.3) rotate(-10deg)}100%{transform:scale(1) rotate(0)}}
+.confetti{position:fixed;top:-20px;z-index:60;pointer-events:none;font-size:22px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+.floatN{position:absolute;left:50%;top:0;transform:translateX(-50%);font-weight:bold;font-size:20px;pointer-events:none;animation:floatUp 1.2s ease-out forwards;z-index:5;text-shadow:0 2px 0 #fff,0 -2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,6px) scale(.6)}20%{opacity:1;transform:translate(-50%,-6px) scale(1.2)}100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
+.pn,#me{position:relative}
+.pn.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.1)}}
 #spin:disabled{background:#ccc;box-shadow:0 5px 0 #aaa,0 0 0 5px #fff}
 #spin .sm{font-size:26px}
 #eraBox{text-align:center;font-size:13px;font-weight:bold;margin-top:8px}
@@ -176,7 +199,7 @@ button{font-family:inherit;border:none;cursor:pointer}
   <div id="me"></div>
   <div id="wheelBox">
     <div id="pointer"></div>
-    <svg id="wheel" viewBox="-105 -105 210 210"><g id="wheelG"></g></svg>
+    <svg id="wheel" viewBox="-116 -116 232 232"><circle r="112" fill="#7a4a2a"/><circle r="104" fill="#5a341c"/><g id="wheelG"></g><path id="winW" d="M0 0" fill="#fff" opacity="0"/><g id="bulbs"><circle class="bulb" cx="0.0" cy="-108.0" r="3.6"/><circle class="bulb" cx="41.3" cy="-99.8" r="3.6"/><circle class="bulb" cx="76.4" cy="-76.4" r="3.6"/><circle class="bulb" cx="99.8" cy="-41.3" r="3.6"/><circle class="bulb" cx="108.0" cy="-0.0" r="3.6"/><circle class="bulb" cx="99.8" cy="41.3" r="3.6"/><circle class="bulb" cx="76.4" cy="76.4" r="3.6"/><circle class="bulb" cx="41.3" cy="99.8" r="3.6"/><circle class="bulb" cx="0.0" cy="108.0" r="3.6"/><circle class="bulb" cx="-41.3" cy="99.8" r="3.6"/><circle class="bulb" cx="-76.4" cy="76.4" r="3.6"/><circle class="bulb" cx="-99.8" cy="41.3" r="3.6"/><circle class="bulb" cx="-108.0" cy="0.0" r="3.6"/><circle class="bulb" cx="-99.8" cy="-41.3" r="3.6"/><circle class="bulb" cx="-76.4" cy="-76.4" r="3.6"/><circle class="bulb" cx="-41.3" cy="-99.8" r="3.6"/></g><circle r="100.5" fill="none" stroke="rgba(0,0,0,.15)" stroke-width="1.5"/></svg>
     <button id="spin" disabled><span class="sm">🎡</span>まわす</button>
   </div>
   <div id="eraBox"></div>
@@ -846,7 +869,19 @@ document.addEventListener('pointerdown', () => {
 }, {passive:true, capture:true});
 document.addEventListener('visibilitychange', () => { try{ if(!actx) return; document.hidden ? actx.suspend() : actx.resume(); }catch(e){} });
 
-const fanfare = () => [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f, 0.15, 'triangle'), i * 110));
+const fanfare = () => { [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f, 0.15, 'triangle'), i * 110)); confetti(); };
+// かみふぶき
+function confetti(n = 26){
+  try{
+    const items = ['✨','⭐','🎉','🟡','🟢','🔵','🟣','🟠'];
+    for(let i = 0; i < n; i++){
+      const d = document.createElement('div'); d.className = 'confetti'; d.textContent = items[i % items.length];
+      d.style.left = (Math.random() * 100) + 'vw'; d.style.fontSize = (14 + Math.random() * 14) + 'px';
+      d.style.animationDuration = (1.3 + Math.random() * 1.2) + 's'; d.style.animationDelay = (Math.random() * .3) + 's';
+      document.body.appendChild(d); setTimeout(() => d.remove(), 3000);
+    }
+  }catch(e){}
+}
 
 /* ============ 状態 ============ */
 let S = null;
@@ -873,6 +908,7 @@ const unlocked = t => (!TRAITS[t].needs || S.pieces.some(p => p.traits.includes(
 const traitOK = (t, p) => TRAITS[t].ok.includes(p.st) && !(brOf(p).no || []).includes(t);   // 枝に合わない とくちょうは 出さない
 
 function newGame(nh, marks = []){
+  render.lastN = null;
   S = {round:1, idx:0, crisis:0, done:{}, cur:-1, lastCur:0, coevo:{}, rot:0,
        pieces:[0,1,2,3].map(i => ({id:i, human:i < nh, mark:marks[i] || null, st:'cell', br:null, brs:[], n:START_N, traits:[], small:false})),
        alloc:{}, hist:{}, found:[], log:{}};
@@ -1023,6 +1059,14 @@ const ERA_BG = [
   {sky:'#a8dcf4', sky2:'#e4f4fb', ground:'#5a8a3a'},
   {sky:'#c4dcec', sky2:'#eef6fb', ground:'#c8b46a', snow:true},
 ];
+// 海の中を のぼる あわ
+function ecoBubbles(g, t, top, bottom){
+  g.fillStyle = 'rgba(255,255,255,.5)';
+  for(let i = 0; i < 7; i++){
+    const sp = .012 + (i % 3) * .004, h = bottom - top, y = bottom - ((t * sp + i * 37) % h), x = (i * 29 + 11) % ECO_W + Math.sin(t / 400 + i) * 2;
+    g.fillRect(Math.round(x), Math.round(y), i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
+  }
+}
 function ecoBg(g, era, t){
   const b = ERA_BG[Math.min(era, ERA_BG.length - 1)];
   const gr = g.createLinearGradient(0, 0, 0, ECO_H); gr.addColorStop(0, b.sky); gr.addColorStop(1, b.sky2);
@@ -1031,7 +1075,19 @@ function ecoBg(g, era, t){
     g.fillStyle = 'rgba(255,255,255,.12)';
     for(let i = 0; i < 6; i++){ const x = (i * 37 + t * .01) % ECO_W; g.fillRect(x, 4 + i * 3, 10, 1); }
   }
+  if(b.water){
+    // 海の時代: 光の すじと、のぼる あわ
+    g.fillStyle = 'rgba(255,255,255,.06)';
+    for(let i = 0; i < 4; i++){ const x = 20 + i * 48 + Math.sin(t / 2000 + i) * 6; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 10, 0); g.lineTo(x + 26, ECO_H); g.lineTo(x + 12, ECO_H); g.fill(); }
+    ecoBubbles(g, t, 0, ECO_H - 6);
+  }
   if(!b.water){
+    // 空: お日さまと くも
+    g.fillStyle = 'rgba(255,240,170,.9)'; g.beginPath(); g.arc(172, 10, 6, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,240,170,.3)'; g.beginPath(); g.arc(172, 10, 9 + Math.sin(t / 600), 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    for(let i = 0; i < 3; i++){ const x = ((i * 77 + t * (.004 + i * .002)) % (ECO_W + 40)) - 30, y = 6 + i * 7;
+      g.beginPath(); g.ellipse(x, y, 10, 3, 0, 0, 7); g.ellipse(x + 7, y - 2, 6, 3, 0, 0, 7); g.ellipse(x - 6, y + 1, 6, 2, 0, 0, 7); g.fill(); }
     // 上: 陸(奥)
     if(era === 2){ g.fillStyle = '#5a7a4a'; for(let i = 0; i < 8; i++) g.fillRect(i * 26 + 6, 4, 3, GROUND - 4); }
     if(era === 3){ g.fillStyle = '#d9945a'; g.beginPath(); g.moveTo(120, GROUND); g.lineTo(150, 12); g.lineTo(180, GROUND); g.fill(); }
@@ -1043,6 +1099,7 @@ function ecoBg(g, era, t){
     g.fillStyle = wg; g.fillRect(0, WATER_TOP, ECO_W, SEA_FLOOR - WATER_TOP);
     g.fillStyle = 'rgba(255,255,255,.6)'; for(let x = 0; x < ECO_W; x += 8) g.fillRect(x + Math.round(Math.sin(t / 500 + x) * 2), WATER_TOP, 5, 1);
     g.fillStyle = 'rgba(255,255,255,.12)'; for(let i = 0; i < 5; i++){ const x = (i * 41 + t * .01) % ECO_W; g.fillRect(x, WATER_TOP + 8 + i * 7, 8, 1); }
+    ecoBubbles(g, t, WATER_TOP + 2, SEA_FLOOR);
   }
   g.fillStyle = '#c9b880'; g.fillRect(0, SEA_FLOOR, ECO_W, ECO_H - SEA_FLOOR);
   if(!b.water){ g.fillStyle = 'rgba(0,0,0,.08)'; for(let x = 0; x < ECO_W; x += 6) g.fillRect(x + ((x / 6) % 2) * 3, GROUND + 2, 2, 1); }
@@ -1176,10 +1233,26 @@ function render(){
     <div class="mh"><span class="mf">${f}</span><span class="mnm">${stIcon(me.st)} ${STAGES[me.st].name}${me.br ? ` ▶ ${brOf(me).icon}${brOf(me).name}` : ''}<br>${formName(me)}${whyForm(me)}${partnersOf(me).length ? `<br><span class="why">🤝 なかま：${partnersOf(me).map(q => markOf(q) + form(q)).join(' ')}</span>` : ''}</span></div>
     <div class="mn">${nRow(f, me.n, 0, capOf(me))}</div>
     <div class="mt">${me.traits.map(traitChip).join('') || '<span style="font-size:13px;color:#888">とくちょう なし</span>'}${tag}</div></div>`;
+  const prevN = render.lastN || {}; render.lastN = {};
+  S.pieces.forEach(p => render.lastN[p.id] = p.n);
   $('#panels').innerHTML = S.pieces.map(p => `<div class="pn${p.id === S.cur ? ' cur' : ''}" data-id="${p.id}" style="border-color:${colorOf(p)};background:${STAGES[p.st].color}">
     ${markHtml(p, 26)}<span class="pf">${form(p)}</span>${p.n}<span style="opacity:.5">/${capOf(p)}</span><div class="pt">${p.traits.map(t => TRAITS[t].icon).join('')}</div></div>`).join('');
+  floatDiffs(prevN);
 }
 // その姿に なった りゆう(形質)
+// ふえた / へった 数を うかべる
+function floatDiffs(prevN){
+  S.pieces.forEach(p => {
+    if(!(p.id in prevN) || prevN[p.id] === p.n) return;
+    const d = p.n - prevN[p.id], txt = (d > 0 ? '+' : '') + d, col = d > 0 ? '#2e9e3e' : '#d33';
+    const targets = [document.querySelector(`.pn[data-id="${p.id}"]`)];
+    if(+$('#me').dataset.id === p.id) targets.push($('#me'));
+    targets.forEach(el => { if(!el) return;
+      const f = document.createElement('div'); f.className = 'floatN'; f.textContent = txt; f.style.color = col; el.appendChild(f); setTimeout(() => f.remove(), 1300);
+      if(el.classList.contains('pn')){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+    });
+  });
+}
 function whyForm(p){ const v = formInfo(p); return v.need && !p.small ? `<br><span class="why">${TRAITS[v.need].icon} ${TRAITS[v.need].name} から この すがた</span>` : ''; }
 function narr(t, say = true, a = ''){ $('#narrK').innerHTML = t; $('#narrA').innerHTML = a; if(say) speak(t); }
 
@@ -1225,12 +1298,28 @@ async function spin(fast){
   const center = (i + 0.5) * step, jitter = (Math.random() - 0.5) * step * 0.6;
   const base = Math.ceil(S.rot / 360) * 360;
   S.rot = base + 360 * (fast ? 2 : 4) + (360 - center) + jitter;
-  const g = $('#wheelG');
+  const g = $('#wheelG'), box = $('#wheelBox'), ptr = $('#pointer'), win = $('#winW');
+  win.classList.remove('flash'); win.setAttribute('opacity', 0);
   g.classList.toggle('fast', !!fast);
   g.style.transform = `rotate(${S.rot}deg)`;
+  box.classList.add('spinning');
   const dur = fast ? 1200 : 2600;
-  for(let t = 0; t < dur - 300; t += 140){ setTimeout(() => beep(700, 0.03), t); }
+  // さかいめを とおるたびに カチッ(はりが はねる)
+  let lastSeg = null, t0 = performance.now();
+  const angNow = () => { try{ const m = new DOMMatrix(getComputedStyle(g).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; }catch(e){ return 0; } };
+  const watch = () => {
+    if(performance.now() - t0 > dur) return;
+    const seg = Math.floor((((-angNow()) % 360) + 360) % 360 / step);
+    if(lastSeg !== null && seg !== lastSeg){ beep(900, .02, 'square'); ptr.classList.remove('tick'); void ptr.offsetWidth; ptr.classList.add('tick'); }
+    lastSeg = seg; requestAnimationFrame(watch);
+  };
+  if(typeof requestAnimationFrame === 'function') requestAnimationFrame(watch);
   await sleep(dur + 150);
+  box.classList.remove('spinning');
+  // とまった ところを ひからせる
+  const P = a => [100 * Math.sin(a * Math.PI / 180), -100 * Math.cos(a * Math.PI / 180)], [x0, y0] = P(-step / 2), [x1, y1] = P(step / 2);
+  win.setAttribute('d', `M0 0 L${x0.toFixed(1)} ${y0.toFixed(1)} A100 100 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z`);
+  win.setAttribute('opacity', 0); win.classList.add('flash');
   beep(880, 0.15, 'triangle');
   return u[i];
 }
@@ -1913,7 +2002,7 @@ function title(){
   ov.querySelector('#hDio').onclick = () => { beep(700); ov.remove(); openDiorama(); };
 }
 // つづきから(前の版の保存で、枝に合わない とくちょうが あれば はずす)
-function resumeGame(saved){ beep(700); S = saved; S.done = S.done || {}; S.pieces.forEach(p => p.traits = p.traits.filter(t => traitOK(t, p))); speak('つづきから'); loop(); }
+function resumeGame(saved){ render.lastN = null; beep(700); S = saved; S.done = S.done || {}; S.pieces.forEach(p => p.traits = p.traits.filter(t => traitOK(t, p))); speak('つづきから'); loop(); }
 // ゲーム スタート(なんにんで あそぶ？ / つづきから)
 function gameStart(){
   $('#ovs').innerHTML = '';
