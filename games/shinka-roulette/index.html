@@ -471,9 +471,9 @@ function traitFx(t){
 const traitHot = t => S && S.crisis < 5 && CRISES[S.crisis].save.includes(t);
 const traitChip = t => `<span class="chip${traitHot(t) ? ' hot' : ''}">${TRAITS[t].icon}<small>${traitFx(t)}</small></span>`;
 const COEVO = {
-  eye: {gives:'camo', kid:'👁️ めの ある どうぶつが あらわれた！<br>これからは ✨から 🎨かくれいろ も でるよ',
+  eye: {gives:'camo', kid:'👁️ めの ある どうぶつが あらわれた！<br>これからは ✨しんかで 🎨かくれいろ も でるよ',
         ad:'目で獲物をさがす動物がいると、まわりにまぎれる色のものほど食べられにくく、生き残りやすくなります。それがくり返されて、かくれいろのような特徴が広がったと考えられています(自然選択)。食べる側と食べられる側がおたがいに影響しあう進化を「共進化」といいます。目の誕生がカンブリア紀の多様化にかかわったという説もありますが、仮説のひとつです。'},
-  fang:{gives:'shell', kid:'🦷 どうぶつを たべる どうぶつが あらわれた！<br>これからは ✨から 🛡️かたい からだ も でるよ',
+  fang:{gives:'shell', kid:'🦷 どうぶつを たべる どうぶつが あらわれた！<br>これからは ✨しんかで 🛡️かたい からだ も でるよ',
         ad:'ほかの動物を食べる動物がいると、かたい殻や皮をもつものほど食べられにくく、生き残りやすくなります(自然選択・共進化)。'},
 };
 
@@ -1465,7 +1465,7 @@ async function doCrisis(){
   render(); await sleep(900);
   await popup(c.icon, `${c.name}！`, {html:rows.join('') + funRows.join('') + revived.map(p => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span><span class="rn">ちいさな なかまが いきのこっていた</span></div>`).join(''),
     sub:`${c.era}。${c.t}<br>${c.why}<br>${c.save.map(t => TRAITS[t].icon + TRAITS[t].name).join('か')}をもつ生き物は生き残りました(✨)。${brNotes.join('')}もたない生き物は、なかまが半分にへりました(💨)。${funRows.length ? '<br>たくさんの死がいは、分解者である菌類の食べものになります。白亜紀の終わりなどの地層からは、菌類の胞子が一時的にふえたあとが報告されていますが、どこまで一般的なことかは議論があります。' : ''}${revived.length ? '<br>全部いなくなったように見えても、小さななかまが少しだけ生き残っていました。実際の大量絶滅のあとも、生き残った小さな生き物が、空いた場所に広がっていったことが知られています。' : ''}`,
-    say:c.name + '！', replay:[fx, 3000]});
+    say:`${c.save.map(t => TRAITS[t].name).join(' か、')} を もつ なかまは いきのこった`, replay:[fx, 3000]});   // 名前は アニメーションの前に 読んだので、ここでは 結果を 読む
   S.crisis++;
   // 白亜紀末:恐竜の枝は、鳥として生き残る
   const dinos = S.pieces.filter(p => p.br === 'dino');
