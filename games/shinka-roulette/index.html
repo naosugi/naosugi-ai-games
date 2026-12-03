@@ -9,7 +9,7 @@
 <meta property="og:site_name" content="作ってみたゲームの発表会（仮）">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="しんかルーレット">
-<meta property="og:description" content="生き物の進化と5回の大量絶滅を、みんなで乗りこえる協力ルーレット。1台のスマホを交代で回し、植物・きのこ・虫・せぼねのなかまに枝分かれして数をふやす。いろいろな系統がそろうほど食べものがつながって強くなる。図鑑と読み上げつき。">
+<meta property="og:description" content="生き物の進化と5回の大量絶滅を、みんなで乗りこえる協力ルーレット。1台のスマホを交代で回し、植物・きのこ・虫・せぼねのなかまに枝分かれして数をふやす。いろいろな系統がそろうほど食べものがつながって強くなる。見つけた生き物は図鑑にのり、ジオラマに並べて動かせる。">
 <meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/shinka-roulette/">
 <meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/shinka-roulette/thumb.jpg">
 <meta property="og:image:width" content="960">
@@ -96,6 +96,24 @@ button{font-family:inherit;border:none;cursor:pointer}
 #ecoBox.big #ecoSkip{font-size:15px;right:10px;bottom:8px}
 .cd{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;font-size:120px;font-weight:bold;text-shadow:0 4px 12px rgba(0,0,0,.5)}
 .replay{display:block;margin:10px auto 0;padding:8px 18px;border:none;border-radius:20px;background:#e8f1ff;color:#2a5aa8;font-size:16px;font-weight:bold}
+.home{display:flex;flex-direction:column;gap:12px;margin:14px 0}
+.hbig{display:flex;align-items:center;gap:14px;font-size:24px;font-weight:bold;background:#fff3c4;border:none;border-radius:20px;padding:14px 20px;box-shadow:0 4px 0 #e0c97a;color:#333}
+.hbig span{font-size:40px}.hbig small{font-size:14px;color:#888;margin-left:auto}
+#dio{position:fixed;inset:0;z-index:20;background:#fffaf0;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));max-width:640px;margin:0 auto}
+#dio .dtop{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+#dio .dtop button{border:none;border-radius:12px;background:#eee;font-size:15px;padding:6px 10px}
+#dio .dtop .slot{background:#fff3c4;font-weight:bold}#dio .dtop .slot.on{background:#ff8c42;color:#fff}
+#dio .eras{display:flex;gap:4px;overflow-x:auto;margin-bottom:6px}
+#dio .eras button{flex:0 0 auto;border:3px solid transparent;border-radius:12px;background:#fff;font-size:22px;padding:2px 6px}
+#dio .eras button.on{border-color:#ff8c42;background:#fff3c4}
+#dioCv{width:100%;aspect-ratio:192/108;image-rendering:pixelated;image-rendering:crisp-edges;border-radius:12px;display:block;touch-action:manipulation}
+#dio .dname{font-size:14px;font-weight:bold;margin:4px 0}
+#dio .dream{font-size:13px;background:#fde7ff;border-radius:10px;padding:3px 8px;margin:4px 0;display:none}
+#dio .pal{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;align-content:start;padding-top:4px}
+#dio .pc{border:none;border-radius:12px;background:#fff;box-shadow:0 2px 0 #ddd;padding:4px 2px;font-size:10px;line-height:1.2;color:#555}
+#dio .pc .spr{width:44px;height:44px}
+#dio .pc.lock{background:#eee;color:#aaa}#dio .pc.lock .spr{filter:brightness(0) opacity(.25)}
+#dio .hint{font-size:12px;color:#888;margin:2px 0}
 #ecoSkip{position:absolute;right:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.35);border-radius:8px;padding:1px 6px;display:none}
 .shake{animation:shake .4s 3}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -601,6 +619,26 @@ const ZUKAN = [
   {id:'sphag', e:'s:moss', name:'ミズゴケのなかま', era:5, st:'pla', tr:'coat', br:'moss', t:'水をたくさんためこむコケ。寒い土地の湿地(泥炭地)をつくり、枯れたあとも分解されにくいので、炭素を長くためこみます。'},
   {id:'oak', e:'s:oak', name:'ドングリのなる木', era:5, st:'pla', tr:'sleep', br:'tree', t:'ブナやナラ、カシのなかま。ドングリは、ネズミやリスなどの動物が運んで土にうめ、食べ残しから芽が出ることがあります。'},
   {id:'bamboo', e:'s:bamboo', name:'タケやササのなかま', era:6, st:'pla', tr:'tall', br:'grass', t:'タケやササは、イネ科の植物です。草のなかまですが、とても高くのびるものがあります。'},
+  // form:1 は、そのすがたに なったら のる
+  {id:'cell', e:'s:cell', name:'単細胞生物', era:0, st:'cell', tr:null, form:1, t:'ひとつの細胞だけでできた生き物。地球で最初の生き物は、このような小さな生き物だったと考えられています。'},
+  {id:'eanim', e:'s:earlyanimal', name:'初期の動物', era:0, st:'ani', tr:null, form:1, t:'カンブリア紀より前の海には、やわらかい体の動物がいたことが、化石からわかっています。'},
+  {id:'conif', e:'s:conifer', name:'針葉樹のなかま', era:2, st:'pla', tr:null, form:1, t:'マツやスギのように、細い針のような葉をもつ木。タネがむき出しの「裸子植物」のなかまです。'},
+  {id:'cycad', e:'s:cycad', name:'ソテツのなかま', era:3, st:'pla', tr:null, form:1, t:'太い幹のてっぺんに、かたい葉を広げる裸子植物。恐竜がいたころの森に、たくさん生えていました。'},
+  {id:'bleaf', e:'s:broadleaf', name:'広葉樹のなかま', era:5, st:'pla', tr:null, form:1, t:'平たく広い葉をもつ木。多くは花をさかせる被子植物で、新生代に森を大きく広げました。'},
+  {id:'scorp', e:'s:scorpion', name:'サソリのなかま', era:2, st:'art', tr:null, form:1, t:'尾の先に毒針をもつ、クモに近いなかま。とても古くからいる節足動物です。'},
+  {id:'hermit', e:'s:hermit', name:'ヤドカリのなかま', era:3, st:'art', tr:null, form:1, t:'巻貝の殻に入って、やわらかいおなかを守る甲殻類。'},
+  {id:'beetle', e:'s:beetle', name:'甲虫のなかま', era:3, st:'art', tr:null, form:1, t:'かたい前ばねをもつ昆虫。昆虫の中で、もっとも種類が多いなかまです。'},
+  {id:'locust', e:'s:locust', name:'バッタのなかま', era:3, st:'art', tr:null, form:1, t:'長い後ろあしで跳ねる昆虫。草を食べるなかまが多くいます。'},
+  {id:'salam', e:'s:salamander', name:'両生類のなかま', era:2, st:'ver', tr:null, form:1, t:'水辺でくらし、卵を水の中に産むなかま。カエルやイモリ、サンショウウオがこのなかまです。'},
+  {id:'prept', e:'s:protoreptile', name:'初期の爬虫類', era:2, st:'ver', tr:null, form:1, t:'かたい殻のある卵を産み、水辺から離れた陸でもくらせるようになったなかま。'},
+  {id:'eodino', e:'s:eodino', name:'初期の恐竜', era:3, st:'ver', tr:null, form:1, t:'三畳紀に現れた、二本足で走る小さな恐竜のなかま。'},
+  {id:'chame', e:'s:chameleon', name:'トカゲのなかま', era:4, st:'ver', tr:null, form:1, t:'うろこのある皮ふをもつ爬虫類。カメレオンのように、体の色を変えるものもいます。'},
+  {id:'fugu', e:'s:fugu', name:'いろいろな魚', era:5, st:'ver', tr:null, form:1, t:'新生代の海には、フグなど、いまに続くいろいろな魚がいます。'},
+  {id:'weasel', e:'s:weasel', name:'肉食のほにゅうるい', era:5, st:'ver', tr:null, form:1, t:'イタチやネコ、イヌのように、ほかの動物を食べるほにゅうるい。'},
+  {id:'monkey', e:'s:monkey', name:'サルのなかま', era:5, st:'ver', tr:null, form:1, t:'ものをつかめる手と、前を向いた目をもつほにゅうるい(霊長類)。ヒトもこのなかまです。'},
+  {id:'eagle', e:'s:eagle', name:'ワシのなかま', era:5, st:'ver', tr:null, form:1, t:'するどいつめとくちばしで、ほかの動物をとらえる鳥(猛禽)。'},
+  {id:'sparrow', e:'s:sparrow', name:'スズメのような鳥', era:5, st:'ver', tr:null, form:1, t:'小さな鳥のなかま。鳥は、恐竜のなかまで、いまも生きているものです。'},
+  {id:'komodo', e:'s:komodo', name:'大きなトカゲ', era:6, st:'ver', tr:null, form:1, t:'コモドオオトカゲは、いまいるトカゲの中でいちばん大きなトカゲです。'},
   {id:'grass', e:'s:grass', name:'イネ科の草', era:6, st:'pla', tr:null, br:'grass', t:'新生代に草原が大きく広がりました。草原では、草を食べる動物がふえました。'},
   {id:'mush', e:'s:mushroom', name:'キノコのなかま', era:5, st:'fun', tr:null, t:'落ち葉や倒れた木を分解して、土に栄養を戻す分解者。菌類はとても古くからいます。'},
   {id:'butter', e:'s:butterfly', name:'チョウのなかま', era:5, st:'art', tr:'fly', br:'bee', t:'花の蜜を吸う昆虫。チョウのなかまは、恐竜の時代にはもう現れていたと考えられています。'},
@@ -886,19 +924,13 @@ function ecoBg(g, era, t){
   g.fillStyle = '#c9b880'; g.fillRect(0, SEA_FLOOR, ECO_W, ECO_H - SEA_FLOOR);
   if(!b.water){ g.fillStyle = 'rgba(0,0,0,.08)'; for(let x = 0; x < ECO_W; x += 6) g.fillRect(x + ((x / 6) % 2) * 3, GROUND + 2, 2, 1); }
 }
-function ecoDraw(t){
-  const cv = document.getElementById('eco'); if(!cv || !S) return;
-  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-  const era = eraNow(), dt = Math.min(64, t - (ECO.last || t)); ECO.last = t;
-  g.save();
-  if(ECO.shakeT > t){ g.translate(Math.round(Math.sin(t / 30) * 2), 0); }
-  ecoBg(g, era, t);
+// 生き物を 描く(ゲームの ジオラマと、ジオラマモードで つかう)
+function drawEnts(g, t, dt, era, ents, pieceOf){
   const water = era === 0;
-  ECO.ents = ECO.ents.filter(e => !(e.dying && t > e.dying + 600));
   // 奥(植物・菌類)→手前(動物)の順に描く
-  const order = ECO.ents.slice().sort((a, b) => (S.pieces[a.pid] && isAnimal(S.pieces[a.pid]) ? 1 : 0) - (S.pieces[b.pid] && isAnimal(S.pieces[b.pid]) ? 1 : 0));
+  const order = ents.slice().sort((a, b) => (pieceOf(a) && isAnimal(pieceOf(a)) ? 1 : 0) - (pieceOf(b) && isAnimal(pieceOf(b)) ? 1 : 0));
   for(const e of order){
-    const p = S.pieces[e.pid]; if(!p) continue;
+    const p = pieceOf(e); if(!p) continue;
     if(e.next && t >= e.swapAt){ e.k = e.next; e.next = null; e.flash = t; }
     const h = habitat(e.k, p), still = h === 'still' || h === 'seastill';
     const swim = h === 'swim', fly = h === 'fly';
@@ -928,6 +960,17 @@ function ecoDraw(t){
     if(e.dying && t > e.dying && t < e.dying + 600){ g.globalAlpha = 1 - (t - e.dying) / 600; g.fillStyle = '#ddd'; for(let i = 0; i < 4; i++) g.fillRect(Math.round(e.x + 6 + i * 4 + Math.sin(t / 50 + i) * 2), Math.round(y + 8 - (t - e.dying) / 40 - i), 2, 2); }
     g.globalAlpha = 1;
   }
+}
+function ecoDraw(t){
+  const cv = document.getElementById('eco'); if(!cv || !S) return;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const era = eraNow(), dt = Math.min(64, t - (ECO.last || t)); ECO.last = t;
+  g.save();
+  if(ECO.shakeT > t){ g.translate(Math.round(Math.sin(t / 30) * 2), 0); }
+  ecoBg(g, era, t);
+  const water = era === 0;
+  ECO.ents = ECO.ents.filter(e => !(e.dying && t > e.dying + 600));
+  drawEnts(g, t, dt, era, ECO.ents, e => S.pieces[e.pid]);
   // なかま(共生)の線:植物と菌類は地面の下、花と虫は空中に、光る点線で
   const done = new Set();
   S.pieces.forEach(p => partnersOf(p).forEach(q => {
@@ -1537,9 +1580,12 @@ function swapRow(p, old){
 }
 /* ============ 図鑑 ============ */
 async function checkZukan(p, era = eraNow()){
+  const fe = formInfo(p).e;
   for(const z of ZUKAN){
-    if(zukan.has(z.id) || z.era !== era) continue;
-    if(z.st && z.st !== p.st) continue;
+    if(zukan.has(z.id)) continue;
+    if(z.form){ if(fe !== z.e) continue; }   // そのすがたに なったら のる(時代は とわない)
+    else if(z.era !== era) continue;
+    if(!z.form && z.st && z.st !== p.st) continue;
     if(z.tr && !p.traits.includes(z.tr)) continue;
     if(z.br && z.br !== p.br) continue;
     zukan.add(z.id); saveZukan(); (S.found = S.found || []).push(z.id); fanfare();
@@ -1720,13 +1766,29 @@ async function ending(){
 /* ============ タイトル ============ */
 function title(){
   $('#ovs').innerHTML = '';
+  const parade = ['cell','trilobite','anomalocaris','cooksonia','meganeura','ginkgo','triceratops','archaeopteryx','flower','mushroom','ammonite','mammoth'].map(k => icon('s:' + k)).join('');
+  const ov = overlay(`<div class="parade"><div class="pw">${parade}${parade}</div></div><div class="msg">しんか ルーレット</div>
+    <div class="home">
+      <button class="hbig" id="hGame"><span>🎡</span>ゲーム スタート</button>
+      <button class="hbig" id="hZk"><span>📖</span>ずかん <small>${zukan.size} / ${ZUKAN.length}</small></button>
+      <button class="hbig" id="hDio"><span>🏞️</span>ジオラマ</button>
+    </div>
+    <div><a class="back" href="../../samples/">← ゲーム一覧</a></div>`);
+  ov.querySelector('#hGame').onclick = () => { beep(700); ov.remove(); gameStart(); };
+  ov.querySelector('#hZk').onclick = () => { beep(700); openZukan(); };
+  ov.querySelector('#hDio').onclick = () => { beep(700); ov.remove(); openDiorama(); };
+}
+// ゲーム スタート(なんにんで あそぶ？ / つづきから)
+function gameStart(){
+  $('#ovs').innerHTML = '';
   const saved = store.get('shinka_game', null);
   const parade = ['cell','trilobite','anomalocaris','myllokunmingia','cooksonia','eurypterid','ichthyostega','meganeura','dimetrodon','ginkgo','eodino','triceratops','trex','archaeopteryx','flower','eohippus','mammoth','smilodon','mushroom','monkey'].map(k => icon('s:' + k)).join('');
   const ov = overlay(`<div class="parade"><div class="pw">${parade}${parade}</div></div><div class="msg">しんか ルーレット</div>
     <div style="margin-bottom:10px">なんにんで あそぶ？</div>
     <div class="btnrow">${[1,2,3,4].map(n => `<button class="pbtn" data-n="${n}">${'👤'.repeat(n)}</button>`).join('')}</div>
     ${saved ? '<div style="margin-top:14px"><button class="ok" id="cont">つづきから ▶</button></div>' : ''}
-    <div><a class="back" href="../../samples/">← ゲーム一覧</a></div>`);
+    <div style="margin-top:12px"><button class="replay" id="toHome">← もどる</button></div>`);
+  ov.querySelector('#toHome').onclick = () => { beep(600); title(); };
   ov.querySelectorAll('.pbtn').forEach(b => b.onclick = async () => {
     beep(700); ov.remove();
     const nh = +b.dataset.n, marks = [];
@@ -1747,6 +1809,116 @@ function title(){
   });
   const c = ov.querySelector('#cont');
   if(c) c.onclick = () => { ov.remove(); S = saved; S.pieces.forEach(p => p.traits = p.traits.filter(t => traitOK(t, p))); loop(); };   // 前の版の保存で、枝に合わない とくちょうが あれば はずす
+}
+
+/* ============ ジオラマモード ============ */
+// ゲームで みつけて ずかんに のった 生き物を、すきな 時代に ならべて うごかす
+// ふだんは その時代に いた 生き物だけ。⚙️で「じだいを まぜる(ゆめの ジオラマ)」に できる
+const DIO_MAX = 30;
+// 生き物(ドット絵)ごとに、ゲームで その すがたが 出る 時代
+const SPR_ERAS = (() => {
+  const m = {};
+  const add = (k, i) => (m[k] = m[k] || new Set()).add(i);
+  Object.values(FORM_TABLE).forEach(eras => eras.forEach((v, i) => {
+    const lists = Array.isArray(v) ? [v] : Object.values(v);
+    lists.forEach(l => l.forEach(x => add(x.e.slice(2), i)));
+  }));
+  ZUKAN.forEach(z => add(z.e.slice(2), z.era));
+  return m;
+})();
+const dioLoad = () => store.get('shinka_dio', {slot:0, slots:[{era:1, mix:false, ents:[]}, {era:3, mix:false, ents:[]}, {era:5, mix:false, ents:[]}]});
+let DIO = null;
+function dioPieceOf(e){ const z = ZUKAN.find(q => q.id === e.zid); return z ? {id:-1, st:z.st || 'cell', traits:z.tr ? [z.tr] : []} : null; }
+// 見つけた 生き物(同じ ドット絵は 1つに まとめる)
+function dioFound(){
+  const seen = new Set(), out = [];
+  ZUKAN.forEach(z => { if(zukan.has(z.id) && !seen.has(z.e)){ seen.add(z.e); out.push(z); } });
+  return out;
+}
+const dioOK = (z, era) => !!z && (SPR_ERAS[z.e.slice(2)] || new Set()).has(era);
+function openDiorama(){
+  const data = dioLoad();
+  DIO = {data, cur:data.slots[data.slot], ents:[], last:0, run:true};
+  const box = document.createElement('div'); box.id = 'dio';
+  box.innerHTML = `<div class="dtop"><button id="dBack">← もどる</button><span style="flex:1"></span>
+      ${[0,1,2].map(i => `<button class="slot" data-s="${i}">${i + 1}</button>`).join('')}<button id="dClr">🗑️</button><button id="dOpt">⚙️</button></div>
+    <div class="eras">${ERAS.map((er, i) => `<button data-e="${i}">${er.icon}</button>`).join('')}</div>
+    <canvas id="dioCv" width="192" height="108"></canvas>
+    <div class="dname"></div><div class="dream">🌈 ゆめの ジオラマ(ほんとうは いっしょに いなかった なかまも いるよ)</div>
+    <div class="hint">いきものを タップすると ふえるよ。ジオラマの いきものを タップすると きえるよ</div>
+    <div class="pal"></div>`;
+  document.body.appendChild(box);
+  const q = sel => box.querySelector(sel);
+  const zOf = id => ZUKAN.find(z => z.id === id);
+  const save = () => { DIO.cur.ents = DIO.ents.filter(e => !e.dying).map(e => e.zid); store.set('shinka_dio', DIO.data); };
+  const mkEnt = (zid, i) => {
+    const z = zOf(zid); if(!z) return null;
+    const seed = Math.random() * 1000;
+    return {zid, pid:-1, k:z.e.slice(2), u:.04 + ecoRand(seed) * .92, dy:0, y:0, dir:ecoRand(seed + 3) < .5 ? -1 : 1, spd:.08 + ecoRand(seed + 5) * .12, ph:ecoRand(seed + 9) * 6,
+      born:performance.now() + i * 60, dying:0, next:null, swapAt:0};
+  };
+  const dream = () => DIO.ents.some(e => !e.dying && !dioOK(zOf(e.zid), DIO.cur.era));
+  const showDream = () => { q('.dream').style.display = dream() ? 'block' : 'none'; };
+  function draw(){
+    const era = DIO.cur.era;
+    box.querySelectorAll('.eras button').forEach(b => b.classList.toggle('on', +b.dataset.e === era));
+    box.querySelectorAll('.slot').forEach(b => b.classList.toggle('on', +b.dataset.s === DIO.data.slot));
+    q('.dname').textContent = `${ERAS[era].icon} ${ERAS[era].name}(${ERAS[era].sub})`;
+    q('#dOpt').style.background = DIO.cur.mix ? '#fde7ff' : '';
+    showDream();
+    const found = dioFound();
+    const avail = found.filter(z => DIO.cur.mix || dioOK(z, era));
+    const lockedN = new Set(ZUKAN.filter(z => !zukan.has(z.id) && !found.some(f => f.e === z.e) && (DIO.cur.mix || dioOK(z, era))).map(z => z.e)).size;
+    q('.pal').innerHTML = (avail.length ? '' : `<div style="grid-column:1/-1;font-size:14px;color:#666;padding:8px">${found.length ? 'この じだいの いきものは まだ みつけて いないよ。' : ''}ゲームで みつけた いきものが ここに ならぶよ</div>`)
+      + avail.map(z => `<button class="pc" data-z="${z.id}">${icon(z.e)}<br>${z.name}${dioOK(z, era) ? '' : '🌈'}</button>`).join('')
+      + (lockedN ? `<button class="pc lock" data-lock="1">${icon('s:cell')}<br>❓ あと ${lockedN}</button>` : '');
+    q('.pal').querySelectorAll('[data-z]').forEach(b => b.onclick = () => {
+      if(DIO.ents.filter(e => !e.dying).length >= DIO_MAX){ beep(200); speak('もう いっぱい'); return; }
+      const z = zOf(b.dataset.z);
+      DIO.ents.push(mkEnt(z.id, 0)); beep(760, .08, 'triangle'); speak(z.name); save(); showDream();
+    });
+    const lk = q('.pal [data-lock]'); if(lk) lk.onclick = () => { beep(400); speak('ゲームで みつけると つかえるよ'); };
+  }
+  const loadSlot = () => { DIO.cur = DIO.data.slots[DIO.data.slot]; DIO.ents = DIO.cur.ents.map((zid, i) => mkEnt(zid, i)).filter(Boolean); draw(); };
+  box.querySelectorAll('.slot').forEach(b => b.onclick = () => { beep(650); DIO.data.slot = +b.dataset.s; store.set('shinka_dio', DIO.data); loadSlot(); });
+  box.querySelectorAll('.eras button').forEach(b => b.onclick = () => {
+    beep(650); DIO.cur.era = +b.dataset.e; speak(ERAS[DIO.cur.era].name);
+    // じだいを まぜない ときは、その時代に いなかった 生き物は きえる
+    if(!DIO.cur.mix) DIO.ents.forEach((e, i) => { if(!e.dying && !dioOK(zOf(e.zid), DIO.cur.era)) e.dying = performance.now() + i * 30; });
+    save(); draw();
+  });
+  q('#dClr').onclick = () => { beep(300); DIO.ents.forEach((e, i) => { if(!e.dying) e.dying = performance.now() + i * 30; }); save(); draw(); };
+  q('#dOpt').onclick = () => {
+    const o = overlay(`<div class="msg">⚙️ せってい</div>
+      <label style="display:flex;gap:8px;align-items:center;justify-content:center;font-size:18px;margin:8px 0"><input type="checkbox" id="mix" ${DIO.cur.mix ? 'checked' : ''} style="width:24px;height:24px">🌈 じだいを まぜる</label>
+      <div class="sub">オンにすると、ちがう時代の生き物もいっしょに置けます(例: 恐竜とマンモス)。そのときは「ゆめの ジオラマ」と表示して、実際にはいっしょにいなかったことがわかるようにします。オフにもどすと、その時代にいなかった生き物は消えます。</div>
+      <button class="ok">とじる</button>`);
+    o.style.zIndex = 50;
+    o.querySelector('.ok').onclick = () => {
+      DIO.cur.mix = o.querySelector('#mix').checked; o.remove();
+      if(!DIO.cur.mix) DIO.ents.forEach((e, i) => { if(!e.dying && !dioOK(zOf(e.zid), DIO.cur.era)) e.dying = performance.now() + i * 30; });
+      save(); draw();
+    };
+  };
+  q('#dBack').onclick = () => { beep(600); DIO.run = false; box.remove(); DIO = null; title(); };
+  // ジオラマの 生き物を タップすると きえる
+  const cv = q('#dioCv');
+  cv.addEventListener('click', ev => {
+    const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * 192 / r.width, y = (ev.clientY - r.top) * 108 / r.height;
+    let best = null, bd = 1e9;
+    DIO.ents.forEach(e => { if(e.dying) return; const d = Math.hypot(e.x + 12 - x, (e.y || 0) + 12 - y); if(d < bd){ bd = d; best = e; } });
+    if(best && bd < 16){ best.dying = performance.now(); beep(300, .08); save(); showDream(); }
+  });
+  loadSlot();
+  const step = t => {
+    if(!DIO || !DIO.run) return;
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const dt = Math.min(64, t - (DIO.last || t)); DIO.last = t;
+    DIO.ents = DIO.ents.filter(e => !(e.dying && t > e.dying + 600));
+    try{ ecoBg(g, DIO.cur.era, t); drawEnts(g, t, dt, DIO.cur.era, DIO.ents, dioPieceOf); }catch(e){}
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 /* ============ 起動 ============ */
