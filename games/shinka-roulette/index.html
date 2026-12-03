@@ -245,7 +245,7 @@ const FORM_TABLE = {
      fern:[{need:'tall', e:'s:lepidodendron', n:'リンボク(木のように大きなシダ植物)'}, {e:'s:fern', n:'シダのなかま'}],
      seed:[{need:'sleep', e:'s:ginkgo', n:'イチョウのなかま'}, {e:'s:conifer', n:'初期のタネの植物(針葉樹のなかまなど)'}]},
     {moss:[{need:'small', e:'s:liverwort', n:'ゼニゴケのなかま'}, {e:'s:moss', n:'コケのなかま'}],
-     fern:[{need:'tall', e:'s:lepidodendron', n:'木のようなシダのなかま'}, {e:'s:fern', n:'シダのなかま'}],
+     fern:[{need:'tall', e:'s:fern', n:'大きなシダのなかま'}, {e:'s:fern', n:'シダのなかま'}],
      seed:[{need:'sleep', e:'s:ginkgo', n:'イチョウのなかま'}, {need:'tall', e:'s:conifer', n:'針葉樹のなかま'}, {e:'s:cycad', n:'ソテツのなかま'}]},
     {moss:[{need:'small', e:'s:liverwort', n:'ゼニゴケのなかま'}, {e:'s:moss', n:'コケのなかま'}],
      fern:[{e:'s:fern', n:'シダのなかま'}],
@@ -558,6 +558,31 @@ const CRISES = [
 ];
 
 /* ============ 図鑑(説明は読み聞かせ用の下書き。要事実確認) ============ */
+// いまは いない 生き物(ドット絵)と、さいごに いた 時代。ここに ない 生き物は、いまも なかまが いる
+const EXTINCT_LAST = {anomalocaris:0, myllokunmingia:0, earlyanimal:0, dunkleosteus:1, prototaxites:1, cooksonia:1, ichthyostega:1,
+  trilobite:2, eurypterid:2, lepidodendron:2, arthropleura:2, meganeura:2, dimetrodon:2, edaphosaurus:2,
+  orthocone:3, protoreptile:3, eodino:3, plateosaurus:3,
+  ammonite:4, brachiosaurus:4, trex:4, triceratops:4, raptor:4, archaeopteryx:4, pteranodon:4, earlymammal:4,
+  eohippus:5, mammoth:6, smilodon:6, megalodon:6};
+// ゲームの 姿より 早くから いた もの(ジオラマで つかう)
+const FIRST_ERA = {ammonite:1, scorpion:1, greatwhite:1, eurypterid:0, orthocone:0};
+// 大量絶滅で いなくなった ことを、その危機の あとに つたえる
+const GONE_AT = {
+  dunkleosteus:[1, 'ダンクルオステウスなど、よろいのような骨をもつ魚(板皮類)は、デボン紀の終わりまでにいなくなりました。サメや、ふつうの魚のなかまは生き残りました。'],
+  trilobite:[2, '三葉虫は、カンブリア紀から約2億7000万年も栄えましたが、ペルム紀末の大量絶滅でいなくなりました。エビやカニなど、ほかの節足動物は生き残りました。'],
+  eurypterid:[2, 'ウミサソリも、ペルム紀末の大量絶滅でいなくなりました。'],
+  meganeura:[2, 'メガネウラのような大きなトンボに近いなかまは、ペルム紀の終わりまでにいなくなりました。ほかの昆虫は生き残り、いまにつながっています。'],
+  orthocone:[3, 'まっすぐな殻のオウムガイのなかま(チョッカクガイ)は、三畳紀の終わりまでにいなくなりました。'],
+  ammonite:[4, 'アンモナイトは白亜紀末の大量絶滅でいなくなりました。同じ頭足類でも、イカ・タコ・オウムガイのなかまは生き残り、いまの海にもいます。'],
+};
+const isGone = k => k in EXTINCT_LAST;
+// いまも いるか(ずかん・ジオラマで 出す)
+function lifeNote(k){
+  if(isGone(k)) return {mark:'🦴', kid:'いまは いない', ad:`${ERAS[EXTINCT_LAST[k]].sub}のころまでに、いなくなりました(絶滅)。`};
+  const first = Math.min(...(SPR_ERAS_RAW[k] ? [...SPR_ERAS_RAW[k]] : [6]), FIRST_ERA[k] ?? 9);
+  return first <= 2 ? {mark:'🌏', kid:'いまも なかまが いる(とても ふるくからの なかま)', ad:'とても古い時代から、いまも同じなかまが生きています。'}
+                    : {mark:'🌏', kid:'いまも なかまが いる', ad:'いまも同じなかまが生きています。'};
+}
 const ZUKAN = [
   {id:'cyano', e:'s:cyano', name:'シアノバクテリア', era:0, st:null, tr:null, t:'光合成で酸素をつくる小さな生き物。とても長い時間をかけて、地球の空気に酸素がふえたのは、この生き物のはたらきが大きいと考えられています。'},
   {id:'alga', e:'s:alga', name:'藻類(そうるい)', era:0, st:'pla', tr:null, t:'海の中で光合成をする生き物。海の食べものの流れの、はじまりになります。'},
@@ -651,7 +676,18 @@ const ZUKAN = [
   {id:'megalo', e:'s:megalodon', name:'メガロドン', era:6, st:'ver', tr:'fang', br:'fish', t:'新生代の海にいた、とても大きなサメ。大きさは歯の化石などから推定されていて、研究によって幅があります。'},
   {id:'penguin', e:'s:penguin', name:'ペンギンのなかま', era:6, st:'ver', tr:'coat', br:'bird', t:'飛ぶかわりに泳ぐようになった鳥。ペンギンのなかまは、新生代のはじめごろにはもう現れていたと考えられています。'},
   {id:'smilo', e:'s:smilodon', name:'スミロドン', era:6, st:'ver', tr:'fang', br:'syn', t:'長いキバをもつネコのなかま。「サーベルタイガー」ともよばれます。'},
-];
+];// ゲームで その すがたが 出る 時代
+const SPR_ERAS_RAW = (() => {
+  const m = {};
+  const add = (k, i) => (m[k] = m[k] || new Set()).add(i);
+  Object.values(FORM_TABLE).forEach(eras => eras.forEach((v, i) => {
+    const lists = Array.isArray(v) ? [v] : Object.values(v);
+    lists.forEach(l => l.forEach(x => add(x.e.slice(2), i)));
+  }));
+  ZUKAN.forEach(z => add(z.e.slice(2), z.era));
+  return m;
+})();
+
 
 
 const COLORS = ['#e74c3c','#3498db','#2ecc71','#f39c12'];
@@ -1631,11 +1667,16 @@ async function doCrisis(){
     await popup(icon('s:sparrow'), 'きょうりゅうは<br>とりとして いきのこった', {html:dinos.map(p => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="swap"><span class="old">${icon('s:trex')}</span><i>▶</i><span class="pop">${icon('s:sparrow')}</span></span><span class="rn">とりの えだ</span></div>`).join(''),
       sub:'鳥をのぞく恐竜は絶滅しました。恐竜のなかまで生き残ったのは、鳥だけです。鳥は、いまも生きている恐竜のなかまです。このゲームでも、恐竜の枝は、ここから鳥の枝として続きます。'});
   }
-  const cephs = S.pieces.filter(p => p.br === 'ceph');
-  if(S.crisis === 5 && cephs.length){
+  // この危機で いなくなった 姿(三葉虫・アンモナイトなど)を つたえる。系統は べつの 姿で つづく
+  const gone = S.pieces.filter(p => { const o = S.hist[p.id] && S.hist[p.id][S.crisis - 1]; const k = o && o.e.slice(2); return k && GONE_AT[k] && GONE_AT[k][0] === S.crisis - 1 && o.e !== formInfo(p).e; });
+  if(gone.length){
     render();
-    await popup(icon('s:giantsquid'), 'アンモナイトは いなくなった<br>イカや タコは いきのこった', {html:cephs.map(p => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="swap"><span class="old">${icon('s:ammonite')}</span><i>▶</i><span class="pop">${form(p)}</span></span><span class="rn">${formName(p)}</span></div>`).join(''),
-      sub:'アンモナイトは白亜紀末の大量絶滅でいなくなりました。同じ頭足類でも、イカ・タコ・オウムガイのなかまは生き残り、いまの海にもいます。このゲームでも、ここからはイカ・タコ・オウムガイのなかまとして続きます。'});
+    const olds = [...new Set(gone.map(p => S.hist[p.id][S.crisis - 1].e))];
+    const oldNames = olds.map(e => (SPRITES[e.slice(2)] || {}).name || (ZUKAN.find(z => z.e === e) || {}).name || '').filter(Boolean);
+    await popup(olds.map(e => `<span class="old">${icon(e)}</span>`).join(''), `${oldNames.join('と ')}は<br>いなくなった`, {
+      html:gone.map(p => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="swap"><span class="old">${icon(S.hist[p.id][S.crisis - 1].e)}</span><i>▶</i><span class="pop">${form(p)}</span></span><span class="rn">${formName(p)}は いきのこった</span></div>`).join(''),
+      sub:olds.map(e => GONE_AT[e.slice(2)][1]).join('') + 'このゲームでは、同じ系統の生き残ったなかまの姿で続きます。',
+      say:`${oldNames.join('と ')}は いなくなった。でも なかまは いきのこった`});
   }
   await doSubForks(S.crisis);
   render();
@@ -1684,7 +1725,7 @@ function openZukan(){
   ov.querySelector('.ok').onclick = () => ov.remove();
   ov.querySelectorAll('.zc').forEach(c => c.onclick = () => {
     const z = ZUKAN.find(q => q.id === c.dataset.id);
-    if(zukan.has(z.id)) popup(`<span style="font-size:96px">${icon(z.e)}</span>`, z.name, {sub:`${ERAS[z.era].sub}<br>${z.t}`, btn:'もどる', say:z.name});
+    if(zukan.has(z.id)){ const L = lifeNote(z.e.slice(2)); popup(`<span style="font-size:96px">${icon(z.e)}</span>`, z.name, {html:`<div class="msg" style="font-size:17px">${L.mark} ${L.kid}</div>`, sub:`${ERAS[z.era].sub}<br>${z.t}<br>${L.mark} ${L.ad}`, btn:'もどる', say:z.name + '。' + L.kid}); }
     else popup('❓', 'まだ みつけて いないよ', {sub:`ヒント：${z.st ? stIcon(z.st) + STAGES[z.st].name + 'で、' : ''}${z.br ? BRANCHES[z.br].icon + BRANCHES[z.br].name + 'に すすんで、' : ''}${ERAS[z.era].icon}${ERAS[z.era].name}${z.tr ? 'に、' + TRAITS[z.tr].icon + TRAITS[z.tr].name + 'をもっていく' : 'に いく'}`, btn:'もどる'});
   });
 }
@@ -1905,14 +1946,13 @@ function gameStart(){
 // ふだんは その時代に いた 生き物だけ。⚙️で「じだいを まぜる(ゆめの ジオラマ)」に できる
 const DIO_MAX = 30;
 // 生き物(ドット絵)ごとに、ゲームで その すがたが 出る 時代
+// ジオラマで おける 時代: 現れた 時代から、いなくなった 時代まで(いまも いる ものは 新生代の おわりまで)
 const SPR_ERAS = (() => {
   const m = {};
-  const add = (k, i) => (m[k] = m[k] || new Set()).add(i);
-  Object.values(FORM_TABLE).forEach(eras => eras.forEach((v, i) => {
-    const lists = Array.isArray(v) ? [v] : Object.values(v);
-    lists.forEach(l => l.forEach(x => add(x.e.slice(2), i)));
-  }));
-  ZUKAN.forEach(z => add(z.e.slice(2), z.era));
+  Object.keys(SPR_ERAS_RAW).forEach(k => {
+    const first = Math.min(...SPR_ERAS_RAW[k], FIRST_ERA[k] ?? 9), last = isGone(k) ? EXTINCT_LAST[k] : 6;
+    m[k] = new Set(); for(let e = first; e <= last; e++) m[k].add(e);
+  });
   return m;
 })();
 const dioLoad = () => store.get('shinka_dio', {slot:0, slots:[{era:1, mix:false, ents:[]}, {era:3, mix:false, ents:[]}, {era:5, mix:false, ents:[]}]});
@@ -1935,7 +1975,7 @@ function openDiorama(){
     <canvas id="dioCv" width="192" height="108"></canvas>
     <div class="bgms">🎵 ${[['auto','じだいに あわせる'],['paleo','🌊 こせいだい'],['meso','🦕 ちゅうせいだい'],['ceno','🦣 しんせいだい'],['off','なし']].map(([k, n]) => `<button data-b="${k}">${n}</button>`).join('')}</div>
     <div class="dname"></div><div class="dream">🌈 ゆめの ジオラマ(ほんとうは いっしょに いなかった なかまも いるよ)</div>
-    <div class="hint">いきものを タップすると ふえるよ。ジオラマの いきものを タップすると きえるよ</div>
+    <div class="hint">いきものを タップすると ふえるよ。ジオラマの いきものを タップすると きえるよ。🌏 いまも なかまが いる　🦴 いまは いない</div>
     <div class="pal"></div>`;
   document.body.appendChild(box);
   const q = sel => box.querySelector(sel);
@@ -1968,7 +2008,7 @@ function openDiorama(){
     const avail = found.filter(z => DIO.cur.mix || dioOK(z, era));
     const lockedN = new Set(ZUKAN.filter(z => !zukan.has(z.id) && !found.some(f => f.e === z.e) && (DIO.cur.mix || dioOK(z, era))).map(z => z.e)).size;
     q('.pal').innerHTML = (avail.length ? '' : `<div style="grid-column:1/-1;font-size:14px;color:#666;padding:8px">${found.length ? 'この じだいの いきものは まだ みつけて いないよ。' : ''}ゲームで みつけた いきものが ここに ならぶよ</div>`)
-      + avail.map(z => `<button class="pc" data-z="${z.id}">${icon(z.e)}<br>${z.name}${dioOK(z, era) ? '' : '🌈'}</button>`).join('')
+      + avail.map(z => `<button class="pc" data-z="${z.id}">${icon(z.e)}<br>${lifeNote(z.e.slice(2)).mark}${z.name}${dioOK(z, era) ? '' : '🌈'}</button>`).join('')
       + (lockedN ? `<button class="pc lock" data-lock="1">${icon('s:cell')}<br>❓ あと ${lockedN}</button>` : '');
     q('.pal').querySelectorAll('[data-z]').forEach(b => b.onclick = () => {
       if(DIO.ents.filter(e => !e.dying).length >= DIO_MAX){ beep(200); speak('もう いっぱい'); return; }
