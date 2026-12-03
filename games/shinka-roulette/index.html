@@ -91,6 +91,11 @@ button{font-family:inherit;border:none;cursor:pointer}
 #ecoBox{position:relative;margin-top:8px;border-radius:14px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.15)}
 #eco{display:block;width:100%;aspect-ratio:192/108;image-rendering:pixelated;image-rendering:crisp-edges;background:#bde}
 #ecoLabel{position:absolute;left:6px;top:4px;font-size:11px;font-weight:bold;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#ecoBox.big{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc(88vh * 192 / 108));margin:0;z-index:30;box-shadow:0 0 0 100vmax rgba(0,0,0,.65)}
+#ecoBox.big #ecoLabel{font-size:18px;left:12px;top:8px}
+#ecoBox.big #ecoSkip{font-size:15px;right:10px;bottom:8px}
+.cd{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;font-size:120px;font-weight:bold;text-shadow:0 4px 12px rgba(0,0,0,.5)}
+.replay{display:block;margin:10px auto 0;padding:8px 18px;border:none;border-radius:20px;background:#e8f1ff;color:#2a5aa8;font-size:16px;font-weight:bold}
 #ecoSkip{position:absolute;right:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.35);border-radius:8px;padding:1px 6px;display:none}
 .shake{animation:shake .4s 3}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -916,15 +921,17 @@ const FX_OF_CRISIS = ['ice', 'bubbles', 'volcano', 'volcano', 'meteor'];
 const FX_OF_EVENT = {drought:'heat', fire:'fire', cold:'ice', iceage:'ice', disease:'sick', plantdisease:'sick', grassland:'sun', calm:'sun', oxygen:'sun', myco:'sun'};
 function ecoFx(type, dur = 1800){
   if(!type) return Promise.resolve();
+  // 画面いっぱいに 大きく して、みんなで 見られるように する
   const box = document.getElementById('ecoBox');
-  try{ box.scrollIntoView({block:'center', behavior:'smooth'}); }catch(e){}
+  const ph = document.createElement('div'); ph.style.height = box.offsetHeight + 'px'; ph.style.marginTop = '8px';
+  box.parentNode.insertBefore(ph, box); box.classList.add('big');
   ECO.fx = {type, t0:performance.now() + 250, dur};
   ECO.parts = [];
   if(type === 'meteor') setTimeout(() => { ECO.shakeT = performance.now() + 900; beep(90, .6, 'sawtooth'); }, 250 + dur * .45);
   const skip = document.getElementById('ecoSkip'); skip.style.display = 'block';
   return new Promise(res => {
     let done = false;
-    const fin = () => { if(done) return; done = true; skip.style.display = 'none'; ECO.fx = null; document.removeEventListener('pointerdown', fin, true); res(); };
+    const fin = () => { if(done) return; done = true; skip.style.display = 'none'; ECO.fx = null; box.classList.remove('big'); ph.remove(); document.removeEventListener('pointerdown', fin, true); res(); };
     setTimeout(fin, dur + 300);
     setTimeout(() => document.addEventListener('pointerdown', fin, true), 200);
   });
@@ -990,7 +997,22 @@ function popup(big, msg, opt = {}){
   return new Promise(res => {
     const ov = overlay(`<div class="big">${big}</div><div class="msg">${msg}</div>${opt.html || ''}${opt.sub ? `<div class="sub">${opt.sub}</div>` : ''}<button class="ok">${opt.btn || 'OK 👍'}</button>`);
     ov.querySelector('.ok').onclick = () => { beep(700); ov.remove(); res(); };
+    // 🔁 もういちど みる(危機・できごとの アニメーション)
+    if(opt.replay){
+      const b = document.createElement('button'); b.className = 'replay'; b.textContent = '🔁 もういちど みる';
+      ov.querySelector('.msg').after(b); b.onclick = () => { beep(600); ecoFx(opt.replay[0], opt.replay[1]); };
+    }
   });
+}
+// 人間が2人いじょう いるときは、みんなを あつめてから 3・2・1 で はじめる
+async function gather(msg){
+  if(humanCount() < 2) return;
+  await popup('📢', `${msg}<br>みんなで みよう！`, {btn:'みる ▶', sub:'スマホを みんなが見える場所において、「みる」を押してください。'});
+  for(const n of ['3', '2', '1']){
+    const d = document.createElement('div'); d.className = 'cd'; d.textContent = n; document.body.appendChild(d);
+    beep(n === '1' ? 880 : 660, .15, 'triangle'); speak(n === '3' ? 'さん' : n === '2' ? 'に' : 'いち');
+    await sleep(650); d.remove();
+  }
 }
 const whoHtml = p => markHtml(p, 80) + `<span style="font-size:52px;margin-left:10px;vertical-align:middle">${form(p)}</span>`;
 const nRow = (f, n, lost = 0, cap = 0) => f.repeat(n) + `<span class="lost">${f.repeat(lost)}</span>` + `<span style="opacity:.35">${'○'.repeat(Math.max(0, cap - n - lost))}</span>`;
@@ -1377,10 +1399,12 @@ async function doEvent(){
   for(const e of cand){ if((r -= e.w) < 0){ ev = e; break; } }
   S.cur = -1; render(); beep(520, 0.2, 'triangle');
   narr(`${ev.icon} できごと！`, false, '');
-  await ecoFx(FX_OF_EVENT[ev.id], 1500);
+  const fx = FX_OF_EVENT[ev.id];
+  if(fx) await gather(`${ev.icon} できごとが おきるよ`);
+  await ecoFx(fx, 2400);
   const res = ev.run(); render(); await sleep(600);
   (S.log = S.log || {})[ev.id] = 1;
-  await popup(ev.icon, `できごと<br>${res.kid}`, {html:res.html, sub:res.ad, say:'できごと！ ' + res.kid});
+  await popup(ev.icon, `できごと<br>${res.kid}`, {html:res.html, sub:res.ad, say:'できごと！ ' + res.kid, replay:fx ? [fx, 2400] : null});
 }
 
 /* ============ 系統の中の 枝分かれ ============ */
@@ -1417,8 +1441,10 @@ async function doCrisis(){
   S.hist = S.hist || {};
   S.pieces.forEach(p => (S.hist[p.id] = S.hist[p.id] || [])[S.crisis] = formInfo(p));   // その時代の すがたを きろく
   S.cur = -1; render(); beep(150, 0.6, 'sawtooth');
+  await gather(`${c.icon} ききが くるよ`);
   narr(`${c.icon} ${c.name}！`, true, c.era + '。');
-  await ecoFx(FX_OF_CRISIS[S.crisis] || 'meteor', 2000);
+  const fx = FX_OF_CRISIS[S.crisis] || 'meteor';
+  await ecoFx(fx, 3000);
   const rows = [], revived = [], brNotes = [];
   S.pieces.forEach(p => {
     const B = brOf(p), safe = (B.safe || []).includes(S.crisis), weak = (B.weak || []).includes(S.crisis);
@@ -1439,7 +1465,7 @@ async function doCrisis(){
   render(); await sleep(900);
   await popup(c.icon, `${c.name}！`, {html:rows.join('') + funRows.join('') + revived.map(p => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span><span class="rn">ちいさな なかまが いきのこっていた</span></div>`).join(''),
     sub:`${c.era}。${c.t}<br>${c.why}<br>${c.save.map(t => TRAITS[t].icon + TRAITS[t].name).join('か')}をもつ生き物は生き残りました(✨)。${brNotes.join('')}もたない生き物は、なかまが半分にへりました(💨)。${funRows.length ? '<br>たくさんの死がいは、分解者である菌類の食べものになります。白亜紀の終わりなどの地層からは、菌類の胞子が一時的にふえたあとが報告されていますが、どこまで一般的なことかは議論があります。' : ''}${revived.length ? '<br>全部いなくなったように見えても、小さななかまが少しだけ生き残っていました。実際の大量絶滅のあとも、生き残った小さな生き物が、空いた場所に広がっていったことが知られています。' : ''}`,
-    say:c.name + '！'});
+    say:c.name + '！', replay:[fx, 3000]});
   S.crisis++;
   // 白亜紀末:恐竜の枝は、鳥として生き残る
   const dinos = S.pieces.filter(p => p.br === 'dino');
