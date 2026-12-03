@@ -110,6 +110,43 @@ button{font-family:inherit;border:none;cursor:pointer}
 .tchoice .tf{font-size:13px;color:#666;display:block}
 .tchoice .tp{font-size:30px;display:block;margin-top:2px}
 .tchoice.hot{border-color:#f2b134}
+.tchoice{position:relative;transition:transform .15s}
+.tchoice.sel{border-color:#ff8c42;background:#fff3e6;transform:scale(1.05);box-shadow:0 6px 14px rgba(255,140,66,.35)}
+.tchoice .ribbon{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#f2b134;color:#fff;font-size:11px;font-weight:bold;border-radius:8px;padding:1px 7px}
+.tchoice .tw{display:block;font-size:12px;margin-top:2px;color:#555}
+.tw{display:inline-block;font-size:13px;background:#f1f6ff;border-radius:8px;padding:1px 7px;margin:2px;color:#335}
+.tw.hot{background:#fff1c9;color:#7a5a00;font-weight:bold}
+.twrap{margin:0 0 10px}
+.tbig{font-size:80px;display:inline-block;animation:bigIn .5s cubic-bezier(.2,1.6,.4,1)}
+.pickd{min-height:8px;font-size:14px;margin:8px 0}
+.ok:disabled{background:#bbb;box-shadow:0 4px 0 #999}
+.ok.ready{animation:readyGlow 1s ease-in-out infinite}
+@keyframes readyGlow{50%{box-shadow:0 4px 0 #2e7d32,0 0 0 8px rgba(76,175,80,.3)}}
+.slots{display:flex;gap:5px;justify-content:center;margin:6px 0}
+#me .slots{justify-content:flex-start;margin:3px 0 0}
+.slot{width:46px;height:46px;border-radius:12px;background:#fff;border:2px solid #e6e6e6;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;line-height:1;position:relative}
+.slot small{font-size:9px;line-height:1.1;margin-top:1px}
+.slot.empty{background:transparent;border:2px dashed #cfcfcf;color:#ccc;font-size:18px}
+.slot.empty .ghost{opacity:.35;font-size:22px}
+.slot.hot{border-color:#f2b134;box-shadow:0 0 0 2px #ffe39a}
+.slot.fresh{border-color:#ff8c42;animation:slotIn .7s cubic-bezier(.2,1.6,.4,1)}
+.slot.fresh::after{content:'NEW';position:absolute;top:-8px;right:-8px;background:#ff4d6d;color:#fff;font-size:9px;border-radius:6px;padding:0 4px}
+.slot.out{opacity:.35;text-decoration:line-through}
+@keyframes slotIn{0%{transform:scale(0) rotate(-90deg)}100%{transform:scale(1) rotate(0)}}
+.morph{display:flex;align-items:center;justify-content:center;gap:10px}
+.morph .spr{width:76px;height:76px}
+.morph .from{opacity:.45;filter:grayscale(.6)}
+.morph .to{animation:morphIn .9s cubic-bezier(.2,1.6,.4,1)}
+@keyframes morphIn{0%{transform:scale(.2);filter:brightness(3)}60%{filter:brightness(1.8)}100%{transform:scale(1);filter:none}}
+.saved{display:inline-block;border-radius:10px;padding:0 4px;background:#fff6cf;box-shadow:0 0 0 2px #f2b134,0 0 12px #ffd84a;animation:shield 1.2s ease-in-out 3}
+@keyframes shield{50%{box-shadow:0 0 0 3px #f2b134,0 0 22px #ffd84a;transform:scale(1.12)}}
+.savedw{display:block;font-size:10px;color:#b07a00;font-weight:bold}
+#me .slot{width:38px;height:38px;font-size:20px;border-radius:10px}
+#me .slot small{font-size:8px}
+#dio .pc{position:relative}
+#dio .pc .cnt{position:absolute;top:-6px;right:-4px;background:#ff8c42;color:#fff;font-size:11px;font-weight:bold;border-radius:9px;padding:0 5px;min-width:16px}
+#dio .pc.tap{animation:bump .3s}
+.newt{display:inline-flex;align-items:center;gap:6px;font-size:16px;background:#fff3c4;border-radius:12px;padding:4px 10px;margin-bottom:6px}
 /* ジオラマ */
 #ecoBox{position:relative;margin-top:8px;border-radius:14px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.15)}
 #eco{display:block;width:100%;aspect-ratio:192/108;image-rendering:pixelated;image-rendering:crisp-edges;background:#bde}
@@ -1254,7 +1291,8 @@ function render(){
   meEl.innerHTML = `<div class="mm">${markHtml(me, 62)}</div><div class="mb">
     <div class="mh"><span class="mf">${f}</span><span class="mnm">${stIcon(me.st)} ${STAGES[me.st].name}${me.br ? ` ▶ ${brOf(me).icon}${brOf(me).name}` : ''}<br>${formName(me)}${whyForm(me)}${partnersOf(me).length ? `<br><span class="why">🤝 なかま：${partnersOf(me).map(q => markOf(q) + form(q)).join(' ')}</span>` : ''}</span></div>
     <div class="mn">${nRow(f, me.n, 0, capOf(me))}</div>
-    <div class="mt">${me.traits.map(traitChip).join('') || '<span style="font-size:13px;color:#888">とくちょう なし</span>'}${tag}</div></div>`;
+    <div class="mt">${traitSlots(me)}${tag}</div></div>`;
+  meEl.querySelectorAll('.slot[data-t]').forEach(x => x.onclick = () => { beep(600); traitInfo(x.dataset.t); });
   const prevN = render.lastN || {}; render.lastN = {};
   S.pieces.forEach(p => render.lastN[p.id] = p.n);
   $('#panels').innerHTML = S.pieces.map(p => `<div class="pn${p.id === S.cur ? ' cur' : ''}" data-id="${p.id}" style="border-color:${colorOf(p)};background:${STAGES[p.st].color}">
@@ -1405,6 +1443,51 @@ function shinkaOptions(p){
 }
 // とくちょうを 加えたら 姿が どう変わるか
 function previewForm(p, t, drop){ const q = {...p, traits:[...p.traits.filter(x => x !== drop), t]}; return formInfo(q); }
+/* ============ とくちょう(獲得形質)の UI ============ */
+// 効きめを ことばで(子ども向け)
+function traitWords(t){
+  const T = TRAITS[t], out = [];
+  const cs = CRISES.map((c, i) => ({c, i})).filter(x => x.c.save.includes(t) && !(S && x.i < S.crisis));
+  if(cs.length) out.push({e:cs.map(x => x.c.icon).join(''), w:'の ききに つよい', hot:traitHot(t)});
+  const g = {always:'いつも ふえやすい', pla:'しょくぶつが いると ふえやすい', prey:'たべる あいてが いると ふえやすい',
+    seer:'めで さがす どうぶつが いても ふえやすい', biter:'かむ どうぶつが いても ふえやすい', art:'むしが いると ふえやすい'}[T.grow];
+  if(g) out.push({e:'➕', w:g});
+  if(['camo','shell','fly'].includes(t)) out.push({e:'🦷🚫', w:'たべられにくい'});
+  if(t === 'symb') out.push({e:'🌿⬆️', w:'しょくぶつも ふやす'});
+  return out;
+}
+const wordsHtml = t => traitWords(t).map(x => `<span class="tw${x.hot ? ' hot' : ''}">${x.e} ${x.w}</span>`).join('');
+// とくちょうの わく(4つ)。あいている わくは 点線
+function traitSlots(p, opt = {}){
+  const cells = [];
+  for(let i = 0; i < MAX_TRAITS; i++){
+    const t = p.traits[i];
+    if(t) cells.push(`<span class="slot ${t === opt.fresh ? 'fresh' : ''}${t === opt.out ? ' out' : ''}${traitHot(t) ? ' hot' : ''}" data-t="${t}">${TRAITS[t].icon}<small>${traitFx(t)}</small></span>`);
+    else cells.push(`<span class="slot empty">${opt.next && i === p.traits.length ? `<span class="ghost">${TRAITS[opt.next].icon}</span>` : '＋'}</span>`);
+  }
+  return `<div class="slots">${cells.join('')}</div>`;
+}
+// とくちょうの せつめい(タップで)
+function traitInfo(t){
+  const T = TRAITS[t];
+  return popup(`<span class="tbig">${T.icon}</span>`, T.name, {html:`<div class="twrap">${wordsHtml(t)}</div>`, sub:T.ad, btn:'もどる', say:T.name + '。' + traitWords(t).map(x => x.w).join('、')});
+}
+// えらぶ 画面: タップで えらんで(読み上げ)、「これに する」で きめる。4さいでも まちがえて きめないように
+function pickCard(title, head, items, foot, okText = 'これに する ✓'){
+  return new Promise(res => {
+    const ov = overlay(`<div class="msg">${title}</div>${head || ''}<div class="btnrow">${items.map((it, i) => `<button class="tchoice${it.hot ? ' hot' : ''}" data-i="${i}">${it.html}</button>`).join('')}</div>
+      <div class="pickd"></div><button class="ok" disabled>${okText}</button>${foot ? `<div class="sub" style="margin-top:10px">${foot}</div>` : ''}`);
+    let sel = -1;
+    const okb = ov.querySelector('.ok'), det = ov.querySelector('.pickd');
+    ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+      sel = +b.dataset.i; beep(620 + sel * 80, .06, 'triangle');
+      ov.querySelectorAll('[data-i]').forEach(x => x.classList.toggle('sel', x === b));
+      det.innerHTML = items[sel].detail || ''; okb.disabled = false; okb.classList.add('ready');
+      speak(items[sel].say || '');
+    });
+    okb.onclick = () => { if(sel < 0) return; beep(880, .1, 'triangle'); ov.remove(); res(sel); };
+  });
+}
 function choose(title, items, foot){
   return new Promise(res => {
     const ov = overlay(`<div class="msg">${title}</div><div class="btnrow">${items.map((it, i) => `<button class="tchoice${it.hot ? ' hot' : ''}" data-i="${i}">${it.html}</button>`).join('')}</div>${foot ? `<div class="sub" style="margin-top:10px">${foot}</div>` : ''}`);
@@ -1417,11 +1500,14 @@ async function shinkaFlow(p, human){
   const before = formInfo(p);
   let t;
   if(human){
-    speak('どっちを えらぶ？');
-    const i = await choose('✨ しんか！<br>どっちを えらぶ？', opts.map(x => {
-      const nf = previewForm(p, x), ch = nf.e !== before.e;
-      return {hot:traitHot(x), html:`<span class="ti">${TRAITS[x].icon}</span><b>${TRAITS[x].name}</b><span class="tf">${traitFx(x)}${traitHot(x) ? ' ← つぎの ききに つよい' : ''}</span>${ch ? `<span class="tp">▶${icon(nf.e)}</span>` : ''}`};
-    }), '実際の生き物は、選んで進化するわけではありません。ゲームでは、どの特徴をもつなかまが広がるかを、プレイヤーが選びます。<br>' + opts.map(x => `${TRAITS[x].icon}${TRAITS[x].name}：${TRAITS[x].ad}`).join('<br>'));
+    speak('しんか！ どっちを えらぶ？');
+    const head = `<div class="row" style="justify-content:center"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span>${traitSlots(p)}</div>`;
+    const i = await pickCard('✨ しんか！<br>どっちを えらぶ？', head, opts.map(x => {
+      const nf = previewForm(p, x), ch = nf.e !== before.e, hot = traitHot(x);
+      return {hot, say:TRAITS[x].name + '。' + traitWords(x).map(w => w.w).join('、') + (ch ? '。すがたも かわるよ' : ''),
+        html:`${hot ? `<span class="ribbon">つぎの ${CRISES[S.crisis].icon} に つよい！</span>` : ''}<span class="ti">${TRAITS[x].icon}</span><b>${TRAITS[x].name}</b>${traitWords(x).map(w => `<span class="tw">${w.e} ${w.w}</span>`).join('')}${ch ? `<span class="tp">▶${icon(nf.e)}</span><span class="tw">すがたが かわる！</span>` : ''}`,
+        detail:`<div class="twrap">${wordsHtml(x)}</div><div style="font-size:12px;color:#666;text-align:left">${TRAITS[x].ad}${ch ? `<br>▶ 「${nf.n}」の すがたに なる` : ''}</div>`};
+    }), '実際の生き物は、選んで進化するわけではありません。ゲームでは、どの特徴をもつなかまが広がるかを、プレイヤーが選びます。カードをタップすると読み上げ、「これに する」で決まります。');
     t = opts[i];
   } else {
     t = opts.find(x => traitHot(x)) || opts.find(x => usefulNow(p, x)) || opts[0];
@@ -1430,9 +1516,15 @@ async function shinkaFlow(p, human){
   if(p.traits.length >= MAX_TRAITS){
     if(human){
       speak('とくちょうは 4つまで。どれと とりかえる？');
-      const items = p.traits.map(x => ({hot:false, html:`<span class="ti">${TRAITS[x].icon}</span>${TRAITS[x].name}<span class="tf">${traitFx(x)}</span>`}));
-      items.push({hot:false, html:`<span class="ti">🙅</span>とりかえない<span class="tf">${TRAITS[t].icon}は あきらめる</span>`});
-      const i = await choose(`とくちょうは ${MAX_TRAITS}つまで<br>${TRAITS[t].icon} と どれを とりかえる？`, items, 'いま持っているとくちょうと入れかえるか、新しいとくちょうをあきらめるかを選びます。');
+      const head = `<div class="newt">あたらしい とくちょう <span style="font-size:28px">${TRAITS[t].icon}</span> ${TRAITS[t].name}</div>`;
+      const items = p.traits.map(x => {
+        const nf = previewForm(p, t, x), ch = nf.e !== before.e;
+        return {hot:false, say:`${TRAITS[x].name} を やめて、${TRAITS[t].name} に する`,
+          html:`<span class="ti">${TRAITS[x].icon}</span>${TRAITS[x].name}${traitWords(x).map(w => `<span class="tw">${w.e} ${w.w}</span>`).join('')}<span class="tw">▼ ${TRAITS[t].icon} と こうかん</span>${ch ? `<span class="tp">▶${icon(nf.e)}</span>` : ''}`,
+          detail:`<div class="slots">${p.traits.map(y => `<span class="slot${y === x ? ' out' : ''}">${TRAITS[y].icon}</span>`).join('')}<span style="font-size:22px;align-self:center">→</span>${p.traits.map(y => `<span class="slot${y === x ? ' fresh' : ''}">${TRAITS[y === x ? t : y].icon}</span>`).join('')}</div>`};
+      });
+      items.push({hot:false, say:'とりかえない', html:`<span class="ti">🙅</span>とりかえない<span class="tw">${TRAITS[t].icon} は あきらめる</span>`, detail:''});
+      const i = await pickCard(`とくちょうは ${MAX_TRAITS}つまで<br>どれと とりかえる？`, head, items, 'いま持っているとくちょうと入れかえるか、新しいとくちょうをあきらめるかを選びます。');
       if(i === p.traits.length) return {big:TRAITS[t].icon + '🙅', kid:'とりかえなかった', short:'✨ とりかえなかった', ad:'いまのとくちょうのままにしました。'};
       dropped = p.traits[i];
     } else {
@@ -1446,10 +1538,10 @@ async function shinkaFlow(p, human){
   const T = TRAITS[t], nowF = formInfo(p), changed = nowF.e !== before.e;
   let after = null;
   if(COEVO[t] && !S.coevo[t]){ S.coevo[t] = true; after = COEVO[t]; (S.log = S.log || {}).coevo = 1; }
-  return {big: changed ? `<span class="swap" style="justify-content:center;font-size:56px"><span class="old">${icon(before.e)}</span><i>▶</i><span class="pop">${icon(nowF.e)}</span></span>` : '✨' + T.icon,
+  return {big: changed ? `<span class="morph"><span class="from">${icon(before.e)}</span><i style="font-size:28px">▶</i><span class="to">${icon(nowF.e)}</span></span>` : `<span class="tbig">${T.icon}</span>`,
     kid: changed ? `${T.icon} ${T.name} で<br>すがたが かわった！` : `しんか！ ${T.name} が あらわれた`,
     short: changed ? `✨${T.icon} → ${icon(nowF.e)}` : `✨${T.icon} あらわれた`,
-    html:`<div class="mt" style="justify-content:center;font-size:24px">${p.traits.map(traitChip).join('')}</div>`,
+    html:traitSlots(p, {fresh:t}) + `<div class="twrap">${wordsHtml(t)}</div>`, fan:true,
     ad:`「${T.name}」をもつものが、なかまの中に現れて広がりました。${T.ad}${changed ? `この特徴をもつなかまとして、「${nowF.n}」のすがたになりました。` : ''}${dropped ? `(とくちょうは${MAX_TRAITS}つまで。${TRAITS[dropped].name}はなくなりました)` : ''}`, after, fan:true};
 }
 
@@ -1764,7 +1856,7 @@ async function doCrisis(){
     else if(weak && !safe){ lost = subN(p, Math.ceil(p.n / 3), false); prot.length = 0; brNotes.push(`${B.icon}${B.name}は、この危機に弱く、とくちょうがあっても3分の1がへりました。`); }
     if(safe) brNotes.push(`${B.icon}${B.name}は、この危機に強く、生き残りました。`);
     if(p.n === 0){ p.n = 1; p.small = true; revived.push(p); (S.log = S.log || {}).revived = 1; }
-    rows.push(`<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(f, p.small ? 0 : p.n, lost)}</span><span class="rm">${prot.length ? prot.map(t => t === 'br' ? brOf(p).icon : TRAITS[t].icon).join('') + '✨' : '💨'}</span></div>`);
+    rows.push(`<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(f, p.small ? 0 : p.n, lost)}</span><span class="rm">${prot.length ? `<span class="saved">${prot.map(t => t === 'br' ? brOf(p).icon : TRAITS[t].icon).join('')}</span><small class="savedw">まもった！</small>` : '💨'}</span></div>`);
   });
   // 死がいがふえて、菌類がふえる
   const funs = S.pieces.filter(p => p.st === 'fun'), funRows = [];
@@ -2148,12 +2240,15 @@ function openDiorama(){
     const avail = found.filter(z => DIO.cur.mix || dioOK(z, era));
     const lockedN = new Set(ZUKAN.filter(z => !zukan.has(z.id) && !found.some(f => f.e === z.e) && (DIO.cur.mix || dioOK(z, era))).map(z => z.e)).size;
     q('.pal').innerHTML = (avail.length ? '' : `<div style="grid-column:1/-1;font-size:14px;color:#666;padding:8px">${found.length ? 'この じだいの いきものは まだ みつけて いないよ。' : ''}ゲームで みつけた いきものが ここに ならぶよ</div>`)
-      + avail.map(z => `<button class="pc" data-z="${z.id}">${icon(z.e)}<br>${lifeNote(z.e.slice(2)).mark}${z.name}${dioOK(z, era) ? '' : '🌈'}</button>`).join('')
+      + avail.map(z => { const c = DIO.ents.filter(e => !e.dying && e.zid === z.id).length; return `<button class="pc" data-z="${z.id}">${c ? `<span class="cnt">${c}</span>` : ''}${icon(z.e)}<br>${lifeNote(z.e.slice(2)).mark}${z.name}${dioOK(z, era) ? '' : '🌈'}</button>`; }).join('')
       + (lockedN ? `<button class="pc lock" data-lock="1">${icon('s:cell')}<br>❓ あと ${lockedN}</button>` : '');
     q('.pal').querySelectorAll('[data-z]').forEach(b => b.onclick = () => {
       if(DIO.ents.filter(e => !e.dying).length >= DIO_MAX){ beep(200); speak('もう いっぱい'); return; }
       const z = zOf(b.dataset.z);
-      DIO.ents.push(mkEnt(z.id, 0)); beep(760, .08, 'triangle'); speak(z.name); save(); showDream();
+      DIO.ents.push(mkEnt(z.id, 0)); beep(700 + Math.random() * 200, .08, 'triangle'); speak(z.name); save(); showDream();
+      const c = DIO.ents.filter(e => !e.dying && e.zid === z.id).length;
+      let cnt = b.querySelector('.cnt'); if(!cnt){ cnt = document.createElement('span'); cnt.className = 'cnt'; b.prepend(cnt); } cnt.textContent = c;
+      b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap');
     });
     const lk = q('.pal [data-lock]'); if(lk) lk.onclick = () => { beep(400); speak('ゲームで みつけると つかえるよ'); };
   }
@@ -2185,7 +2280,7 @@ function openDiorama(){
     const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * 192 / r.width, y = (ev.clientY - r.top) * 108 / r.height;
     let best = null, bd = 1e9;
     DIO.ents.forEach(e => { if(e.dying) return; const d = Math.hypot(e.x + 12 - x, (e.y || 0) + 12 - y); if(d < bd){ bd = d; best = e; } });
-    if(best && bd < 16){ best.dying = performance.now(); beep(300, .08); save(); showDream(); }
+    if(best && bd < 16){ best.dying = performance.now(); beep(300, .08); save(); showDream(); const b = q(`.pc[data-z="${best.zid}"] .cnt`); if(b){ const c = DIO.ents.filter(e => !e.dying && e.zid === best.zid).length; c ? b.textContent = c : b.remove(); } }
   });
   loadSlot();
   const step = t => {
