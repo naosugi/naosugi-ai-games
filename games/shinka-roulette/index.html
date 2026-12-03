@@ -764,7 +764,7 @@ function beep(f = 600, d = 0.08, type = 'sine'){
   }catch(e){}
 }
 /* ============ BGM(その場で 音を つくる。読み上げの じゃまを しない) ============ */
-// 古生代(海・しずか) / 中生代(太鼓・ふしぎ) / 新生代(明るい)。音の ファイルは つかわない
+// 古生代(海・はずむ) / 中生代(冒険・たいこ) / 新生代(明るい・あるく)。音の ファイルは つかわない
 // ・低い音と、ときどき鳴る 高い音だけ。読み上げの あいだは 音を 小さく する
 // ・危機や できごとの アニメーションの あいだは 止める
 const BGM = {on:store.get('shinka_bgm', true), theme:null, want:null, g:null, next:0, step:0, timer:null, hold:false, mel:0};
@@ -782,29 +782,35 @@ function bgmNote(t, f, dur, {type = 'sine', vol = .5, atk = .01, rel = null, sli
 }
 // 1目盛り = 8分音符。16目盛りで 1小節
 const THEMES = {
-  paleo:{bpm:56, play(s, t, sp){
-    const bar = Math.floor(s / 16), root = [45, 41, 48, 43][Math.floor(bar / 2) % 4];   // A F C G(低い)
-    if(s % 32 === 0){ [0, 7, 12].forEach((iv, i) => bgmNote(t, NOTE(root + iv - 12), sp * 32, {vol:[.45, .3, .2][i], atk:2, rel:2})); }
-    if(Math.random() < .13) bgmNote(t, NOTE(pickOf([81, 84, 86, 88, 91])), .5, {vol:.32, slide:.93});   // しずく
-    if(s % 16 === 8 && Math.random() < .5) bgmNote(t, NOTE(57), .35, {vol:.25, slide:1.8});             // あわ
+  // 古生代: 海の中。はずむ ベースと、きらきらした しずく(明るい 長調)
+  paleo:{bpm:88, play(s, t, sp){
+    const i = s % 16, bar = Math.floor(s / 16), root = [36, 41, 43, 36][bar % 4];   // C F G C
+    if(i === 0) [12, 16, 19].forEach(iv => bgmNote(t, NOTE(root + iv), sp * 16, {vol:.12, atk:.4, rel:.6}));
+    if([0, 3, 6, 8, 11, 14].includes(i)) bgmNote(t, NOTE(root + (i === 6 || i === 14 ? 7 : i === 11 ? 12 : 0)), sp * 1.6, {type:'triangle', vol:.4});
+    if(i % 2 === 0 && Math.random() < .22) bgmNote(t, NOTE(pickOf([84, 86, 88, 91, 93])), .35, {vol:.2, slide:.96});   // しずく
+    if(i === 12 && Math.random() < .5) bgmNote(t, NOTE(60), .25, {vol:.18, slide:1.9});                                // あわ
   }},
-  meso:{bpm:80, play(s, t, sp){
-    const i = s % 16, bar = Math.floor(s / 16), root = [38, 38, 41, 36][bar % 4];   // D D F C
-    if([0, 6, 8, 11].includes(i)) bgmNote(t, 110, .28, {vol:.8, slide:.42});      // たいこ
-    if(i === 0 || i === 8) bgmNote(t, NOTE(root), sp * 7, {type:'triangle', vol:.4, atk:.02});
-    if(i === 0) bgmNote(t, NOTE(root + 12 + 7), sp * 16, {vol:.15, atk:1, rel:1});
-    if(i % 2 === 0 && Math.random() < .24){
-      const sc = [74, 77, 79, 81, 84]; BGM.mel = Math.max(0, Math.min(sc.length - 1, BGM.mel + pickOf([-1, 0, 1])));
-      bgmNote(t, NOTE(sc[BGM.mel]), .3, {type:'triangle', vol:.2});
+  // 中生代: 冒険。かけあしの たいこと、元気な メロディ
+  meso:{bpm:104, play(s, t, sp){
+    const i = s % 16, bar = Math.floor(s / 16), root = [38, 36, 38, 43][bar % 4];   // D C D G
+    if([0, 3, 8, 11].includes(i)) bgmNote(t, 110, .22, {vol:.8, slide:.42});        // たいこ(ドン)
+    if(i === 6 || i === 14) bgmNote(t, 180, .15, {vol:.45, slide:.55});              // たいこ(タン)
+    if(i % 4 === 0) bgmNote(t, NOTE(root + (i % 8 ? 12 : 0)), sp * 3, {type:'triangle', vol:.4});
+    if(i === 0) [12, 16, 19].forEach(iv => bgmNote(t, NOTE(root + iv), sp * 16, {vol:.1, atk:.3, rel:.5}));
+    if(i % 2 === 0 && Math.random() < .35){
+      const sc = [74, 76, 78, 81, 83, 86]; BGM.mel = Math.max(0, Math.min(sc.length - 1, BGM.mel + pickOf([-1, 1, 1, 2, -2])));
+      bgmNote(t, NOTE(sc[BGM.mel]), .22, {type:'triangle', vol:.17});
     }
   }},
-  ceno:{bpm:92, play(s, t, sp){
-    const i = s % 16, bar = Math.floor(s / 16), root = [36, 33, 41, 43][bar % 4];   // C A F G
-    if(i % 4 === 0) bgmNote(t, NOTE(root + (i % 8 ? 7 : 0)), sp * 3, {type:'triangle', vol:.38});
-    if(i === 0){ const third = root === 33 ? 3 : 4; [12, 12 + third, 19].forEach(iv => bgmNote(t, NOTE(root + iv), sp * 16, {vol:.14, atk:.6, rel:.8})); }
-    if(i % 2 === 0 && Math.random() < .3){
+  // 新生代: 明るく あたたかい。あるく ベースと ベル
+  ceno:{bpm:116, play(s, t, sp){
+    const i = s % 16, bar = Math.floor(s / 16), root = [36, 41, 43, 36][bar % 4];   // C F G C
+    if(i % 2 === 0) bgmNote(t, NOTE(root + [0, 7, 12, 7][(i / 2) % 4]), sp * 1.5, {type:'triangle', vol:.36});
+    if(i === 0) [12, 16, 19].forEach(iv => bgmNote(t, NOTE(root + iv), sp * 16, {vol:.12, atk:.4, rel:.6}));
+    if(i === 4 || i === 12) bgmNote(t, 150, .12, {vol:.35, slide:.6});
+    if(i % 2 === 0 && Math.random() < .42){
       const sc = [72, 74, 76, 79, 81, 84]; BGM.mel = Math.max(0, Math.min(sc.length - 1, BGM.mel + pickOf([-1, -1, 1, 1, 2])));
-      const f = NOTE(sc[BGM.mel]); bgmNote(t, f, .7, {vol:.13}); bgmNote(t, f * 2, .35, {vol:.04});   // ベル
+      const f = NOTE(sc[BGM.mel]); bgmNote(t, f, .5, {vol:.13}); bgmNote(t, f * 2, .25, {vol:.04});   // ベル
     }
   }},
 };
