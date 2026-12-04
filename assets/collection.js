@@ -5,7 +5,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const NEW_DAYS = 14;
   const mode = document.body.dataset.mode || 'list';
-  let info = {}, games = [], activeTag = '';
+  let info = {}, games = [], activeTag = '', oneAuthor = false;
 
   const isNew = g => { const t = Date.parse(g.added); return !isNaN(t) && Date.now() - t < NEW_DAYS * 864e5; };
   const gameUrl = g => new URL(g.path, location.href).href;
@@ -43,9 +43,9 @@
         </a>
         <div class="body">
           <h2><a href="${esc(p)}">${esc(g.title)}</a></h2>
-          ${g.author ? `<div class="author">制作者: ${esc(g.author)}</div>` : ''}
+          ${g.author && !oneAuthor ? `<div class="author">制作者: ${esc(g.author)}</div>` : ''}
           <p>${esc(g.description)}</p>
-          <div class="meta">${g.playtime ? '<span>⏱ ' + esc(g.playtime) + '</span>' : ''}${g.controls ? '<span>🕹 ' + esc(g.controls) + '</span>' : ''}</div>
+          <div class="meta">${g.playtime ? '<span>⏱ ' + esc(g.playtime) + '</span>' : ''}${g.controls ? '<span>' + controls(g.controls) + '</span>' : ''}</div>
           <div class="chips">${(g.tags || []).map(t => '<span class="chip">' + esc(t) + '</span>').join('')}</div>
           <div class="acts">
             <div class="btns">
@@ -56,6 +56,12 @@
           </div>
         </div>
       </div>`;
+  }
+
+  // controls は「スマホの操作 / PCの操作」。区切りがあれば 📱 / 💻 を付けて出す
+  function controls(c) {
+    const [sp, pc] = String(c).split(' / ');
+    return pc === undefined ? '🕹 ' + esc(c) : '📱 ' + esc(sp) + '　💻 ' + esc(pc);
   }
 
   function renderList() {
@@ -93,6 +99,8 @@
       if (mode === 'print') { renderPrint(); return; }
       $('tags').addEventListener('click', e => { const b = e.target.closest('.tag'); if (!b) return; activeTag = b.dataset.t; renderTags(); renderList(); });
       $('q').addEventListener('input', renderList);
+      // 全ゲームが同じ制作者なら、カードに制作者を出さない（サンプル一覧など）
+      oneAuthor = games.length > 1 && new Set(games.map(g => g.author || '')).size === 1;
       renderAbout();
       if (!games.length) { $('bar').hidden = true; $('count').hidden = true; }
       renderTags(); renderList();

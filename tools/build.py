@@ -21,7 +21,7 @@ LIST = '''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ゲーム一覧 - 作ってみたゲームの発表会（仮）</title>
+<title>{title} - 作ってみたゲームの発表会（仮）</title>
 {ogp}
 <link rel="stylesheet" href="{up}assets/site.css">
 </head>
@@ -38,10 +38,10 @@ LIST = '''<!doctype html>
       </div>
       <a class="pageqr" href="print.html" style="text-decoration:none">
         <img src="qr/_page.png" alt="このページのQRコード">
-        <div>このページのQRコード<br>🖨 印刷用シートを開く</div>
+        <div>🖨 QRコードを印刷する<br>（このページと全ゲームのQRをA4に）</div>
       </a>
     </div>
-    <p class="note">⬇ ダウンロードしたファイルは、インターネットにつながっていなくても遊べます（パソコン・Android）。iPhone・iPad では開けないことがあります。記録はWeb版とは別に保存されます。</p>
+    <p class="note">各ゲームは「⬇ ダウンロード」でHTMLファイル1つとして保存でき、ネットにつながっていなくても遊べます（パソコン・Android。iPhone・iPad では開けないことがあります）。記録やランキングは遊んだブラウザの中に保存され、ダウンロードしたファイルで遊んだ記録はWeb版とは別になります。</p>
   </header>
   <section class="about" id="about" hidden></section>
   <h2 class="sec" id="gamesh" hidden>作られたゲーム</h2>
@@ -51,7 +51,7 @@ LIST = '''<!doctype html>
   </div>
   <div class="count" id="count"></div>
   <main class="grid" id="grid"></main>
-  <footer>記録やランキングは各ブラウザ内に保存されます。各ゲームのQRコードは、押すと画像で開けます（保存・印刷用）。</footer>
+  <footer>各ゲームのQRコードは、押すと画像で開けます（保存・印刷用）。</footer>
 </div>
 <script src="{up}assets/collection.js"></script>
 </body>
@@ -181,7 +181,7 @@ def main():
         page_url = BASE_URL + rel + '/'
         block = ogp(c['title'] + ' - ' + SITE_NAME, c.get('lead', ''), page_url, OG_IMAGE)
         for name, tpl in (('index.html', LIST), ('print.html', PRINT)):
-            open(os.path.join(d, name), 'w', encoding='utf8').write(tpl.format(up=up, ogp=block))
+            open(os.path.join(d, name), 'w', encoding='utf8').write(tpl.format(up=up, ogp=block, title=html.escape(c['title'])))
         qr(page_url, os.path.join(d, 'qr', '_page.png'))
         data = json.load(open(os.path.join(d, 'games.json'), encoding='utf8'))
         keep = {'_page.png'}
