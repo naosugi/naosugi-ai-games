@@ -1106,6 +1106,9 @@ function habitat(k, p){
   return p && isAnimal(p) ? 'land' : 'still';
 }
 const isSea = h => h === 'swim' || h === 'floor' || h === 'seastill';
+// いま 海に いるか 陸に いるか(すがたで きめる。海の時代は みんな 海)
+const zoneOf = p => eraNow() === 0 || isSea(habitat(formInfo(p).e.slice(2), p)) ? 'sea' : 'land';
+const sameZone = (a, b) => zoneOf(a) === zoneOf(b);
 const SPR_CV = {};
 function sprCanvas(k, flip){
   const key = k + (flip ? '|f' : '');
@@ -1845,30 +1848,35 @@ const EVENTS = [
        ad:`雨がふらず、植物がへりました。「じっと まつ」(タネなど)をもつ植物は、タネのまま乾燥をのりこえました。${chain.length ? '植物がへると、植物を食べる動物の食べものもへり、動物もへりました。食べもののつながりは、悪いほうにも伝わります。' : ''}`};
    }},
   {id:'eaten', w:3, icon:'🦷',
-   can:() => S.pieces.some(p => isAnimal(p) && p.traits.includes('fang') && S.pieces.some(q => q !== p && isAnimal(q))),
+   can:() => S.pieces.some(p => isAnimal(p) && p.traits.includes('fang') && S.pieces.some(q => q !== p && isAnimal(q) && sameZone(p, q))),
    run(){
-     const hunter = pick(S.pieces.filter(p => isAnimal(p) && p.traits.includes('fang') && S.pieces.some(q => q !== p && isAnimal(q))));
-     const rows = S.pieces.filter(q => q !== hunter && isAnimal(q)).map(q => {
+     // 同じ 場所(海どうし・陸どうし)に いる 動物だけを たべる
+     const hunter = pick(S.pieces.filter(p => isAnimal(p) && p.traits.includes('fang') && S.pieces.some(q => q !== p && isAnimal(q) && sameZone(p, q))));
+     const rows = S.pieces.filter(q => q !== hunter && isAnimal(q) && sameZone(hunter, q)).map(q => {
        const guard = q.traits.filter(t => t === 'camo' || t === 'shell' || t === 'fly').concat(q.br === 'bird' ? ['fly'] : q.br === 'gast' ? ['shell'] : []);
        return guard.length ? safeRow(q, `${guard.map(t => TRAITS[t].icon).join('')} で たべられにくかった`) : lostRow(q, subN(q, Math.ceil(q.n / 3)));
      });
-     const hurt = S.pieces.some(q => q !== hunter && isAnimal(q) && q.br !== 'bird' && q.br !== 'gast' && !q.traits.some(t => t === 'camo' || t === 'shell' || t === 'fly'));
+     const hurt = S.pieces.some(q => q !== hunter && isAnimal(q) && sameZone(hunter, q) && q.br !== 'bird' && q.br !== 'gast' && !q.traits.some(t => t === 'camo' || t === 'shell' || t === 'fly'));
      return {kid: hurt ? `${form(hunter)} が ほかの どうぶつを たべた` : `${form(hunter)} が ねらったけど、みんな たべられにくかった`, html:`<div class="row"><span class="rf">${markHtml(hunter, 34)}</span><span class="rf">${form(hunter)}🦷</span><span class="rn">どうぶつを たべる なかま</span></div>` + rows.join(''),
-       ad:'「どうぶつを たべる」をもつ動物に、ほかの動物が食べられてへりました。「かくれいろ」や「かたい からだ」をもつ動物は、食べられにくく、へりませんでした。'};
+       ad:'「どうぶつを たべる」をもつ動物に、同じ場所(海なら海、陸なら陸)にいるほかの動物が食べられてへりました。「かくれいろ」や「かたい からだ」をもつ動物は、食べられにくく、へりませんでした。'};
    }},
   {id:'compete', w:3, icon:'🍽️',
-   can:() => S.crisis >= 1 && S.pieces.some(p => S.pieces.filter(q => q.st === p.st).length >= 2),
+   // 同じ系統でも、ちがう 枝に わかれていれば 食べものや すむ場所が ちがうので とりあわない(すみわけ)
+   can:() => S.crisis >= 1 && S.pieces.some(p => S.pieces.filter(q => unitKey(q) === unitKey(p)).length >= 2),
    run(){
-     const ps = S.pieces.filter(p => S.pieces.filter(q => q.st === p.st).length >= 2);
+     const ps = S.pieces.filter(p => S.pieces.filter(q => unitKey(q) === unitKey(p)).length >= 2);
      const rows = ps.map(p => lostRow(p, subN(p, 2)));
-     return {kid:`おなじ たべものの とりあい！ ${[...new Set(ps.map(p => stIcon(p.st)))].join('')} が へった`, html:rows.join(''),
-       ad:'同じ系統の生き物は、同じような食べものや場所を必要とします。同じ系統がたくさんいると、食べものをうばいあって、へりやすくなります(競争)。いろいろな系統がいると、食べものを分けあえるので、こうしたことが起こりにくくなります。'};
+     const split = S.pieces.filter(p => !ps.includes(p) && S.pieces.some(q => q !== p && q.st === p.st));
+     const srows = split.map(p => safeRow(p, '🔀 えだが ちがうので とりあわない'));
+     return {kid:`おなじ たべものの とりあい！ ${[...new Set(ps.map(p => keyIcon(unitKey(p))))].join('')} が へった`, html:rows.join('') + srows.join(''),
+       ad:'同じ系統の生き物は、同じような食べものや場所を必要とします。同じ系統がたくさんいると、食べものをうばいあって、へりやすくなります(競争)。いろいろな系統がいると、食べものを分けあえるので、こうしたことが起こりにくくなります。同じ系統でも、ちがう枝に分かれて食べものやすむ場所がちがえば、とりあいはおきません(すみわけ)。'};
    }},
   {id:'plantdisease', w:2, icon:'🍄',
-   can:() => S.crisis >= 1 && S.pieces.some(p => p.st === 'pla' && p.n >= 2) && S.pieces.some(p => p.st === 'fun'),
+   can:() => S.crisis >= 1 && S.pieces.some(p => p.st === 'pla' && p.n >= 2) && S.pieces.some(p => p.st === 'fun' && !['ecto','lich','ent'].includes(p.br)),
    run(){
      const rows = S.pieces.filter(p => p.st === 'pla').map(p => lostRow(p, subN(p, Math.ceil(p.n / 3))));
-     const frows = S.pieces.filter(p => p.st === 'fun').map(p => { addN(p, 2); return pRow(p); });
+     // 木の根と くらす・藻と くらす・虫に とりつく 菌類は、植物の 病気では ふえない
+     const frows = S.pieces.filter(p => p.st === 'fun' && !['ecto','lich','ent'].includes(p.br)).map(p => { addN(p, 2); return pRow(p); });
      return {kid:'しょくぶつの びょうき！ 🌿が へって 🍄が ふえた', html:rows.join('') + frows.join(''),
        ad:'菌類の中には、植物にとりついて病気を起こすものがいます(さび病・うどんこ病など)。植物がへり、そのぶん菌類がふえました。菌類には、植物と助け合う関係(菌根)のものも、植物に病気を起こすものもいます。'};
    }},
@@ -1986,7 +1994,8 @@ async function doCrisis(){
   // 死がいがふえて、菌類がふえる
   const funs = S.pieces.filter(p => p.st === 'fun'), funRows = [];
   if(funs.length && (S.dead || 0) > 0){
-    funs.forEach(p => { const g = addN(p, Math.floor(S.dead / (brOf(p).deadx ? 4 : 6))); if(g) (S.log = S.log || {}).funboom = 1; if(g) funRows.push(`<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(form(p), p.n, 0, capOf(p))}<br><small>🍄 しがいが ふえて、きのこの なかまが ${g}ひき ふえた</small></span></div>`); });
+    // 死がいを 分解する 菌類が ふえる(木の根・藻・虫と くらす 枝は あまり ふえない)
+    funs.forEach(p => { const g = addN(p, Math.floor(S.dead / (brOf(p).deadx || p.br === 'rot' ? 4 : ['ecto','lich','ent'].includes(p.br) ? 12 : 6))); if(g) (S.log = S.log || {}).funboom = 1; if(g) funRows.push(`<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(form(p), p.n, 0, capOf(p))}<br><small>🍄 しがいが ふえて、きのこの なかまが ${g}ひき ふえた</small></span></div>`); });
   }
   render(); await sleep(900);
   await popup(c.icon, `${c.name}！`, {html:rows.join('') + funRows.join('') + revived.map(p => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span><span class="rn">ちいさな なかまが いきのこっていた</span></div>`).join(''),
@@ -2216,7 +2225,7 @@ async function ending(){
   // 1まいめ:ほしと じぶんの しんかの みち
   const starRows = [
     {on:true, e:'🌍', t:'5かいの ききを のりこえた'},
-    {on:four, e:'🌿🍄🦐🐟', t: four ? '4つの けいとうが ぜんぶ いた' : `つぎは 🌿🍄🦐🐟 を ぜんぶ そろえてみよう(いまは ${[...sts].filter(k => FOUR.includes(k)).map(stIcon).join('') || 'なし'})`},
+    {on:four, e:'🌿🍄🦐🐟', t: four ? '4つの けいとうが ぜんぶ いた' : `つぎは 🌿🍄🦐🐟 を ぜんぶ そろえてみよう(いまは ${FOUR.filter(k => sts.has(k)).map(k => stIcon(k) + ([...new Set(S.pieces.filter(p => p.st === k && p.br).map(p => brOf(p).icon))].length > 1 ? `(${[...new Set(S.pieces.filter(p => p.st === k).map(p => brOf(p).icon))].join('')})` : '')).join('') || 'なし'})`},
     {on:total >= STAR_N, e:'➕', t: total >= STAR_N ? `なかまが ${total}ひき ふえた` : `なかまを ${STAR_N}ひき いじょうに しよう(いまは ${total}ひき)`},
   ];
   const paths = humans.map(p => {
@@ -2248,6 +2257,9 @@ async function ending(){
   const talk = TALK.filter(([k]) => S.log[k]).slice(0, 3).map(([, t]) => '・' + t);
   if(four) talk.unshift('・植物・菌類・無脊椎動物・脊椎動物がそろうと、食べもののつながり(植物→動物、生き物→菌類→土の栄養→植物)がまわって、みんながふえやすくなりました。');
   else talk.unshift('・このゲームでは、いろいろな系統がそろうほど食べものがつながって、ふえやすくなります。同じ系統ばかりだと、食べものをうばいあいます。');
+  // 同じ系統で ちがう 枝に わかれた とき(すみわけ)
+  const splitSt = FOUR.filter(k => new Set(S.pieces.filter(p => p.st === k).map(unitKey)).size > 1);
+  if(splitSt.length) talk.splice(1, 0, `・${splitSt.map(k => stIcon(k) + '(' + [...new Set(S.pieces.filter(p => p.st === k).map(p => brOf(p).icon + brOf(p).name))].join('・') + ')').join('、')}のように、同じ系統でもちがう枝に分かれると、食べものやすむ場所をわけあって(すみわけ)、とりあいがおきにくくなります。ただし、植物・菌類・動物の食べもののつながりは、ちがう系統がそろわないとまわりません。`);
   await popup('📖🏅', 'きょうの きろく', {
     html: `<div class="sec">あたらしく みつけた いきもの ${found.length ? found.length + 'しゅるい' : ''}</div>`
       + (found.length ? `<div class="path" style="justify-content:center">${found.map(z => icon(z.e)).join(' ')}</div>` : '<div class="srow off">こんかいは なし</div>')
