@@ -1020,14 +1020,25 @@ function needOf(k){
   }
   return 1;
 }
+// ルーレットの ➕の まとまり: 同じ系統でも、枝分かれして ちがう枝に なったら べつの ➕に する
+const unitKey = p => p.br ? `${p.st}:${p.br}` : p.st;
+const keySt = k => String(k).split(':')[0];
+const keyBr = k => String(k).split(':')[1] || null;
+const keyIcon = k => stIcon(keySt(k)) + (keyBr(k) && BRANCHES[keyBr(k)] ? BRANCHES[keyBr(k)].icon : '');
+const keyName = k => (STAGES[keySt(k)] || {}).name + (keyBr(k) && BRANCHES[keyBr(k)] ? `(${BRANCHES[keyBr(k)].name})` : '');
 function targetAlloc(){
-  const keys = [...new Set(S.pieces.map(p => p.st))];
-  const need = {}; keys.forEach(k => need[k] = needOf(k));
+  const keys = [...new Set(S.pieces.map(unitKey))];
+  // 食べものの つながりは 系統ごとに きめ、同じ系統の 枝どうしで わける
+  const need = {};
+  keys.forEach(k => {
+    const st = keySt(k), all = S.pieces.filter(p => p.st === st).length, mine = S.pieces.filter(p => unitKey(p) === k).length;
+    need[k] = all === mine ? needOf(st) : Math.max(1, Math.round(needOf(st) * mine / all));
+  });
   const tot = keys.reduce((a, k) => a + need[k], 0);
   if(tot > GROW_SLOTS){
     const res = {}; keys.forEach(k => res[k] = 1);
     let rest = GROW_SLOTS - keys.length;
-    const raw = keys.map(k => (need[k] - 1) / (tot - keys.length) * rest);
+    const raw = keys.map(k => (need[k] - 1) / Math.max(1, tot - keys.length) * rest);
     keys.forEach((k, i) => res[k] += Math.floor(raw[i]));
     rest -= keys.reduce((a, k, i) => a + Math.floor(raw[i]), 0);
     keys.map((k, i) => [k, raw[i] - Math.floor(raw[i])]).sort((a, b) => b[1] - a[1]).slice(0, rest).forEach(([k]) => res[k]++);
@@ -1039,17 +1050,18 @@ function targetAlloc(){
 function applyAlloc(){ const before = {...S.alloc}; S.alloc = targetAlloc(); return before; }
 // ルーレットの目盛りの並び:同じ系統はまとめ、✨はあいだに入れる
 function wheelUnits(alloc){
-  const order = ['cell','pla','opi','fun','ani','art','ver'].filter(k => alloc[k]);
+  const ORD = ['cell','pla','opi','fun','ani','art','ver'];
+  const order = Object.keys(alloc).filter(k => k !== 'none' && alloc[k]).sort((a, b) => ORD.indexOf(keySt(a)) - ORD.indexOf(keySt(b)) || (a < b ? -1 : 1));
   const out = []; let sh = SHINKA_UNITS;
   order.forEach(k => { for(let i = 0; i < alloc[k]; i++) out.push(k); if(sh > 0){ out.push('shinka'); sh--; } });
   for(let i = 0; i < (alloc.none || 0); i++) out.push('none');
   while(sh-- > 0) out.push('shinka');
   return out;
 }
-const unitIcon = k => k === 'shinka' ? '✨' : k === 'none' ? '・' : stIcon(k);
+const unitIcon = k => k === 'shinka' ? '✨' : k === 'none' ? '・' : keyIcon(k);
 // ルーレットの目盛りに、その系統の いまの 姿の ドット絵を 置く
 function unitMark(k, x, y, size){
-  const p = S && S.pieces.find(q => q.st === k);
+  const p = S && S.pieces.find(q => unitKey(q) === k);
   const e = p ? formInfo(p).e : null;
   if(e && e.startsWith('s:')){ const h = size * 1.25; return `<image href="${sprURL(e.slice(2))}" x="${(x - h / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${h}" height="${h}" style="image-rendering:pixelated"/>`; }
   return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="middle" dominant-baseline="central">${unitIcon(k)}</text>`;
@@ -1062,7 +1074,7 @@ function pieSVG(alloc, size, id){
   let g = '';
   segs.forEach(sg => {
     const a0 = sg.s * step, a1 = (sg.s + sg.n) * step, [x0, y0] = P(a0), [x1, y1] = P(a1);
-    g += `<path d="M0 0 L${x0.toFixed(2)} ${y0.toFixed(2)} A100 100 0 ${sg.n * step > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${WHEEL_COLORS[sg.k]}" stroke="#fff" stroke-width="2.5"/>`;
+    g += `<path d="M0 0 L${x0.toFixed(2)} ${y0.toFixed(2)} A100 100 0 ${sg.n * step > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${WHEEL_COLORS[sg.k] || WHEEL_COLORS[keySt(sg.k)]}" stroke="#fff" stroke-width="2.5"/>`;
     const am = (a0 + a1) / 2, r = 68, fs = sg.n >= 2 ? 26 : 19;
     if(sg.n >= 3 && sg.k !== 'shinka' && sg.k !== 'none'){
       // 大きい部分は アイコンを ならべて 面積を わかりやすく
@@ -1082,8 +1094,8 @@ const ECO_W = 192, ECO_H = 108, GROUND = 50, ECO_MAX = 12;   // 上が 陸(GROUN
 // すむ場所: 海を およぐ / 海の そこ / 海の そこで うごかない / 空 / 陸(うごく) / 陸(うごかない)
 const SWIM = new Set(['cell','earlyanimal','anomalocaris','myllokunmingia','lobefish','dunkleosteus','ammonite','nautilus','orthocone','giantsquid','octopus','fugu','greatwhite','medaka','megalodon','penguin']);
 const FLOOR = new Set(['trilobite','eurypterid','crab','hermit']);
-const SEASTILL = new Set(['alga','clam','chytrid']);
-const FLY = new Set(['meganeura','archaeopteryx','sparrow','vbat','butterfly','bee','eagle']);
+const SEASTILL = new Set(['alga','clam','chytrid','cyano']);
+const FLY = new Set(['meganeura','archaeopteryx','sparrow','vbat','butterfly','bee','eagle','pteranodon']);
 const WATER_TOP = 58, SEA_FLOOR = 104;
 function habitat(k, p){
   if(SWIM.has(k)) return 'swim';
@@ -1523,7 +1535,7 @@ const addN = (p, k) => { const b = p.n; p.n = Math.max(p.n, Math.min(capOf(p), p
 function resultOf(p, k){
   if(k === 'none') return {big:'・', kid:'なにも ない ばしょ', ad:'いまは、どの生き物の食べものもない場所です。生き物がふえて食べもののつながりが広がると、ここも➕になります。'};
   if(k === 'shinka') return null;   // ✨は shinkaFlow で あつかう
-  if(k === p.st){
+  if(k === unitKey(p)){
     const B = brOf(p), gi = B.growIf && S.pieces.some(q => q !== p && (B.growIf === 'art' ? isArth(q) : q.st === B.growIf)) ? 1 : 0;
     const bt = growBonus(p), ceno = S.crisis >= 5 ? 1 : 0, got = addN(p, Math.max(1, (p.st === 'art' ? 3 : 2) + (bt ? 1 : 0) + ceno + (B.grow || 0) + gi)), cap = capOf(p);
     // なかま(共生):こちらが ふえたら 相手も 1ぴき ふえる
@@ -1534,12 +1546,13 @@ function resultOf(p, k){
                   ad:`食べものが足りないので、これ以上ふえられません(いまは${cap}ひきまで)。${CAP_AD[p.st] || ''}`};
   }
   // ほかの系統の ➕:その系統のプレイヤーへの プレゼント
-  const cands = S.pieces.filter(q => q.st === k);
+  const cands = S.pieces.filter(q => unitKey(q) === k);
+  if(!cands.length) return resultOf(p, 'none');
   const q = cands.reduce((a, b) => a.n <= b.n ? a : b);
   const got = addN(q, 2);
   return {big:`${markHtml(p, 46)}🎁${markHtml(q, 46)}`, kid: got ? `${markOf(q)} に プレゼント！ ${form(q)} が ${got}ひき ふえた` : `${markOf(q)} に プレゼント！ でも たべものが たりなかった`,
           short: got ? `🎁 ${markOf(q)} の ${form(q)} が ふえた` : `🎁 ${markOf(q)} へ…たべものが たりない`, html:pRow(q),
-          ad: got ? `${STAGES[k].name}の➕でした。${STAGES[k].name}が${got}ひきふえます。プレイヤーどうしの「プレゼント」です。いろいろな系統がいるほど、プレゼントのチャンスもふえます。` : `${STAGES[k].name}の➕でしたが、食べものが足りず、ふえられませんでした。`};
+          ad: got ? `${keyName(k)}の➕でした。${STAGES[keySt(k)].name}が${got}ひきふえます。プレイヤーどうしの「プレゼント」です。いろいろな系統がいるほど、プレゼントのチャンスもふえます。` : `${STAGES[keySt(k)].name}の➕でしたが、食べものが足りず、ふえられませんでした。`};
 }
 
 /* ============ ✨しんか:2つから えらぶ ============ */
@@ -1714,8 +1727,8 @@ async function roundChanges(){
     html += `<div class="pies"><div>${pieSVG(before, 110)}<br>まえ</div>➡️<div>${pieSVG(after, 110)}<br>あと</div></div>`;
     html += keys.map(k => {
       const b = before[k] || 0, a = after[k] || 0, up = a > b;
-      const label = k === 'none' ? '・なにもない' : `${stIcon(k)}➕`;
-      const why = k === 'none' ? '' : up ? `<br><small>${WHY_UP[k] || ''}</small>` : '<br><small>ほかの いきものの ぶんが ふえたから</small>';
+      const label = k === 'none' ? '・なにもない' : `${keyIcon(k)}➕`;
+      const why = k === 'none' ? '' : up ? `<br><small>${WHY_UP[keySt(k)] || ''}</small>` : '<br><small>ほかの いきものの ぶんが ふえたから</small>';
       return `<div class="row"><span class="rf" style="font-size:18px;min-width:56px">${label}</span><span class="rn">${b} → <b>${a}</b> ${up ? '⬆️' : '⬇️'}${why}</span></div>`;
     }).join('');
   }
@@ -1919,6 +1932,9 @@ async function doEvent(){
 
 /* ============ 系統の中の 枝分かれ ============ */
 async function doSubForks(era){
+  try{ return await doSubForks0(era); } finally { if(S) S.alloc = targetAlloc(); }   // 枝が かわったら ルーレットの ➕も わけなおす
+}
+async function doSubForks0(era){
   for(const f of SUBFORKS.filter(x => x.era === era)){
     const group = S.pieces.filter(p => p.st === f.st && (p.br || null) === f.from);
     if(!group.length) continue;
@@ -2262,7 +2278,7 @@ function title(){
   ov.querySelector('#hDio').onclick = () => { beep(700); ov.remove(); openDiorama(); };
 }
 // つづきから(前の版の保存で、枝に合わない とくちょうが あれば はずす)
-function resumeGame(saved){ render.lastN = null; beep(700); S = saved; S.done = S.done || {}; S.pieces.forEach(p => p.traits = p.traits.filter(t => traitOK(t, p))); speak('つづきから'); loop(); }
+function resumeGame(saved){ render.lastN = null; beep(700); S = saved; try{ S.alloc = targetAlloc(); }catch(e){} S.done = S.done || {}; S.pieces.forEach(p => p.traits = p.traits.filter(t => traitOK(t, p))); speak('つづきから'); loop(); }
 // ゲーム スタート(なんにんで あそぶ？ / つづきから)
 function gameStart(){
   $('#ovs').innerHTML = '';
@@ -2431,7 +2447,7 @@ $('#bMenu').onclick = () => {
 };
 $('#wheel').addEventListener('click', () => {
   if(!S) return;
-  const rows = Object.keys(S.alloc).map(k => `<div class="row"><span class="rf" style="font-size:20px;min-width:56px">${k === 'none' ? '・' : stIcon(k) + '➕'}</span><span class="rn">${k === 'none' ? 'なにもない' : STAGES[k].name + 'が ふえる'}：${S.alloc[k]}めもり</span></div>`).join('')
+  const rows = Object.keys(S.alloc).map(k => `<div class="row"><span class="rf" style="font-size:20px;min-width:56px">${k === 'none' ? '・' : keyIcon(k) + '➕'}</span><span class="rn">${k === 'none' ? 'なにもない' : keyName(k) + 'が ふえる'}：${S.alloc[k]}めもり</span></div>`).join('')
     + `<div class="row"><span class="rf" style="font-size:20px;min-width:56px">✨</span><span class="rn">とくちょうが あらわれる：${SHINKA_UNITS}めもり</span></div>`;
   popup('🎡', 'ルーレットの なかみ', {btn:'とじる', html:rows, sub:'➕の広さは、食べもののつながりで変わります。ほかの人の➕に止まると、その人へのプレゼントになります。✨では、止まった生き物の系統に合ったとくちょうが現れます(植物に目は現れません)。'});
 });
