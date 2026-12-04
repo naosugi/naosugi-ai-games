@@ -39,7 +39,7 @@
     return `
       <div class="card">
         <a class="thumb" href="${esc(p)}" ${g.thumbnail ? `style="background-image:url('${esc(g.thumbnail)}')"` : ''}>
-          ${g.thumbnail ? '' : '<div class="ph">🎮</div>'}${isNew(g) ? '<span class="new">NEW</span>' : ''}
+          ${g.thumbnail ? '' : '<div class="ph">🎮</div>'}${isNew(g) ? '<span class="new">NEW</span>' : ''}${g.rating === 3 ? '<span class="rec">おすすめ</span>' : ''}
         </a>
         <div class="body">
           <h2><a href="${esc(p)}">${esc(g.title)}</a></h2>
@@ -94,7 +94,10 @@
     .then(data => {
       info = data || {};
       games = (info.games || []).slice();
-      if (info.kind !== 'event') games.sort((a, b) => String(b.added || '').localeCompare(String(a.added || '')));
+      // rating（3〜1）があれば高い順（同じ評価は新しい順、評価なしは最後）。なければイベントは書いた順、それ以外は新しい順
+      const byNew = (a, b) => String(b.added || '').localeCompare(String(a.added || ''));
+      if (games.some(g => g.rating)) games.sort((a, b) => (b.rating || 0) - (a.rating || 0) || byNew(a, b));
+      else if (info.kind !== 'event') games.sort(byNew);
       renderHead();
       if (mode === 'print') { renderPrint(); return; }
       $('tags').addEventListener('click', e => { const b = e.target.closest('.tag'); if (!b) return; activeTag = b.dataset.t; renderTags(); renderList(); });

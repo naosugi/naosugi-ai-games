@@ -160,13 +160,15 @@ def qr(url, path):
 
 def main():
     cols = json.load(open(os.path.join(ROOT, 'collections.json'), encoding='utf8'))
-    # 共有用画像（新しいサンプルから順にサムネイルを並べる）
+    # 共有用画像（一覧と同じ順にサムネイルを並べる）
     thumbs = []
     for c in cols:
         rel = c['path'].strip('/')
         data = json.load(open(os.path.join(ROOT, rel, 'games.json'), encoding='utf8'))
         gs = [g for g in data.get('games', []) if g.get('thumbnail')]
-        if c.get('kind') == 'sample':
+        if any(g.get('rating') for g in gs):  # 一覧と同じ順（評価の高い順）
+            gs.sort(key=lambda g: (g.get('rating') or 0, g.get('added', '')), reverse=True)
+        elif c.get('kind') != 'event':
             gs.sort(key=lambda g: g.get('added', ''), reverse=True)
         thumbs += [posixpath.normpath(rel + '/' + g['thumbnail']) for g in gs]
     if thumbs:
