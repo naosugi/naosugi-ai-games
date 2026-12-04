@@ -21,7 +21,7 @@ LIST = '''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>{title} - 作ってみたゲームの発表会（仮）</title>
+<title>{title} - 作ってみたゲームの発表会</title>
 {ogp}
 <link rel="stylesheet" href="{up}assets/site.css">
 </head>
@@ -29,7 +29,7 @@ LIST = '''<!doctype html>
 <!-- このファイルは tools/build.py が書き出します。直接編集しないでください -->
 <div class="wrap">
   <header>
-    <a class="toplink" href="{up}">← 作ってみたゲームの発表会（仮）</a>
+    <a class="toplink" href="{up}">← 作ってみたゲームの発表会</a>
     <div class="pagehead">
       <div class="txt">
         <h1 id="title"></h1>
@@ -100,7 +100,7 @@ body{{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;co
 '''
 
 
-SITE_NAME = '作ってみたゲームの発表会（仮）'
+SITE_NAME = '作ってみたゲームの発表会'
 OG_IMAGE = 'assets/og.jpg'
 
 

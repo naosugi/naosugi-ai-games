@@ -12,7 +12,7 @@
   const href = p => p.endsWith('/') ? p : p + '/';
 
   function renderHead() {
-    document.title = (info.title || 'ゲーム一覧') + ' - 作ってみたゲームの発表会（仮）';
+    document.title = (info.title || 'ゲーム一覧') + ' - 作ってみたゲームの発表会';
     $('title').textContent = info.title || '';
     $('lead').textContent = info.lead || '';
     $('evmeta').innerHTML = [info.date && '📅 ' + esc(info.date), info.place && '📍 ' + esc(info.place)].filter(Boolean).map(s => '<span>' + s + '</span>').join('');
