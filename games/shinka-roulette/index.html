@@ -153,7 +153,7 @@ button{font-family:inherit;border:none;cursor:pointer}
 #ecoLabel{position:absolute;left:6px;top:4px;font-size:11px;font-weight:bold;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #ecoBox.big{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc(88vh * 192 / 108));margin:0;z-index:30;box-shadow:0 0 0 100vmax rgba(0,0,0,.65)}
 #ecoBox.big #ecoLabel{font-size:18px;left:12px;top:8px}
-#ecoBox.big #ecoSkip{font-size:15px;right:10px;bottom:8px}
+#ecoBox.big #ecoSkip{font-size:13px;right:8px;bottom:8px}
 .cd{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;font-size:120px;font-weight:bold;text-shadow:0 4px 12px rgba(0,0,0,.5)}
 .replay{display:block;margin:10px auto 0;padding:8px 18px;border:none;border-radius:20px;background:#e8f1ff;color:#2a5aa8;font-size:16px;font-weight:bold}
 .home{display:flex;flex-direction:column;gap:12px;margin:14px 0}
@@ -177,6 +177,10 @@ button{font-family:inherit;border:none;cursor:pointer}
 #dio .bgms button{border:2px solid transparent;border-radius:10px;background:#fff;font-size:12px;padding:2px 6px}
 #dio .bgms button.on{border-color:#ff8c42;background:#fff3c4}
 #dio .hint{font-size:12px;color:#888;margin:2px 0}
+#ecoCap{position:absolute;left:3%;bottom:4%;max-width:72%;text-align:left;font-size:12px;font-weight:bold;color:#fff;background:rgba(0,0,0,.5);border-radius:10px;padding:2px 10px;display:none;white-space:nowrap}
+#ecoBox.big #ecoCap{font-size:17px;padding:4px 14px;white-space:normal}
+#ecoCap.in{animation:capIn .4s ease-out}
+@keyframes capIn{from{opacity:0;transform:translateY(8px)}}
 #ecoSkip{position:absolute;right:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.35);border-radius:8px;padding:1px 6px;display:none}
 .shake{animation:shake .4s 3}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -211,7 +215,7 @@ button{font-family:inherit;border:none;cursor:pointer}
 .warp .tl .bar{position:absolute;left:0;right:0;top:40px;height:6px;border-radius:3px;background:linear-gradient(90deg,#3a7bd5,#6bbf59,#c9a25a,#d9945a,#e86f9f,#6bbf59,#f0c674)}
 .warp .tl .ei{position:absolute;top:0;transform:translateX(-50%);font-size:22px;opacity:.45;transition:opacity .3s,transform .3s}
 .warp .tl .ei.on{opacity:1;transform:translateX(-50%) scale(1.35)}
-.warp .tl .mk{position:absolute;top:34px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff;transition:left 1.2s cubic-bezier(.5,0,.3,1)}
+.warp .tl .mk{position:absolute;top:34px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff;transition:left 2.2s cubic-bezier(.45,0,.3,1)}
 .warp .yr{font-size:30px;font-weight:bold;text-shadow:0 0 12px rgba(255,255,255,.6)}
 .warp .nm{font-size:20px}
 .warp .st{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:streak .8s linear infinite}
@@ -261,7 +265,7 @@ button{font-family:inherit;border:none;cursor:pointer}
   </div>
   <div id="eraBox"></div>
   <div id="nextC"></div>
-  <div id="ecoBox"><canvas id="eco" width="192" height="108"></canvas><div id="ecoLabel"></div><div id="ecoSkip">タップで とばす</div></div>
+  <div id="ecoBox"><canvas id="eco" width="192" height="108"></canvas><div id="ecoLabel"></div><div id="ecoCap"></div><div id="ecoSkip">タップで とばす</div></div>
   <div id="panels"></div>
 </div>
 <div id="ovs"></div>
@@ -834,6 +838,12 @@ function speak(t){
   if(!soundOn || !t) return;
   try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sayText(t)); u.lang = 'ja-JP'; u.rate = 0.9; speechSynthesis.speak(u); }catch(e){}
 }
+// 前の 読み上げを 切らずに、つづけて 読む(アニメーションの 字幕)
+function sayQ(t){
+  if(!soundOn || !t) return;
+  try{ const u = new SpeechSynthesisUtterance(sayText(t)); u.lang = 'ja-JP'; u.rate = 0.95; speechSynthesis.speak(u); }catch(e){}
+}
+const talking = () => { try{ return speechSynthesis.speaking || speechSynthesis.pending; }catch(e){ return false; } };
 let actx = null;
 function beep(f = 600, d = 0.08, type = 'sine'){
   if(!soundOn) return;
@@ -1237,29 +1247,128 @@ function ecoFx(type, dur = 1800){
   const box = document.getElementById('ecoBox');
   const ph = document.createElement('div'); ph.style.height = box.offsetHeight + 'px'; ph.style.marginTop = '8px';
   box.parentNode.insertBefore(ph, box); box.classList.add('big'); BGM.hold = true;
-  ECO.fx = {type, t0:performance.now() + 250, dur};
+  ECO.fx = {type, t0:performance.now() + 250, dur, water:eraNow() === 0};
+  const capEl = document.getElementById('ecoCap'); capEl.dataset.k = ''; capEl.textContent = ''; capEl.style.display = 'block';
   ECO.parts = [];
-  if(type === 'meteor') setTimeout(() => { ECO.shakeT = performance.now() + 900; beep(90, .6, 'sawtooth'); }, 250 + dur * .45);
+  if(type === 'meteor') setTimeout(() => { ECO.shakeT = performance.now() + 900; beep(90, .6, 'sawtooth'); }, 250 + dur * .36);
+  if(type === 'volcano') setTimeout(() => { ECO.shakeT = performance.now() + 700; beep(70, .5, 'sawtooth'); }, 250 + dur * .2);
   const skip = document.getElementById('ecoSkip'); skip.style.display = 'block';
   return new Promise(res => {
     let done = false;
-    const fin = () => { if(done) return; done = true; skip.style.display = 'none'; ECO.fx = null; box.classList.remove('big'); ph.remove(); BGM.hold = false; document.removeEventListener('pointerdown', fin, true); res(); };
-    setTimeout(fin, dur + 300);
+    const fin = () => { if(done) return; done = true; skip.style.display = 'none'; capEl.style.display = 'none'; ECO.fx = null; box.classList.remove('big'); ph.remove(); BGM.hold = false; document.removeEventListener('pointerdown', fin, true); res(); };
+    // 字幕の 読み上げが おわるまで まつ(さいだい 6びょう)
+    const tEnd = performance.now() + dur + 300;
+    const wait = () => { if(done) return; const now = performance.now(); if(now >= tEnd && (!talking() || now > tEnd + 6000)) setTimeout(fin, 300); else setTimeout(wait, 200); };
+    setTimeout(wait, dur);
     setTimeout(() => document.addEventListener('pointerdown', fin, true), 200);
   });
 }
+// 演出ごとの 字幕(場面の 進み k に あわせて かわる)。海だけの 時代と、陸と 海が ある 時代で ちがう
+function fxCaps(type, water){
+  return ({
+    ice: water ? [[0, 'さむく なってきた…'], [.3, 'うみの うえが こおっていく'], [.65, 'うみの みずが へって、あさい うみが なくなった']]
+               : [[0, 'さむく なってきた…'], [.3, 'りくに ゆきが つもり、こおりが ひろがる'], [.65, 'うみの みずが へった']],
+    bubbles: water ? [[0, 'うみの さんそが へってきた…'], [.35, 'いきの できない くらい みずが ひろがる']]
+                   : [[0, 'うみの さんそが へってきた…'], [.35, 'うみの そこから、いきの できない みずが ひろがる'], [.75, 'りくの いきものは だいじょうぶ']],
+    volcano: water ? [[0, 'うみの そこで ふんか！'], [.4, 'あつい ガスが ひろがる']]
+                   : [[0, 'じめんが ゆれる…'], [.2, 'おおきな ふんか！'], [.5, 'はいと ガスが そらを おおう'], [.75, 'うみも あつく、すっぱく なった']],
+    meteor: water ? [[0, 'そらから なにか くる…'], [.4, 'いんせきが おちた！'], [.6, 'おおきな なみ']]
+                  : [[0, 'そらから なにか くる…'], [.35, 'いんせきが おちた！'], [.55, 'おおきな なみが うみを はしる'], [.75, 'ちりで そらが くらく なった']],
+    fire: [[0, 'かみなりが おちて…'], [.25, 'もりが もえる！'], [.7, 'うみの なかは だいじょうぶ']],
+    heat: water ? [[0, 'うみが あつく なった']] : [[0, 'あめが ふらない…'], [.4, 'りくが かわいていく']],
+    sick: [[0, 'びょうきが ひろがる…']],
+    sun: [[0, '✨']],
+  })[type] || [];
+}
 function ecoFxDraw(g, t){
   const f = ECO.fx; if(!f || t < f.t0) return;
-  const k = Math.min(1, (t - f.t0) / f.dur);
-  const tint = (c, a) => { g.globalAlpha = a; g.fillStyle = c; g.fillRect(0, 0, ECO_W, ECO_H); g.globalAlpha = 1; };
-  const rnd2 = n => Math.random() * n;
-  if(f.type === 'ice'){ tint('#bfe6ff', .5 * Math.min(1, k * 2)); g.fillStyle = '#fff'; for(let i = 0; i < 40; i++){ const x = (i * 47 + t * .02 * (1 + i % 3)) % ECO_W, y = (i * 29 + t * .03 * (1 + i % 2)) % ECO_H; g.fillRect(x, y, 1 + i % 2, 1 + i % 2); } g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(0, GROUND, ECO_W, 2 + k * 4); }
-  if(f.type === 'bubbles'){ tint('#1a3a5a', .45 * k); g.fillStyle = 'rgba(220,240,255,.8)'; for(let i = 0; i < 24; i++){ const x = (i * 53) % ECO_W, y = ECO_H - ((t * .04 + i * 13) % ECO_H); g.fillRect(x, y, 2, 2); } }
-  if(f.type === 'volcano'){ tint('#c0392b', .45 * k); g.fillStyle = '#3a2a2a'; for(let i = 0; i < 50; i++){ const x = (i * 41 + t * .01) % ECO_W, y = (i * 17 + t * .05) % ECO_H; g.fillRect(x, y, 2, 1); } g.fillStyle = '#ff8a2a'; g.beginPath(); g.moveTo(150, GROUND); g.lineTo(170, 20); g.lineTo(190, GROUND); g.fill(); g.fillStyle = '#ffd04a'; g.fillRect(168, 14 - (t / 40) % 10, 4, 6); }
-  if(f.type === 'heat' || f.type === 'fire'){ tint(f.type === 'fire' ? '#e8601a' : '#f0a030', .35 + .15 * Math.sin(t / 120)); if(f.type === 'fire'){ for(let i = 0; i < 14; i++){ const x = i * 14 + 3, h = 6 + (Math.sin(t / 80 + i) + 1) * 5; g.fillStyle = '#ff7a1a'; g.fillRect(x, GROUND - h, 5, h); g.fillStyle = '#ffd04a'; g.fillRect(x + 1, GROUND - h * .6, 3, h * .6); } } }
-  if(f.type === 'meteor'){ const p = Math.min(1, k / .45); const x = ECO_W - p * (ECO_W * .55), y = p * (GROUND - 6); g.fillStyle = '#ffd04a'; for(let i = 0; i < 10; i++) g.fillRect(x + i * 4, y - i * 2.6, 6 - i * .4, 6 - i * .4); g.fillStyle = '#5a3a2a'; g.fillRect(x - 3, y - 3, 7, 7); if(k > .45){ const q = (k - .45) / .55; tint('#ffffff', Math.max(0, .9 - q * 1.2)); tint('#5a3020', q * .45); } }
-  if(f.type === 'sick'){ g.fillStyle = 'rgba(140,200,80,.8)'; for(let i = 0; i < 20; i++){ const x = (i * 31 + Math.sin(t / 200 + i) * 6) % ECO_W, y = GROUND - 10 - ((t * .02 + i * 7) % 30); g.fillRect(x, y, 2, 2); } }
-  if(f.type === 'sun'){ tint('#fff6c0', .25 * Math.sin(k * Math.PI)); }
+  const k = Math.min(1, (t - f.t0) / f.dur), water = f.water;
+  const R = (x, y, w, h, c, a = 1) => { g.globalAlpha = a; g.fillStyle = c; g.fillRect(x, y, w, h); g.globalAlpha = 1; };
+  const ramp = (a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));   // k が a→b で 0→1
+  const seaTop = water ? 0 : WATER_TOP, seaH = (water ? ECO_H : SEA_FLOOR) - seaTop;
+  // 字幕
+  const caps = fxCaps(f.type, water), cap = caps.filter(c => k >= c[0]).pop();
+  const capEl = document.getElementById('ecoCap');
+  if(capEl && cap && capEl.dataset.k !== cap[1]){ capEl.dataset.k = cap[1]; capEl.textContent = cap[1]; capEl.classList.remove('in'); void capEl.offsetWidth; capEl.classList.add('in'); if(cap[1] !== '✨') sayQ(cap[1]); }
+  if(f.type === 'ice'){
+    R(0, 0, ECO_W, ECO_H, '#bfe6ff', .35 * ramp(0, .3));
+    // ゆき
+    g.fillStyle = '#fff';
+    for(let i = 0; i < 46; i++){ const x = (i * 47 + t * .02 * (1 + i % 3)) % ECO_W, y = (i * 29 + t * .03 * (1 + i % 2)) % (water ? ECO_H : GROUND + 4); if(water && y > seaTop + 6 + 30 * ramp(.3, .7)) continue; g.fillRect(x, y, 1 + (i % 2), 1 + (i % 2)); }
+    if(!water){
+      const sn = ramp(.15, .6);   // りくに つもる ゆき
+      R(0, GROUND - 2 * sn, ECO_W, 2 * sn + 4, '#ffffff', .9 * sn);
+      for(let i = 0; i < 8; i++) R(i * 26, GROUND - 3 * sn - (i % 3), 12, 2, '#ffffff', .8 * sn);
+    }
+    // うみの うえが こおる(左から)
+    const ic = ramp(.25, .65), th = water ? 10 * ic : 5 * ic;
+    R(0, seaTop, ECO_W * Math.min(1, ic * 1.3), th, '#e9f7ff', .95);
+    // うみの みずが へる(水面が さがる)
+    const drop = (water ? 18 : 6) * ramp(.6, .95);
+    if(drop > 0){ R(0, seaTop + th, ECO_W, drop, water ? '#9fb6c8' : '#e6d6a0', .9); }
+  }
+  if(f.type === 'bubbles'){
+    // うみの そこから くらい みずが のぼる
+    const lv = ramp(0, .8), h = seaH * lv;
+    const gr = g.createLinearGradient(0, seaTop + seaH - h, 0, seaTop + seaH);
+    gr.addColorStop(0, 'rgba(40,20,60,0)'); gr.addColorStop(.35, 'rgba(40,20,60,.55)'); gr.addColorStop(1, 'rgba(25,10,40,.8)');
+    g.fillStyle = gr; g.fillRect(0, seaTop + seaH - h, ECO_W, h);
+    // さいしょは あわが のぼるが、だんだん 止まる
+    g.fillStyle = 'rgba(220,240,255,.8)';
+    for(let i = 0; i < 24 * (1 - lv); i++){ const x = (i * 53) % ECO_W, y = seaTop + seaH - ((t * .04 + i * 13) % seaH); g.fillRect(x, y, 2, 2); }
+    if(!water && k > .75){ g.globalAlpha = .5 * Math.sin((k - .75) / .25 * Math.PI); g.fillStyle = '#fff6c0'; g.fillRect(0, 0, ECO_W, GROUND + 4); g.globalAlpha = 1; }
+  }
+  if(f.type === 'volcano'){
+    const shake = k < .25 ? Math.sin(t / 30) * 1.5 * ramp(0, .2) : 0;
+    if(!water){
+      // 火山が もりあがって ふんか
+      const vh = 30 * ramp(0, .2), cx = 150 + shake;
+      g.fillStyle = '#5a3a2a'; g.beginPath(); g.moveTo(cx - 34, GROUND + 2); g.lineTo(cx - 6, GROUND - vh); g.lineTo(cx + 6, GROUND - vh); g.lineTo(cx + 34, GROUND + 2); g.fill();
+      if(k > .2){
+        const e = ramp(.2, .45);
+        g.fillStyle = '#ff5a1a'; for(let i = 0; i < 18; i++){ const a = (i / 18) * Math.PI, r = 4 + ((t * .05 + i * 9) % 22) * e; g.fillRect(cx + Math.cos(a) * r * .6, GROUND - vh - Math.sin(a) * r, 2, 2); }
+        g.fillStyle = '#ffb02e'; g.fillRect(cx - 2, GROUND - vh, 4, vh * .8);   // ようがん
+        // はいの くも(そらを おおう)
+        const ash = ramp(.4, .8);
+        g.fillStyle = `rgba(74,64,64,${.5 * ash})`; for(let i = 0; i < 14; i++){ g.beginPath(); g.ellipse(cx - 6 - i * 13 * ash, 10 + (i % 3) * 5, 12 + i % 4 * 3, 6, 0, 0, 7); g.fill(); }
+        g.fillStyle = '#3a3030'; for(let i = 0; i < 40 * ash; i++){ const x = (i * 41 + t * .01) % ECO_W, y = (i * 17 + t * .05) % (ECO_H); g.fillRect(x, y, 1, 1); }
+      }
+      // うみが あつく すっぱく なる
+      R(0, seaTop, ECO_W, seaH, '#d0602a', .35 * ramp(.7, 1));
+    } else {
+      R(0, 0, ECO_W, ECO_H, '#c0392b', .4 * ramp(.2, .8));
+      g.fillStyle = 'rgba(255,200,150,.8)'; for(let i = 0; i < 20; i++){ const x = 96 + Math.sin(i) * 20, y = ECO_H - ((t * .05 + i * 9) % ECO_H); g.fillRect(x, y, 2, 2); }
+    }
+  }
+  if(f.type === 'meteor'){
+    const p = ramp(0, .35), hx = water ? 70 : 60, hy = water ? 60 : GROUND - 4;
+    if(k < .35){ const x = ECO_W - p * (ECO_W - hx), y = p * hy; g.fillStyle = '#ffd04a'; for(let i = 0; i < 10; i++) g.fillRect(x + i * 4, y - i * 2.6, 6 - i * .5, 6 - i * .5); g.fillStyle = '#fff'; g.fillRect(x, y, 6, 6); }
+    else {
+      const b = ramp(.35, .45); if(b < 1) R(0, 0, ECO_W, ECO_H, '#fff', 1 - b);   // せんこう
+      // ちりの くも
+      const d = ramp(.38, .8); g.fillStyle = 'rgba(122,106,90,.6)'; for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2, r = 46 * d; g.beginPath(); g.arc(hx + Math.cos(a) * r * 1.4, hy - 8 - Math.abs(Math.sin(a)) * r * .7, 10 + 8 * d + (i % 3) * 3, 0, 7); g.fill(); }
+      // おおきな なみ(海を はしる)
+      const wv = ramp(.45, .8);
+      if(wv > 0 && wv < 1){ const wx = hx + (ECO_W - hx + 20) * wv; g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(wx - 24, seaTop + 8); g.quadraticCurveTo(wx - 6, seaTop - 10, wx, seaTop + 6); g.lineTo(wx, seaTop + 16); g.lineTo(wx - 24, seaTop + 16); g.fill(); const wx2 = hx - (hx + 20) * wv; g.beginPath(); g.moveTo(wx2 + 24, seaTop + 8); g.quadraticCurveTo(wx2 + 6, seaTop - 10, wx2, seaTop + 6); g.lineTo(wx2, seaTop + 16); g.lineTo(wx2 + 24, seaTop + 16); g.fill(); }
+      // そらが くらく なる
+      R(0, 0, ECO_W, ECO_H, '#1a1410', .55 * ramp(.7, 1));
+    }
+  }
+  if(f.type === 'fire'){
+    if(!water){
+      const fl = ramp(.2, .5) * (1 - ramp(.85, 1) * .5);
+      R(0, 0, ECO_W, GROUND + 4, '#e8601a', .3 * fl + .05 * Math.sin(t / 120));
+      for(let i = 0; i < 14; i++){ const x = i * 14 + 3, h = (6 + (Math.sin(t / 90 + i * 2) + 1) * 5) * fl; g.fillStyle = '#ff5a1a'; g.fillRect(x, GROUND - h, 6, h); g.fillStyle = '#ffd04a'; g.fillRect(x + 2, GROUND - h * .6, 2, h * .6); }
+      R(0, 0, ECO_W, 14, '#555', .4 * fl);   // けむり
+      if(k > .7){ const a = Math.sin((k - .7) / .3 * Math.PI); g.strokeStyle = `rgba(255,255,255,${.8 * a})`; g.lineWidth = 2; g.strokeRect(2, seaTop + 2, ECO_W - 4, seaH - 4); }
+    } else R(0, 0, ECO_W, ECO_H, '#e8601a', .25);
+  }
+  if(f.type === 'heat'){
+    if(!water){ const d = ramp(.2, .9); R(0, 0, ECO_W, GROUND + 4, '#f0a030', .2 + .25 * d); R(0, GROUND, ECO_W, 4, '#c9a25a', d); for(let i = 0; i < 10; i++) R(i * 20 + 4, GROUND + 1, 1, 3, '#7a5a2a', d); g.fillStyle = 'rgba(255,240,170,.95)'; g.beginPath(); g.arc(172, 10, 6 + 4 * d, 0, 7); g.fill(); }
+    else R(0, 0, ECO_W, ECO_H, '#f0a030', .3);
+  }
+  if(f.type === 'sick'){ g.fillStyle = 'rgba(140,200,80,.85)'; for(let i = 0; i < 28; i++){ const x = (i * 31 + Math.sin(t / 200 + i) * 6) % ECO_W, y = (water ? ECO_H - 10 : GROUND - 10) - ((t * .02 + i * 7) % 30); g.fillRect(x, y, 2, 2); } }
+  if(f.type === 'sun'){ R(0, 0, ECO_W, ECO_H, '#fff6c0', .3 * Math.sin(k * Math.PI)); }
 }
 (function ecoLoop(){
   const step = t => { try{ ecoDraw(t); }catch(e){} requestAnimationFrame(step); };
@@ -1802,10 +1911,10 @@ async function doEvent(){
   narr(`${ev.icon} できごと！`, false, '');
   const fx = FX_OF_EVENT[ev.id];
   if(fx) await gather(`${ev.icon} できごとが おきるよ`);
-  await ecoFx(fx, 2400);
+  await ecoFx(fx, 4200);
   const res = ev.run(); render(); await sleep(600);
   (S.log = S.log || {})[ev.id] = 1;
-  await popup(ev.icon, `できごと<br>${res.kid}`, {html:res.html, sub:res.ad, say:'できごと！ ' + res.kid, replay:fx ? [fx, 2400] : null});
+  await popup(ev.icon, `できごと<br>${res.kid}`, {html:res.html, sub:res.ad, say:'できごと！ ' + res.kid, replay:fx ? [fx, 4200] : null});
 }
 
 /* ============ 系統の中の 枝分かれ ============ */
@@ -1845,7 +1954,7 @@ async function doCrisis(){
   await gather(`${c.icon} ききが くるよ`);
   narr(`${c.icon} ${c.name}！`, true, c.era + '。');
   const fx = FX_OF_CRISIS[S.crisis] || 'meteor';
-  await ecoFx(fx, 3000);
+  await ecoFx(fx, 6500);
   const rows = [], revived = [], brNotes = [];
   S.pieces.forEach(p => {
     const B = brOf(p), safe = (B.safe || []).includes(S.crisis), weak = (B.weak || []).includes(S.crisis);
@@ -1866,7 +1975,7 @@ async function doCrisis(){
   render(); await sleep(900);
   await popup(c.icon, `${c.name}！`, {html:rows.join('') + funRows.join('') + revived.map(p => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span><span class="rn">ちいさな なかまが いきのこっていた</span></div>`).join(''),
     sub:`${c.era}。${c.t}<br>${c.why}<br>${c.save.map(t => TRAITS[t].icon + TRAITS[t].name).join('か')}をもつ生き物は生き残りました(✨)。${brNotes.join('')}もたない生き物は、なかまが半分にへりました(💨)。${funRows.length ? '<br>たくさんの死がいは、分解者である菌類の食べものになります。白亜紀の終わりなどの地層からは、菌類の胞子が一時的にふえたあとが報告されていますが、どこまで一般的なことかは議論があります。' : ''}${revived.length ? '<br>全部いなくなったように見えても、小さななかまが少しだけ生き残っていました。実際の大量絶滅のあとも、生き残った小さな生き物が、空いた場所に広がっていったことが知られています。' : ''}`,
-    say:`${c.save.map(t => TRAITS[t].name).join(' か、')} を もつ なかまは いきのこった`, replay:[fx, 3000]});   // 名前は アニメーションの前に 読んだので、ここでは 結果を 読む
+    say:`${c.save.map(t => TRAITS[t].name).join(' か、')} を もつ なかまは いきのこった`, replay:[fx, 6500]});   // 名前は アニメーションの前に 読んだので、ここでは 結果を 読む
   S.crisis++;
   // 白亜紀末:恐竜の枝は、鳥として生き残る
   const dinos = S.pieces.filter(p => p.br === 'dino');
@@ -1913,7 +2022,7 @@ function timeWarp(from, to){
     const pos = i => (i + .5) / ERAS.length * 100;
     const w = document.createElement('div'); w.className = 'warp';
     w.innerHTML = Array.from({length:24}, (_, i) => `<span class="st" style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${-Math.random()}s"></span>`).join('')
-      + `<div class="nm">⏳ なが〜い じかんが たった…</div>
+      + `<div class="nm">⏳ なが〜い じかんが たった…</div><div class="skipw" style="position:absolute;bottom:14px;right:14px;font-size:13px;opacity:.7">タップで とばす</div>
       <div class="tl"><div class="bar"></div>${ERAS.map((er, i) => `<span class="ei${i === from ? ' on' : ''}" style="left:${pos(i)}%">${er.icon}</span>`).join('')}<div class="mk" style="left:${pos(from)}%"></div></div>
       <div class="yr" style="opacity:0">${ERA_AGO[to]}</div><div class="nm" style="opacity:0">${ERAS[to].icon} ${ERAS[to].name}</div>`;
     document.body.appendChild(w);
@@ -1922,9 +2031,23 @@ function timeWarp(from, to){
     w.addEventListener('pointerdown', fin);
     // ヒューン
     try{ if(actx && soundOn){ const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(300, actx.currentTime); o.frequency.exponentialRampToValueAtTime(900, actx.currentTime + 1.1); g.gain.setValueAtTime(.06, actx.currentTime); g.gain.linearRampToValueAtTime(0, actx.currentTime + 1.2); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 1.25); } }catch(e){}
-    setTimeout(() => { const m = w.querySelector('.mk'); if(m) m.style.left = pos(to) + '%'; }, 120);
-    setTimeout(() => { if(done) return; w.querySelectorAll('.ei').forEach((e, i) => e.classList.toggle('on', i === to)); w.querySelectorAll('.yr,.nm').forEach(e => { e.style.transition = 'opacity .4s'; e.style.opacity = 1; }); beep(880, .12, 'triangle'); speak(ERA_AGO[to].replace('〜', '')); }, 1350);
-    setTimeout(fin, 3000);
+    speak('なが〜い じかんが たった');
+    setTimeout(() => { const m = w.querySelector('.mk'); if(m) m.style.left = pos(to) + '%'; }, 300);
+    // ついたら 年代と 時代の 名前を 読む。読みおわるまで まつ(とちゅうで 切れないように)
+    setTimeout(() => {
+      if(done) return;
+      w.querySelectorAll('.ei').forEach((e, i) => e.classList.toggle('on', i === to));
+      w.querySelectorAll('.yr,.nm').forEach(e => { e.style.transition = 'opacity .5s'; e.style.opacity = 1; });
+      beep(880, .12, 'triangle');
+      speak(`${ERA_AGO[to].replace('〜', '')}。${ERAS[to].name}`);
+      const t1 = performance.now();
+      const wait = () => {
+        if(done) return;
+        const el = performance.now() - t1;
+        if(el > 12000 || (!talking() && el > 2200)) setTimeout(fin, 700); else setTimeout(wait, 200);
+      };
+      setTimeout(wait, 400);
+    }, 2700);
   });
 }
 // まえの姿 → いまの姿
