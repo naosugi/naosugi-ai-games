@@ -52,13 +52,13 @@ assets/site.css               共通の見た目
 assets/collection.js          一覧ページ・印刷用QRシートの表示処理（同じフォルダの games.json を読む）
 tools/build.py                各一覧ページの index.html / print.html とQRコード画像を書き出す
 
-samples/                      サンプルゲームの一覧（中の人が作った見本）
+samples/                      サンプルゲームの一覧（講座の講師が作った見本）。一番下に試作中の一覧への入口（games.json の links）
   games.json                  一覧情報とゲームの登録
   index.html, print.html      tools/build.py が書き出す（直接編集しない）
   qr/                         QRコード画像（_page.png は一覧ページ、<id>.png は各ゲーム）
 games/<id>/index.html         サンプルゲーム本体（1ファイル完結）。URLを変えないため場所はそのまま
 
-trial/                        試作中のゲームの一覧（samples/ と同じ作り。ゲーム本体は games/<id>/ に置く）
+trial/                        試作中のゲームの一覧（samples/ と同じ作り。ゲーム本体は games/<id>/ に置く）。トップには出さず（hidden）、サンプル一覧から入る。上の戻るリンクはサンプル一覧へ（games.json の back）
 
 events/<番号>/         イベントで作られたゲームの一覧（samples/ と同じ作り）
   games/<id>/index.html       イベントのゲーム本体

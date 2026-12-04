@@ -64,6 +64,33 @@
     return pc === undefined ? '🕹 ' + esc(c) : '📱 ' + esc(sp) + '　💻 ' + esc(pc);
   }
 
+  // links: 一覧の下に出す、ほかの一覧への入口（サンプル一覧 → 試作中 など）。トップのカードと同じ見た目
+  function renderLinks() {
+    const ls = Array.isArray(info.links) ? info.links : [];
+    if (!ls.length || !$('grid')) return;
+    const kindName = k => k === 'event' ? 'イベント' : k === 'trial' ? '試作中' : 'サンプル';
+    const el = document.createElement('section');
+    el.className = 'links';
+    el.innerHTML = '<h2 class="sec">ほかの一覧</h2><div class="grid">' + ls.map(c => `
+      <a class="card coll" href="${esc(href(c.path))}">
+        <div class="thumb" ${c.thumbnail ? `style="background-image:url('${esc(c.thumbnail)}')"` : ''}>${c.thumbnail ? '' : '<div class="ph">🎮</div>'}</div>
+        <div class="body">
+          <span class="kind">${kindName(c.kind)}</span>
+          <h2>${esc(c.title)}</h2>
+          <p>${esc(c.lead)}</p>
+          <span class="play" style="align-self:flex-start;margin-top:auto">一覧を見る ▶</span>
+        </div>
+      </a>`).join('') + '</div>';
+    $('grid').after(el);
+  }
+  // back: 上の戻るリンクの行き先を、トップではなくほかの一覧にする（試作中 → サンプル一覧 など）
+  function renderBack() {
+    const b = info.back, a = document.querySelector('.toplink');
+    if (!b || !b.path || !a) return;
+    a.href = href(b.path);
+    a.textContent = '← ' + (b.title || 'ゲーム一覧');
+  }
+
   function renderList() {
     const q = $('q').value.trim().toLowerCase();
     const list = games.filter(g => (!activeTag || (g.tags || []).includes(activeTag)) &&
@@ -105,6 +132,8 @@
       // 全ゲームが同じ制作者なら、カードに制作者を出さない（サンプル一覧など）
       oneAuthor = games.length > 1 && new Set(games.map(g => g.author || '')).size === 1;
       renderAbout();
+      renderBack();
+      renderLinks();
       if (!games.length) { $('bar').hidden = true; $('count').hidden = true; }
       renderTags(); renderList();
     })
