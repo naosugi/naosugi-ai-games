@@ -202,7 +202,12 @@
   var BANDS = {
     grass: 'linear-gradient(90deg,#5cc04a,#bfe86a)', forest: 'linear-gradient(90deg,#2f8a4a,#7dcf6a)',
     volcano: 'linear-gradient(90deg,#7a2b2b,#ff7a3d)', village: 'linear-gradient(90deg,#5cc04a,#ffd34d)',
-    desert: 'linear-gradient(90deg,#d99a3a,#ffe2a0)', snow: 'linear-gradient(90deg,#7fa8dd,#eef6ff)'
+    desert: 'linear-gradient(90deg,#d99a3a,#ffe2a0)', snow: 'linear-gradient(90deg,#7fa8dd,#eef6ff)',
+    factory: 'linear-gradient(90deg,#4f5866,#ffb020)', sky: 'linear-gradient(90deg,#5fb8ff,#ffffff)',
+    ocean: 'linear-gradient(90deg,#1f7fd0,#7ff0e0)', castle: 'linear-gradient(90deg,#5a4fa8,#ffd34d)',
+    library: 'linear-gradient(90deg,#7a5236,#e8c07a)', cave: 'linear-gradient(90deg,#1e2433,#7fe9ff)',
+    city: 'linear-gradient(90deg,#50565f,#ffb08a)', space: 'linear-gradient(90deg,#070a1a,#b48cff)',
+    lab: 'linear-gradient(90deg,#8fa0b5,#e8f6ff)', hyper: 'linear-gradient(90deg,#40307a,#ff7ac8)'
   };
   function passed(id) { var s = save.st[id]; return !!(s && s.p); }
   function unlocked(st) { return save.unlockAll || st.index === 0 || passed(STAGES[st.index - 1].id); }
