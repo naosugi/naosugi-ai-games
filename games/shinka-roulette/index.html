@@ -148,6 +148,7 @@ button{font-family:inherit;border:none;cursor:pointer}
 #dio .pc.tap{animation:bump .3s}
 .roles .off{filter:grayscale(1);opacity:.3}
 .roles .on{filter:drop-shadow(0 0 2px #ffd84a)}
+.mc.diet{background:#fff;border:1px solid #ddd;font-size:11px;cursor:pointer}
 .newt{display:inline-flex;align-items:center;gap:6px;font-size:16px;background:#fff3c4;border-radius:12px;padding:4px 10px;margin-bottom:6px}
 /* ジオラマ */
 #ecoBox{position:relative;margin-top:8px;border-radius:14px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.15)}
@@ -991,12 +992,26 @@ function newGame(nh, marks = []){
 // ふえられる上限
 /* ============ 食べものの 役わり(系統とは べつ) ============ */
 // make: つくる(植物) / back: もどす(菌類) / plant: 植物を たべる 動物 / meat: 動物を たべる 動物 / both: どちらも たべる
-// 「どうぶつを たべる」だけを もつ 動物が meat。どちらも もたない 動物は、植物や 小さな ものを たべる(plant)
+// 動物の 食べものは 姿(種類)で きまる(DIET)。「小さな ものや なんでも」の 動物は、足りない ほうの 役わりに 数える
+// 動物の 食べものは 姿(種類)で きまる。meat: 動物を たべる / plant: 植物を たべる / both: 小さな ものや なんでも たべる
+const DIET = {
+  // せぼねの ない なかま
+  anomalocaris:'meat', eurypterid:'meat', scorpion:'meat', spider:'meat', meganeura:'meat', octopus:'meat', giantsquid:'meat', orthocone:'meat', nautilus:'meat',
+  arthropleura:'plant', locust:'plant', beetle:'plant', bee:'plant', butterfly:'plant', snail:'plant',
+  trilobite:'both', clam:'both', roach:'both', crab:'both', hermit:'both', ant:'both', ammonite:'both', nipponites:'both', earlyanimal:'both',
+  // せぼねの ある なかま
+  myllokunmingia:'both', lobefish:'meat', dunkleosteus:'meat', greatwhite:'meat', megalodon:'meat', fugu:'meat', ichthyostega:'meat', salamander:'meat', protoreptile:'meat',
+  dimetrodon:'meat', eodino:'both', trex:'meat', raptor:'meat', archaeopteryx:'meat', pteranodon:'meat', croc:'meat', chameleon:'meat', snake:'meat', komodo:'meat',
+  earlymammal:'meat', vbat:'meat', eagle:'meat', penguin:'meat', smilodon:'meat', weasel:'meat',
+  edaphosaurus:'plant', plateosaurus:'plant', brachiosaurus:'plant', triceratops:'plant', eohippus:'plant', mammoth:'plant', zebra:'plant',
+  turtle:'both', monkey:'both', mouse:'both', sparrow:'both', medaka:'both',
+};
+const DIET_NOTE = {ammonite:'アンモナイトは、小さな動物やプランクトンを食べていたと考えられていますが、くわしくはわかっていません。'};
 function dietOf(p){
   if(!isAnimal(p)) return p.st === 'pla' ? 'make' : p.st === 'fun' ? 'back' : 'make';
-  const f = p.traits.includes('fang'), h = p.traits.includes('herb');
-  return f && h ? 'both' : f ? 'meat' : 'plant';
+  return DIET[formInfo(p).e.slice(2)] || 'both';
 }
+const DIET_LABEL = {meat:'🦷 どうぶつを たべる', plant:'🌱 しょくぶつを たべる', both:'🍽️ ちいさな ものや なんでも たべる'};
 const ROLES = [
   {k:'make',  e:'🌿', n:'つくる(しょくぶつ)',          ad:'植物(生産者)'},
   {k:'back',  e:'🍄', n:'もどす(きんるい)',            ad:'菌類(分解者)'},
@@ -1037,8 +1052,8 @@ const CAP_AD = {
   pla:'植物は光で栄養をつくりますが、土の栄養には限りがあります。菌類が分解して栄養を土に戻すほど、たくさんふえられます。',
   fun:'菌類の食べものは、落ち葉や死がいです。ほかの生き物が多いほど、また、危機やできごとで死がいがふえたあとほど、たくさんふえられます(死がいは分解されて、だんだんへっていきます)。',
   ani:'動物は植物などを食べて生きています。植物が多いほど、たくさんふえられます。',
-  art:'植物を食べる動物は、植物が多いほどたくさんふえられます。「どうぶつを たべる」だけをもつ動物は、ほかの動物が多いほどふえられます(両方もつと、どちらも食べられます)。せぼねのない動物は体が小さいものが多いので、同じ食べものでもたくさんいられます。「どうぶつを たべる」があると、ほかの動物も食べものになります。',
-  ver:'植物を食べる動物は、植物が多いほどたくさんふえられます。「どうぶつを たべる」だけをもつ動物は、ほかの動物が多いほどふえられます(両方もつと、どちらも食べられます)。',
+  art:'植物を食べる動物は、植物が多いほどたくさんふえられます。動物を食べる動物(ティラノサウルスやサメなど)は、ほかの動物が多いほどふえられます。なんでも食べる動物は、どちらも食べられます。食べるものは姿で決まります。せぼねのない動物は体が小さいものが多いので、同じ食べものでもたくさんいられます。「どうぶつを たべる」があると、ほかの動物も食べものになります。',
+  ver:'植物を食べる動物は、植物が多いほどたくさんふえられます。動物を食べる動物(ティラノサウルスやサメなど)は、ほかの動物が多いほどふえられます。なんでも食べる動物は、どちらも食べられます。食べるものは姿で決まります。',
 };
 // ルーレットの ➕ の目盛りの数
 function needOf(k){
@@ -1463,8 +1478,9 @@ function render(){
   meEl.innerHTML = `<div class="mm">${markHtml(me, 62)}</div><div class="mb">
     <div class="mh"><span class="mf">${f}</span><span class="mnm">${stIcon(me.st)} ${STAGES[me.st].name}${me.br ? ` ▶ ${brOf(me).icon}${brOf(me).name}` : ''}<br>${formName(me)}${whyForm(me)}${partnersOf(me).length ? `<br><span class="why">🤝 なかま：${partnersOf(me).map(q => markOf(q) + form(q)).join(' ')}</span>` : ''}</span></div>
     <div class="mn">${nRow(f, me.n, 0, capOf(me))}</div>
-    <div class="mt">${traitSlots(me)}${tag}</div></div>`;
+    <div class="mt">${traitSlots(me)}${tag}${isAnimal(me) ? `<span class="mc diet">${DIET_LABEL[dietOf(me)]}</span>` : ''}</div></div>`;
   meEl.querySelectorAll('.slot[data-t]').forEach(x => x.onclick = () => { beep(600); traitInfo(x.dataset.t); });
+  const dg = meEl.querySelector('.diet'); if(dg) dg.onclick = () => { const k = formInfo(me).e.slice(2); popup(icon('s:' + k), DIET_LABEL[dietOf(me)], {btn:'もどる', say:DIET_LABEL[dietOf(me)], sub:`${formName(me)}の食べもの。動物の食べものは、姿(種類)で決まります。${DIET_NOTE[k] || ''}「どうぶつを たべる」などのとくちょうは、その食べものの姿に進化しやすくなります。`}); };
   const prevN = render.lastN || {}; render.lastN = {};
   S.pieces.forEach(p => render.lastN[p.id] = p.n);
   $('#panels').innerHTML = S.pieces.map(p => `<div class="pn${p.id === S.cur ? ' cur' : ''}" data-id="${p.id}" style="border-color:${colorOf(p)};background:${STAGES[p.st].color}">
@@ -1627,8 +1643,7 @@ function traitWords(t){
   if(g) out.push({e:'➕', w:g});
   if(['camo','shell','fly'].includes(t)) out.push({e:'🦷🚫', w:'たべられにくい'});
   if(t === 'symb') out.push({e:'🌿⬆️', w:'しょくぶつも ふやす'});
-  // 食べものの つながりで まだ いない 役わりに なれる
-  try{ if(S && S.pieces.every(p => ['pla','fun','art','ver'].includes(p.st))){ const rf = rolesFilled(); if(t === 'fang' && !rf.meat) out.push({e:'🔗🦷', w:'どうぶつを たべる やくわりに なれる', hot:true}); } }catch(e){}
+
   return out;
 }
 const wordsHtml = t => traitWords(t).map(x => `<span class="tw${x.hot ? ' hot' : ''}">${x.e} ${x.w}</span>`).join('');
@@ -1679,8 +1694,12 @@ async function shinkaFlow(p, human){
     const head = `<div class="row" style="justify-content:center"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span>${traitSlots(p)}</div>`;
     const i = await pickCard('✨ しんか！<br>どっちを えらぶ？', head, opts.map(x => {
       const nf = previewForm(p, x), ch = nf.e !== before.e, hot = traitHot(x);
+      // 姿が かわって、まだ いない 食べものの 役わりに なれるなら 知らせる
+      let roleHint = '';
+      try{ if(ch && isAnimal(p) && S.pieces.every(q => ['pla','fun','art','ver'].includes(q.st))){ const rf = rolesFilled(), d = DIET[nf.e.slice(2)] || 'both';
+        if(d === 'meat' && !rf.meat) roleHint = '🔗🦷 どうぶつを たべる すがたに なる'; else if(d === 'plant' && !rf.plant) roleHint = '🔗🌱 しょくぶつを たべる すがたに なる'; } }catch(e){}
       return {hot, say:TRAITS[x].name + '。' + traitWords(x).map(w => w.w).join('、') + (ch ? '。すがたも かわるよ' : ''),
-        html:`${hot ? `<span class="ribbon">つぎの ${CRISES[S.crisis].icon} に つよい！</span>` : ''}<span class="ti">${TRAITS[x].icon}</span><b>${TRAITS[x].name}</b>${traitWords(x).map(w => `<span class="tw">${w.e} ${w.w}</span>`).join('')}${ch ? `<span class="tp">▶${icon(nf.e)}</span><span class="tw">すがたが かわる！</span>` : ''}`,
+        html:`${hot ? `<span class="ribbon">つぎの ${CRISES[S.crisis].icon} に つよい！</span>` : ''}<span class="ti">${TRAITS[x].icon}</span><b>${TRAITS[x].name}</b>${traitWords(x).map(w => `<span class="tw">${w.e} ${w.w}</span>`).join('')}${ch ? `<span class="tp">▶${icon(nf.e)}</span><span class="tw">すがたが かわる！</span>` : ''}${roleHint ? `<span class="tw hot">${roleHint}</span>` : ''}`,
         detail:`<div class="twrap">${wordsHtml(x)}</div><div style="font-size:12px;color:#666;text-align:left">${TRAITS[x].ad}${ch ? `<br>▶ 「${nf.n}」の すがたに なる` : ''}</div>`};
     }), '実際の生き物は、選んで進化するわけではありません。ゲームでは、どの特徴をもつなかまが広がるかを、プレイヤーが選びます。カードをタップすると読み上げ、「これに する」で決まります。');
     t = opts[i];
