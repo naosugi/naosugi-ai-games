@@ -42,6 +42,7 @@
 | [ENGLISH ROAD（試作中）](games/eigo-road/) | AIエンジニアを目指す英語のリスニング・スピーキング練習。場面ごとに聞く・まねる・書き取る・とっさに言う |
 | [ウォンバット☆さがしものたんてい（試作中）](games/wombat-tantei/) | ひらがなを覚えはじめた子ども向けの推理ゲーム。ことばカードを集めて、いいわけのうそを見やぶる |
 | [ウォンバット☆多摩防衛隊（試作中）](games/wombat-tama-nushi/) | 多摩の「ぬし」とみんなでなかなおりする協力すごろく。もやもやをはらい、名物を集めて寝床へとどける |
+| [ROBOTS CODE（試作中）](games/robots-code/) | ロボットに命令ブロックを組んで動かすプログラミング学習。くりかえしを使い、少ないブロックで解くとバッジ |
 
 ## 構成
 
@@ -114,7 +115,7 @@ QRコードの生成には [segno](https://github.com/heuer/segno)（BSD 3-Claus
 
 同梱しているサードパーティ製ソフトウェア:
 
-- **three.js**（MIT License, Copyright © 2010-2026 three.js authors）— `games/infinite-shot-3d/index.html`・`games/infinite-shot-3d-2/index.html`・`games/robot-defense/index.html`・`games/starboard/index.html`・`games/wombat-legacy-adv/index.html` に埋め込み（いずれも r186。robot-defense と wombat-legacy-adv は使う部品だけをまとめた版）。ライセンス全文は各ファイル内のスクリプト冒頭に記載しています。
+- **three.js**（MIT License, Copyright © 2010-2026 three.js authors）— `games/infinite-shot-3d/index.html`・`games/infinite-shot-3d-2/index.html`・`games/robot-defense/index.html`・`games/robots-code/index.html`・`games/starboard/index.html`・`games/wombat-legacy-adv/index.html` に埋め込み（いずれも r186。robot-defense と robots-code と wombat-legacy-adv は使う部品だけをまとめた版）。ライセンス全文は各ファイル内のスクリプト冒頭に記載しています。
 - **three.js**（MIT License, Copyright © 2010-2021 Three.js Authors）— `games/blue-dash/index.html` に r128 を埋め込み（ダウンロードしてオフラインでも遊べるようにするため）。
 - **anime.js**（MIT License, Copyright © 2023 Julian Garnier）— `games/wombat-legacy-adv/index.html` に v3.2.2 を埋め込み（演出のアニメーション。ダウンロードしてオフラインでも遊べるようにするため）。ライセンス全文は同ファイル内のスクリプト冒頭に記載しています。
 - **Phaser**（MIT License, Copyright © 2020 Richard Davey, Photon Storm Ltd.）— `games/ouchi-hiragana/index.html` に v3.60.0 を埋め込み。ライセンス全文は同ファイル内のスクリプト冒頭に記載しています。
