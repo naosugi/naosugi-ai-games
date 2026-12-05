@@ -810,7 +810,7 @@ async function mcut(text, style) { // 母星AIの反論のカットイン（こ�
     .add({ duration: 650 }).add({ targets: el, opacity: [1, 0], duration: 220, easing: 'linear' }).finished;
   el.remove();
 }
-async function bubble(text) { // 「掘り下げる」の合図
+async function bubble(text) { // 「掘り下げ」の合図
   const el = document.createElement('div'); el.className = 'bubble'; el.textContent = text; fx.appendChild(el);
   tone(660, .05, { vol: .05 }); tone(990, .07, { vol: .05, at: .05 });
   await anime.timeline().add({ targets: el, scale: SET.calm ? 1 : [.4, 1.1, 1], opacity: [0, 1], duration: 220, easing: 'easeOutQuad' }).add({ duration: 380 }).add({ targets: el, opacity: 0, duration: 150, easing: 'linear' }).finished;
@@ -1038,7 +1038,7 @@ function showStatement() {
   setBox('report', `（${CT.i + 1}/${n}）` + (L[CT.i].k === 'add' ? '[[' + L[CT.i].t + ']]' : L[CT.i].t), false, R.title);
   setCmd([
     { label: '◀', cls: 'sm', fn: () => { CT.i = (CT.i + n - 1) % n; showStatement(); } },
-    { label: '掘り下げる', fn: pressLine },
+    { label: '掘り下げ', fn: pressLine },
     { label: '提出する', cls: 'go', fn: () => openEvidence('court') },
     { label: '▶', cls: 'sm', fn: () => { CT.i = (CT.i + 1) % n; showStatement(); } },
   ]);
