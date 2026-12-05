@@ -1,6 +1,6 @@
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v0.2';
+  var VERSION = 'v0.3';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES);
   var BY_ID = {};
@@ -28,7 +28,7 @@
 
   /* ---------- ブロックの定義 ---------- */
   var OPDEF = {
-    fwd: { label: '前に進む', ico: '⬆', num: true, unit: 'マス' },
+    fwd: { label: '前に進む', ico: '⬆', num: 'n', unit: 'マス' },
     right: { label: '右を向く', ico: '↱' },
     left: { label: '左を向く', ico: '↰' },
     jump: { label: 'ジャンプ', ico: '⤴' },
@@ -36,31 +36,91 @@
     drop: { label: 'おろす', ico: '⬇' },
     place: { label: '置く', ico: '🧱', where: true },
     dig: { label: 'こわす', ico: '⛏', where: true },
-    wait: { label: '待つ', ico: '⏳', num: true, unit: 'ターン' },
-    rep: { label: 'くりかえす', ico: '🔁', num: true, unit: '回' }
+    wait: { label: '待つ', ico: '⏳', num: 'n', unit: 'ターン' },
+    rep: { label: 'くりかえす', ico: '🔁', num: 'n', unit: '回', cont: true },
+    attack: { label: 'こうげき', ico: '💥' },
+    energy: { label: 'ためる', ico: '⚡' },
+    if: { label: 'もし', ico: '❓', cont: true, cond: true },
+    ifelse: { label: 'もし／ちがうなら', ico: '❓' },
+    while: { label: 'のあいだ くりかえす', ico: '🔄', cont: true, cond: true },
+    until: { label: 'まで待つ', ico: '⏸', cond: true }
   };
-  var WHERE = { front: '前', below: '前の下' };
-  var ROBOT_NAME = { carrier: '運ぶロボ', builder: '工事ロボ' };
-  function range(st, op) {
-    var r = (st.ranges && st.ranges[op]) || (op === 'rep' ? [1, 10] : [1, 9]);
-    return r;
+  var WHERE = { front: '前', below: '前の下', above: '前の上' };
+  var ROBOT_NAME = { carrier: '運ぶロボ', builder: '工事ロボ', weapon: '武器ロボ' };
+  var ROBOT_ICO = { carrier: '📦', builder: '🔨', weapon: '⚔️' };
+  var CONDS = {
+    wallF: ['前がかべ', '前がかべじゃない'],
+    holeF: ['前があな', '前があなじゃない'],
+    pathF: ['前に道がある', '前に道がない'],
+    enemyF: ['前に敵がいる', '前に敵がいない'],
+    rockF: ['前に岩がある', '前に岩がない'],
+    targetF: ['前にねらえるものがある', '前にねらえるものがない'],
+    cargoF: ['前ににもつがある', '前ににもつがない'],
+    carry: ['にもつを持っている', 'にもつを持っていない'],
+    safeF: ['前があんぜん', '前があぶない'],
+    atGoal: ['ゴールにいる', 'ゴールにいない'],
+    enemyLeft: ['敵がのこっている', '敵がもういない'],
+    'mark:R': ['足もとが右矢印', '足もとが右矢印じゃない'],
+    'mark:L': ['足もとが左矢印', '足もとが左矢印じゃない'],
+    'mark:J': ['足もとがジャンプ矢印', '足もとがジャンプ矢印じゃない']
+  };
+  var VALS = { hp: '前のつよさ', energy: 'エネルギー', x: 'ロボットのx', z: 'ロボットのz', turn: 'ターン', box: '前のはこの数', dist: '前の的までのきょり' };
+  var CMPS = ['=', '<', '>', '≠', '≦', '≧'];
+  var CMPL = { '=': '＝', '<': '＜', '>': '＞', '≠': '≠', '≦': '≦', '≧': '≧' };
+
+  function range(st, op, tab) {
+    var r = st.ranges || {};
+    if (tab === 'weapon' && r['w' + op]) return r['w' + op];
+    if (r[op]) return r[op];
+    return op === 'rep' ? [1, 10] : op === 'energy' ? [1, 3] : op === 'cmp' ? [0, 20] : [1, 9];
   }
-  function nodeText(n, hideNum) {
-    var d = OPDEF[n.op], s = d.label;
-    if (d.where) s += '［' + (hideNum ? '？' : WHERE[n.where]) + '］';
-    if (d.num) s += ' ' + (hideNum ? '？' : n.n) + (n.op === 'fwd' ? '' : d.unit);
+  function exprText(e, hide) {
+    if (!e) return '0';
+    if (hide) return '？';
+    if (e.k === 'num') return String(e.v);
+    if (e.k === 'sense') return VALS[e.v] || e.v;
+    if (e.k === 'var' || e.k === 'param') return e.v;
+    if (e.k === 'op') return '(' + exprText(e.a) + ' ' + e.o + ' ' + exprText(e.b) + ')';
+    if (e.k === 'call') return e.f + '()';
+    return '?';
+  }
+  function condKey(c) {
+    if (!c) return { key: 'wallF', neg: 0 };
+    if (c.k === 'not' && c.a && c.a.k === 'sense') return { key: c.a.v + (c.a.arg ? ':' + c.a.arg : ''), neg: 1 };
+    if (c.k === 'sense') return { key: c.v + (c.arg ? ':' + c.arg : ''), neg: 0 };
+    return { key: 'cmp', neg: 0 };
+  }
+  function condText(c, hide) {
+    var k = condKey(c);
+    if (k.key === 'cmp') { var cc = c.k === 'not' ? c.a : c; return exprText(cc.a, false) + ' ' + CMPL[cc.o] + ' ' + exprText(cc.b, hide); }
+    return (CONDS[k.key] || [k.key, k.key + 'じゃない'])[k.neg];
+  }
+  function nodeText(n, hide) {
+    var d = OPDEF[n.op] || { label: n.op };
+    if (n.op === 'if') return 'もし ' + condText(n.c, hide) + ' なら';
+    if (n.op === 'while') return condText(n.c, hide) + ' のあいだ くりかえす';
+    if (n.op === 'until') return condText(n.c, hide) + ' まで待つ';
+    if (n.op === 'energy') return 'ためる ' + (n.o === '+' ? '＋' : n.o) + exprText(n.e, hide);
+    var s = d.label;
+    if (d.where) s += '［' + (hide ? '？' : WHERE[n.where]) + '］';
+    if (d.num) s += ' ' + exprText(n.n, hide) + (n.op === 'fwd' ? '' : d.unit);
     return s;
   }
-  function progText(list, hideNum, ind) {
+  function progText(list, hide, ind) {
     ind = ind || '';
     return list.map(function (n) {
-      var line = ind + nodeText(n, hideNum);
-      if (n.op === 'rep') line += '\n' + (n.body.length ? progText(n.body, hideNum, ind + '　　') : ind + '　　（からっぽ）');
+      var line = ind + nodeText(n, hide);
+      if (n.body) line += '\n' + (n.body.length ? progText(n.body, hide, ind + '　　') : ind + '　　（からっぽ）');
+      if (n.els) line += '\n' + ind + 'ちがうなら' + '\n' + (n.els.length ? progText(n.els, hide, ind + '　　') : ind + '　　（からっぽ）');
       return line;
     }).join('\n');
   }
   function shortText(list) {
-    return list.map(function (n) { return n.op === 'rep' ? nodeText(n) + '{' + shortText(n.body) + '}' : nodeText(n); }).join(' / ');
+    return list.map(function (n) {
+      var s = nodeText(n);
+      if (n.body) s += '{' + shortText(n.body) + (n.els ? '|' + shortText(n.els) : '') + '}';
+      return s;
+    }).join(' / ');
   }
 
   /* ---------- 画面きりかえ ---------- */
@@ -100,16 +160,18 @@
 
   /* ---------- タイトル ---------- */
   var TITLE_STAGE = {
-    id: 'title', robot: 'carrier',
+    id: 'title',
     h: ['..1111..', '.122221.', '11233211', '12344321', '12344321', '11233211', '.122221.', '..1111..'],
-    start: [2, 5, 1], goal: [4, 3], cargos: [[5, 5]], clear: []
+    robots: [{ t: 'carrier', at: [2, 5, 1] }, { t: 'builder', at: [5, 2, 3] }, { t: 'weapon', at: [2, 2, 2] }],
+    enemies: [{ t: 'normal', at: [5, 5], d: 3 }],
+    goal: [4, 3], cargos: [[1, 3]], clear: []
   };
   function anyProgress() { for (var k in save.st) if (save.st[k].p) return true; return false; }
   function showTitle() {
     show('scTitle');
     VIEW.setRobotSkin(save.skin);
     var w = SIM.load(TITLE_STAGE);
-    VIEW.build(TITLE_STAGE, w, { title: true, skin: 'grass', extraRobots: [{ type: 'builder', x: 5, y: w.heights[2][5], z: 2, d: 3 }] });
+    VIEW.build(TITLE_STAGE, w, { title: true, skin: 'grass' });
     VIEW.setHost($('scTitle'));
     $('tStart').textContent = anyProgress() ? 'つづきから' : 'はじめる';
     AUDIO.playBgm('title');
@@ -118,6 +180,11 @@
   $('tSet').addEventListener('click', openSettings);
 
   /* ---------- ステージ選択 ---------- */
+  var BANDS = {
+    grass: 'linear-gradient(90deg,#5cc04a,#bfe86a)', forest: 'linear-gradient(90deg,#2f8a4a,#7dcf6a)',
+    volcano: 'linear-gradient(90deg,#7a2b2b,#ff7a3d)', village: 'linear-gradient(90deg,#5cc04a,#ffd34d)',
+    desert: 'linear-gradient(90deg,#d99a3a,#ffe2a0)', snow: 'linear-gradient(90deg,#7fa8dd,#eef6ff)'
+  };
   function passed(id) { var s = save.st[id]; return !!(s && s.p); }
   function unlocked(st) { return save.unlockAll || st.index === 0 || passed(STAGES[st.index - 1].id); }
   function currentStage() {
@@ -130,8 +197,7 @@
     AUDIO.playBgm('title');
     var cur = currentStage(), h = '';
     CHAPTERS.forEach(function (c) {
-      var band = c.skin === 'forest' ? 'linear-gradient(90deg,#2f8a4a,#7dcf6a)' : 'linear-gradient(90deg,#5cc04a,#bfe86a)';
-      h += '<div class="chap"><h2>' + c.ch + '章 ' + esc(c.name) + '<small>' + esc(c.sub) + '</small></h2><div class="band" style="background:' + band + '"></div><div class="tiles">';
+      h += '<div class="chap"><h2>' + c.ch + '章 ' + esc(c.name) + '<small>' + esc(c.sub) + '</small></h2><div class="band" style="background:' + (BANDS[c.skin] || BANDS.grass) + '"></div><div class="tiles">';
       STAGES.filter(function (s) { return s.ch === c.ch; }).forEach(function (s) {
         var ss = save.st[s.id] || {}, lock = !unlocked(s);
         h += '<button class="tile' + (s.challenge ? ' chal' : '') + (lock ? ' lock' : '') + (s === cur ? ' cur' : '') + '" data-st="' + s.id + '">' +
@@ -140,7 +206,7 @@
       });
       h += '</div></div>';
     });
-    h += '<div class="chap" style="text-align:center;font-size:13px;color:#4a5a86">試作版は2章までです。3章「ぶき」から先は、遊んだようすを見ながら作っていきます。<br>✓クリア　◆みじかい（ブロックが少ない）　⚡はやい（ターンが少ない）</div>';
+    h += '<div class="chap" style="text-align:center;font-size:13px;color:#4a5a86">試作版は' + CHAPTERS.length + '章までです。続きは、遊んだようすを見ながら作っていきます。<br>✓クリア　◆みじかい（ブロックが少ない）　⚡はやい（ターンが少ない）</div>';
     $('sList').innerHTML = h;
     var curEl = $('sList').querySelector('.tile.cur');
     if (curEl) setTimeout(function () { curEl.scrollIntoView({ block: 'center' }); }, 30);
@@ -156,103 +222,249 @@
   $('sSkin').addEventListener('click', openSkins);
 
   /* ---------- ゲーム ---------- */
-  var G = { st: null, prog: [], sel: { p: null, i: 0 }, undo: [], redo: [], cur: '[]', running: false, step: false, stopReq: false, busy: false, records: null, idx: 0, result: null, dirty: false, range: false, ra: null, rb: null, t0: 0, runs: 0 };
+  var G = { st: null, proj: {}, tab: 'r0', tabs: [], prog: [], sel: { p: null, b: null, i: 0 }, selBy: {}, undo: [], redo: [], cur: '', running: false, step: false, stopReq: false, busy: false, outs: null, pat: 0, viewPat: 0, records: null, idx: 0, result: null, dirty: false, range: false, ra: null, t0: 0, runs: 0 };
   var gView = $('gView'), gProg = $('gProg');
   if (window.ResizeObserver) new ResizeObserver(function () { if (screen === 'scGame' || screen === 'scTitle') VIEW.resize(); }).observe(gView);
   if (window.ResizeObserver) new ResizeObserver(function () { if (screen === 'scTitle') VIEW.resize(); }).observe($('scTitle'));
 
   function chapterOf(st) { for (var i = 0; i < CHAPTERS.length; i++) if (CHAPTERS[i].ch === st.ch) return CHAPTERS[i]; return CHAPTERS[0]; }
+  function tabInfo(key) { for (var i = 0; i < G.tabs.length; i++) if (G.tabs[i].key === key) return G.tabs[i]; return G.tabs[0]; }
+  function tabLabel(t) {
+    if (t.kind === 'weapon') return '⚡ぶき';
+    if (t.kind === 'func') return '📦' + t.key;
+    if (t.shared) return '🤖' + t.rids.length + '台いっしょ';
+    var same = G.tabs.filter(function (x) { return x.kind === 'robot' && x.type === t.type; });
+    return ROBOT_ICO[t.type] + ROBOT_NAME[t.type] + (same.length > 1 ? (same.indexOf(t) + 1) : '');
+  }
+  function paletteFor(t) {
+    var st = G.st;
+    if (t.kind === 'weapon') return st.wpalette || [];
+    if (Array.isArray(st.palette)) return st.palette;
+    return st.palette[t.type] || st.palette[t.key] || [];
+  }
+  function projSpecStr() { return JSON.stringify({ p: SIM.projectSpec(G.proj), t: G.tab }); }
   function openStage(id) {
     var st = BY_ID[id];
     G.st = st;
+    G.tabs = SIM.tabsFor(st);
     var ss = sst(id);
-    var spec = ss.last || st.initial || [];
-    G.prog = SIM.fromSpec(spec);
-    G.cur = JSON.stringify(SIM.toSpec(G.prog));
-    G.undo = []; G.redo = []; G.range = false; G.ra = G.rb = null;
-    G.sel = { p: null, i: G.prog.length };
-    G.runs = 0; G.t0 = Date.now();
+    G.proj = SIM.normProject(st, ss.last || st.initial || []);
+    G.tab = G.tabs[0].key; G.prog = G.proj[G.tab];
+    G.selBy = {};
+    G.sel = { p: null, b: null, i: G.prog.length };
+    G.cur = projSpecStr();
+    G.undo = []; G.redo = []; G.range = false; G.ra = null;
+    G.runs = 0; G.t0 = Date.now(); G.viewPat = 0;
     show('scGame');
     VIEW.setRobotSkin(save.skin);
     VIEW.stopTitle();
     VIEW.setHost(gView);
+    VIEW.setFocus(0);
     resetWorld(true);
     $('gName').innerHTML = esc(st.id + ' ' + st.name) + '<small>' + chapterOf(st).ch + '章 ' + esc(chapterOf(st).name) + '</small>';
-    $('gRobotName').textContent = '🤖 ' + ROBOT_NAME[st.robot];
-    renderGoals(); renderPalette(); renderProg(); setRunUI(false);
+    renderGoals(); renderTabs(); renderPalette(); renderProg(); setRunUI(false);
     $('bSpeed').textContent = '×' + save.speed;
     $('vCut').classList.toggle('on', VIEW.isCutaway());
     $('pRange').classList.remove('on');
-    $('pRange').classList.toggle('hidden', st.palette.indexOf('rep') < 0);
     $('bRun').classList.toggle('pulse', !save.seen.ran);
     showBubble('<b>' + esc(st.id + ' ' + st.name) + '</b><br>' + esc(st.intro), 'info', [{ t: 'OK', act: 'close' }]);
     log({ e: 'start', s: id });
     AUDIO.playBgm(chapterOf(st).skin);
   }
+  var busyCache = {};
+  function busyFor(st, vi) {
+    var key = st.id + '#' + vi;
+    if (busyCache[key]) return busyCache[key];
+    var busy = {};
+    function mark(x, z) { busy[x + ',' + z] = 1; }
+    try {
+      var out = SIM.run(st, SIM.normProject(st, st.model), vi);
+      out.records.forEach(function (rc) {
+        rc.acts.forEach(function (a) { mark(a.from.x, a.from.z); if (a.to) mark(a.to.x, a.to.z); a.events.forEach(function (e) { if (e.x != null) mark(e.x, e.z); if (e.to) mark(e.to.x, e.to.z); }); });
+        rc.en.forEach(function (e) { mark(e.from.x, e.from.z); if (e.to) mark(e.to.x, e.to.z); });
+      });
+      var w = SIM.load(st, vi);
+      w.robots.forEach(function (r) { mark(r.x, r.z); });
+      w.goals.concat(w.targets, w.switches, w.cargos, w.rocks, w.ghosts).forEach(function (o) { mark(o.x, o.z); });
+      w.enemies.forEach(function (e) { mark(e.x, e.z); (e.path || []).forEach(function (p) { mark(p[0], p[1]); }); });
+      Object.keys(w.marks).forEach(function (k) { busy[k] = 1; });
+      Object.keys(w.magma).forEach(function (k) { var p = k.split(','); mark(+p[0], +p[2]); });
+      if (w.base) for (var x = w.base.x0 - 1; x <= w.base.x0 + w.base.w; x++) for (var z = w.base.z0 - 1; z <= w.base.z0 + w.base.d; z++) mark(x, z);
+    } catch (e) {}
+    busyCache[key] = busy;
+    return busy;
+  }
+  function patIndex() { return G.st.tests ? G.viewPat : null; }
   function resetWorld(first) {
-    var w = SIM.load(G.st);
-    VIEW.build(G.st, w, { skin: chapterOf(G.st).skin });
+    var vi = patIndex();
+    var w = SIM.load(G.st, vi);
+    VIEW.build(SIM.variant(G.st, vi), w, { skin: chapterOf(G.st).skin, busy: busyFor(G.st, vi) });
     G.dirty = false;
-    renderInfo(w.robot.y, w.inv, null);
+    renderInfo(w.robots[Math.min(focusRid(), w.robots.length - 1)].y, w.inv, null);
     if (!first) clearMarks();
   }
+  function focusRid() { var t = tabInfo(G.tab); return t && t.kind === 'robot' ? t.rids[0] : 0; }
   function renderInfo(h, inv, turn) {
     var s = '<span class="chip">高さ ' + h + '</span>';
     if (G.st.inventory) s += '<span class="chip">置けるブロック のこり ' + inv + '</span>';
     if (turn != null) s += '<span class="chip">ターン ' + turn + '</span>';
+    if (G.st.tests) {
+      if (G.running) s += '<span class="chip">パターン ' + (G.pat + 1) + ' / ' + G.st.tests.length + '</span>';
+      else {
+        s += '<span class="chip pats">パターン';
+        for (var i = 0; i < G.st.tests.length; i++) s += '<button class="pat' + (i === G.viewPat ? ' on' : '') + '" data-pat="' + i + '">' + (i + 1) + '</button>';
+        s += '</span>';
+      }
+    }
     $('gInfo').innerHTML = s;
   }
+  $('gInfo').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pat]'); if (!b || G.running) return;
+    G.viewPat = +b.dataset.pat; AUDIO.sfx('select'); resetWorld(); hideBubble();
+  });
   function renderGoals() {
     var st = G.st, ss = sst(st.id);
     $('gGoals').innerHTML =
       '<div class="goal' + (ss.s ? ' on' : '') + (st.required === 'short' ? ' req' : '') + '">◆みじかい<b>' + st.target.blocks + 'こ</b></div>' +
       '<div class="goal' + (ss.f ? ' on' : '') + '">⚡はやい<b>' + st.target.turns + 'ターン</b></div>';
   }
-  function renderPalette() {
-    $('gPalette').innerHTML = G.st.palette.map(function (op) {
-      var d = OPDEF[op];
-      var extra = d.where ? '［前］' : '';
-      return '<button class="blk op-' + op + '" data-op="' + op + '"><span class="ico">' + d.ico + '</span>' + d.label + extra + '</button>';
+  function renderTabs() {
+    var multi = G.tabs.length > 1;
+    $('gTabs').classList.toggle('hidden', !multi);
+    $('gTabs').innerHTML = G.tabs.map(function (t) {
+      var n = SIM.countBlocks(G.proj[t.key]);
+      return '<button class="tab k-' + t.kind + (t.key === G.tab ? ' on' : '') + '" data-tab="' + t.key + '">' + esc(tabLabel(t)) + '<small>' + n + '</small></button>';
     }).join('');
+    var cur = tabInfo(G.tab);
+    $('gRobotName').textContent = multi ? (cur.kind === 'weapon' ? '⚡ ぶきのプログラム' : tabLabel(cur)) : '🤖 ' + ROBOT_NAME[cur.type];
+  }
+  function switchTab(key, quiet) {
+    if (key === G.tab || !G.proj[key]) return;
+    G.selBy[G.tab] = G.sel;
+    G.tab = key; G.prog = G.proj[key];
+    G.sel = G.selBy[key] || { p: null, b: null, i: G.prog.length };
+    if (G.range) exitRange();
+    var t = tabInfo(key);
+    if (t.kind === 'robot') VIEW.setFocus(t.rids[0]);
+    if (!quiet) AUDIO.sfx('select');
+    renderTabs(); renderPalette(); renderProg();
+  }
+  $('gTabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]'); if (!b) return;
+    switchTab(b.dataset.tab);
+  });
+  function renderPalette() {
+    var t = tabInfo(G.tab), pal = paletteFor(t), h = '';
+    pal.forEach(function (op) {
+      var d = OPDEF[op];
+      if (!d) return;
+      var extra = d.where ? '［前］' : '';
+      h += '<button class="blk op-' + op + '" data-op="' + op + '"><span class="ico">' + d.ico + '</span>' + d.label + extra + '</button>';
+      if (op === 'if') h += '<button class="blk op-if" data-op="ifelse"><span class="ico">' + OPDEF.ifelse.ico + '</span>' + OPDEF.ifelse.label + '</button>';
+    });
+    $('gPalette').innerHTML = h;
+    $('pRange').classList.toggle('hidden', !pal.some(function (o) { return OPDEF[o] && OPDEF[o].cont; }));
   }
 
   /* ---------- プログラムの表示 ---------- */
   function renderProg() {
-    gProg.innerHTML = renderList(G.prog, null);
-    $('gCount').textContent = 'ブロック' + SIM.countBlocks(G.prog) + 'こ・めやす' + G.st.target.blocks + 'こ';
+    gProg.innerHTML = renderList(G.prog, null, null);
+    var total = SIM.projectBlocks(G.st, G.proj);
+    $('gCount').textContent = 'ブロック' + total + 'こ・めやす' + G.st.target.blocks + 'こ';
     $('pUndo').disabled = !G.undo.length; $('pRedo').disabled = !G.redo.length;
+    if (G.tabs.length > 1) $('gTabs').querySelectorAll('.tab').forEach(function (el) { var k = el.dataset.tab; el.querySelector('small').textContent = SIM.countBlocks(G.proj[k]); });
     var sel = gProg.querySelector('.slot.sel');
     if (sel) sel.scrollIntoView({ block: 'nearest' });
   }
-  function renderList(list, pid) {
+  function renderList(list, pid, br) {
     var h = '';
     for (var i = 0; i <= list.length; i++) {
-      var isSel = G.sel.p === pid && G.sel.i === i;
+      var isSel = G.sel.p === pid && (G.sel.b || null) === (br || null) && G.sel.i === i;
       var hint = (pid === null && list.length === 0) ? ' empty-hint' : '';
-      h += '<div class="slot' + (isSel ? ' sel' : '') + hint + '" data-p="' + (pid || '') + '" data-i="' + i + '"></div>';
+      h += '<div class="slot' + (isSel ? ' sel' : '') + hint + '" data-p="' + (pid || '') + '" data-b="' + (br || '') + '" data-i="' + i + '"></div>';
       if (i < list.length) h += nodeHtml(list[i]);
     }
     return h;
   }
-  function numSelect(n, op) {
-    var r = range(G.st, op), h = '<select data-id="' + n.id + '" data-k="n" aria-label="数">';
-    var hi = Math.max(r[1], n.n);
-    for (var v = r[0]; v <= hi; v++) h += '<option value="' + v + '"' + (v === n.n ? ' selected' : '') + '>' + v + '</option>';
+  function valOpt(e) {
+    if (!e) return 'n:0';
+    if (e.k === 'num') return 'n:' + e.v;
+    if (e.k === 'sense') return 's:' + e.v;
+    if (e.k === 'var') return 'v:' + e.v;
+    if (e.k === 'param') return 'p:' + e.v;
+    return 'x';
+  }
+  function parseVal(s) {
+    var k = s.slice(0, 1), v = s.slice(2);
+    if (k === 'n') return { k: 'num', v: +v };
+    if (k === 's') return { k: 'sense', v: v };
+    if (k === 'v') return { k: 'var', v: v };
+    if (k === 'p') return { k: 'param', v: v };
+    return { k: 'num', v: 0 };
+  }
+  function valSelect(id, key, e, r, tokens) {
+    var cur = valOpt(e), h = '<select data-id="' + id + '" data-k="' + key + '" aria-label="数">', found = false;
+    (tokens || []).forEach(function (t) {
+      var o = 's:' + t; if (o === cur) found = true;
+      h += '<option value="' + o + '"' + (o === cur ? ' selected' : '') + '>' + esc(VALS[t] || t) + '</option>';
+    });
+    var hi = r[1];
+    if (e && e.k === 'num' && e.v > hi) hi = e.v;
+    var lo = r[0];
+    if (e && e.k === 'num' && e.v < lo) lo = e.v;
+    for (var v = lo; v <= hi; v++) {
+      var o2 = 'n:' + v; if (o2 === cur) found = true;
+      h += '<option value="' + o2 + '"' + (o2 === cur ? ' selected' : '') + '>' + v + '</option>';
+    }
+    if (!found) h += '<option value="' + esc(cur) + '" selected>' + esc(exprText(e)) + '</option>';
     return h + '</select>';
   }
   function whereSelect(n) {
-    return '<select data-id="' + n.id + '" data-k="where" aria-label="場所">' +
-      '<option value="front"' + (n.where === 'front' ? ' selected' : '') + '>前</option>' +
-      '<option value="below"' + (n.where === 'below' ? ' selected' : '') + '>前の下</option></select>';
+    var ws = G.st.wheres || ['front', 'below'];
+    if (ws.indexOf(n.where) < 0) ws = ws.concat([n.where]);
+    return '<select data-id="' + n.id + '" data-k="where" aria-label="場所">' + ws.map(function (w) {
+      return '<option value="' + w + '"' + (n.where === w ? ' selected' : '') + '>' + WHERE[w] + '</option>';
+    }).join('') + '</select>';
+  }
+  function condHtml(n) {
+    var st = G.st, k = condKey(n.c), list = st.conds || ['wallF'];
+    var h = '<select class="cond" data-id="' + n.id + '" data-k="c" aria-label="じょうけん">';
+    var found = false;
+    list.forEach(function (c) {
+      if (c === 'cmp') { h += '<option value="cmp"' + (k.key === 'cmp' ? ' selected' : '') + '>くらべる…</option>'; if (k.key === 'cmp') found = true; return; }
+      var L = CONDS[c] || [c, c + 'じゃない'];
+      [0, 1].forEach(function (neg) {
+        var sel = k.key === c && k.neg === neg; if (sel) found = true;
+        h += '<option value="' + c + '|' + neg + '"' + (sel ? ' selected' : '') + '>' + esc(L[neg]) + '</option>';
+      });
+    });
+    if (!found) h += '<option selected>' + esc(condText(n.c)) + '</option>';
+    h += '</select>';
+    if (k.key === 'cmp') {
+      var c2 = n.c.k === 'not' ? n.c.a : n.c, r = range(st, 'cmp');
+      h += valSelect(n.id, 'ca', c2.a, r, st.vals) +
+        '<select data-id="' + n.id + '" data-k="co" aria-label="くらべかた">' + CMPS.map(function (o) { return '<option value="' + o + '"' + (c2.o === o ? ' selected' : '') + '>' + CMPL[o] + '</option>'; }).join('') + '</select>' +
+        valSelect(n.id, 'cb', c2.b, r, st.vals);
+    }
+    return h;
   }
   function nodeHtml(n) {
-    var d = OPDEF[n.op];
-    var inner = '<span class="ico">' + d.ico + '</span><span>' + d.label + '</span>';
-    if (d.where) inner += whereSelect(n);
-    if (d.num) inner += numSelect(n, n.op) + (n.op === 'fwd' ? '' : '<span class="num">' + d.unit + '</span>');
+    var d = OPDEF[n.op] || { label: n.op, ico: '?' }, tab = tabInfo(G.tab).kind;
+    var inner = '<span class="ico">' + d.ico + '</span>';
+    if (n.op === 'if') inner += '<span>もし</span>' + condHtml(n) + '<span>なら</span>';
+    else if (n.op === 'while') inner += condHtml(n) + '<span>のあいだ くりかえす</span>';
+    else if (n.op === 'until') inner += condHtml(n) + '<span>まで待つ</span>';
+    else if (n.op === 'energy') inner += '<span>ためる ＋</span>' + valSelect(n.id, 'e', n.e, range(G.st, 'energy', tab), G.st.evals);
+    else {
+      inner += '<span>' + d.label + '</span>';
+      if (d.where) inner += whereSelect(n);
+      if (d.num) inner += valSelect(n.id, 'n', n.n, range(G.st, n.op, tab), G.st.nvals) + (n.op === 'fwd' ? '' : '<span class="num">' + d.unit + '</span>');
+    }
     var cls = 'blk op-' + n.op + markCls(n.id);
-    if (n.op === 'rep') {
-      return '<div class="rep"><div class="' + cls + '" data-id="' + n.id + '">' + inner + '</div><div class="body">' + renderList(n.body, n.id) + '</div><div class="foot"></div></div>';
+    if (d.cont) {
+      var h = '<div class="cont c-' + n.op + '"><div class="' + cls + '" data-id="' + n.id + '">' + inner + '</div><div class="body">' + renderList(n.body, n.id, 'body') + '</div>';
+      if (n.op === 'if' && n.els) h += '<div class="els" data-id="' + n.id + '">ちがうなら</div><div class="body">' + renderList(n.els, n.id, 'els') + '</div>';
+      return h + '<div class="foot"></div></div>';
     }
     return '<div class="' + cls + '" data-id="' + n.id + '">' + inner + '</div>';
   }
@@ -270,34 +482,38 @@
     var el = gProg.querySelector('.blk[data-id="' + id + '"]');
     if (el) { el.classList.add('warn'); if (first) el.classList.add('warn1'); }
   }
-  function setMark(id, cls) {
+  function setMarks(ids, cls) {
     gProg.querySelectorAll('.blk.' + cls).forEach(function (el) { el.classList.remove(cls); });
     for (var k in marks) if (marks[k] === cls) delete marks[k];
-    if (!id) return;
-    marks[id] = cls;
-    var el = gProg.querySelector('.blk[data-id="' + id + '"]');
-    if (el) { el.classList.add(cls); el.scrollIntoView({ block: 'nearest' }); }
+    (ids || []).forEach(function (id, i) {
+      marks[id] = cls;
+      var el = gProg.querySelector('.blk[data-id="' + id + '"]');
+      if (el) { el.classList.add(cls); if (i === 0) el.scrollIntoView({ block: 'nearest' }); }
+    });
   }
+  function setMark(id, cls) { setMarks(id ? [id] : [], cls); }
   function clearMarks() { marks = {}; warnSet = {}; gProg.querySelectorAll('.blk.run,.blk.err,.blk.pick1,.blk.inrange,.blk.warn').forEach(function (el) { el.classList.remove('run', 'err', 'pick1', 'inrange', 'warn', 'warn1'); }); }
 
   /* ---------- ノードの検索と編集 ---------- */
-  function listOf(pid) {
+  function listOf(pid, br) {
     if (!pid) return G.prog;
-    var f = find(pid); return f ? f.node.body : G.prog;
+    var f = find(pid); if (!f) return G.prog;
+    return br === 'els' ? (f.node.els || (f.node.els = [])) : f.node.body;
   }
-  function find(id, list, pid) {
-    list = list || G.prog; pid = pid || null;
+  function find(id, list, pid, br) {
+    list = list || G.prog; pid = pid || null; br = br || null;
     for (var i = 0; i < list.length; i++) {
       var n = list[i];
-      if (n.id === id) return { node: n, list: list, index: i, pid: pid };
-      if (n.body) { var r = find(id, n.body, n.id); if (r) return r; }
+      if (n.id === id) return { node: n, list: list, index: i, pid: pid, br: br };
+      if (n.body) { var r = find(id, n.body, n.id, 'body'); if (r) return r; }
+      if (n.els) { var r2 = find(id, n.els, n.id, 'els'); if (r2) return r2; }
     }
     return null;
   }
   function commit(fn, sound) {
     var before = G.cur;
     fn();
-    var after = JSON.stringify(SIM.toSpec(G.prog));
+    var after = projSpecStr();
     if (after === before) { renderProg(); return; }
     G.undo.push(before); if (G.undo.length > 60) G.undo.shift();
     G.redo = [];
@@ -309,32 +525,47 @@
     if (G.dirty) resetWorld();
     clearMarks();
     hideBubble();
-    var ss = sst(G.st.id); ss.last = SIM.toSpec(G.prog); writeSave();
+    var ss = sst(G.st.id); ss.last = SIM.projectSpec(G.proj); writeSave();
     renderProg();
   }
   function restoreSpec(specStr) {
-    // id は新しく振り直す。選択位置は一番最後へ
-    G.prog = SIM.fromSpec(JSON.parse(specStr));
+    var o = JSON.parse(specStr);
+    G.proj = SIM.normProject(G.st, o.p);
+    G.tab = o.t && G.proj[o.t] ? o.t : G.tabs[0].key;
+    G.prog = G.proj[G.tab];
     G.cur = specStr;
-    G.sel = { p: null, i: G.prog.length };
+    G.sel = { p: null, b: null, i: G.prog.length };
+    renderTabs(); renderPalette();
     afterEdit();
   }
+  function firstCond() {
+    var c = (G.st.conds || ['wallF'])[0];
+    if (c === 'cmp') return { k: 'cmp', o: '=', a: { k: 'sense', v: (G.st.vals || ['hp'])[0] }, b: { k: 'num', v: range(G.st, 'cmp')[0] } };
+    var p = c.split(':');
+    return p[1] ? { k: 'sense', v: p[0], arg: p[1] } : { k: 'sense', v: p[0] };
+  }
   function newNode(op) {
-    var n = { id: SIM.newId(), op: op };
-    if (op === 'fwd' || op === 'wait') n.n = 1;
-    if (op === 'rep') { n.n = 2; n.body = []; }
+    var tab = tabInfo(G.tab).kind;
+    var n = { id: SIM.newId(), op: op === 'ifelse' ? 'if' : op };
+    if (op === 'fwd' || op === 'wait') n.n = { k: 'num', v: 1 };
+    if (op === 'rep') { n.n = { k: 'num', v: Math.max(2, range(G.st, 'rep', tab)[0]) }; n.body = []; }
     if (op === 'place' || op === 'dig') n.where = 'front';
+    if (op === 'energy') { n.o = '+'; n.e = { k: 'num', v: range(G.st, 'energy', tab)[1] }; }
+    if (op === 'if' || op === 'ifelse') { n.c = firstCond(); n.body = []; n.els = op === 'ifelse' ? [] : null; }
+    if (op === 'while') { n.c = firstCond(); n.body = []; }
+    if (op === 'until') n.c = firstCond();
     return n;
   }
   function insertOp(op) {
     if (G.running) return;
     var n = newNode(op);
     commit(function () {
-      var list = listOf(G.sel.p), i = Math.min(G.sel.i, list.length);
+      var list = listOf(G.sel.p, G.sel.b), i = Math.min(G.sel.i, list.length);
       list.splice(i, 0, n);
-      if (op === 'rep') G.sel = { p: n.id, i: 0 };
-      else G.sel = { p: G.sel.p, i: i + 1 };
+      if (n.body) G.sel = { p: n.id, b: 'body', i: 0 };
+      else G.sel = { p: G.sel.p, b: G.sel.b, i: i + 1 };
     }, 'add');
+    renderTabs();
   }
 
   /* ---------- タップ操作 ---------- */
@@ -348,9 +579,11 @@
     if (e.target.closest('select')) return;
     var slot = e.target.closest('.slot');
     if (slot) {
-      G.sel = { p: slot.dataset.p || null, i: +slot.dataset.i };
+      G.sel = { p: slot.dataset.p || null, b: slot.dataset.b || null, i: +slot.dataset.i };
       AUDIO.sfx('select'); renderProg(); return;
     }
+    var els = e.target.closest('.els[data-id]');
+    if (els) { openBlockMenu(els.dataset.id); return; }
     var blk = e.target.closest('.blk[data-id]');
     if (!blk) return;
     if (G.range) { rangePick(blk.dataset.id); return; }
@@ -359,23 +592,45 @@
   gProg.addEventListener('change', function (e) {
     var s = e.target.closest('select'); if (!s) return;
     var f = find(s.dataset.id); if (!f) return;
-    var v = s.dataset.k === 'n' ? +s.value : s.value;
-    commit(function () { f.node[s.dataset.k] = v; }, 'select');
+    var k = s.dataset.k, v = s.value, n = f.node;
+    commit(function () {
+      if (k === 'where') n.where = v;
+      else if (k === 'n' || k === 'e') n[k] = parseVal(v);
+      else if (k === 'c') {
+        if (v === 'cmp') n.c = { k: 'cmp', o: '=', a: { k: 'sense', v: (G.st.vals || ['hp'])[0] }, b: { k: 'num', v: range(G.st, 'cmp')[0] } };
+        else {
+          var p = v.split('|'), kk = p[0].split(':');
+          var sns = kk[1] ? { k: 'sense', v: kk[0], arg: kk[1] } : { k: 'sense', v: kk[0] };
+          n.c = p[1] === '1' ? { k: 'not', a: sns } : sns;
+        }
+      } else if (k === 'ca' || k === 'cb' || k === 'co') {
+        var c = n.c.k === 'not' ? n.c.a : n.c;
+        if (k === 'co') c.o = v; else c[k === 'ca' ? 'a' : 'b'] = parseVal(v);
+      }
+    }, 'select');
   });
 
+  function canWrap() {
+    var pal = paletteFor(tabInfo(G.tab)), out = [];
+    if (pal.indexOf('rep') >= 0) out.push(['rep', '🔁 くりかえすで囲む']);
+    if (pal.indexOf('if') >= 0) out.push(['if', '❓ もしで囲む']);
+    if (pal.indexOf('while') >= 0) out.push(['while', '🔄 〜のあいだで囲む']);
+    return out;
+  }
   function openBlockMenu(id) {
     var f = find(id); if (!f) return;
-    var n = f.node, hasRep = G.st.palette.indexOf('rep') >= 0;
-    var h = '<h3>' + OPDEF[n.op].ico + ' ' + esc(nodeText(n)) + '</h3><div class="mlist">';
+    var n = f.node;
+    var h = '<h3>' + (OPDEF[n.op] ? OPDEF[n.op].ico : '') + ' ' + esc(nodeText(n)) + '</h3><div class="mlist">';
     h += '<button class="btn red" data-act="bDel">🗑 消す</button>';
     h += '<div class="mrow" style="margin:0"><button class="btn" data-act="bUp">▲ 上へ</button><button class="btn" data-act="bDown">▼ 下へ</button></div>';
-    if (hasRep) h += '<button class="btn" data-act="bWrap">🔁 くりかえすで囲む</button>';
-    if (f.pid) h += '<button class="btn" data-act="bOut">↖ くりかえすの外に出す</button>';
-    if (n.op === 'rep') h += '<button class="btn" data-act="bUnwrap">📤 中身だけ残して、くりかえすを消す</button>';
+    canWrap().forEach(function (w) { h += '<button class="btn" data-act="bWrap" data-w="' + w[0] + '">' + w[1] + '</button>'; });
+    if (f.pid) h += '<button class="btn" data-act="bOut">↖ 外に出す</button>';
+    if (n.body) h += '<button class="btn" data-act="bUnwrap">📤 中身だけ残して、このブロックを消す</button>';
+    if (n.op === 'if') h += '<button class="btn" data-act="bElse">' + (n.els ? '✂ 「ちがうなら」を外す' : '➕ 「ちがうなら」を付ける') + '</button>';
     h += '<button class="btn" data-act="bCopy">⧉ コピーして下に入れる</button>';
     h += '<button class="btn" data-act="bAfter">▶ このブロックの後ろに入れる</button>';
     h += '<button class="btn ghost" data-act="close">とじる</button></div>';
-    modalActs.bDel = function () { closeModal(); commit(function () { var g = find(id); g.list.splice(g.index, 1); G.sel = { p: g.pid, i: g.index }; }, 'del'); };
+    modalActs.bDel = function () { closeModal(); commit(function () { var g = find(id); g.list.splice(g.index, 1); G.sel = { p: g.pid, b: g.br, i: g.index }; }, 'del'); renderTabs(); };
     modalActs.bUp = function () {
       closeModal(); commit(function () {
         var g = find(id);
@@ -390,53 +645,62 @@
         else if (g.pid) { var p = find(g.pid); g.list.splice(g.index, 1); p.list.splice(p.index + 1, 0, g.node); }
       }, 'select');
     };
-    modalActs.bWrap = function () { closeModal(); wrapRange(id, id); };
+    modalActs.bWrap = function (b) { closeModal(); wrapRange(id, id, b.dataset.w); };
     modalActs.bOut = function () {
       closeModal(); commit(function () {
         var g = find(id), p = find(g.pid);
         g.list.splice(g.index, 1); p.list.splice(p.index + 1, 0, g.node);
-        G.sel = { p: p.pid, i: p.index + 2 };
+        G.sel = { p: p.pid, b: p.br, i: p.index + 2 };
       }, 'select');
     };
     modalActs.bUnwrap = function () {
       closeModal(); commit(function () {
-        var g = find(id); var body = g.node.body;
+        var g = find(id); var body = g.node.body.concat(g.node.els || []);
         Array.prototype.splice.apply(g.list, [g.index, 1].concat(body));
-        G.sel = { p: g.pid, i: g.index + body.length };
+        G.sel = { p: g.pid, b: g.br, i: g.index + body.length };
       }, 'del');
+    };
+    modalActs.bElse = function () {
+      closeModal(); commit(function () {
+        var g = find(id);
+        if (g.node.els) { g.node.body = g.node.body.concat(g.node.els); g.node.els = null; }
+        else { g.node.els = []; G.sel = { p: id, b: 'els', i: 0 }; }
+      }, 'add');
     };
     modalActs.bCopy = function () {
       closeModal(); commit(function () {
         var g = find(id); var c = SIM.clone([g.node])[0];
-        g.list.splice(g.index + 1, 0, c); G.sel = { p: g.pid, i: g.index + 2 };
+        g.list.splice(g.index + 1, 0, c); G.sel = { p: g.pid, b: g.br, i: g.index + 2 };
       }, 'add');
+      renderTabs();
     };
-    modalActs.bAfter = function () { closeModal(); var g = find(id); G.sel = { p: g.pid, i: g.index + 1 }; renderProg(); };
+    modalActs.bAfter = function () { closeModal(); var g = find(id); G.sel = { p: g.pid, b: g.br, i: g.index + 1 }; renderProg(); };
     modalActs.close = closeModal;
     modal(h);
   }
-  function wrapRange(aId, bId) {
+  function wrapRange(aId, bId, op) {
     commit(function () {
       var a = find(aId), b = find(bId);
       if (!a || !b || a.list !== b.list) return;
       var i0 = Math.min(a.index, b.index), i1 = Math.max(a.index, b.index);
       var items = a.list.splice(i0, i1 - i0 + 1);
-      var r = newNode('rep'); r.body = items;
+      var r = newNode(op || 'rep'); r.body = items;
       a.list.splice(i0, 0, r);
-      G.sel = { p: a.pid, i: i0 + 1 };
+      G.sel = { p: a.pid, b: a.br, i: i0 + 1 };
     }, 'add');
+    renderTabs();
   }
 
   /* まとめてえらぶ */
   $('pRange').addEventListener('click', function () {
     if (G.running) return;
     if (G.range) { exitRange(); return; }
-    G.range = true; G.ra = G.rb = null;
+    G.range = true; G.ra = null;
     $('pRange').classList.add('on');
     AUDIO.sfx('select');
     showBubble('まとめたいブロックの<b>さいしょ</b>と<b>さいご</b>をタップしてね。', 'info', [{ t: 'やめる', act: 'rangeOff' }]);
   });
-  function exitRange() { G.range = false; G.ra = G.rb = null; $('pRange').classList.remove('on'); clearMarks(); hideBubble(); }
+  function exitRange() { G.range = false; G.ra = null; $('pRange').classList.remove('on'); clearMarks(); hideBubble(); }
   function rangePick(id) {
     AUDIO.sfx('select');
     if (!G.ra) { G.ra = id; marks[id] = 'pick1'; renderProg(); return; }
@@ -448,12 +712,13 @@
     renderProg();
     var aid = a.list[i0].id, bid = a.list[i1].id, cnt = i1 - i0 + 1;
     var h = '<h3>' + cnt + 'このブロックをえらんだよ</h3><div class="mlist">';
-    if (G.st.palette.indexOf('rep') >= 0) h += '<button class="btn green" data-act="rWrap">🔁 くりかえすで囲む</button>';
+    canWrap().forEach(function (w) { h += '<button class="btn green" data-act="rWrap" data-w="' + w[0] + '">' + w[1] + '</button>'; });
     h += '<button class="btn red" data-act="rDel">🗑 まとめて消す</button><button class="btn ghost" data-act="rOff">やめる</button></div>';
-    modalActs.rWrap = function () { closeModal(); exitRange(); wrapRange(aid, bid); };
+    modalActs.rWrap = function (bb) { closeModal(); exitRange(); wrapRange(aid, bid, bb.dataset.w); };
     modalActs.rDel = function () {
       closeModal(); exitRange();
-      commit(function () { var g = find(aid); g.list.splice(g.index, cnt); G.sel = { p: g.pid, i: g.index }; }, 'del');
+      commit(function () { var g = find(aid); g.list.splice(g.index, cnt); G.sel = { p: g.pid, b: g.br, i: g.index }; }, 'del');
+      renderTabs();
     };
     modalActs.rOff = function () { closeModal(); exitRange(); renderProg(); };
     modal(h);
@@ -500,13 +765,15 @@
     gView.classList.toggle('big', on);
   }
   function startRun(stepMode) {
-    if (!G.prog.length) { AUDIO.sfx('nope'); toast('下のブロックをタップして、プログラムを作ろう'); return false; }
+    if (!SIM.projectBlocks(G.st, G.proj)) { AUDIO.sfx('nope'); toast('下のブロックをタップして、プログラムを作ろう'); return false; }
     if (G.range) exitRange();
-    if (G.dirty) resetWorld();
     clearMarks(); hideBubble();
-    var out = SIM.run(G.st, G.prog);
-    G.records = out.records; G.result = out.result; G.idx = 0;
-    G.step = stepMode; G.stopReq = false; G.dirty = true; G.busy = false;
+    var all = SIM.runAll(G.st, G.proj);
+    G.outs = all.outs; G.result = all.result; G.pat = 0;
+    G.records = G.outs[0].records; G.idx = 0;
+    G.step = stepMode; G.stopReq = false; G.busy = false;
+    if (G.dirty || (G.st.tests && G.viewPat !== 0)) { G.viewPat = 0; resetWorld(); }
+    G.dirty = true;
     G.tok = ++TOK;
     G.runs++;
     if (!save.seen.ran) { save.seen.ran = 1; writeSave(); $('bRun').classList.remove('pulse'); }
@@ -515,42 +782,76 @@
     return true;
   }
   var TOK = 0;
-  var KIND_SFX = { move: 'step', jump: 'jump', turn: 'turn', pick: 'pick', drop: 'drop', place: 'place', dig: 'dig', wait: 'tap', fallVoid: 'fall' };
+  var KIND_SFX = { move: 'step', jump: 'jump', turn: 'turn', pick: 'pick', drop: 'drop', place: 'place', dig: 'dig', wait: 'tap', fallVoid: 'fall', attack: 'beam' };
   function playNext() {
     if (G.busy) return;
-    if (G.idx >= G.records.length) { finishRun(); return; }
+    if (G.idx >= G.records.length) { patternDone(); return; }
     var rec = G.records[G.idx++];
     G.busy = true;
-    setMark(rec.nodeId, 'run');
-    if (rec.warn) { addWarn(rec.nodeId); AUDIO.sfx('nope'); }
-    else if (rec.fail && rec.kind !== 'fallVoid') AUDIO.sfx(rec.kind === 'move' || rec.kind === 'jump' ? 'land' : 'nope');
-    else AUDIO.sfx(KIND_SFX[rec.kind] || 'tap');
-    if (rec.fall > 0) setTimeout(function () { AUDIO.sfx('land'); }, 360 / save.speed);
-    if (rec.events.some(function (e) { return e.type === 'switch'; })) setTimeout(function () { AUDIO.sfx('sw'); }, 220 / save.speed);
+    // ひとりだけ動いたときは、そのロボットのタブを見せる
+    if (rec.acts.length === 1 && rec.acts[0].tab !== G.tab && !(G.st.mode === 'sim')) switchTab(rec.acts[0].tab, true);
+    if (rec.acts.length) VIEW.setFocus(rec.acts[0].rid);
+    setMarks(rec.acts.filter(function (a) { return a.tab === G.tab; }).map(function (a) { return a.nodeId; }), 'run');
+    var snd = null, delay = 0;
+    rec.acts.forEach(function (a) {
+      if (a.warn) { addWarn(a.nodeId); snd = snd || 'nope'; }
+      else if (a.fail && a.kind !== 'fallVoid') snd = a.kind === 'move' || a.kind === 'jump' ? 'land' : 'nope';
+      else snd = snd || KIND_SFX[a.kind] || 'tap';
+      if (a.fall > 0) setTimeout(function () { AUDIO.sfx('land'); }, 360 / save.speed);
+      a.events.forEach(function (e) {
+        if (e.type === 'switch') setTimeout(function () { AUDIO.sfx('sw'); }, 220 / save.speed);
+        if (e.type === 'beam') { delay = 120 / save.speed; var s2 = e.killed ? 'kill' : (e.bounce || e.blocked) ? 'bounce' : e.dmg ? 'hit' : null; if (s2) setTimeout(function () { AUDIO.sfx(s2); }, delay); }
+      });
+    });
+    if (snd) AUDIO.sfx(snd);
+    if (rec.ev.some(function (e) { return e.type === 'magma'; })) setTimeout(function () { AUDIO.sfx('magma'); }, 100 / save.speed);
+    if (rec.en.some(function (e) { return e.events.some(function (x) { return x.type === 'die'; }); })) setTimeout(function () { AUDIO.sfx('kill'); }, 300 / save.speed);
+    if (!rec.acts.length && rec.en.some(function (e) { return e.kind !== 'stay'; })) AUDIO.sfx('tap');
     var myTok = G.tok;
     VIEW.play(rec, save.speed).then(function () {
       if (myTok !== G.tok) return;
       G.busy = false;
       var p = VIEW.getRobotPos();
-      var inv = G.st.inventory ? lastInv(G.idx) : 0;
-      renderInfo(p.y, inv, rec.turn);
-      if (G.idx >= G.records.length) { finishRun(); return; }
+      renderInfo(p.y, G.st.inventory ? lastInv(G.idx) : 0, rec.turn);
+      if (G.idx >= G.records.length) { patternDone(); return; }
       if (G.stopReq) { stopRun(); return; }
       if (!G.step) setTimeout(playNext, 40 / save.speed);
     });
   }
+  function patternDone() {
+    var r = G.outs[G.pat].result;
+    if (r.status === 'clear' && G.pat < G.outs.length - 1) {
+      AUDIO.sfx('sw');
+      toast('パターン' + (G.pat + 1) + ' クリア！ つぎはパターン' + (G.pat + 2));
+      var myTok = G.tok;
+      setTimeout(function () {
+        if (myTok !== G.tok) return;
+        G.pat++; G.viewPat = G.pat;
+        G.records = G.outs[G.pat].records; G.idx = 0;
+        resetWorld(true); G.dirty = true;
+        setMarks([], 'run');
+        renderInfo(VIEW.getRobotPos().y, G.st.inventory || 0, 0);
+        if (G.stopReq) { stopRun(); return; }
+        if (!G.step) setTimeout(playNext, 300 / save.speed);
+      }, 900 / save.speed);
+      return;
+    }
+    finishRun();
+  }
   function lastInv(idx) {
     var inv = G.st.inventory || 0;
-    for (var i = 0; i < idx; i++) G.records[i].events.forEach(function (e) { if (e.type === 'place') inv = e.inv; });
+    for (var i = 0; i < idx; i++) G.records[i].acts.forEach(function (a) { a.events.forEach(function (e) { if (e.type === 'place') inv = e.inv; }); });
     return inv;
   }
   function stopRun() {
     setRunUI(false); setMark(null, 'run');
-    log({ e: 'run', s: G.st.id, r: 'stop', b: SIM.countBlocks(G.prog), tu: G.idx });
+    log({ e: 'run', s: G.st.id, r: 'stop', b: SIM.projectBlocks(G.st, G.proj), tu: G.idx });
+    renderInfo(VIEW.getRobotPos().y, G.st.inventory ? lastInv(G.idx) : 0, null);
     showBubble('止めたよ。', 'info', [{ t: '最初にもどす', act: 'reset' }, { t: 'OK', act: 'close' }]);
   }
   function warnInfo(ev, res) {
     if (res.warnings && res.warnings.length) { ev.w = res.warnings.length; ev.wc = res.warnings[0].code; }
+    if (res.failedTest != null) ev.pat = res.failedTest + 1;
     return ev;
   }
   function warnLine(res, top) {
@@ -558,38 +859,45 @@
     if (!ws.length) return '';
     return (top ? '' : '<br>') + 'うまくできなかった命令が<b>' + ws.length + 'こ</b>あったよ。さいしょは「' + esc(ws[0].reason) + '」（黄色のブロック）。';
   }
+  function projText() {
+    return G.tabs.filter(function (t) { return G.proj[t.key].length; }).map(function (t) { return (G.tabs.length > 1 ? '[' + tabLabel(t) + '] ' : '') + shortText(G.proj[t.key]); }).join(' ');
+  }
   function finishRun() {
     var res = G.result, st = G.st;
     setRunUI(false);
     setMark(null, 'run');
-    var b = SIM.countBlocks(G.prog);
+    var b = SIM.projectBlocks(st, G.proj);
+    var patTxt = st.tests && res.failedTest != null ? 'パターン' + (res.failedTest + 1) + 'で：' : '';
+    renderInfo(VIEW.getRobotPos().y, st.inventory ? lastInv(G.idx) : 0, G.records.length ? G.records[G.records.length - 1].turn : 0);
     if (res.status === 'clear') {
       var gr = SIM.grade(st, res), ss = sst(st.id);
       var newB = { c: gr.clear && !ss.c, s: gr.short && !ss.s, f: gr.fast && !ss.f };
       var wasPassed = !!ss.p;
       if (gr.clear) ss.c = 1; if (gr.short) ss.s = 1; if (gr.fast) ss.f = 1;
       if (gr.passed) ss.p = 1;
-      if (gr.clean && (ss.bb == null || res.blocks < ss.bb)) { ss.bb = res.blocks; ss.best = SIM.toSpec(G.prog); }
+      if (gr.clean && (ss.bb == null || res.blocks < ss.bb)) { ss.bb = res.blocks; ss.best = SIM.projectSpec(G.proj); }
       if (gr.clean && (ss.bt == null || res.turns < ss.bt)) ss.bt = res.turns;
       writeSave();
-      log(warnInfo({ e: 'run', s: st.id, r: 'clear', b: res.blocks, tu: res.turns, sh: gr.short ? 1 : 0, fa: gr.fast ? 1 : 0, ps: gr.passed ? 1 : 0, prog: shortText(G.prog) }, res));
+      log(warnInfo({ e: 'run', s: st.id, r: 'clear', b: res.blocks, tu: res.turns, sh: gr.short ? 1 : 0, fa: gr.fast ? 1 : 0, ps: gr.passed ? 1 : 0, prog: projText() }, res));
       if (gr.passed && !wasPassed) log({ e: 'pass', s: st.id, dur: Date.now() - G.t0 });
       AUDIO.sfx('clear');
       VIEW.celebrate().then(function () { setTimeout(function () { showResult(res, gr, newB, wasPassed); }, 250); });
       renderGoals();
     } else {
-      log(warnInfo({ e: 'run', s: st.id, r: res.status, c: res.code, b: b, tu: res.turns, prog: shortText(G.prog) }, res));
+      log(warnInfo({ e: 'run', s: st.id, r: res.status, c: res.code, b: b, tu: res.turns, prog: projText() }, res));
+      if (res.tab && res.tab !== G.tab && G.proj[res.tab]) switchTab(res.tab, true);
       if (res.status === 'fail') {
-        setMark(res.nodeId, 'err');
+        if (res.nodeId) setMark(res.nodeId, 'err');
+        if (res.rid != null && (res.code === 'magma' || res.code === 'enemyHit')) VIEW.flashRobot(res.rid);
         AUDIO.sfx('fail');
-        showBubble('⚠ <b>' + esc(res.reason) + '</b><br>赤くなったブロックを見なおそう。' + warnLine(res), 'warn', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
+        showBubble('⚠ ' + patTxt + '<b>' + esc(res.reason) + '</b><br>' + (res.nodeId ? '赤くなったブロックを見なおそう。' : 'タイミングや順番を見なおそう。') + warnLine(res), 'warn', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
       } else if (res.status === 'limit') {
-        setMark(res.nodeId, 'err');
+        if (res.nodeId) setMark(res.nodeId, 'err');
         AUDIO.sfx('fail');
-        showBubble('⚠ <b>' + esc(res.reason) + '</b>', 'warn', [{ t: '最初にもどす', act: 'reset' }]);
+        showBubble('⚠ ' + patTxt + '<b>' + esc(res.reason) + '</b>', 'warn', [{ t: '最初にもどす', act: 'reset' }]);
       } else {
         AUDIO.sfx('nope');
-        showBubble('🤔 <b>' + esc(res.reason) + '</b><br>' + (res.warnings.length ? warnLine(res, true) : 'ブロックをたして、つづきを作ろう。'), 'info', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
+        showBubble('🤔 ' + patTxt + '<b>' + esc(res.reason) + '</b><br>' + (res.warnings.length ? warnLine(res, true) : 'ブロックをたしたり、なおしたりしてみよう。'), 'info', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
       }
     }
   }
@@ -616,7 +924,7 @@
     if (G.running) {
       if (!G.step || G.busy) return;
       G.tok = ++TOK; setRunUI(false); setMark(null, 'run');
-      log({ e: 'run', s: G.st.id, r: 'stop', b: SIM.countBlocks(G.prog), tu: G.idx });
+      log({ e: 'run', s: G.st.id, r: 'stop', b: SIM.projectBlocks(G.st, G.proj), tu: G.idx });
     }
     AUDIO.sfx('tap'); resetWorld(); hideBubble();
   });
@@ -635,6 +943,12 @@
   }
 
   /* ---------- 結果 ---------- */
+  var SKINS = [
+    { id: 'default', name: 'いつもの', col: ['#3aa0ff', '#ffc93c', '#ff5a5f'], need: null },
+    { id: 'sakura', name: 'さくら（リボンつき）', col: ['#ff8fc7', '#ff9fd0', '#ff6fae'], need: '1-6', cond: '1章のチャレンジをクリアすると使える' },
+    { id: 'night', name: 'ナイト（黒と金）', col: ['#2b2f3a', '#ffd34d', '#3a3f4f'], need: '3-6', cond: '3章のチャレンジをクリアすると使える' },
+    { id: 'gold', name: 'ゴールド（ぴかぴか）', col: ['#ffd34d', '#ffe680', '#ffbf1a'], need: '6-6', cond: '6章のチャレンジをクリアすると使える' }
+  ];
   function showResult(res, gr, newB, wasPassed) {
     var st = G.st;
     var items = [
@@ -643,6 +957,7 @@
       { k: 'f', on: gr.fast, n: newB.f, em: '⚡', t: 'はやい', v: st.target.turns + 'ターン以内' }
     ];
     var h = '<h3>' + (gr.passed ? '🎉 クリア！' : 'クリア！ でも…') + '</h3>';
+    if (st.tests) h += '<p class="small" style="text-align:center">' + st.tests.length + 'つのパターン、ぜんぶクリアできたよ。</p>';
     h += '<div class="result-badges">' + items.map(function (it) {
       return '<div class="rb ' + it.k + (it.on ? ' on' : '') + '" data-k="' + it.k + '"><div class="em">' + it.em + '</div><div class="t">' + it.t + (it.n ? ' NEW' : '') + '</div><div class="v">' + it.v + '</div></div>';
     }).join('') + '</div>';
@@ -664,10 +979,11 @@
     }
     // スキンの解放
     var unlockMsg = '';
-    if (gr.passed && !wasPassed && st.id === '1-6' && !save.seen.sakura) {
-      save.seen.sakura = 1; writeSave();
-      unlockMsg = '<p style="text-align:center;background:#3a1d33;border-radius:12px;padding:8px">🎀 きせかえ「さくら」が使えるようになった！<br><span class="small">ステージ一覧の 🎨 から変えられるよ</span></p>';
-    }
+    SKINS.forEach(function (sk) {
+      if (!sk.need || sk.need !== st.id || !gr.passed || wasPassed || save.seen['skin_' + sk.id]) return;
+      save.seen['skin_' + sk.id] = 1; if (sk.id === 'sakura') save.seen.sakura = 1; writeSave();
+      unlockMsg += '<p style="text-align:center;background:#3a1d33;border-radius:12px;padding:8px">🎀 きせかえ「' + esc(sk.name) + '」が使えるようになった！<br><span class="small">ステージ一覧の 🎨 から変えられるよ</span></p>';
+    });
     if (gr.passed && !wasPassed && !STAGES[st.index + 1]) unlockMsg += '<p style="text-align:center">試作版のステージはここまで！ あそんでくれてありがとう。</p>';
     h += unlockMsg;
     modalActs.rNext = function () { closeModal(); leaveStage(); openStage(STAGES[st.index + 1].id); };
@@ -688,19 +1004,24 @@
       setTimeout(function () { var el = $('mbox').querySelector('.rb[data-k="' + it.k + '"]'); if (el) el.classList.add('got'); AUDIO.sfx('badge'); }, delay);
       delay += 260;
     });
-    if (unlockMsg && save.seen.sakura) setTimeout(function () { AUDIO.sfx('unlock'); }, delay + 100);
+    if (unlockMsg.indexOf('きせかえ') >= 0) setTimeout(function () { AUDIO.sfx('unlock'); }, delay + 100);
   }
 
   /* ---------- ヒント ---------- */
+  function modelText(hide) {
+    var proj = SIM.normProject(G.st, G.st.model);
+    return G.tabs.filter(function (t) { return proj[t.key].length; }).map(function (t) {
+      return (G.tabs.length > 1 ? '【' + tabLabel(t) + '】\n' : '') + progText(proj[t.key], hide);
+    }).join('\n\n');
+  }
   function openHint() {
     if (G.running) return;
     var st = G.st, ss = sst(st.id), lv = ss.h || 0;
-    var model = SIM.fromSpec(st.model);
     function body() {
       var h = '<h3>💡 ヒント</h3>';
-      if (lv >= 1) h += '<p><b>ヒント1：使うブロック</b></p><div class="mrow" style="margin-top:4px">' + st.hintOps.map(function (op) { return '<span class="blk op-' + op + '" style="font-size:13px;min-height:32px">' + OPDEF[op].ico + ' ' + OPDEF[op].label + '</span>'; }).join('') + '</div>';
-      if (lv >= 2) h += '<p><b>ヒント2：形（？は自分で考えよう）</b></p><div class="code">' + esc(progText(model, true)) + '</div>';
-      if (lv >= 3) h += '<p><b>ヒント3：答え</b></p><div class="code">' + esc(progText(model, false)) + '</div>';
+      if (lv >= 1) h += '<p><b>ヒント1：使うブロック</b></p><div class="mrow" style="margin-top:4px">' + st.hintOps.map(function (op) { return OPDEF[op] ? '<span class="blk op-' + op + '" style="font-size:13px;min-height:32px">' + OPDEF[op].ico + ' ' + OPDEF[op].label + '</span>' : ''; }).join('') + '</div>';
+      if (lv >= 2) h += '<p><b>ヒント2：形（？は自分で考えよう）</b></p><div class="code">' + esc(modelText(true)) + '</div>';
+      if (lv >= 3) h += '<p><b>ヒント3：答え</b></p><div class="code">' + esc(modelText(false)) + '</div>';
       if (lv < 3) h += '<div class="mrow"><button class="btn primary" data-act="hMore">ヒント' + (lv + 1) + 'を見る</button><button class="btn ghost" data-act="close">とじる</button></div>';
       else h += '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
       if (lv === 0) h += '<p class="small">ヒントは3つ。少しずつ見よう。</p>';
@@ -719,12 +1040,9 @@
   /* ---------- きせかえ ---------- */
   function openSkins() {
     AUDIO.sfx('tap');
-    var skins = [
-      { id: 'default', name: 'いつもの', col: ['#3aa0ff', '#ffc93c'], ok: true },
-      { id: 'sakura', name: 'さくら（リボンつき）', col: ['#ff8fc7', '#ff9fd0'], ok: passed('1-6') || save.unlockAll, cond: '1章のチャレンジをクリアすると使える' }
-    ];
-    var h = '<h3>🎨 きせかえ</h3><div class="mlist">' + skins.map(function (s) {
-      return '<button class="btn' + (save.skin === s.id ? ' primary' : '') + '" data-act="skin" data-id="' + s.id + '"' + (s.ok ? '' : ' disabled') + '><span class="skinrow"><span class="sw" style="background:' + s.col[0] + '"></span><span class="sw" style="background:' + s.col[1] + '"></span>' + s.name + (s.ok ? '' : '<span class="small">　🔒 ' + s.cond + '</span>') + '</span></button>';
+    var h = '<h3>🎨 きせかえ</h3><div class="mlist">' + SKINS.map(function (s) {
+      var ok = !s.need || passed(s.need) || save.unlockAll;
+      return '<button class="btn' + (save.skin === s.id ? ' primary' : '') + '" data-act="skin" data-id="' + s.id + '"' + (ok ? '' : ' disabled') + '><span class="skinrow">' + s.col.map(function (c) { return '<span class="sw" style="background:' + c + '"></span>'; }).join('') + s.name + (ok ? '' : '<span class="small">　🔒 ' + s.cond + '</span>') + '</span></button>';
     }).join('') + '</div><p class="small">ほかのきせかえは、これから増やしていくよ。</p><div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
     modalActs.skin = function (b) { save.skin = b.dataset.id; writeSave(); VIEW.setRobotSkin(save.skin); log({ e: 'skin', v: save.skin }); openSkins(); };
     modalActs.close = closeModal;
@@ -800,7 +1118,10 @@
       if (e.e === 'start') a.opens++;
       if (e.e === 'run') {
         a.runs++;
-        if (e.r === 'clear') a.clear++; else if (e.r === 'fail' || e.r === 'limit') { a.fail++; var rs = SIM.REASONS[e.c] || e.c; a.reasons[rs] = (a.reasons[rs] || 0) + 1; } else if (e.r === 'incomplete') a.inc++; else if (e.r === 'stop') a.stop++;
+        if (e.r === 'clear') a.clear++;
+        else if (e.r === 'fail' || e.r === 'limit') { a.fail++; var rs = (SIM.REASONS[e.c] || e.c) + (e.pat ? '（パターン' + e.pat + '）' : ''); a.reasons[rs] = (a.reasons[rs] || 0) + 1; }
+        else if (e.r === 'incomplete') { a.inc++; if (e.c && e.c !== 'incomplete') { var ri = SIM.REASONS[e.c] || e.c; a.reasons[ri] = (a.reasons[ri] || 0) + 1; } }
+        else if (e.r === 'stop') a.stop++;
         if (e.prog) a.lastProg = e.prog;
       }
       if (e.e === 'hint') a.hint = Math.max(a.hint, e.lv);
@@ -816,7 +1137,7 @@
         ' ヒント' + a.hint + ' バッジ ' + (ss.c ? '✓' : '－') + (ss.s ? '◆' : '－') + (ss.f ? '⚡' : '－') + (ss.p ? '' : ' 未クリア') + (a.skip ? ' とばした' : '') + ' 時間' + dur(a.time) +
         (ss.bb != null ? ' 最少ブロック' + ss.bb + '（めやす' + st.target.blocks + '）' : ''));
       var rs = Object.keys(a.reasons);
-      if (rs.length) L.push('　失敗の理由：' + rs.map(function (k) { return k + '×' + a.reasons[k]; }).join('、'));
+      if (rs.length) L.push('　失敗・とちゅうの理由：' + rs.map(function (k) { return k + '×' + a.reasons[k]; }).join('、'));
       var ws = Object.keys(a.warns);
       if (ws.length) L.push('　うまくできなかった命令があった実行：' + a.wruns + '回（さいしょの1つ：' + ws.map(function (k) { return k + '×' + a.warns[k]; }).join('、') + '）');
       if (a.lastProg) L.push('　最後に実行したプログラム：' + a.lastProg);
@@ -830,7 +1151,7 @@
     logArr.slice(-300).reverse().forEach(function (e) {
       var s = fmt(e.t) + ' ' + (e.s || '') + ' ';
       if (e.e === 'run') {
-        var r = e.r === 'clear' ? 'クリア' + (e.sh ? '◆' : '') + (e.fa ? '⚡' : '') + (e.ps ? '' : '（バッジ不足）') : e.r === 'fail' ? '失敗（' + (SIM.REASONS[e.c] || e.c) + '）' : e.r === 'incomplete' ? 'とちゅうで終わった' : e.r === 'limit' ? '終わらない' : '止めた';
+        var r = e.r === 'clear' ? 'クリア' + (e.sh ? '◆' : '') + (e.fa ? '⚡' : '') + (e.ps ? '' : '（バッジ不足）') : e.r === 'fail' ? '失敗（' + (SIM.REASONS[e.c] || e.c) + (e.pat ? '・パターン' + e.pat : '') + '）' : e.r === 'incomplete' ? 'とちゅうで終わった' + (e.c && e.c !== 'incomplete' ? '（' + (SIM.REASONS[e.c] || e.c) + '）' : '') : e.r === 'limit' ? '終わらない' : '止めた';
         s += '実行 ' + r + ' ブロック' + e.b + ' ターン' + e.tu + (e.w ? ' できなかった命令' + e.w + '（さいしょ：' + (SIM.REASONS[e.wc] || e.wc) + '）' : '');
       } else {
         s += NAME[e.e] || e.e;
