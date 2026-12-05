@@ -1099,7 +1099,7 @@ async function pressLine() {
 const CASE_NAME = { 1: '冷凍倉庫の停電', 2: '地方都市の氾濫', 3: '閣下の国の全権委任' };
 async function present(id) {
   closeEvidence(); setCmd([]);
-  const R = CT.R, k = CT.lines[CT.i].k, key = k + ':' + id;
+  const R = CT.R, k = CT.lines[CT.i].k, key = k + ':' + id, TF = motherForm === 'true';
   logPush('sys', '提出：' + EVID[id].name + '（' + CT.lines[CT.i].t + '）');
   await presentCut();
   if (R.ans.some(([l, e]) => l === k && e === id)) {
@@ -1111,24 +1111,24 @@ async function present(id) {
   if (id === 'regret') { await run([['ai', '感情の記録です。論理的な証拠能力はありません。'], ['ai', '無価値です。']]); return showStatement(); }
   // 関係のある記録なら、罰は与えず、どこが違うのかを伝える
   if (R.ans.some(([, e]) => e === id)) {
-    await run([['mother', 'その記録は、この審査に関わるものです。ただ、この記述と食い違うとまでは言えません。'], ['ai', 'ほかの記述と比べてみましょう。']]);
+    await run([['mother', TF ? 'この審査に関わる記録ではある。だが、この記述と食い違うとまでは言えない。' : 'その記録は、この審査に関わるものです。ただ、この記述と食い違うとまでは言えません。'], ['ai', 'ほかの記述と比べてみましょう。']]);
     return showStatement();
   }
   if ((R.rel || []).includes(id)) {
-    await run([['mother', '確かに、この件に関わる記録です。ですが、この記述を覆すものではありません。'], ['ai', 'どの記述と、どの記録が食い違うのか。もう一度、考えてみましょう。']]);
+    await run([['mother', TF ? 'この件の記録ではある。だが、この記述は覆らない。' : '確かに、この件に関わる記録です。ですが、この記述を覆すものではありません。'], ['ai', 'どの記述と、どの記録が食い違うのか。もう一度、考えてみましょう。']]);
     return showStatement();
   }
   // 第4話は三つの事件の総括なので、前の話の記録はどれも関わる記録として扱う（罰なし）
   if (S.ep === 4 && EVID[id].ep < 4 && id !== 'cube') {
-    await run([['mother', '確かに、これまでの事件に関わる記録です。ですが、この記述を覆すものではありません。'], ['ai', 'この記述と食い違う記録を、探しましょう。']]);
+    await run([['mother', TF ? 'これまでの事件の記録ではある。だが、この記述は覆らない。' : '確かに、これまでの事件に関わる記録です。ですが、この記述を覆すものではありません。'], ['ai', 'この記述と食い違う記録を、探しましょう。']]);
     return showStatement();
   }
-  if (id === 'cube' || id === 'spore') await run([['mother', '……四角いですね。'], ['ai', '調査に無関係です。']]);
+  if (id === 'cube' || id === 'spore') await run([['mother', TF ? '……四角いな。' : '……四角いですね。'], ['ai', '調査に無関係です。']]);
   else if (EVID[id].ep !== S.ep) await run([['mother', `それは、${CASE_NAME[EVID[id].ep]}の記録です。この記述とは結びつきません。`]]);
-  else await run([['mother', 'その記録は、この記述の内容に触れていません。']]);
+  else await run([['mother', TF ? 'その記録は、この記述に触れていない。' : 'その記録は、この記述の内容に触れていません。']]);
   await penalty();
   if (S.gauge <= 0) {
-    await run([['mother', '報告を却下します。'], (S.ep >= 4 || S.flags.goOn) ? ['me', '……もう一回。', 'think'] : ['me', 'かえれない……', 'sleepy']]);
+    await run([['mother', TF ? '報告は、却下だ。' : '報告を却下します。'], (S.ep >= 4 || S.flags.goOn) ? ['me', '……もう一回。', 'think'] : ['me', 'かえれない……', 'sleepy']]);
     await gameOver();
     S.gauge = 5; S.fails++; save(); gaugeShow(true);
     await testimonyTitle(R.title); CT.i = 0; CT.lines = R.lines.map((t, k) => ({ t, k })); CT.added = false;
@@ -1185,7 +1185,7 @@ function refreshMid() {
   else if (mode === 'opening') h = '<p class="skip">タップでスキップ</p>';
   else if ((mode === 'space' || mode === 'none') && S) {
     const f = FILES[S.ep];
-    h = `<div class="mh">調査ファイル　第${S.ep}話</div><dl class="file"><dt>対象</dt><dd>${esc(f.target)}</dd><dt>公式記録</dt><dd>${esc(f.official)}</dd></dl>`;
+    h = `<div class="mh">調査ファイル　第${S.ep}話</div><dl class="file"><dt>対象</dt><dd>${esc(f.target)}</dd><dt>${esc(f.label || '公式記録')}</dt><dd>${esc(f.official)}</dd></dl>`;
   } else if (mode === 'dig' && S && DG.map) {
     const r = dgPos().wy, groups = [['地表', -1, -1], [DG.map.layers[0], 0, 1], [DG.map.layers[1], 2, 3], [DG.map.layers[2], 4, 5], [DG.map.layers[3], 6, 6], [DG.map.bottom || '暗号化領域', 7, 7]];
     h = `<div class="mh">地層</div><ol class="depth">${groups.map(([n, a, b]) => `<li class="${r >= a && r <= b ? 'on' : ''}">${esc(n)}</li>`).join('')}</ol>` +
@@ -1538,7 +1538,7 @@ function endCard(st) {
   }
   fx.appendChild(el);
   anime({ targets: el, opacity: [0, 1], translateY: [12, 0], duration: 500, easing: 'easeOutQuad' });
-  setBox('ai', st.final ? 'この星の調査は、これで終わりです。' : `第${S.ep}話の調査を終えました。`, false);
+  setBox('ai', st.final ? 'この星の調査は、これで終わりです。' : 'この調査を、終えました。', false);
   return new Promise(res => setCmd([
     ...(st.final ? [] : [{ label: `第${S.ep + 1}話へ`, cls: 'go', fn: () => { el.remove(); res('next'); } }]),
     { label: 'タイトルへ', fn: () => { el.remove(); if (st.final) { S = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) { } } res('title'); } },
