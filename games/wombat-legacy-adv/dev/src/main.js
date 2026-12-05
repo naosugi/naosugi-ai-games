@@ -374,7 +374,7 @@ const LAYERS = [
   { base: '#56473f', dark: '#40342e', lite: '#6c5a50', hole: '#1f1916' }, { base: '#56473f', dark: '#40342e', lite: '#6c5a50', hole: '#1f1916' },
   { base: '#3b3044', dark: '#2a2232', lite: '#544660', hole: '#151019' }, { base: '#3a3d48', dark: '#2a2c34', lite: '#5a5e6c', hole: '#111216' },
 ];
-const layerName = r => r < 0 ? '地表' : r === 7 ? '暗号化領域' : DG.map.layers[r < 2 ? 0 : r < 4 ? 1 : r < 6 ? 2 : 3];
+const layerName = r => r < 0 ? '地表' : r === 7 ? (DG.map.bottom || '暗号化領域') : DG.map.layers[r < 2 ? 0 : r < 4 ? 1 : r < 6 ? 2 : 3];
 const CRACKS = Array.from({ length: 6 }, (_, k) => { const a = k / 6 * Math.PI * 2 + hash(k, 3); return [Math.cos(a), Math.sin(a), .5 + hash(k, 4) * .5]; });
 function digState(id) { if (!S.digs[id]) S.digs[id] = { dug: [], wx: 2, wy: -1 }; return S.digs[id]; }
 function digInit(id) {
@@ -796,7 +796,7 @@ async function morph() { // 最終話：母星AIの豹変
   await flash('#a040ff', .8);
   await sleep(SET.calm ? 300 : 900);
   motherForm = 'true'; vibrate([60, 40, 120]); shake(); flash('#ff3050', .5);
-  music('mother');
+  music('final');
 }
 async function crumble() { // 最終話：母星AIの紋章が崩れる
   const cv = trueEmblem(), d = cv.getContext('2d').getImageData(0, 0, 80, 80).data;
@@ -903,7 +903,7 @@ async function showEv(o) { // 証言の外で証拠を示す
     setCmd([]);
     logPush('sys', '示した記録：' + EVID[id].name);
     await presentCut();
-    if (id === o.ev) { PROMPT = null; return; }
+    if ([].concat(o.ev).includes(id)) { PROMPT = null; return; }
     await run(o.bad || [['mother', 'その記録では、示せていません。']]); await softPenalty();
   }
 }
@@ -1064,10 +1064,11 @@ async function court(st) {
   S.round = null; save(); gaugeShow(false);
 }
 async function playRound(R, last) {
-  if (!R.pursuit) music('court'); else if (bgm.name !== 'pursuit') music(null);
+  if (R.final) { motherForm = 'true'; if (bgm.name !== 'final') music('final'); }  // 最終話：本性が出たあとは専用の曲のまま
+  else if (!R.pursuit) music('court'); else if (bgm.name !== 'pursuit') music(null);
   logPush('ch', '審査：' + R.title);
   await testimonyTitle(R.title);
-  if (R.pursuit) await pursuitIntro();
+  if (R.pursuit && !R.final) await pursuitIntro();
   return new Promise(res => { CT = { R, i: 0, res, last, lines: R.lines.map((t, k) => ({ t, k })), added: false }; showStatement(); });
 }
 function showStatement() {
@@ -1164,7 +1165,7 @@ async function choiceStage(st) {
     const el = document.createElement('div'); el.className = 'card bad';
     el.innerHTML = `<div class="c1">報告を締めた</div><div class="c3">${esc(st.badText)}</div>`;
     fx.appendChild(el); anime({ targets: el, opacity: [0, 1], duration: 600, easing: 'linear' });
-    setBox('ai', '……', false);
+    setBox('ai', '報告は締められました。', false);
     await new Promise(res => setCmd([{ label: '選び直す', fn: () => { setCmd([]); res(); } }]));
     el.remove();
     await say('ai', '調査は、完了していません。');
@@ -1186,7 +1187,7 @@ function refreshMid() {
     const f = FILES[S.ep];
     h = `<div class="mh">調査ファイル　第${S.ep}話</div><dl class="file"><dt>対象</dt><dd>${esc(f.target)}</dd><dt>公式記録</dt><dd>${esc(f.official)}</dd></dl>`;
   } else if (mode === 'dig' && S && DG.map) {
-    const r = dgPos().wy, groups = [['地表', -1, -1], [DG.map.layers[0], 0, 1], [DG.map.layers[1], 2, 3], [DG.map.layers[2], 4, 5], [DG.map.layers[3], 6, 6], ['暗号化領域', 7, 7]];
+    const r = dgPos().wy, groups = [['地表', -1, -1], [DG.map.layers[0], 0, 1], [DG.map.layers[1], 2, 3], [DG.map.layers[2], 4, 5], [DG.map.layers[3], 6, 6], [DG.map.bottom || '暗号化領域', 7, 7]];
     h = `<div class="mh">地層</div><ol class="depth">${groups.map(([n, a, b]) => `<li class="${r >= a && r <= b ? 'on' : ''}">${esc(n)}</li>`).join('')}</ol>` +
       `<div class="legend"><span><i class="lg item"></i>記録</span><span><i class="lg lock"></i>暗号化（掘れない）</span><span><i class="lg room"></i>入れる部屋</span></div>` +
       (INV ? `<div class="mh" style="margin-top:8px">報告に必要な記録</div>${needList()}` : '');
