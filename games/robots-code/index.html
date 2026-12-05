@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="作ってみたゲームの発表会">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="ROBOTS CODE（試作中）">
-<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くりかえし・もし・〜のあいだなどをタップで並べ、3Dのブロックの世界で運ぶ・作る・敵をたおす。武器の強さもプログラムで計算する。">
+<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くりかえし・もし・へんすう・かんすうなどをタップで並べ、3Dのブロックの世界で運ぶ・作る・敵をたおす。武器の強さもプログラムで計算する。">
 <meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/">
 <meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/thumb.jpg">
 <meta property="og:image:width" content="960">
@@ -19,7 +19,7 @@
 <!-- /OGP -->
 <style>
 :root{color-scheme:dark;--bg:#0b1430;--panel:#15214b;--panel2:#1e2e66;--line:#33499a;--fg:#f3f6ff;--dim:#a8b6e4;--yellow:#ffd34d;--green:#4ee08a;--red:#ff5d73;--cyan:#65f6ff;--orange:#ffa94d;
-  --c-move:#3a8dff;--c-turn:#8c6cff;--c-jump:#1fb5a8;--c-carry:#ff8f3a;--c-build:#e9a400;--c-rep:#2fa85a;--c-wait:#7d8799;--c-attack:#e2494d;--c-energy:#f2672e;--c-if:#c4479a;--c-while:#13907a}
+  --c-move:#3a8dff;--c-turn:#8c6cff;--c-jump:#1fb5a8;--c-carry:#ff8f3a;--c-build:#e9a400;--c-rep:#2fa85a;--c-wait:#7d8799;--c-attack:#e2494d;--c-energy:#f2672e;--c-if:#c4479a;--c-while:#13907a;--c-var:#d0731c;--c-func:#5a63d8;--c-sig:#c0392b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;font-size:15px;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 canvas#c{position:fixed;left:0;top:0;width:100%;height:100%;display:block;z-index:0;touch-action:none}
@@ -141,6 +141,17 @@ a{color:var(--cyan)}
 #gTabs .tab.on{background:var(--yellow);color:#3a2400;border-color:var(--yellow)}
 #gTabs .tab.on small{background:#fff3c4;color:#6a4a00}
 #gTabs .tab.k-weapon{border-color:var(--c-energy)}
+.op-set,.op-add,.op-sub{background:var(--c-var)}.op-call,.op-ret{background:var(--c-func)}.op-signal,.op-waitSig{background:var(--c-sig)}
+.blk .expr{font:inherit;font-weight:800;font-size:15px;color:#13204a;background:#fff;border-radius:8px;padding:4px 8px;min-width:44px}
+.exview{background:#0b1430;border-radius:12px;padding:12px;font-size:18px;font-weight:800;line-height:2;text-align:center}
+.exview .exat,.exview b{padding:2px 6px;border-radius:8px;cursor:pointer}
+.exview .exat{background:#24357a}
+.exview .on > b,.exview .exat.on{background:var(--yellow);color:#3a2400}
+.exgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.exgrid .btn{padding:8px 0}
+.exrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.exrow .btn{padding:8px 10px;font-size:14px}
+.exrow .btn.op{background:var(--c-var);min-width:52px;font-size:17px}
 .chip.pats{display:flex;align-items:center;gap:4px;padding:3px 4px 3px 8px}
 .chip .pat{background:#24357a;color:#fff;border-radius:7px;min-width:26px;height:24px;font-weight:800;font-size:13px}
 .chip .pat.on{background:var(--yellow);color:#3a2400}
@@ -4528,7 +4539,11 @@ void main() {
     { ch: 3, name: 'ぶき', sub: '武器ロボ・ぶきのプログラム・敵', skin: 'volcano' },
     { ch: 4, name: 'けんちく', sub: '前の上・くりかえしの中のくりかえし・マグマ', skin: 'village' },
     { ch: 5, name: 'もしも', sub: 'もし〜なら・センサー', skin: 'desert' },
-    { ch: 6, name: '〜のあいだ', sub: '〜のあいだくりかえす・〜まで待つ', skin: 'snow' }
+    { ch: 6, name: '〜のあいだ', sub: '〜のあいだくりかえす・〜まで待つ', skin: 'snow' },
+    { ch: 7, name: 'へんすう', sub: 'へんすう・たし算とかけ算', skin: 'factory' },
+    { ch: 8, name: 'ざひょう', sub: 'x と z・みんな同じプログラム', skin: 'sky' },
+    { ch: 9, name: 'わり算とあまり', sub: 'わり算・あまり・あいず', skin: 'ocean' },
+    { ch: 10, name: 'かんすう', sub: 'かんすう・ひきすう・3台いっしょ', skin: 'castle' }
   ];
 
   var STAGES = [
@@ -4925,6 +4940,254 @@ void main() {
       required: 'short',
       model: { r0: [['while', '?enemyLeft', [['while', ['not', '?enemyF'], [['right']]], ['attack']]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
       intro: 'チャレンジ！ 4つの方向から敵がやってくる。前に敵がいなければ向きをかえ、いたらこうげき。敵がのこっているあいだ、これをくりかえそう。「みじかい」バッジが必要。'
+    },
+    /* ---------- 7章 へんすう ---------- */
+    {
+      id: '7-1', ch: 7, name: 'はこの数をおぼえる', robot: 'carrier', stopGoal: true,
+      h: ['11111111', '11111111', '12111111', '12222222', '11111111'],
+      start: [1, 3, 0], cargos: [[1, 2, 3]], goal: [4, 3], clear: ['goal'],
+      tests: [{ cargos: [[1, 2, 3]], goal: [4, 3] }, { cargos: [[1, 2, 5]], goal: [6, 3] }, { cargos: [[1, 2, 2]], goal: [3, 3] }],
+      palette: ['fwd', 'right', 'left', 'set'], vars: ['apple'], toks: ['apple', '@box'],
+      model: [['set', 'apple', '@box'], ['right'], ['fwd', 'apple']],
+      intro: 'へんすう「🍎りんご」は数をおぼえておける箱。前のはこの数をおぼえてから右を向き、その数だけ進んで、ゴールでぴったり止まろう。右を向くと、はこは前から見えなくなるよ。'
+    },
+    {
+      id: '7-2', ch: 7, name: 'かぞえて曲がる', robot: 'carrier', stopGoal: true,
+      h: ['11111111', '11111111', '11111111', '22222222', '21111111', '21111111'],
+      start: [0, 5, 0], goal: [2, 3], clear: ['goal'],
+      tests: [{ h: ['11111111', '11111111', '11111111', '22222222', '21111111', '21111111'], goal: [2, 3] }, { h: ['11111111', '22222222', '21111111', '21111111', '21111111', '21111111'], goal: [4, 1] }, { h: ['11111111', '11111111', '22222222', '21111111', '21111111', '21111111'], goal: [3, 2] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add'], conds: ['pathF', 'wallF'], vars: ['apple'], toks: ['apple'],
+      model: [['while', '?pathF', [['fwd', 1], ['add', 'apple', 1]]], ['right'], ['fwd', 'apple']],
+      intro: '1歩進むたびに🍎りんごに1をたすと、歩いた数をかぞえられる。曲がったあと、同じ数だけ進んで止まろう。'
+    },
+    {
+      id: '7-3', ch: 7, name: 'だんだん長く', robot: 'carrier',
+      h: ['.........', '.2222222.', '.2.......', '.2.222...', '.2.2.2...', '.2...2...', '.22222...', '.........'],
+      start: [3, 4, 0], goal: [7, 1], clear: ['goal'],
+      palette: ['fwd', 'right', 'left', 'rep', 'set', 'add'], vars: ['apple'], toks: ['apple'],
+      model: [['rep', 6, [['add', 'apple', 1], ['fwd', 'apple'], ['right']]]],
+      intro: '1マス、2マス、3マス…と、だんだん長くなるうずまき。へんすうを「前に進む」の数に使ってみよう。'
+    },
+    {
+      id: '7-4', ch: 7, name: 'つよくなるぶき', robot: 'weapon',
+      h: ['1111111', '2222222', '1111111'],
+      start: [0, 1, 1], goal: [6, 1], rocks: [[2, 1, 3, 1], [4, 1, 6, 1], [6, 1, 9, 1]], clear: ['goal'],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep', 'set', 'add'], vars: ['apple'], toks: ['apple'],
+      ranges: { energy: [1, 9], wrep: [1, 5] },
+      model: { r0: [['rep', 3, [['attack'], ['fwd', 2]]]], weapon: [['add', 'apple', 3], ['energy', '+', 'apple']] },
+      intro: 'クリスタルは3、6、9。へんすうは、こうげきのあとも数をおぼえている。ぶきのプログラムで🍎りんごをふやしながら使おう。'
+    },
+    {
+      id: '7-5', ch: 7, name: 'かけ算のぶき', robot: 'weapon',
+      h: ['111111111', '222222222', '111111111'],
+      start: [0, 1, 1], goal: [8, 1], rocks: [[1, 1, 1, 1], [3, 1, 4, 1], [5, 1, 9, 1], [7, 1, 16, 1]], clear: ['goal'],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep', 'set', 'add'], vars: ['apple'], toks: ['apple'], ops: ['+', '×'],
+      ranges: { energy: [1, 9], wrep: [1, 5] },
+      model: { r0: [['rep', 4, [['attack'], ['fwd', 2]]]], weapon: [['add', 'apple', 1], ['energy', '+', ['×', 'apple', 'apple']]] },
+      intro: '1、4、9、16。どんなきまりかな？ 数のところをタップすると「✎ 数をつくる」で ＋ や × の計算を作れるよ。'
+    },
+    {
+      id: '7-6', ch: 7, name: 'チャレンジ：ばいばいクリスタル', robot: 'weapon', challenge: true,
+      h: ['11111111111', '22222222222', '11111111111'],
+      start: [0, 1, 1], goal: [10, 1], rocks: [[1, 1, 2, 1], [3, 1, 4, 1], [6, 1, 8, 1], [10, 1, 16, 1]], clear: ['goal'],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'set', 'add'], wpalette: ['energy', 'rep', 'set', 'add'], vars: ['apple', 'banana'], toks: ['apple', 'banana'], ops: ['+', '×'],
+      ranges: { energy: [1, 9], wrep: [1, 5] },
+      required: 'short',
+      model: { r0: [['set', 'apple', 1], ['rep', 4, [['attack'], ['add', 'banana', 1], ['fwd', 'banana']]]], weapon: [['set', 'apple', ['×', 'apple', 2]], ['energy', '+', 'apple']] },
+      intro: 'チャレンジ！ クリスタルは2、4、8、16（前の2ばい）。あいだのマスも1、2、3、4とふえていく。へんすうを2つ使おう。「みじかい」バッジが必要。'
+    },
+    /* ---------- 8章 ざひょう ---------- */
+    {
+      id: '8-1', ch: 8, name: 'x が5のところ', robot: 'carrier', stopGoal: true, coords: true,
+      h: ['........', '22222222', '........'],
+      start: [1, 1, 1], goal: [5, 1], clear: ['goal'],
+      tests: [{ start: [1, 1, 1] }, { start: [0, 1, 1] }, { start: [3, 1, 1] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while'], conds: ['cmp', 'pathF'], toks: ['@x'],
+      model: [['while', ['<', '@x', 5], [['fwd', 1]]]],
+      intro: 'マスには「ざひょう」という番号がある。横は x、たては z。スタートの場所が3パターンあるので、「ロボットのx ＜ 5 のあいだ 進む」で x が5のところに止まろう。'
+    },
+    {
+      id: '8-2', ch: 8, name: 'もくてきちへ', robot: 'carrier', stopGoal: true, coords: true,
+      h: ['1111111', '1111111', '1111111', '1111111', '1111111', '1111111', '1111111'],
+      start: [1, 5, 1], goal: [5, 1], clear: ['goal'],
+      tests: [{ start: [1, 5, 1] }, { start: [3, 4, 1] }, { start: [0, 3, 1] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while'], conds: ['cmp'], toks: ['@x', '@z'],
+      model: [['while', ['<', '@x', 5], [['fwd', 1]]], ['left'], ['while', ['>', '@z', 1], [['fwd', 1]]]],
+      intro: 'ゴールは x=5、z=1。スタートの場所はパターンごとにちがう。まず x を合わせて、つぎに z を合わせよう。'
+    },
+    {
+      id: '8-3', ch: 8, name: 'みんな同じプログラム', shared: true, stopGoal: true, coords: true,
+      robots: [{ t: 'carrier', at: [0, 1, 1] }, { t: 'carrier', at: [0, 2, 1] }, { t: 'carrier', at: [0, 3, 1] }],
+      h: ['.......', '2222222', '2222222', '2222222', '.......'],
+      start: [0, 1, 1], goals: [[2, 1], [4, 2], [6, 3]], clear: ['goal'],
+      palette: ['fwd', 'right', 'left'], toks: ['@x', '@z'], ops: ['+', '×'],
+      model: [['fwd', ['×', '@z', 2]]],
+      intro: '3台のロボットが、同じ1つのプログラムで同時に動く。ゴールは、それぞれ自分の z の2ばいの x。「ロボットのz」は、ロボットごとにちがう数になるよ。'
+    },
+    {
+      id: '8-4', ch: 8, name: 'たからの地図', robot: 'carrier', stopGoal: true, coords: true,
+      h: ['1111111', '1111111', '1111111', '1111111', '1111111', '1111111', '1111111'],
+      start: [1, 6, 0], cargos: [[1, 5, 4], [2, 5, 2]], goal: [4, 2], clear: ['goal'],
+      tests: [{ cargos: [[1, 5, 4], [2, 5, 2]], goal: [4, 2] }, { cargos: [[1, 5, 6], [2, 5, 1]], goal: [6, 1] }, { cargos: [[1, 5, 3], [2, 5, 3]], goal: [3, 3] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set'], conds: ['cmp'], vars: ['apple', 'banana'], toks: ['apple', 'banana', '@box', '@boxR', '@x', '@z'],
+      model: [['set', 'apple', '@box'], ['set', 'banana', '@boxR'], ['right'], ['while', ['<', '@x', 'apple'], [['fwd', 1]]], ['left'], ['while', ['>', '@z', 'banana'], [['fwd', 1]]]],
+      intro: '前のはこはたからの x、右ななめ前のはこは z。2つのへんすうにおぼえてから、たからの場所で止まろう。'
+    },
+    {
+      id: '8-5', ch: 8, name: 'ざひょうにおく', robot: 'carrier', coords: true,
+      h: ['11111111', '11111111', '11111111', '11111111'],
+      start: [0, 2, 0], cargos: [[0, 1, 4]], targets: [[4, 2]], clear: ['cargo'],
+      tests: [{ cargos: [[0, 1, 4]], targets: [[4, 2]] }, { cargos: [[0, 1, 6]], targets: [[6, 2]] }, { cargos: [[0, 1, 3]], targets: [[3, 2]] }],
+      palette: ['fwd', 'right', 'left', 'pick', 'drop', 'rep', 'if', 'while', 'set'], conds: ['cmp'], vars: ['apple'], toks: ['apple', '@box', '@x'], ops: ['+', '-'],
+      model: [['set', 'apple', '@box'], ['pick'], ['right'], ['while', ['<', '@x', ['-', 'apple', 1]], [['fwd', 1]]], ['drop']],
+      intro: 'にもつに書いてある数が、おく場所の x。おろすと1マス前に置かれるから、どこで止まればいいかな。'
+    },
+    {
+      id: '8-6', ch: 8, name: 'チャレンジ：3台の武器ロボ', shared: true, stopGoal: true, coords: true, challenge: true,
+      robots: [{ t: 'weapon', at: [0, 1, 1] }, { t: 'weapon', at: [0, 3, 1] }, { t: 'weapon', at: [0, 5, 1] }],
+      h: ['1111111', '1111111', '1111111', '1111111', '1111111', '1111111', '1111111'],
+      start: [0, 1, 1], goals: [[1, 0], [3, 0], [5, 0]], rocks: [[1, 1, 3, 1], [1, 3, 9, 1], [1, 5, 15, 1]], clear: ['goal'],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep'], toks: ['@x', '@z'], ops: ['+', '×'],
+      ranges: { energy: [1, 3], wrep: [1, 5] },
+      required: 'short',
+      model: { r0: [['attack'], ['fwd', '@z'], ['left'], ['fwd', '@z']], weapon: [['energy', '+', ['×', '@z', 3]]] },
+      intro: 'チャレンジ！ 3台の武器ロボが同じプログラムで動く。クリスタルの数は「z の3ばい」。こわしたら、z と同じ数だけ進んで左へ。いちばん上の列のゴールで止まろう。「みじかい」バッジが必要。'
+    },
+    /* ---------- 9章 わり算とあまり ---------- */
+    {
+      id: '9-1', ch: 9, name: 'まんなかで止まる', robot: 'carrier', stopGoal: true,
+      h: ['.........', '2222222..', '.........'],
+      start: [0, 1, 1], goal: [3, 1], clear: ['goal'],
+      tests: [{ h: ['.........', '2222222..', '.........'], goal: [3, 1] }, { h: ['.........', '22222....', '.........'], goal: [2, 1] }, { h: ['.........', '222222222', '.........'], goal: [4, 1] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add'], conds: ['pathF', 'cmp'], vars: ['apple'], toks: ['apple'], ops: ['+', '-', '÷'],
+      model: [['while', '?pathF', [['fwd', 1], ['add', 'apple', 1]]], ['right'], ['right'], ['fwd', ['÷', 'apple', 2]]],
+      intro: '道のはしまで行って長さをかぞえ、もどってちょうどまん中で止まろう。「÷」はわり算。7÷2 のようにわり切れないときは、あまりをすてた 3 になるよ。'
+    },
+    {
+      id: '9-2', ch: 9, name: 'はこの数ごとに', robot: 'builder', coords: true,
+      h: ['1111111111111', '1111111111111', '1111111111111', '1111111111111'],
+      start: [0, 2, 1], cargos: [[1, 3, 2]], clear: ['build'], inventory: 6,
+      build: [[2, 1, 1], [4, 1, 1], [6, 1, 1], [8, 1, 1], [10, 1, 1], [12, 1, 1]],
+      tests: [{ cargos: [[1, 3, 2]], build: [[2, 1, 1], [4, 1, 1], [6, 1, 1], [8, 1, 1], [10, 1, 1], [12, 1, 1]], inventory: 6 }, { cargos: [[1, 3, 3]], build: [[3, 1, 1], [6, 1, 1], [9, 1, 1], [12, 1, 1]], inventory: 4 }, { cargos: [[1, 3, 4]], build: [[4, 1, 1], [8, 1, 1], [12, 1, 1]], inventory: 3 }],
+      palette: ['fwd', 'right', 'left', 'place', 'rep', 'if', 'while', 'set', 'add'], conds: ['cmp'], vars: ['apple', 'banana'], toks: ['apple', 'banana', '@boxR', '@x'], ops: ['+', '-', '÷', '%'],
+      ranges: { rep: [1, 20] },
+      model: [['set', 'apple', '@boxR'], ['rep', 12, [['fwd', 1], ['if', ['=', ['%', '@x', 'apple'], 0], [['left'], ['place', 'front'], ['right']]]]]],
+      intro: '右ななめ前のはこの数ごとに、左がわにはしらを立てよう。「あまり」は、わり算のあまり。x を数でわったあまりが0なら、ちょうどその数ごとの場所だよ。'
+    },
+    {
+      id: '9-3', ch: 9, name: 'レーザーのとびら', robot: 'carrier', coords: true,
+      h: ['..........', '2222222222', '..........'],
+      start: [1, 1, 1], goal: [9, 1], clear: ['goal'],
+      lasers: [[4, 1, 3, 0], [7, 1, 2, 1]],
+      tests: [{ start: [1, 1, 1] }, { start: [0, 1, 1] }, { start: [2, 1, 1] }],
+      palette: ['fwd', 'right', 'left', 'wait', 'rep', 'if', 'while', 'until'], conds: ['cmp'], toks: ['@x', '@turn'], ops: ['+', '-', '%'],
+      model: [['while', ['<', '@x', 3], [['fwd', 1]]], ['until', ['=', ['%', '@turn', 3], 0]], ['fwd', 3], ['until', ['=', ['%', '@turn', 2], 1]], ['fwd', 3]],
+      intro: 'レーザーは、ターンの数をわったあまりが決まった数のときだけ消える（上の「÷3 あまり0」は、3でわってあまり0のターン）。入ったときにレーザーが出ているとおしまい。スタートの場所は3パターン。'
+    },
+    {
+      id: '9-4', ch: 9, name: 'あまりのクリスタル', robot: 'weapon', emax: 3,
+      h: ['1111111', '2222222', '1111111'],
+      start: [0, 1, 1], goal: [6, 1], rocks: [[3, 1, 10, 1]], clear: ['goal'],
+      tests: [{ rocks: [[3, 1, 10, 1]] }, { rocks: [[3, 1, 8, 1]] }, { rocks: [[3, 1, 13, 1]] }],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep', 'if', 'while', 'set'], conds: ['cmp'], vals: ['energy', 'hp'], vars: ['apple'], toks: ['apple', '@hp', '@energy'], ops: ['+', '-', '÷', '%'],
+      model: { r0: [['attack'], ['fwd', 6]], weapon: [['rep', ['÷', '@hp', 3], [['energy', '+', 3]]], ['energy', '+', ['%', '@hp', 3]]] },
+      intro: '1回にためられるのは3まで。クリスタルは10・8・13の3パターン。たとえば 10 は「3が3こと、あまり1」。わり算とあまりで、ぴったりの強さを作ろう。'
+    },
+    {
+      id: '9-5', ch: 9, name: 'あいずを出す', mode: 'sim', required: 'fast',
+      robots: [{ t: 'builder', at: [2, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }],
+      h: ['...........', '.........2.', '222222...22', '...........'],
+      start: [0, 2, 1], goals: [[10, 2, null, 1]], clear: ['goal'], inventory: 3,
+      tests: [{ robots: [{ t: 'builder', at: [2, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }] }, { robots: [{ t: 'builder', at: [4, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }] }, { robots: [{ t: 'builder', at: [1, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }] }],
+      palette: { builder: ['fwd', 'right', 'left', 'place', 'rep', 'if', 'while', 'wait', 'signal', 'waitSig'], carrier: ['fwd', 'right', 'left', 'rep', 'wait', 'signal', 'waitSig'] }, conds: ['pathF'], signals: ['red', 'blue'],
+      model: { r0: [['while', '?pathF', [['fwd', 1]]], ['rep', 3, [['place', 'below'], ['fwd', 1]]], ['fwd', 1], ['left'], ['fwd', 1], ['signal', 'red']], r1: [['waitSig', 'red'], ['fwd', 10]] },
+      intro: '2台が同時に動く。工事ロボがはしをかけて、わきによけたら「あいず」を出そう。運ぶロボはあいずが来るまで待つ。工事ロボのスタートは3パターン。「はやい」バッジ（3パターンの合計ターン）が必要。'
+    },
+    {
+      id: '9-6', ch: 9, name: 'チャレンジ：レーザーとクリスタル', robot: 'weapon', emax: 3, coords: true, challenge: true,
+      h: ['..........', '2222222222', '..........'],
+      start: [0, 1, 1], goal: [9, 1], clear: ['goal'],
+      lasers: [[4, 1, 3, 0]], rocks: [[7, 1, 11, 1]],
+      tests: [{ start: [0, 1, 1], rocks: [[7, 1, 11, 1]] }, { start: [1, 1, 1], rocks: [[7, 1, 7, 1]] }, { start: [2, 1, 1], rocks: [[7, 1, 10, 1]] }],
+      palette: ['fwd', 'right', 'left', 'attack', 'wait', 'rep', 'if', 'while', 'until'], wpalette: ['energy', 'rep', 'if', 'while', 'set'], conds: ['cmp'], vals: ['energy', 'hp'], vars: ['apple'], toks: ['apple', '@x', '@turn', '@hp', '@energy'], ops: ['+', '-', '÷', '%'],
+      required: 'short',
+      model: { r0: [['while', ['<', '@x', 3], [['fwd', 1]]], ['until', ['=', ['%', '@turn', 3], 0]], ['fwd', 2], ['attack'], ['fwd', 4]], weapon: [['rep', ['÷', '@hp', 3], [['energy', '+', 3]]], ['energy', '+', ['%', '@hp', 3]]] },
+      intro: 'チャレンジ！ レーザーをタイミングよくくぐって、クリスタル（11・7・10）をぴったりこわそう。スタートも3パターン。「みじかい」バッジが必要。'
+    },
+    /* ---------- 10章 かんすう ---------- */
+    {
+      id: '10-1', ch: 10, name: 'まとめて名前をつける', robot: 'carrier',
+      h: ['..........', '.222.2222.', '...222..2.', '.....2....', '..........'],
+      start: [1, 1, 1], goal: [8, 2], clear: ['goal'],
+      funcs: [{ name: 'A', params: [] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'call'], fpalette: ['fwd', 'right', 'left', 'rep'],
+      model: { r0: [['call', 'A'], ['call', 'A'], ['left'], ['call', 'A'], ['right'], ['call', 'A']], A: [['fwd', 2], ['right'], ['fwd', 1], ['left']] },
+      intro: '何回も出てくる動きは「かんすう」にまとめて、名前をつけられる。上の「📦かんすうA」タブに中身を作って、「A を使う」で呼び出そう。'
+    },
+    {
+      id: '10-2', ch: 10, name: 'ひきすう n', robot: 'carrier',
+      h: ['........', '.2222...', '....2...', '.2222...', '.2......', '.222222.', '......2.', '.222222.', '.2......', '.222....', '...2....', '.222....', '.2......', '.2......', '........'],
+      start: [1, 1, 1], goal: [1, 13], clear: ['goal'],
+      funcs: [{ name: 'A', params: ['n'] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'call'], fpalette: ['fwd', 'right', 'left', 'rep'],
+      model: { r0: [['call', 'A', [3]], ['call', 'A', [5]], ['call', 'A', [2]]], A: [['fwd', 'n'], ['right'], ['fwd', 2], ['right'], ['fwd', 'n'], ['left'], ['fwd', 2], ['left']] },
+      intro: 'かんすうには数をわたせる（ひきすう）。かんすうの中では、わたされた数を「n」で使えるよ。はばのちがう「コの字」を3回。'
+    },
+    {
+      id: '10-3', ch: 10, name: '3台に同じ命令', mode: 'sim',
+      robots: [{ t: 'builder', at: [1, 4, 0] }, { t: 'builder', at: [4, 4, 0] }, { t: 'builder', at: [7, 4, 0] }],
+      h: ['1111111111', '1111111111', '1111111111', '1111111111', '1111111111', '1111111111'],
+      start: [1, 4, 0], clear: ['build'], inventory: 12,
+      build: [[1, 1, 3], [1, 2, 3], [2, 1, 3], [2, 2, 3], [4, 1, 3], [4, 2, 3], [5, 1, 3], [5, 2, 3], [7, 1, 3], [7, 2, 3], [8, 1, 3], [8, 2, 3]],
+      funcs: [{ name: 'A', params: [] }],
+      palette: ['fwd', 'right', 'left', 'place', 'rep', 'call'], fpalette: ['fwd', 'right', 'left', 'place', 'rep'], wheres: ['front', 'below', 'above'],
+      model: { r0: [['call', 'A']], r1: [['call', 'A']], r2: [['call', 'A']], A: [['place', 'front'], ['place', 'above'], ['right'], ['fwd', 1], ['left'], ['place', 'front'], ['place', 'above']] },
+      intro: '3台の工事ロボが同時に動く。かんすうは、どのロボットのプログラムからも使える。同じかべを3つ作ろう。'
+    },
+    {
+      id: '10-4', ch: 10, name: 'おいかけてくる敵', robot: 'weapon',
+      h: ['......2......', '......2......', '......2......', '......2......', '......2......', '......2......', '2222222222222', '......2......', '......2......', '......2......', '......2......', '......2......', '......2......'],
+      start: [6, 6, 0], clear: ['enemies'],
+      enemies: [{t:  'chaser',  at:  [6,  0],  d:  2,  wait:  0},  {t:  'chaser',  at:  [12,  6],  d:  3,  wait:  2},  {t:  'chaser',  at:  [0,  6],  d:  1,  wait:  4}],
+      tests: [{ enemies: [{t:  'chaser',  at:  [6,  0],  d:  2,  wait:  0},  {t:  'chaser',  at:  [12,  6],  d:  3,  wait:  2},  {t:  'chaser',  at:  [0,  6],  d:  1,  wait:  4}] }, { enemies: [{t:  'chaser',  at:  [0,  6],  d:  1,  wait:  0},  {t:  'chaser',  at:  [6,  12],  d:  0,  wait:  0},  {t:  'chaser',  at:  [12,  6],  d:  3,  wait:  0}] }, { enemies: [{t:  'chaser',  at:  [12,  6],  d:  3,  wait:  0},  {t:  'chaser',  at:  [6,  0],  d:  2,  wait:  1},  {t:  'chaser',  at:  [6,  12],  d:  0,  wait:  2}] }],
+      funcs: [{ name: 'A', params: [] }],
+      palette: ['fwd', 'right', 'left', 'attack', 'wait', 'rep', 'if', 'while', 'until', 'call'], fpalette: ['fwd', 'right', 'left', 'attack', 'wait', 'rep', 'if', 'while', 'until'], wpalette: ['energy', 'rep'], conds: ['enemyF', 'enemyLeft'],
+      ranges: { energy: [1, 3], wrep: [1, 5] },
+      model: { r0: [['while', '?enemyLeft', [['call', 'A']]]], A: [['while', ['not', '?enemyF'], [['right']]], ['attack']], weapon: [['rep', 2, [['energy', '+', 3]]]] },
+      intro: 'この敵はロボットをおいかけてくる。「見つけるまで向きをかえて、こうげき」をかんすうAにして、敵がのこっているあいだ使おう。敵の来かたは3パターン。'
+    },
+    {
+      id: '10-5', ch: 10, name: 'あいずのリレー', mode: 'sim', required: 'fast',
+      robots: [{ t: 'weapon', at: [2, 2, 1] }, { t: 'builder', at: [1, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }],
+      h: ['.............', '.......2.....', '222222222..22', '...........2.', '.............'],
+      start: [0, 2, 1], goals: [[12, 2, null, 2]], rocks: [[6, 2, 6, 1]], clear: ['goal'], inventory: 2,
+      tests: [{ robots: [{ t: 'weapon', at: [2, 2, 1] }, { t: 'builder', at: [1, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }] }, { robots: [{ t: 'weapon', at: [3, 2, 1] }, { t: 'builder', at: [1, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }] }, { robots: [{ t: 'weapon', at: [4, 2, 1] }, { t: 'builder', at: [1, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }] }],
+      palette: { weapon: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'wait', 'signal', 'waitSig'], builder: ['fwd', 'right', 'left', 'place', 'rep', 'if', 'while', 'wait', 'signal', 'waitSig'], carrier: ['fwd', 'right', 'left', 'rep', 'wait', 'signal', 'waitSig'] },
+      wpalette: ['energy', 'rep'], conds: ['pathF', 'cmp'], toks: ['@x'], signals: ['red', 'blue'],
+      ranges: { energy: [1, 3], wrep: [1, 5], fwd: [1, 12] },
+      model: {
+        r0: [['while', ['<', '@x', 5], [['fwd', 1]]], ['attack'], ['fwd', 2], ['left'], ['fwd', 1], ['signal', 'red']],
+        r1: [['waitSig', 'red'], ['while', '?pathF', [['fwd', 1]]], ['rep', 2, [['place', 'below'], ['fwd', 1]]], ['fwd', 1], ['right'], ['fwd', 1], ['signal', 'blue']],
+        r2: [['waitSig', 'blue'], ['fwd', 12]],
+        weapon: [['rep', 2, [['energy', '+', 3]]]]
+      },
+      intro: '3台が同時に動く。武器ロボがクリスタルをこわしてよけたら「あか」、工事ロボがはしをかけてよけたら「あお」。あいずでバトンをわたそう。武器ロボのスタートは3パターン。「はやい」バッジが必要。'
+    },
+    {
+      id: '10-6', ch: 10, name: 'チャレンジ：たんけん', robot: 'weapon', challenge: true,
+      h: ['2222222', '2121112', '2122212', '2111212', '2221212', '1111212', '2222212'],
+      start: [0, 6, 1], goal: [6, 0], clear: ['goal'], rocks: [[3, 6, 5], [6, 3, 7]],
+      tests: [
+        { h: ['2222222', '2121112', '2122212', '2111212', '2221212', '1111212', '2222212'], rocks: [[3, 6, 5], [6, 3, 7]] },
+        { h: ['2221222', '2111212', '2122212', '2121112', '2222212', '1111112', '2222222'], rocks: [[0, 4, 4], [4, 0, 8]] },
+        { h: ['2222222', '2111211', '2221222', '1111212', '2221212', '2121112', '2122222'], rocks: [[2, 6, 6], [6, 1, 3]] }
+      ],
+      funcs: [{ name: 'B', params: [] }],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'call'], fpalette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while'], wpalette: ['energy', 'rep', 'if', 'while'], conds: ['pathF', 'rockF', 'atGoal', 'cmp'], vals: ['energy', 'hp'],
+      ranges: { energy: [1, 3], wrep: [1, 5], rep: [1, 20] },
+      required: 'short',
+      model: { r0: [['while', ['not', '?atGoal'], [['call', 'B']]]], B: [['right'], ['while', ['not', '?pathF'], [['if', '?rockF', [['attack']], [['left']]]]], ['fwd', 1]], weapon: [['while', ['<', '@energy', '@hp'], [['energy', '+', 3]]]] },
+      intro: 'チャレンジ！ 6章のめいろに、道をふさぐ岩が出てきた。「右手のほうそく」で1歩進む動きをかんすうBにまとめて、岩があったらこわして進もう。めいろは3パターン。「みじかい」バッジが必要。'
     }
   ];
 
@@ -4972,6 +5235,8 @@ void main() {
     enemyHit: '敵にぶつかった',
     enemyReach: '敵に拠点まで来られてしまった',
     magma: 'マグマに入ってしまった',
+    laser: 'レーザーに当たった',
+    tooMuch: '1回にためられるエネルギーの数をこえた（へらして、ためたよ）',
     crash: 'ロボットどうしがぶつかった',
     deep: '関数の呼び出しが深すぎる',
     incomplete: 'プログラムが終わったけど、まだクリアしていない',
@@ -4979,10 +5244,11 @@ void main() {
     leftBuild: '青いところが、まだぜんぶうまっていない',
     noBase: 'まだ拠点になっていない（かべは高さ2、出入り口はかどではないところに1つ）',
     leftRock: '岩がまだのこっている',
+    notStop: 'ゴールでぴったり止まっていない',
     limit: 'くりかえしが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
-  var MINOR = { bump: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1 };
+  var MINOR = { bump: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1 };
   var ACTIONS = { fwd: 1, right: 1, left: 1, jump: 1, pick: 1, drop: 1, place: 1, dig: 1, wait: 1, attack: 1, swap: 1, say: 1, write: 1, wd: 1 };
   var OPS2 = { '+': 1, '-': 1, '×': 1, '÷': 1, '%': 1 };
   var CMP = { '=': 1, '<': 1, '>': 1, '≠': 1, '≦': 1, '≧': 1 };
@@ -5154,6 +5420,8 @@ void main() {
       w.magmaCount = (st.magma.pool || []).length;
     }
     if (st.base) w.base = st.base;
+    (st.lasers || []).forEach(function (g) { w.lasers = w.lasers || []; w.lasers.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
+    (st.gates || []).forEach(function (g) { w.gates = w.gates || []; w.gates.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
     if (st.defend) w.defend = { x: st.defend[0], z: st.defend[1], turns: st.defend[2] };
     (st.enemies || []).forEach(function (e, i) {
       var def = ENEMY[e.t] || ENEMY.normal;
@@ -5198,7 +5466,16 @@ void main() {
       return null;
     }
     function block(x, y, z) { return w.blocks[K(x, y, z)]; }
-    function solid(x, y, z) { return !!block(x, y, z) || !!cargoAt(x, y, z) || !!rockAt(x, y, z); }
+    // とびら：ターンの数を「かず」でわったあまりが open のときだけ開く
+    function gateClosed(x, y, z) {
+      if (!w.gates) return false;
+      for (var i = 0; i < w.gates.length; i++) {
+        var g = w.gates[i];
+        if (g.x === x && g.z === z && (y === g.y || y === g.y + 1)) return (w.turn % g.p) !== g.open && !robotAt(x, g.y, z);
+      }
+      return false;
+    }
+    function solid(x, y, z) { return !!block(x, y, z) || !!cargoAt(x, y, z) || !!rockAt(x, y, z) || gateClosed(x, y, z); }
     function landY(x, y, z) {
       while (true) {
         if (y - 1 < 0) return null;
@@ -5315,7 +5592,11 @@ void main() {
         case 'set': ctx.vars[n.v] = num(ctx, n.e, n); break;
         case 'add': ctx.vars[n.v] = (ctx.vars[n.v] || 0) + num(ctx, n.e, n); break;
         case 'sub': ctx.vars[n.v] = (ctx.vars[n.v] || 0) - num(ctx, n.e, n); break;
-        case 'energy': { var v = num(ctx, n.e, n); ctx.energy = n.o === '+' ? (ctx.energy || 0) + v : n.o === '-' ? (ctx.energy || 0) - v : v; break; }
+        case 'energy': {
+          var v = num(ctx, n.e, n);
+          if (st.emax && (v > st.emax || v < 0)) { warnOnce(n, 'tooMuch'); v = Math.max(0, Math.min(st.emax, v)); }
+          ctx.energy = n.o === '+' ? (ctx.energy || 0) + v : n.o === '-' ? (ctx.energy || 0) - v : v; break;
+        }
         case 'call': yield* gCall(ctx, n.f, (n.args || []).map(function (x) { return num(ctx, x, n); }), n); break;
         case 'ret': throw { ret: num(ctx, n.e, n) };
         case 'signal': w.signals[n.s] = 1; if (cur) cur.ev.push({ type: 'signal', s: n.s, rid: ctx.r.id }); break;
@@ -5621,10 +5902,11 @@ void main() {
       return missing === 0 && doors === 1;
     }
     w.baseOk = baseOk;
-    function checkClear() {
+    function checkClear(final) {
       var cl = st.clear || [];
       if (!cl.length) return false;
       return cl.every(function (c) {
+        if (c === 'goal' && st.stopGoal && !final) return false;
         if (c === 'goal') return w.goals.length && w.goals.every(function (g) { return w.robots.some(function (r) { return r.alive && (g.rid == null || g.rid === r.id) && r.x === g.x && r.y === g.y && r.z === g.z; }); });
         if (c === 'cargo') return w.targets.every(function (t) { return !!cargoAt(t.x, t.y, t.z); });
         if (c === 'switch') return w.switches.every(function (s) { return s.on; });
@@ -5646,6 +5928,7 @@ void main() {
         if (c === 'build' && !w.ghosts.every(function (g) { return solid(g.x, g.y, g.z); })) return 'leftBuild';
         if (c === 'base' && !baseOk()) return 'noBase';
         if (c === 'rocks' && w.rocks.some(function (e) { return e.alive; })) return 'leftRock';
+        if (c === 'goal' && st.stopGoal) return 'notStop';
       }
       return 'incomplete';
     }
@@ -5664,10 +5947,12 @@ void main() {
       return ctx;
     });
     var simMode = st.mode === 'sim' || !!st.shared;
-    var seqIdx = 0, idle = 0;
+    var seqIdx = 0, idle = 0, deciding = false;
     function nextAction(ctx) {
       if (ctx.done) return null;
-      var r = ctx.gen.next();
+      deciding = true; w.turn++;
+      var r;
+      try { r = ctx.gen.next(); } finally { deciding = false; w.turn--; }
       if (r.done) { ctx.done = true; return null; }
       return r.value;
     }
@@ -5697,6 +5982,7 @@ void main() {
             seqIdx++;
           }
         }
+        if (!pending.length && st.stopGoal && ctxs.every(function (c) { return c.done; }) && checkClear(true)) { if (cur) cur.clear = true; result = { status: 'clear' }; break; }
         if (!pending.length) {
           if (!dynamic() || idle >= IDLE_TURNS) { result = { status: 'incomplete', code: whyNot(), reason: '' }; result.reason = REASONS[result.code]; break; }
           idle++;
@@ -5720,6 +6006,11 @@ void main() {
           });
         }
         pending.forEach(function (p) { doAction(p[0], p[1]); });
+        (w.lasers || []).forEach(function (L) {
+          if ((w.turn % L.p) === L.open) return;
+          var r = robotAt(L.x, L.y, L.z);
+          if (r) { result = { status: 'fail', code: 'laser', reason: REASONS.laser, rid: r.id }; cur.ev.push({ type: 'laserHit', rid: r.id }); throw STOP; }
+        });
         stepMagma();
         stepEnemies();
         if (w.onTurn) w.onTurn(cur, H);
@@ -5743,7 +6034,7 @@ void main() {
     var res = { status: 'clear', turns: 0, blocks: projectBlocks(st, proj), warnings: [], parts: outs.map(function (o) { return o.result; }) };
     for (var j = 0; j < outs.length; j++) {
       var r = outs[j].result;
-      res.turns = Math.max(res.turns, r.turns);
+      res.turns += r.turns; // パターンがあるときは合計（決めうちの「待つ」で⚡を取れないように）
       res.warnings = res.warnings.concat(r.warnings);
       if (r.status !== 'clear' && res.status === 'clear') {
         res.status = r.status; res.code = r.code; res.reason = r.reason; res.nodeId = r.nodeId; res.tab = r.tab; res.failedTest = j;
@@ -5907,6 +6198,30 @@ var AUDIO = (function () {
       lead2: [84, 0, 0, 81, 82, 0, 81, 79, 79, 0, 0, 0, 76, 0, 0, 0, 81, 0, 0, 77, 79, 0, 77, 76, 77, 0, 0, 0, 0, 0, 0, 0],
       bass: [41, 0, 0, 48, 41, 0, 48, 0, 48, 0, 0, 55, 48, 0, 55, 0, 50, 0, 0, 57, 50, 0, 57, 0, 46, 0, 0, 53, 48, 0, 0, 0]
     },
+    factory: {
+      bpm: 126, lead: 'square', leadVol: 0.035, bassVol: 0.12,
+      lead1: [64, 0, 64, 67, 0, 64, 71, 0, 69, 0, 67, 0, 64, 0, 62, 0, 64, 0, 64, 67, 0, 64, 72, 0, 71, 0, 69, 67, 69, 0, 0, 0],
+      lead2: [76, 0, 74, 0, 72, 0, 71, 0, 72, 0, 71, 0, 69, 0, 67, 0, 69, 0, 71, 0, 72, 0, 74, 0, 76, 0, 0, 0, 64, 0, 0, 0],
+      bass: [40, 40, 52, 40, 40, 40, 52, 40, 38, 38, 50, 38, 36, 36, 48, 36, 40, 40, 52, 40, 40, 40, 52, 40, 45, 45, 57, 45, 43, 43, 55, 43]
+    },
+    sky: {
+      bpm: 118, lead: 'triangle', leadVol: 0.09, bassVol: 0.09,
+      lead1: [79, 0, 84, 0, 83, 81, 79, 0, 76, 0, 79, 0, 81, 0, 0, 0, 77, 0, 81, 0, 84, 83, 81, 0, 79, 0, 76, 0, 74, 0, 0, 0],
+      lead2: [84, 0, 86, 0, 88, 0, 86, 84, 83, 0, 81, 0, 79, 0, 0, 0, 81, 0, 83, 0, 84, 0, 86, 0, 84, 0, 0, 0, 0, 0, 0, 0],
+      bass: [48, 0, 55, 0, 52, 0, 55, 0, 45, 0, 52, 0, 48, 0, 52, 0, 41, 0, 48, 0, 45, 0, 48, 0, 43, 0, 50, 0, 47, 0, 50, 0]
+    },
+    ocean: {
+      bpm: 100, lead: 'triangle', leadVol: 0.09, bassVol: 0.1,
+      lead1: [74, 0, 78, 81, 0, 78, 74, 0, 76, 0, 79, 83, 0, 79, 76, 0, 78, 0, 81, 85, 0, 81, 78, 0, 76, 79, 81, 79, 76, 0, 74, 0],
+      lead2: [86, 0, 0, 85, 83, 0, 81, 0, 83, 0, 0, 81, 79, 0, 0, 0, 81, 0, 0, 83, 85, 0, 86, 0, 85, 0, 83, 0, 81, 0, 0, 0],
+      bass: [50, 0, 0, 57, 0, 0, 50, 0, 52, 0, 0, 59, 0, 0, 52, 0, 54, 0, 0, 61, 0, 0, 54, 0, 52, 0, 0, 57, 45, 0, 0, 0]
+    },
+    castle: {
+      bpm: 108, lead: 'square', leadVol: 0.038, bassVol: 0.11,
+      lead1: [67, 0, 67, 70, 74, 0, 72, 70, 69, 0, 65, 0, 69, 0, 0, 0, 70, 0, 70, 74, 77, 0, 75, 74, 72, 0, 69, 0, 67, 0, 0, 0],
+      lead2: [79, 0, 77, 75, 74, 0, 72, 0, 74, 0, 75, 0, 77, 0, 0, 0, 79, 0, 81, 0, 82, 0, 79, 0, 74, 0, 0, 0, 67, 0, 0, 0],
+      bass: [43, 0, 50, 0, 43, 0, 50, 0, 41, 0, 48, 0, 41, 0, 48, 0, 46, 0, 53, 0, 46, 0, 53, 0, 38, 0, 45, 0, 43, 0, 50, 0]
+    },
     forest: {
       bpm: 100, lead: 'triangle', leadVol: 0.09, bassVol: 0.1,
       lead1: [69, 72, 76, 72, 69, 72, 76, 79, 65, 69, 72, 69, 65, 69, 72, 77, 67, 72, 76, 72, 67, 72, 76, 79, 67, 71, 74, 71, 74, 79, 74, 71],
@@ -5914,6 +6229,7 @@ var AUDIO = (function () {
       bass: [45, 0, 0, 52, 45, 0, 52, 0, 41, 0, 0, 48, 41, 0, 48, 0, 48, 0, 0, 55, 48, 0, 55, 0, 43, 0, 0, 50, 43, 0, 50, 0]
     }
   };
+  var ALIAS = { library: 'forest', cave: 'volcano', city: 'village', space: 'snow', lab: 'sky', hyper: 'castle' };
   function schedule() {
     if (!ctx || !track) return;
     var spb = 60 / track.bpm / 2; // 8分音符
@@ -5933,7 +6249,7 @@ var AUDIO = (function () {
     if (name === trackName && timer) return;
     trackName = name;
     if (!on.bgm || !ensure()) return;
-    track = TRACKS[name];
+    track = TRACKS[name] || TRACKS[ALIAS[name]];
     if (!track) return;
     step = 0; nextT = ctx.currentTime + 0.12;
     bgmGain.gain.cancelScheduledValues(ctx.currentTime);
@@ -5969,7 +6285,14 @@ var VIEW = (function () {
   var st = null, blocks = {}, W = 1, D = 1;
   var meshesByType = {};
   var robots = [], enemies = {}, rocks = {}, magmaMeshes = {}, ghosts = [], focus = 0;
-  var cargoMeshes = {}, switchMeshes = [], goalObjs = [], defendObj = null;
+  var cargoMeshes = {}, switchMeshes = [], goalObjs = [], defendObj = null, gateObjs = [];
+  function setGates(t) {
+    gateObjs.forEach(function (o) {
+      var open = (t % o.p) === o.open;
+      o.bars.visible = !open;
+      o.lamp.material.color.setHex(open ? 0x4dff9a : 0xff4d4d);
+    });
+  }
   var anims = [], particles = [], raf = 0, aliveUntil = 0, titleMode = false;
   var skinName = '', robotSkin = 'default', cutaway = false;
   var EL0 = 0.74, AZ0 = Math.PI / 4;
@@ -6014,7 +6337,17 @@ var VIEW = (function () {
     volcano: { grass: 0x5d4f4a, dirt: 0x6e3a28, stone: 0x48434e, sky: 0x3a2234, fog: 0x55303d, decor: 'lava', ash: true, seed: 31 },
     village: { grass: 0x78c94f, dirt: 0x8d5d2e, stone: 0xa5a9b0, sky: 0xa8dcff, fog: 0xe0f4ff, decor: 'house', seed: 53 },
     desert: { grass: 0xe8c878, dirt: 0xd6ad5c, stone: 0xc39662, sky: 0xffd9a0, fog: 0xffefd2, decor: 'cactus', seed: 97 },
-    snow: { grass: 0xf3f7ff, dirt: 0x7b5b3c, stone: 0x8e9bb0, sky: 0xbfd9f0, fog: 0xeaf3fb, decor: 'pine', seed: 63 }
+    snow: { grass: 0xf3f7ff, dirt: 0x7b5b3c, stone: 0x8e9bb0, sky: 0xbfd9f0, fog: 0xeaf3fb, decor: 'pine', seed: 63 },
+    factory: { grass: 0x9aa4b2, dirt: 0x5f6672, stone: 0x434a55, sky: 0x2c3646, fog: 0x4f5d72, decor: 'pipe', plate: true, seed: 41 },
+    sky: { grass: 0x86d95e, dirt: 0x9b6a3c, stone: 0xe3ebf5, sky: 0x76c4ff, fog: 0xcfeaff, decor: 'flower', clouds: true, seed: 23 },
+    ocean: { grass: 0x67cf7a, dirt: 0xdcc78c, stone: 0x6f8ea3, sky: 0x8fe0ff, fog: 0xd4f4ff, decor: 'palm', water: 0x2f9be0, seed: 71 },
+    castle: { grass: 0x5aa64a, dirt: 0x6f6a62, stone: 0x9c968a, sky: 0x8a7cc8, fog: 0xcbbfe8, decor: 'banner', seed: 89 },
+    library: { grass: 0xb5835a, dirt: 0x7a5236, stone: 0x8f7f6e, sky: 0x3b2a20, fog: 0x5a4334, decor: 'book', plank: true, seed: 17 },
+    cave: { grass: 0x6a7a8c, dirt: 0x4a4f5a, stone: 0x3a3f4a, sky: 0x141a26, fog: 0x232c3d, decor: 'gem', seed: 59 },
+    city: { grass: 0x8c939c, dirt: 0x6b7079, stone: 0x50565f, sky: 0xffb08a, fog: 0xffd6c0, decor: 'lamp', plate: true, seed: 37 },
+    space: { grass: 0x5a5f7a, dirt: 0x3c3f55, stone: 0x2c2e40, sky: 0x070a1a, fog: 0x10142a, decor: 'star', seed: 83 },
+    lab: { grass: 0xe8eef5, dirt: 0xb8c4d2, stone: 0x8fa0b5, sky: 0xdff3ff, fog: 0xf2f9ff, decor: 'none', plate: true, seed: 13 },
+    hyper: { grass: 0xb48cff, dirt: 0x6a4fb3, stone: 0x40307a, sky: 0x1a1036, fog: 0x2a1c52, decor: 'star', seed: 7 }
   };
   var MATS = {};
   function buildMaterials(name) {
@@ -6024,6 +6357,8 @@ var VIEW = (function () {
       for (var i = 0; i < 10; i++) { g.fillStyle = hex(shade(S.grass, name === 'snow' ? 0.93 : 1.25)); g.fillRect(Math.floor(r() * 16), Math.floor(r() * 16), 1, 1); }
       if (S.moss) for (var j = 0; j < 8; j++) { g.fillStyle = hex(shade(S.grass, 0.75)); g.fillRect(Math.floor(r() * 16), Math.floor(r() * 16), 2, 1); }
       if (S.ash) for (var k = 0; k < 4; k++) { g.fillStyle = '#ff7a2a'; g.fillRect(Math.floor(r() * 15), Math.floor(r() * 15), 1, 1); }
+      if (S.plate) { g.fillStyle = hex(shade(S.grass, 1.18)); g.fillRect(1, 1, 14, 1); g.fillRect(1, 1, 1, 14); g.fillStyle = hex(shade(S.grass, 0.7)); [[2, 2], [13, 2], [2, 13], [13, 13]].forEach(function (q) { g.fillRect(q[0], q[1], 1, 1); }); }
+      if (S.plank) { g.fillStyle = hex(shade(S.grass, 0.7)); g.fillRect(0, 5, 16, 1); g.fillRect(0, 10, 16, 1); }
       edge(g, shade(S.grass, name === 'snow' ? 0.8 : 0.62));
     });
     var side = tex(seed + 2, function (g, r) {
@@ -6109,7 +6444,7 @@ var VIEW = (function () {
     var S = buildMaterials(name);
     scene.background = new T.Color(S.sky);
     scene.fog = new T.Fog(S.fog, 30, 90);
-    hemi.intensity = name === 'volcano' ? 1.0 : 1.25;
+    hemi.intensity = name === 'volcano' || name === 'cave' || name === 'space' || name === 'library' ? 1.0 : 1.25;
   }
   function setHost(el) { host = el; resize(); }
   function resize() {
@@ -6132,24 +6467,30 @@ var VIEW = (function () {
 
   /* ---------- 文字のふだ ---------- */
   function labelTex(text, bg, fg) {
-    var cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
+    var cv = document.createElement('canvas');
+    var g0 = cv.getContext('2d'); g0.font = 'bold 40px sans-serif';
+    var tw = g0.measureText(text).width;
+    var CW = Math.max(128, Math.ceil((tw + 32) / 32) * 32);
+    cv.width = CW; cv.height = 64;
     var g = cv.getContext('2d');
     g.font = 'bold 40px sans-serif';
-    var w = Math.min(124, Math.max(56, g.measureText(text).width + 24));
+    var w = Math.min(CW - 4, Math.max(56, tw + 24));
     g.fillStyle = bg; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 4;
-    var x = (128 - w) / 2;
+    var x = (CW - w) / 2;
     g.beginPath();
     if (g.roundRect) g.roundRect(x, 6, w, 52, 18); else g.rect(x, 6, w, 52);
     g.fill(); g.stroke();
     g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, 64, 34);
+    g.fillText(text, CW / 2, 34);
     var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace;
+    t.userData = { aspect: CW / 64 };
     return t;
   }
   function makeLabel(text, bg, fg, scale) {
-    var sp = new T.Sprite(new T.SpriteMaterial({ map: labelTex(text, bg, fg), depthTest: false, transparent: true }));
-    sp.renderOrder = 8; sp.scale.set((scale || 0.62) * 2, scale || 0.62, 1);
-    sp.userData.label = { text: text, bg: bg, fg: fg };
+    var tx = labelTex(text, bg, fg);
+    var sp = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: false, transparent: true }));
+    sp.renderOrder = 8; sp.scale.set((scale || 0.62) * tx.userData.aspect, scale || 0.62, 1);
+    sp.userData.label = { text: text, bg: bg, fg: fg, s: scale || 0.62 };
     return sp;
   }
   function setLabel(sp, text, bg) {
@@ -6158,6 +6499,7 @@ var VIEW = (function () {
     L.text = text; if (bg) L.bg = bg;
     if (sp.material.map) sp.material.map.dispose();
     sp.material.map = labelTex(text, L.bg, L.fg); sp.material.needsUpdate = true;
+    sp.scale.x = L.s * sp.material.map.userData.aspect;
   }
   function popText(x, y, z, text, bg, fg) {
     var sp = makeLabel(text, bg || '#ffd34d', fg || '#3a2400', 0.5);
@@ -6254,6 +6596,47 @@ var VIEW = (function () {
         markerGroup.add(q);
       }
       var fl = makeFlag(); fl.position.set(b.x0 + b.w / 2, b.y, b.z0 + b.d / 2); markerGroup.add(fl);
+    }
+    gateObjs = [];
+    (world.gates || []).forEach(function (gt) {
+      var g = new T.Group();
+      g.add(box(0.12, 1.9, 0.12, 0x596277, -0.44, 0.95, 0)); g.add(box(0.12, 1.9, 0.12, 0x596277, 0.44, 0.95, 0));
+      var bars = new T.Group();
+      for (var bi = 0; bi < 4; bi++) bars.add(box(0.8, 0.07, 0.07, 0xff4d4d, 0, 0.3 + bi * 0.45, 0, true));
+      g.add(bars);
+      var lamp = box(0.18, 0.18, 0.18, 0x4dff9a, 0, 1.95, 0, true); g.add(lamp);
+      var lb = makeLabel('÷' + gt.p + ' あまり' + gt.open, '#1e2e66', '#ffffff', 0.42); lb.position.set(0, 2.4, 0); g.add(lb);
+      g.position.set(gt.x + 0.5, gt.y, gt.z + 0.5);
+      var hz = world.blocks[(gt.x - 1) + ',' + (gt.y - 1) + ',' + gt.z] || world.blocks[(gt.x + 1) + ',' + (gt.y - 1) + ',' + gt.z];
+      if (!hz) g.rotation.y = Math.PI / 2;
+      markerGroup.add(g); gateObjs.push({ g: g, bars: bars, lamp: lamp, p: gt.p, open: gt.open });
+    });
+    (world.lasers || []).forEach(function (gt) {
+      var g = new T.Group();
+      g.add(box(0.14, 1.5, 0.14, 0x3a3f4a, -0.46, 0.75, 0)); g.add(box(0.14, 1.5, 0.14, 0x3a3f4a, 0.46, 0.75, 0));
+      var bars = new T.Group();
+      for (var bi = 0; bi < 3; bi++) {
+        var bm = new T.Mesh(BOX, new T.MeshBasicMaterial({ color: 0xff2a4a, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }));
+        bm.scale.set(0.8, 0.05, 0.05); bm.position.y = 0.35 + bi * 0.4; bars.add(bm);
+      }
+      g.add(bars);
+      var lamp = box(0.16, 0.16, 0.16, 0x4dff9a, -0.46, 1.58, 0, true); g.add(lamp);
+      var lb = makeLabel('÷' + gt.p + ' あまり' + gt.open, '#5a1020', '#ffffff', 0.42); lb.position.set(0, 2.1, 0); g.add(lb);
+      g.position.set(gt.x + 0.5, gt.y, gt.z + 0.5);
+      var hz = world.blocks[(gt.x - 1) + ',' + (gt.y - 1) + ',' + gt.z] || world.blocks[(gt.x + 1) + ',' + (gt.y - 1) + ',' + gt.z];
+      if (!hz) g.rotation.y = Math.PI / 2;
+      markerGroup.add(g); gateObjs.push({ g: g, bars: bars, lamp: lamp, p: gt.p, open: gt.open });
+    });
+    setGates(1);
+    if (stage && stage.stopGoal) goalObjs.forEach(function (go) {
+      var lb = makeLabel('ここでとまる', '#ff8a3d', '#ffffff', 0.44); lb.position.set(0, 2.9, 0); go.add(lb);
+    });
+    if (stage && stage.coords) {
+      var gy = 99; world.heights.forEach(function (row) { row.forEach(function (v) { if (v >= 0 && v < gy) gy = v; }); });
+      for (var ax = 0; ax < W; ax++) { var l1 = makeLabel(String(ax), '#3d7bd9', '#ffffff', 0.4); l1.position.set(ax + 0.5, gy + 0.2, -0.6); markerGroup.add(l1); }
+      for (var az = 0; az < D; az++) { var l2 = makeLabel(String(az), '#2fae6a', '#ffffff', 0.4); l2.position.set(-0.6, gy + 0.2, az + 0.5); markerGroup.add(l2); }
+      var lx = makeLabel('x →', '#3d7bd9', '#ffffff', 0.46); lx.position.set(W + 0.4, gy + 0.2, -0.6); markerGroup.add(lx);
+      var lz = makeLabel('z ↓', '#2fae6a', '#ffffff', 0.46); lz.position.set(-0.6, gy + 0.2, D + 0.4); markerGroup.add(lz);
     }
     if (world.defend) {
       defendObj = makeFlag(); defendObj.position.set(world.defend.x + 0.5, world.top(world.defend.x, world.defend.z), world.defend.z + 0.5); markerGroup.add(defendObj);
@@ -6364,12 +6747,40 @@ var VIEW = (function () {
         add(box(0.14, 0.22, 0.02, 0x7a4a20, x + 0.5, h + 0.11, z + 0.21));
       } else if (d === 'lava') {
         add(box(0.6, 0.03, 0.6, 0xff6a1a, x + 0.5, h + 0.015, z + 0.5, true));
+      } else if (d === 'pipe') {
+        add(box(0.18, 0.7, 0.18, 0x8a95a8, x + 0.3, h + 0.35, z + 0.5)); add(box(0.6, 0.18, 0.18, 0x8a95a8, x + 0.55, h + 0.62, z + 0.5));
+        add(box(0.26, 0.08, 0.26, 0xffb020, x + 0.3, h + 0.04, z + 0.5));
+      } else if (d === 'palm') {
+        add(box(0.12, 0.7, 0.12, 0x9b6a3c, x + 0.5, h + 0.35, z + 0.5));
+        add(box(0.7, 0.08, 0.18, 0x3fae4a, x + 0.5, h + 0.72, z + 0.5)); add(box(0.18, 0.08, 0.7, 0x3fae4a, x + 0.5, h + 0.72, z + 0.5));
+      } else if (d === 'banner') {
+        add(box(0.06, 0.9, 0.06, 0x6b4423, x + 0.5, h + 0.45, z + 0.5)); add(box(0.04, 0.4, 0.3, [0xd9534f, 0x3d7bd9, 0xffd34d][Math.floor(r() * 3)], x + 0.5, h + 0.7, z + 0.66));
+      } else if (d === 'book') {
+        for (var bi = 0; bi < 3; bi++) add(box(0.5, 0.08, 0.36, [0xd9534f, 0x3d7bd9, 0x2fae6a, 0xffd34d][Math.floor(r() * 4)], x + 0.5, h + 0.04 + bi * 0.08, z + 0.5));
+      } else if (d === 'gem') {
+        add(box(0.16, 0.3, 0.16, [0x7fe9ff, 0xb48cff, 0xff7ac8][Math.floor(r() * 3)], x + 0.3 + r() * 0.4, h + 0.15, z + 0.3 + r() * 0.4, true));
+      } else if (d === 'lamp') {
+        add(box(0.06, 0.9, 0.06, 0x3a3f4a, x + 0.5, h + 0.45, z + 0.5)); add(box(0.2, 0.12, 0.2, 0xffe680, x + 0.5, h + 0.92, z + 0.5, true));
       }
+    }
+    // 星・海
+    if (S.decor === 'star') {
+      var sr = rng(9);
+      for (var si = 0; si < 60; si++) {
+        var a2 = sr() * Math.PI * 2, e2 = sr() * 1.2 - 0.2, rr2 = 40 + sr() * 15;
+        markerGroup.add(box(0.25, 0.25, 0.25, 0xffffff, W / 2 + Math.cos(a2) * Math.cos(e2) * rr2, Math.sin(e2) * rr2, D / 2 + Math.sin(a2) * Math.cos(e2) * rr2, true));
+      }
+    }
+    if (S.water) {
+      var wm = new T.Mesh(new T.PlaneGeometry(90, 90), new T.MeshLambertMaterial({ color: S.water, transparent: true, opacity: 0.85 }));
+      wm.userData.own = true; wm.rotation.x = -Math.PI / 2; wm.position.set(W / 2, Math.max(0.3, minH - 0.6), D / 2);
+      markerGroup.add(wm);
     }
     // 雲（火山はけむり）
     var cr = rng(5);
-    for (var i = 0; i < 6; i++) {
-      var c = new T.Mesh(BOX, new T.MeshLambertMaterial({ color: skinName === 'volcano' ? 0x6a5560 : 0xffffff, transparent: true, opacity: 0.85 }));
+    for (var i = 0; i < (S.clouds ? 14 : 6); i++) {
+      if (S.decor === 'star' || skinName === 'cave' || skinName === 'library') break;
+      var c = new T.Mesh(BOX, new T.MeshLambertMaterial({ color: skinName === 'volcano' || skinName === 'factory' ? 0x6a5560 : 0xffffff, transparent: true, opacity: 0.85 }));
       c.scale.set(2 + cr() * 3, 0.5, 1.2 + cr() * 1.5);
       var a = cr() * Math.PI * 2, rr = 14 + cr() * 10;
       c.position.set(W / 2 + Math.cos(a) * rr, -3 + cr() * 14, D / 2 + Math.sin(a) * rr);
@@ -6799,6 +7210,7 @@ var VIEW = (function () {
     var enDelay = rec.acts && rec.acts.length ? dur * 0.3 : 0;
     (rec.en || []).forEach(function (e) { ps.push(playEnemy(e, dur * 0.75, enDelay)); });
     return Promise.all(ps).then(function () {
+      setGates(rec.turn + 1);
       var fx = [];
       (rec.en || []).forEach(function (e) {
         if (e.fail === 'enemyHit') robots.forEach(function (R) { if (R.pos.x === e.to.x && R.pos.z === e.to.z && R.pos.y === e.to.y) fx.push(flashRobot(robots.indexOf(R))); });
@@ -7042,7 +7454,7 @@ var VIEW = (function () {
 })();
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v0.3';
+  var VERSION = 'v0.4';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES);
   var BY_ID = {};
@@ -7085,8 +7497,18 @@ var VIEW = (function () {
     if: { label: 'もし', ico: '❓', cont: true, cond: true },
     ifelse: { label: 'もし／ちがうなら', ico: '❓' },
     while: { label: 'のあいだ くりかえす', ico: '🔄', cont: true, cond: true },
-    until: { label: 'まで待つ', ico: '⏸', cond: true }
+    until: { label: 'まで待つ', ico: '⏸', cond: true },
+    set: { label: 'にする', ico: '📝' },
+    add: { label: 'にたす', ico: '➕' },
+    sub: { label: 'からひく', ico: '➖' },
+    call: { label: 'を使う', ico: '📦' },
+    ret: { label: '答えにしてもどる', ico: '↩' },
+    signal: { label: 'あいずを出す', ico: '🚩' },
+    waitSig: { label: 'あいずまで待つ', ico: '⏱' }
   };
+  var VARS = { apple: '🍎りんご', banana: '🍌バナナ', grape: '🍇ぶどう' };
+  var SIGS = { red: 'あか', blue: 'あお', yellow: 'きいろ' };
+  var OPL = { '+': '＋', '-': '－', '×': '×', '÷': '÷', '%': 'あまり' };
   var WHERE = { front: '前', below: '前の下', above: '前の上' };
   var ROBOT_NAME = { carrier: '運ぶロボ', builder: '工事ロボ', weapon: '武器ロボ' };
   var ROBOT_ICO = { carrier: '📦', builder: '🔨', weapon: '⚔️' };
@@ -7106,7 +7528,7 @@ var VIEW = (function () {
     'mark:L': ['足もとが左矢印', '足もとが左矢印じゃない'],
     'mark:J': ['足もとがジャンプ矢印', '足もとがジャンプ矢印じゃない']
   };
-  var VALS = { hp: '前のつよさ', energy: 'エネルギー', x: 'ロボットのx', z: 'ロボットのz', turn: 'ターン', box: '前のはこの数', dist: '前の的までのきょり' };
+  var VALS = { hp: '前のつよさ', energy: 'エネルギー', x: 'ロボットのx', z: 'ロボットのz', turn: 'いまのターン', box: '前のはこの数', boxR: '右ななめ前のはこの数', dist: '前の的までのきょり', ans: 'とびらの答え', letter: '前の文字', armor: '前のかたさ' };
   var CMPS = ['=', '<', '>', '≠', '≦', '≧'];
   var CMPL = { '=': '＝', '<': '＜', '>': '＞', '≠': '≠', '≦': '≦', '≧': '≧' };
 
@@ -7114,16 +7536,17 @@ var VIEW = (function () {
     var r = st.ranges || {};
     if (tab === 'weapon' && r['w' + op]) return r['w' + op];
     if (r[op]) return r[op];
-    return op === 'rep' ? [1, 10] : op === 'energy' ? [1, 3] : op === 'cmp' ? [0, 20] : [1, 9];
+    return op === 'rep' ? [1, 10] : op === 'energy' ? [1, 3] : op === 'cmp' || op === 'val' ? [0, 20] : op === 'arg' ? [0, 9] : [1, 9];
   }
   function exprText(e, hide) {
     if (!e) return '0';
     if (hide) return '？';
     if (e.k === 'num') return String(e.v);
     if (e.k === 'sense') return VALS[e.v] || e.v;
-    if (e.k === 'var' || e.k === 'param') return e.v;
-    if (e.k === 'op') return '(' + exprText(e.a) + ' ' + e.o + ' ' + exprText(e.b) + ')';
-    if (e.k === 'call') return e.f + '()';
+    if (e.k === 'var') return VARS[e.v] || e.v;
+    if (e.k === 'param') return e.v;
+    if (e.k === 'op') return '(' + exprText(e.a) + ' ' + OPL[e.o] + ' ' + exprText(e.b) + ')';
+    if (e.k === 'call') return e.f + '(' + (e.args || []).map(function (x) { return exprText(x); }).join(', ') + ')の答え';
     return '?';
   }
   function condKey(c) {
@@ -7143,6 +7566,13 @@ var VIEW = (function () {
     if (n.op === 'while') return condText(n.c, hide) + ' のあいだ くりかえす';
     if (n.op === 'until') return condText(n.c, hide) + ' まで待つ';
     if (n.op === 'energy') return 'ためる ' + (n.o === '+' ? '＋' : n.o) + exprText(n.e, hide);
+    if (n.op === 'set') return (VARS[n.v] || n.v) + ' を ' + exprText(n.e, hide) + ' にする';
+    if (n.op === 'add') return (VARS[n.v] || n.v) + ' に ' + exprText(n.e, hide) + ' をたす';
+    if (n.op === 'sub') return (VARS[n.v] || n.v) + ' から ' + exprText(n.e, hide) + ' をひく';
+    if (n.op === 'call') return n.f + ' を使う' + (n.args && n.args.length ? '（' + n.args.map(function (a) { return exprText(a, hide); }).join(', ') + '）' : '');
+    if (n.op === 'ret') return exprText(n.e, hide) + ' を答えにしてもどる';
+    if (n.op === 'signal') return 'あいず「' + (SIGS[n.s] || n.s) + '」を出す';
+    if (n.op === 'waitSig') return 'あいず「' + (SIGS[n.s] || n.s) + '」まで待つ';
     var s = d.label;
     if (d.where) s += '［' + (hide ? '？' : WHERE[n.where]) + '］';
     if (d.num) s += ' ' + exprText(n.n, hide) + (n.op === 'fwd' ? '' : d.unit);
@@ -7183,6 +7613,7 @@ var VIEW = (function () {
   var modalOnClose = null;
   function modal(html, opt) {
     opt = opt || {};
+    $('mbox').onclick = null;
     $('mbox').innerHTML = html;
     $('modal').classList.remove('hidden');
     $('modal').classList.toggle('center', !!opt.center);
@@ -7225,7 +7656,12 @@ var VIEW = (function () {
   var BANDS = {
     grass: 'linear-gradient(90deg,#5cc04a,#bfe86a)', forest: 'linear-gradient(90deg,#2f8a4a,#7dcf6a)',
     volcano: 'linear-gradient(90deg,#7a2b2b,#ff7a3d)', village: 'linear-gradient(90deg,#5cc04a,#ffd34d)',
-    desert: 'linear-gradient(90deg,#d99a3a,#ffe2a0)', snow: 'linear-gradient(90deg,#7fa8dd,#eef6ff)'
+    desert: 'linear-gradient(90deg,#d99a3a,#ffe2a0)', snow: 'linear-gradient(90deg,#7fa8dd,#eef6ff)',
+    factory: 'linear-gradient(90deg,#4f5866,#ffb020)', sky: 'linear-gradient(90deg,#5fb8ff,#ffffff)',
+    ocean: 'linear-gradient(90deg,#1f7fd0,#7ff0e0)', castle: 'linear-gradient(90deg,#5a4fa8,#ffd34d)',
+    library: 'linear-gradient(90deg,#7a5236,#e8c07a)', cave: 'linear-gradient(90deg,#1e2433,#7fe9ff)',
+    city: 'linear-gradient(90deg,#50565f,#ffb08a)', space: 'linear-gradient(90deg,#070a1a,#b48cff)',
+    lab: 'linear-gradient(90deg,#8fa0b5,#e8f6ff)', hyper: 'linear-gradient(90deg,#40307a,#ff7ac8)'
   };
   function passed(id) { var s = save.st[id]; return !!(s && s.p); }
   function unlocked(st) { return save.unlockAll || st.index === 0 || passed(STAGES[st.index - 1].id); }
@@ -7273,14 +7709,16 @@ var VIEW = (function () {
   function tabInfo(key) { for (var i = 0; i < G.tabs.length; i++) if (G.tabs[i].key === key) return G.tabs[i]; return G.tabs[0]; }
   function tabLabel(t) {
     if (t.kind === 'weapon') return '⚡ぶき';
-    if (t.kind === 'func') return '📦' + t.key;
+    if (t.kind === 'func') return '📦かんすう' + t.key + (t.params && t.params.length ? '（' + t.params.join(',') + '）' : '');
     if (t.shared) return '🤖' + t.rids.length + '台いっしょ';
     var same = G.tabs.filter(function (x) { return x.kind === 'robot' && x.type === t.type; });
     return ROBOT_ICO[t.type] + ROBOT_NAME[t.type] + (same.length > 1 ? (same.indexOf(t) + 1) : '');
   }
+  function funcDef(name) { return (G.st.funcs || []).filter(function (f) { return f.name === name; })[0]; }
   function paletteFor(t) {
     var st = G.st;
     if (t.kind === 'weapon') return st.wpalette || [];
+    if (t.kind === 'func') { var fd = funcDef(t.key); if (fd && fd.palette) return fd.palette; if (st.fpalette) return st.fpalette; }
     if (Array.isArray(st.palette)) return st.palette;
     return st.palette[t.type] || st.palette[t.key] || [];
   }
@@ -7368,7 +7806,7 @@ var VIEW = (function () {
     var st = G.st, ss = sst(st.id);
     $('gGoals').innerHTML =
       '<div class="goal' + (ss.s ? ' on' : '') + (st.required === 'short' ? ' req' : '') + '">◆みじかい<b>' + st.target.blocks + 'こ</b></div>' +
-      '<div class="goal' + (ss.f ? ' on' : '') + '">⚡はやい<b>' + st.target.turns + 'ターン</b></div>';
+      '<div class="goal' + (ss.f ? ' on' : '') + (st.required === 'fast' ? ' req' : '') + '">⚡はやい' + (st.tests ? '（合計）' : '') + '<b>' + st.target.turns + 'ターン</b></div>';
   }
   function renderTabs() {
     var multi = G.tabs.length > 1;
@@ -7404,6 +7842,9 @@ var VIEW = (function () {
       h += '<button class="blk op-' + op + '" data-op="' + op + '"><span class="ico">' + d.ico + '</span>' + d.label + extra + '</button>';
       if (op === 'if') h += '<button class="blk op-if" data-op="ifelse"><span class="ico">' + OPDEF.ifelse.ico + '</span>' + OPDEF.ifelse.label + '</button>';
     });
+    if (pal.indexOf('call') >= 0) h = h.replace(/<button class="blk op-call"[^]*?<\/button>/, (G.st.funcs || []).map(function (f) {
+      return '<button class="blk op-call" data-op="call:' + f.name + '"><span class="ico">📦</span>' + f.name + (f.params && f.params.length ? '（' + f.params.join(',') + '）' : '') + ' を使う</button>';
+    }).join(''));
     $('gPalette').innerHTML = h;
     $('pRange').classList.toggle('hidden', !pal.some(function (o) { return OPDEF[o] && OPDEF[o].cont; }));
   }
@@ -7444,11 +7885,31 @@ var VIEW = (function () {
     if (k === 'p') return { k: 'param', v: v };
     return { k: 'num', v: 0 };
   }
+  // ことば（へんすう・センサー・引数）の短い書き方 → 選択肢の値と名前
+  function tokOpt(t) {
+    if (t[0] === '@') return ['s:' + t.slice(1), VALS[t.slice(1)] || t];
+    if (VARS[t]) return ['v:' + t, VARS[t]];
+    if (t === 'n' || t === 'm') return ['p:' + t, t];
+    return ['s:' + t, VALS[t] || t];
+  }
+  function toks(kind) {
+    var st = G.st, out = (st.toks || []).slice();
+    if (kind === 'c' && st.vals) st.vals.forEach(function (v) { if (out.indexOf(v) < 0 && out.indexOf('@' + v) < 0) out.push(v); });
+    var t = tabInfo(G.tab);
+    if (t && t.kind === 'func') (t.params || []).forEach(function (p) { if (out.indexOf(p) < 0) out.unshift(p); });
+    return out;
+  }
+  function exprField(id, key, e, r, kind) {
+    if ((G.st.ops && G.st.ops.length) || (e && (e.k === 'op' || e.k === 'call'))) {
+      return '<button class="expr" data-id="' + id + '" data-k="' + key + '">' + esc(exprText(e)) + ' ✎</button>';
+    }
+    return valSelect(id, key, e, r, toks(kind));
+  }
   function valSelect(id, key, e, r, tokens) {
     var cur = valOpt(e), h = '<select data-id="' + id + '" data-k="' + key + '" aria-label="数">', found = false;
     (tokens || []).forEach(function (t) {
-      var o = 's:' + t; if (o === cur) found = true;
-      h += '<option value="' + o + '"' + (o === cur ? ' selected' : '') + '>' + esc(VALS[t] || t) + '</option>';
+      var oo = tokOpt(t), o = oo[0]; if (o === cur) found = true;
+      h += '<option value="' + o + '"' + (o === cur ? ' selected' : '') + '>' + esc(oo[1]) + '</option>';
     });
     var hi = r[1];
     if (e && e.k === 'num' && e.v > hi) hi = e.v;
@@ -7484,9 +7945,9 @@ var VIEW = (function () {
     h += '</select>';
     if (k.key === 'cmp') {
       var c2 = n.c.k === 'not' ? n.c.a : n.c, r = range(st, 'cmp');
-      h += valSelect(n.id, 'ca', c2.a, r, st.vals) +
+      h += exprField(n.id, 'ca', c2.a, r, 'c') +
         '<select data-id="' + n.id + '" data-k="co" aria-label="くらべかた">' + CMPS.map(function (o) { return '<option value="' + o + '"' + (c2.o === o ? ' selected' : '') + '>' + CMPL[o] + '</option>'; }).join('') + '</select>' +
-        valSelect(n.id, 'cb', c2.b, r, st.vals);
+        exprField(n.id, 'cb', c2.b, r, 'c');
     }
     return h;
   }
@@ -7496,11 +7957,22 @@ var VIEW = (function () {
     if (n.op === 'if') inner += '<span>もし</span>' + condHtml(n) + '<span>なら</span>';
     else if (n.op === 'while') inner += condHtml(n) + '<span>のあいだ くりかえす</span>';
     else if (n.op === 'until') inner += condHtml(n) + '<span>まで待つ</span>';
-    else if (n.op === 'energy') inner += '<span>ためる ＋</span>' + valSelect(n.id, 'e', n.e, range(G.st, 'energy', tab), G.st.evals);
-    else {
+    else if (n.op === 'energy') inner += '<span>ためる ＋</span>' + exprField(n.id, 'e', n.e, range(G.st, 'energy', tab), 'e');
+    else if (n.op === 'set' || n.op === 'add' || n.op === 'sub') {
+      var vs = '<select data-id="' + n.id + '" data-k="v" aria-label="へんすう">' + (G.st.vars || ['apple']).map(function (v) { return '<option value="' + v + '"' + (n.v === v ? ' selected' : '') + '>' + VARS[v] + '</option>'; }).join('') + '</select>';
+      var ef = exprField(n.id, 'e', n.e, range(G.st, 'val', tab), 'e');
+      inner += n.op === 'set' ? vs + '<span>を</span>' + ef + '<span>にする</span>' : n.op === 'add' ? vs + '<span>に</span>' + ef + '<span>をたす</span>' : vs + '<span>から</span>' + ef + '<span>をひく</span>';
+    } else if (n.op === 'call') {
+      var fd = funcDef(n.f);
+      inner += '<span>' + esc(n.f) + ' を使う</span>';
+      (fd && fd.params || []).forEach(function (pn, i) { inner += '<span class="num">' + pn + '=</span>' + exprField(n.id, 'a' + i, (n.args || [])[i], range(G.st, 'arg', tab), 'e'); });
+    } else if (n.op === 'ret') inner += exprField(n.id, 'e', n.e, range(G.st, 'val', tab), 'e') + '<span>を答えにしてもどる</span>';
+    else if (n.op === 'signal' || n.op === 'waitSig') {
+      inner += '<span>あいず</span><select data-id="' + n.id + '" data-k="s" aria-label="あいず">' + (G.st.signals || ['red']).map(function (v) { return '<option value="' + v + '"' + (n.s === v ? ' selected' : '') + '>' + SIGS[v] + '</option>'; }).join('') + '</select><span>' + (n.op === 'signal' ? 'を出す' : 'まで待つ') + '</span>';
+    } else {
       inner += '<span>' + d.label + '</span>';
       if (d.where) inner += whereSelect(n);
-      if (d.num) inner += valSelect(n.id, 'n', n.n, range(G.st, n.op, tab), G.st.nvals) + (n.op === 'fwd' ? '' : '<span class="num">' + d.unit + '</span>');
+      if (d.num) inner += exprField(n.id, 'n', n.n, range(G.st, n.op, tab), 'n') + (n.op === 'fwd' ? '' : '<span class="num">' + d.unit + '</span>');
     }
     var cls = 'blk op-' + n.op + markCls(n.id);
     if (d.cont) {
@@ -7596,6 +8068,10 @@ var VIEW = (function () {
     if (op === 'if' || op === 'ifelse') { n.c = firstCond(); n.body = []; n.els = op === 'ifelse' ? [] : null; }
     if (op === 'while') { n.c = firstCond(); n.body = []; }
     if (op === 'until') n.c = firstCond();
+    if (op === 'set' || op === 'add' || op === 'sub') { n.v = (G.st.vars || ['apple'])[0]; n.e = { k: 'num', v: op === 'set' ? 0 : 1 }; }
+    if (op.indexOf('call:') === 0) { n.op = 'call'; n.f = op.slice(5); n.args = ((funcDef(n.f) || {}).params || []).map(function () { return { k: 'num', v: 1 }; }); }
+    if (op === 'ret') n.e = { k: 'num', v: 0 };
+    if (op === 'signal' || op === 'waitSig') n.s = (G.st.signals || ['red'])[0];
     return n;
   }
   function insertOp(op) {
@@ -7619,6 +8095,8 @@ var VIEW = (function () {
   gProg.addEventListener('click', function (e) {
     if (G.running) return;
     if (e.target.closest('select')) return;
+    var ex = e.target.closest('.expr');
+    if (ex) { openExpr(ex.dataset.id, ex.dataset.k); return; }
     var slot = e.target.closest('.slot');
     if (slot) {
       G.sel = { p: slot.dataset.p || null, b: slot.dataset.b || null, i: +slot.dataset.i };
@@ -7637,6 +8115,8 @@ var VIEW = (function () {
     var k = s.dataset.k, v = s.value, n = f.node;
     commit(function () {
       if (k === 'where') n.where = v;
+      else if (k === 'v' || k === 's') n[k] = v;
+      else if (/^a\d$/.test(k)) { n.args = n.args || []; n.args[+k.slice(1)] = parseVal(v); }
       else if (k === 'n' || k === 'e') n[k] = parseVal(v);
       else if (k === 'c') {
         if (v === 'cmp') n.c = { k: 'cmp', o: '=', a: { k: 'sense', v: (G.st.vals || ['hp'])[0] }, b: { k: 'num', v: range(G.st, 'cmp')[0] } };
@@ -7651,6 +8131,85 @@ var VIEW = (function () {
       }
     }, 'select');
   });
+
+  /* ---------- 式をつくる ---------- */
+  function getField(n, k) {
+    if (k === 'ca' || k === 'cb') { var c = n.c.k === 'not' ? n.c.a : n.c; return c[k === 'ca' ? 'a' : 'b']; }
+    if (/^a\d$/.test(k)) return (n.args || [])[+k.slice(1)];
+    return n[k];
+  }
+  function setField(n, k, v) {
+    if (k === 'ca' || k === 'cb') { var c = n.c.k === 'not' ? n.c.a : n.c; c[k === 'ca' ? 'a' : 'b'] = v; return; }
+    if (/^a\d$/.test(k)) { n.args = n.args || []; n.args[+k.slice(1)] = v; return; }
+    n[k] = v;
+  }
+  function exAt(e, path) {
+    if (!path) return e;
+    var parts = path.split('.'), cur = e;
+    parts.forEach(function (p) { cur = /^\d+$/.test(p) ? cur.args[+p] : cur[p]; });
+    return cur;
+  }
+  function exSet(root, path, v) {
+    if (!path) return v;
+    var parts = path.split('.'), last = parts.pop(), cur = exAt(root, parts.join('.'));
+    if (/^\d+$/.test(last)) cur.args[+last] = v; else cur[last] = v;
+    return root;
+  }
+  function exHtml(e, path, sel) {
+    var on = path === sel ? ' on' : '';
+    if (e.k === 'op') return '<span class="exop' + on + '" data-path="' + path + '">( ' + exHtml(e.a, (path ? path + '.' : '') + 'a', sel) + ' <b data-path="' + path + '">' + OPL[e.o] + '</b> ' + exHtml(e.b, (path ? path + '.' : '') + 'b', sel) + ' )</span>';
+    if (e.k === 'call') return '<span class="exop' + on + '" data-path="' + path + '"><b data-path="' + path + '">' + esc(e.f) + '(</b> ' + (e.args || []).map(function (a, i) { return exHtml(a, (path ? path + '.' : '') + i, sel); }).join(' , ') + ' <b data-path="' + path + '">)</b></span>';
+    return '<span class="exat' + on + '" data-path="' + path + '">' + esc(exprText(e)) + '</span>';
+  }
+  function openExpr(id, key) {
+    var f = find(id); if (!f) return;
+    var n = f.node, tab = tabInfo(G.tab).kind;
+    var draft = JSON.parse(JSON.stringify(getField(n, key) || { k: 'num', v: 0 })), sel = '';
+    var kind = key === 'ca' || key === 'cb' ? 'c' : key === 'n' ? 'n' : 'e';
+    var r = kind === 'c' ? range(G.st, 'cmp') : key === 'n' ? range(G.st, n.op, tab) : key === 'e' && n.op === 'energy' ? range(G.st, 'energy', tab) : range(G.st, 'val', tab);
+    var rr = [Math.min(0, r[0]), Math.max(r[1], 12)];
+    function body() {
+      var cur = exAt(draft, sel);
+      var h = '<h3>✎ 数をつくる</h3><div class="exview">' + exHtml(draft, '', sel) + '</div><p class="small">黄色のところを、下のボタンでかえるよ。（ほかのところはタップでえらぶ）</p>';
+      h += '<div class="exgrid">';
+      for (var v = rr[0]; v <= rr[1]; v++) h += '<button class="btn" data-act="exNum" data-v="' + v + '">' + v + '</button>';
+      h += '</div><div class="exrow">';
+      toks(kind).forEach(function (t) { var oo = tokOpt(t); h += '<button class="btn" data-act="exTok" data-v="' + oo[0] + '">' + esc(oo[1]) + '</button>'; });
+      (G.st.fcalls || []).forEach(function (fn) { h += '<button class="btn" data-act="exCall" data-v="' + fn + '">📦' + fn + '( )の答え</button>'; });
+      h += '</div><div class="exrow">';
+      (G.st.ops || []).forEach(function (o) { h += '<button class="btn op" data-act="exOp" data-v="' + o + '">' + OPL[o] + '</button>'; });
+      if (cur.k === 'op' || cur.k === 'call') h += '<button class="btn" data-act="exUn">計算をはずす</button>';
+      h += '</div><div class="mrow"><button class="btn primary" data-act="exOk">OK</button><button class="btn ghost" data-act="close">やめる</button></div>';
+      return h;
+    }
+    function redraw() { $('mbox').innerHTML = body(); }
+    modalActs.exNum = function (b) { draft = exSet(draft, sel, { k: 'num', v: +b.dataset.v }); redraw(); };
+    modalActs.exTok = function (b) { draft = exSet(draft, sel, parseVal(b.dataset.v)); redraw(); };
+    modalActs.exCall = function (b) {
+      var fd = funcDef(b.dataset.v) || { params: [] };
+      draft = exSet(draft, sel, { k: 'call', f: b.dataset.v, args: (fd.params || []).map(function () { return { k: 'num', v: 1 }; }) });
+      if ((fd.params || []).length) sel = (sel ? sel + '.' : '') + '0';
+      redraw();
+    };
+    modalActs.exOp = function (b) {
+      var cur = exAt(draft, sel);
+      draft = exSet(draft, sel, { k: 'op', o: b.dataset.v, a: cur, b: { k: 'num', v: b.dataset.v === '×' || b.dataset.v === '÷' || b.dataset.v === '%' ? 2 : 1 } });
+      sel = (sel ? sel + '.' : '') + 'b';
+      redraw();
+    };
+    modalActs.exUn = function () {
+      var cur = exAt(draft, sel);
+      draft = exSet(draft, sel, cur.k === 'op' ? cur.a : (cur.args && cur.args[0]) || { k: 'num', v: 0 });
+      redraw();
+    };
+    modalActs.exOk = function () { closeModal(); commit(function () { var g = find(id); setField(g.node, key, draft); }, 'select'); };
+    modalActs.close = closeModal;
+    modal(body());
+    $('mbox').onclick = function (ev) {
+      var pth = ev.target.closest('[data-path]');
+      if (pth && !ev.target.closest('[data-act]')) { sel = pth.dataset.path; AUDIO.sfx('select'); redraw(); }
+    };
+  }
 
   function canWrap() {
     var pal = paletteFor(tabInfo(G.tab)), out = [];
@@ -7996,7 +8555,7 @@ var VIEW = (function () {
     var items = [
       { k: 'c', on: gr.clear, n: newB.c, em: '✓', t: 'クリア', v: res.blocks + 'こ・' + res.turns + 'ターン' },
       { k: 's', on: gr.short, n: newB.s, em: '◆', t: 'みじかい', v: 'ブロック' + st.target.blocks + 'こ以内' },
-      { k: 'f', on: gr.fast, n: newB.f, em: '⚡', t: 'はやい', v: st.target.turns + 'ターン以内' }
+      { k: 'f', on: gr.fast, n: newB.f, em: '⚡', t: 'はやい', v: (st.tests ? '合計' : '') + st.target.turns + 'ターン以内' }
     ];
     var h = '<h3>' + (gr.passed ? '🎉 クリア！' : 'クリア！ でも…') + '</h3>';
     if (st.tests) h += '<p class="small" style="text-align:center">' + st.tests.length + 'つのパターン、ぜんぶクリアできたよ。</p>';
@@ -8005,9 +8564,13 @@ var VIEW = (function () {
     }).join('') + '</div>';
     var ss = sst(st.id);
     if (!gr.clean) h += '<p>⚠ うまくできなかった命令が<b>' + res.warnings.length + 'こ</b>あったので、「みじかい」「はやい」バッジはもらえないよ。黄色のブロックを見なおそう（さいしょは「' + esc(res.warnings[0].reason) + '」）。</p>';
-    if (!gr.passed) {
+    if (!gr.passed && st.required === 'fast') {
+      h += '<p>このステージは<b>「はやい」バッジ</b>が必要。' + (st.tests ? 'パターンの合計で' : '') + '<b>' + st.target.turns + 'ターン以内</b>にしよう（今は' + res.turns + 'ターン）。' + (gr.clean ? '' : 'うまくできなかった命令もなくそう。') + '</p>';
+    } else if (!gr.passed) {
       if (gr.clean) h += '<p>このステージは<b>「みじかい」バッジ</b>が必要。ブロックを<b>' + st.target.blocks + 'こ以内</b>にしてみよう（今は' + res.blocks + 'こ）。</p>';
       else h += '<p>このステージは<b>「みじかい」バッジ</b>が必要。うまくできなかった命令をなくして、ブロックを<b>' + st.target.blocks + 'こ以内</b>にしよう。</p>';
+    }
+    if (!gr.passed) {
       var canSkip = !save.skip[st.ch] && G.runs >= 3;
       h += '<div class="mrow"><button class="btn primary" data-act="close">なおす</button><button class="btn" data-act="rHint">💡 ヒント</button></div>';
       if (canSkip) h += '<div class="mrow"><button class="btn ghost" data-act="rSkip">とばして次へ（' + st.ch + '章で1回だけ）</button></div>';

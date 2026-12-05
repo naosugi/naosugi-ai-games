@@ -31,3 +31,13 @@
 - 飛ばした命令があった実行では「みじかい」「はやい」を出さない
 - 同じターンではロボット全員が動いてから敵が動く
 - tests（いくつかのマップ・HPの組）があるステージは、同じプログラムで全部クリアしたらクリア
+
+## ステージの主な項目
+- `h` 高さマップ、`m` 材質（g 草 / s 石 / a 砂 / n 雪）、`extra` 追加ブロック
+- `robot` か `robots:[{t,at:[x,z,d]}]`（t は carrier / builder / weapon）、`shared:true` で全員が1つのプログラム、`mode:'sim'` で同時に動く（ふつうは1台ずつ順番）
+- `goal` / `goals:[[x,z,y,rid]]`、`stopGoal:true` はゴールで止まって終わったときだけクリア
+- `cargos:[[x,z,数]]` `targets` `switches` `rocks:[[x,z,つよさ,ぴったり]]` `enemies:[{t,at,d,path,wait,hp}]`
+- `magma:{pool,max}` `build`（青い見本）`base`（拠点）`defend` `gates` `lasers:[[x,z,わる数,あまり]]`
+- `tests:[{...}]` パターン（ここに書いた項目だけ上書き）
+- 画面で使えるもの：`palette`（ロボットごとにするときは `{carrier:[...]}`）`wpalette`（ぶき）`fpalette`（かんすう）`conds`（条件）`vals` `toks`（ことば）`vars`（へんすう）`ops`（計算）`funcs:[{name,params}]` `fcalls`（式の中で使えるかんすう）`signals` `wheres` `ranges` `emax`
+- `required:'short'|'fast'` そのバッジがないと次に進めない

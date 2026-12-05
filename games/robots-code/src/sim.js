@@ -39,6 +39,8 @@
     enemyHit: '敵にぶつかった',
     enemyReach: '敵に拠点まで来られてしまった',
     magma: 'マグマに入ってしまった',
+    laser: 'レーザーに当たった',
+    tooMuch: '1回にためられるエネルギーの数をこえた（へらして、ためたよ）',
     crash: 'ロボットどうしがぶつかった',
     deep: '関数の呼び出しが深すぎる',
     incomplete: 'プログラムが終わったけど、まだクリアしていない',
@@ -46,10 +48,11 @@
     leftBuild: '青いところが、まだぜんぶうまっていない',
     noBase: 'まだ拠点になっていない（かべは高さ2、出入り口はかどではないところに1つ）',
     leftRock: '岩がまだのこっている',
+    notStop: 'ゴールでぴったり止まっていない',
     limit: 'くりかえしが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
-  var MINOR = { bump: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1 };
+  var MINOR = { bump: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1 };
   var ACTIONS = { fwd: 1, right: 1, left: 1, jump: 1, pick: 1, drop: 1, place: 1, dig: 1, wait: 1, attack: 1, swap: 1, say: 1, write: 1, wd: 1 };
   var OPS2 = { '+': 1, '-': 1, '×': 1, '÷': 1, '%': 1 };
   var CMP = { '=': 1, '<': 1, '>': 1, '≠': 1, '≦': 1, '≧': 1 };
@@ -221,6 +224,8 @@
       w.magmaCount = (st.magma.pool || []).length;
     }
     if (st.base) w.base = st.base;
+    (st.lasers || []).forEach(function (g) { w.lasers = w.lasers || []; w.lasers.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
+    (st.gates || []).forEach(function (g) { w.gates = w.gates || []; w.gates.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
     if (st.defend) w.defend = { x: st.defend[0], z: st.defend[1], turns: st.defend[2] };
     (st.enemies || []).forEach(function (e, i) {
       var def = ENEMY[e.t] || ENEMY.normal;
@@ -265,7 +270,16 @@
       return null;
     }
     function block(x, y, z) { return w.blocks[K(x, y, z)]; }
-    function solid(x, y, z) { return !!block(x, y, z) || !!cargoAt(x, y, z) || !!rockAt(x, y, z); }
+    // とびら：ターンの数を「かず」でわったあまりが open のときだけ開く
+    function gateClosed(x, y, z) {
+      if (!w.gates) return false;
+      for (var i = 0; i < w.gates.length; i++) {
+        var g = w.gates[i];
+        if (g.x === x && g.z === z && (y === g.y || y === g.y + 1)) return (w.turn % g.p) !== g.open && !robotAt(x, g.y, z);
+      }
+      return false;
+    }
+    function solid(x, y, z) { return !!block(x, y, z) || !!cargoAt(x, y, z) || !!rockAt(x, y, z) || gateClosed(x, y, z); }
     function landY(x, y, z) {
       while (true) {
         if (y - 1 < 0) return null;
@@ -382,7 +396,11 @@
         case 'set': ctx.vars[n.v] = num(ctx, n.e, n); break;
         case 'add': ctx.vars[n.v] = (ctx.vars[n.v] || 0) + num(ctx, n.e, n); break;
         case 'sub': ctx.vars[n.v] = (ctx.vars[n.v] || 0) - num(ctx, n.e, n); break;
-        case 'energy': { var v = num(ctx, n.e, n); ctx.energy = n.o === '+' ? (ctx.energy || 0) + v : n.o === '-' ? (ctx.energy || 0) - v : v; break; }
+        case 'energy': {
+          var v = num(ctx, n.e, n);
+          if (st.emax && (v > st.emax || v < 0)) { warnOnce(n, 'tooMuch'); v = Math.max(0, Math.min(st.emax, v)); }
+          ctx.energy = n.o === '+' ? (ctx.energy || 0) + v : n.o === '-' ? (ctx.energy || 0) - v : v; break;
+        }
         case 'call': yield* gCall(ctx, n.f, (n.args || []).map(function (x) { return num(ctx, x, n); }), n); break;
         case 'ret': throw { ret: num(ctx, n.e, n) };
         case 'signal': w.signals[n.s] = 1; if (cur) cur.ev.push({ type: 'signal', s: n.s, rid: ctx.r.id }); break;
@@ -688,10 +706,11 @@
       return missing === 0 && doors === 1;
     }
     w.baseOk = baseOk;
-    function checkClear() {
+    function checkClear(final) {
       var cl = st.clear || [];
       if (!cl.length) return false;
       return cl.every(function (c) {
+        if (c === 'goal' && st.stopGoal && !final) return false;
         if (c === 'goal') return w.goals.length && w.goals.every(function (g) { return w.robots.some(function (r) { return r.alive && (g.rid == null || g.rid === r.id) && r.x === g.x && r.y === g.y && r.z === g.z; }); });
         if (c === 'cargo') return w.targets.every(function (t) { return !!cargoAt(t.x, t.y, t.z); });
         if (c === 'switch') return w.switches.every(function (s) { return s.on; });
@@ -713,6 +732,7 @@
         if (c === 'build' && !w.ghosts.every(function (g) { return solid(g.x, g.y, g.z); })) return 'leftBuild';
         if (c === 'base' && !baseOk()) return 'noBase';
         if (c === 'rocks' && w.rocks.some(function (e) { return e.alive; })) return 'leftRock';
+        if (c === 'goal' && st.stopGoal) return 'notStop';
       }
       return 'incomplete';
     }
@@ -731,10 +751,12 @@
       return ctx;
     });
     var simMode = st.mode === 'sim' || !!st.shared;
-    var seqIdx = 0, idle = 0;
+    var seqIdx = 0, idle = 0, deciding = false;
     function nextAction(ctx) {
       if (ctx.done) return null;
-      var r = ctx.gen.next();
+      deciding = true; w.turn++;
+      var r;
+      try { r = ctx.gen.next(); } finally { deciding = false; w.turn--; }
       if (r.done) { ctx.done = true; return null; }
       return r.value;
     }
@@ -764,6 +786,7 @@
             seqIdx++;
           }
         }
+        if (!pending.length && st.stopGoal && ctxs.every(function (c) { return c.done; }) && checkClear(true)) { if (cur) cur.clear = true; result = { status: 'clear' }; break; }
         if (!pending.length) {
           if (!dynamic() || idle >= IDLE_TURNS) { result = { status: 'incomplete', code: whyNot(), reason: '' }; result.reason = REASONS[result.code]; break; }
           idle++;
@@ -787,6 +810,11 @@
           });
         }
         pending.forEach(function (p) { doAction(p[0], p[1]); });
+        (w.lasers || []).forEach(function (L) {
+          if ((w.turn % L.p) === L.open) return;
+          var r = robotAt(L.x, L.y, L.z);
+          if (r) { result = { status: 'fail', code: 'laser', reason: REASONS.laser, rid: r.id }; cur.ev.push({ type: 'laserHit', rid: r.id }); throw STOP; }
+        });
         stepMagma();
         stepEnemies();
         if (w.onTurn) w.onTurn(cur, H);
@@ -810,7 +838,7 @@
     var res = { status: 'clear', turns: 0, blocks: projectBlocks(st, proj), warnings: [], parts: outs.map(function (o) { return o.result; }) };
     for (var j = 0; j < outs.length; j++) {
       var r = outs[j].result;
-      res.turns = Math.max(res.turns, r.turns);
+      res.turns += r.turns; // パターンがあるときは合計（決めうちの「待つ」で⚡を取れないように）
       res.warnings = res.warnings.concat(r.warnings);
       if (r.status !== 'clear' && res.status === 'clear') {
         res.status = r.status; res.code = r.code; res.reason = r.reason; res.nodeId = r.nodeId; res.tab = r.tab; res.failedTest = j;
