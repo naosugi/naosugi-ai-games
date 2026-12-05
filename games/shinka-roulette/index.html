@@ -146,6 +146,8 @@ button{font-family:inherit;border:none;cursor:pointer}
 #dio .pc{position:relative}
 #dio .pc .cnt{position:absolute;top:-6px;right:-4px;background:#ff8c42;color:#fff;font-size:11px;font-weight:bold;border-radius:9px;padding:0 5px;min-width:16px}
 #dio .pc.tap{animation:bump .3s}
+.roles .off{filter:grayscale(1);opacity:.3}
+.roles .on{filter:drop-shadow(0 0 2px #ffd84a)}
 .newt{display:inline-flex;align-items:center;gap:6px;font-size:16px;background:#fff3c4;border-radius:12px;padding:4px 10px;margin-bottom:6px}
 /* ジオラマ */
 #ecoBox{position:relative;margin-top:8px;border-radius:14px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.15)}
@@ -986,6 +988,29 @@ function newGame(nh, marks = []){
 
 /* ============ 食べものの つながり ============ */
 // ふえられる上限
+/* ============ 食べものの 役わり(系統とは べつ) ============ */
+// make: つくる(植物) / back: もどす(菌類) / plant: 植物を たべる 動物 / meat: 動物を たべる 動物 / both: どちらも たべる
+// 「どうぶつを たべる」だけを もつ 動物が meat。どちらも もたない 動物は、植物や 小さな ものを たべる(plant)
+function dietOf(p){
+  if(!isAnimal(p)) return p.st === 'pla' ? 'make' : p.st === 'fun' ? 'back' : 'make';
+  const f = p.traits.includes('fang'), h = p.traits.includes('herb');
+  return f && h ? 'both' : f ? 'meat' : 'plant';
+}
+const ROLES = [
+  {k:'make',  e:'🌿', n:'つくる(しょくぶつ)',          ad:'植物(生産者)'},
+  {k:'back',  e:'🍄', n:'もどす(きんるい)',            ad:'菌類(分解者)'},
+  {k:'plant', e:'🌱', n:'しょくぶつを たべる どうぶつ', ad:'植物を食べる動物(一次消費者)'},
+  {k:'meat',  e:'🦷', n:'どうぶつを たべる どうぶつ',   ad:'動物を食べる動物(二次消費者)'},
+];
+// 4つの 役わりが そろっているか。「どちらも たべる」動物は どちらか 1つに 数える(1ぴきで 2つは うめない)
+function rolesFilled(){
+  const has = {make:false, back:false, plant:false, meat:false};
+  const ds = S.pieces.map(dietOf);
+  ds.forEach(d => { if(d in has) has[d] = true; });
+  ds.filter(d => d === 'both').forEach(() => { if(!has.meat) has.meat = true; else if(!has.plant) has.plant = true; });
+  return has;
+}
+const preyOf = p => S.pieces.filter(q => q !== p && isAnimal(q)).reduce((a, q) => a + q.n, 0);
 function capOf(p){
   const others = S.pieces.filter(q => q.st !== p.st).reduce((a, q) => a + q.n, 0);
   let c = MAXN;
@@ -993,7 +1018,14 @@ function capOf(p){
     case 'pla': c = 4 + Math.floor(sumN('fun') / 2) + (S.pieces.some(q => q.st === 'fun' && (q.traits.includes('symb') || q.br === 'ecto')) ? 2 : 0); break;
     case 'fun': c = 3 + Math.floor(others / 3) + Math.floor((S.dead || 0) / 4); break;   // しがいが多いと ふえられる
     case 'ani': case 'art': case 'ver':
-      c = (p.st === 'art' ? 4 : 2) + Math.floor(sumN('pla') * 2 / 3) + (p.traits.includes('herb') && S.pieces.some(q => brOf(q).grass) ? 2 : 0) + (p.traits.includes('fang') ? Math.floor(S.pieces.filter(q => q !== p && isAnimal(q)).reduce((a, q) => a + q.n, 0) / 4) : 0);
+      {
+        // 食べものの 役わりで きまる(体の 大きさの ちがいは 系統で)
+        const d = dietOf(p), base = p.st === 'art' ? 4 : 2, pl = sumN('pla'), prey = preyOf(p);
+        const grass = p.traits.includes('herb') && S.pieces.some(q => brOf(q).grass) ? 2 : 0;
+        c = base + grass + (d === 'meat' ? Math.floor(pl / 3) + Math.floor(prey / 3)
+                          : d === 'both' ? Math.floor(pl * 2 / 3) + Math.floor(prey / 4)
+                          : Math.floor(pl * 2 / 3));
+      }
       break;
   }
   c += brOf(p).cap || 0;
@@ -1004,8 +1036,8 @@ const CAP_AD = {
   pla:'植物は光で栄養をつくりますが、土の栄養には限りがあります。菌類が分解して栄養を土に戻すほど、たくさんふえられます。',
   fun:'菌類の食べものは、落ち葉や死がいです。ほかの生き物が多いほど、また、危機やできごとで死がいがふえたあとほど、たくさんふえられます(死がいは分解されて、だんだんへっていきます)。',
   ani:'動物は植物などを食べて生きています。植物が多いほど、たくさんふえられます。',
-  art:'動物は植物などを食べて生きています。植物が多いほど、たくさんふえられます。せぼねのない動物は体が小さいものが多いので、同じ食べものでもたくさんいられます。「どうぶつを たべる」があると、ほかの動物も食べものになります。',
-  ver:'動物は植物などを食べて生きています。植物が多いほど、たくさんふえられます。「どうぶつを たべる」があると、ほかの動物も食べものになります。',
+  art:'植物を食べる動物は、植物が多いほどたくさんふえられます。「どうぶつを たべる」だけをもつ動物は、ほかの動物が多いほどふえられます(両方もつと、どちらも食べられます)。せぼねのない動物は体が小さいものが多いので、同じ食べものでもたくさんいられます。「どうぶつを たべる」があると、ほかの動物も食べものになります。',
+  ver:'植物を食べる動物は、植物が多いほどたくさんふえられます。「どうぶつを たべる」だけをもつ動物は、ほかの動物が多いほどふえられます(両方もつと、どちらも食べられます)。',
 };
 // ルーレットの ➕ の目盛りの数
 function needOf(k){
@@ -1032,7 +1064,11 @@ function targetAlloc(){
   const need = {};
   keys.forEach(k => {
     const st = keySt(k), all = S.pieces.filter(p => p.st === st).length, mine = S.pieces.filter(p => unitKey(p) === k).length;
-    need[k] = all === mine ? needOf(st) : Math.max(1, Math.round(needOf(st) * mine / all));
+    let nd = needOf(st);
+    // 動物を たべる 動物だけの まとまりは、えものの 多さで きまる
+    const grp = S.pieces.filter(p => unitKey(p) === k);
+    if(['art','ver','ani'].includes(st) && grp.every(p => dietOf(p) === 'meat')) nd = 1 + Math.floor(grp.reduce((a, p) => Math.max(a, preyOf(p)), 0) / 6);
+    need[k] = all === mine ? nd : Math.max(1, Math.round(nd * mine / all));
   });
   const tot = keys.reduce((a, k) => a + need[k], 0);
   if(tot > GROW_SLOTS){
@@ -1404,6 +1440,11 @@ function render(){
     const c = CRISES[S.crisis], left = CRISIS_END[S.crisis] - S.round + 1;
     $('#nextC').innerHTML = `つぎの ききは ${c.icon} あと${'●'.repeat(Math.max(0, left))}　つよい とくちょう ${c.save.map(t => TRAITS[t].icon).join('')}`;
   } else $('#nextC').innerHTML = `🌱 ひろがる じだい！ のこり${'●'.repeat(Math.max(0, ROUNDS - S.round + 1))}`;
+  // 食べものの つながり(4つの 役わり)。みんなが 植物・菌類・動物に なってから 出す
+  if(S.pieces.every(p => ['pla','fun','art','ver'].includes(p.st))){
+    const rf = rolesFilled();
+    $('#nextC').innerHTML += `<br><span class="roles" title="たべものの つながり">🔗 つながり ${ROLES.map(r => `<span class="${rf[r.k] ? 'on' : 'off'}">${r.e}</span>`).join('')}</span>`;
+  }
   const me = S.pieces[S.cur >= 0 ? S.cur : S.lastCur], f = form(me);
   let tag = '';
   if(S.crisis < 5){
@@ -1579,6 +1620,8 @@ function traitWords(t){
   if(g) out.push({e:'➕', w:g});
   if(['camo','shell','fly'].includes(t)) out.push({e:'🦷🚫', w:'たべられにくい'});
   if(t === 'symb') out.push({e:'🌿⬆️', w:'しょくぶつも ふやす'});
+  // 食べものの つながりで まだ いない 役わりに なれる
+  try{ if(S && S.pieces.every(p => ['pla','fun','art','ver'].includes(p.st))){ const rf = rolesFilled(); if(t === 'fang' && !rf.meat) out.push({e:'🔗🦷', w:'どうぶつを たべる やくわりに なれる', hot:true}); } }catch(e){}
   return out;
 }
 const wordsHtml = t => traitWords(t).map(x => `<span class="tw${x.hot ? ' hot' : ''}">${x.e} ${x.w}</span>`).join('');
@@ -2144,7 +2187,7 @@ let STAR_N = 36;   // ⭐3つめ:なかまの合計
 const FOUR = ['pla','fun','art','ver'];
 const STAMPS = [
   {id:'clear',  e:'🌍', name:'5かいの ききを のりこえた', test:c => true},
-  {id:'four',   e:'🌿🍄🦐🐟', name:'4つの けいとうが そろった', test:c => c.four},
+  {id:'four',   e:'🌿🍄🌱🦷', name:'たべものの つながりが そろった', test:c => c.four},
   {id:'star3',  e:'⭐⭐⭐', name:'ほし 3つ', test:c => c.stars === 3},
   {id:'nosmall',e:'💪', name:'ちいさく ならずに のりこえた', test:c => !S.log.revived},
   {id:'p_pla',  e:'🌿', name:'しょくぶつで あそんだ', test:c => c.mine.includes('pla')},
@@ -2198,7 +2241,7 @@ const TALK = [
   ['revived', '大量絶滅で少なくなっても、生き残った小さななかまから、また広がりました。実際の地球でも、大量絶滅のあとに生き残った生き物が広がってきました。'],
   ['coevo', '目をもつ動物が現れると、かくれいろの動物が生き残りやすくなりました。食べる側と食べられる側がおたがいに影響しあう進化を「共進化」といいます。'],
   ['drought', 'ひでりで植物がへると、植物を食べる動物もへりました。食べもののつながりは、悪いほうにも伝わります。'],
-  ['compete', '同じ系統の生き物どうしは、同じ食べものをうばいあいます。いろいろな系統がいると、食べものを分けあえます。'],
+  ['compete', '同じ枝の生き物どうしは、同じ食べものや場所をうばいあいます。ちがう枝やちがう食べものに分かれると、とりあいがへります(すみわけ)。'],
   ['eaten', '肉を食べる動物に食べられにくい「かくれいろ」や「かたい からだ」は、生き残るのに役立ちます。'],
   ['disease', '同じ生き物がたくさん集まると、病気が広がりやすくなります。'],
   ['drift', '数が少ないと、役に立つかどうかに関係なく、たまたま特徴が失われることがあります(遺伝的浮動)。'],
@@ -2219,13 +2262,13 @@ async function ending(){
   for(const p of S.pieces.filter(q => q.human)) await checkZukan(p, 6);
   const total = S.pieces.reduce((a, p) => a + p.n, 0);
   const sts = new Set(S.pieces.map(p => p.st));
-  const four = FOUR.every(k => sts.has(k));
+  const roles = rolesFilled(), four = ROLES.every(r => roles[r.k]);   // 食べものの 役わりが 4つ そろったか
   const stars = 1 + (four ? 1 : 0) + (total >= STAR_N ? 1 : 0);
   const humans = S.pieces.filter(p => p.human);
   // 1まいめ:ほしと じぶんの しんかの みち
   const starRows = [
     {on:true, e:'🌍', t:'5かいの ききを のりこえた'},
-    {on:four, e:'🌿🍄🦐🐟', t: four ? '4つの けいとうが ぜんぶ いた' : `つぎは 🌿🍄🦐🐟 を ぜんぶ そろえてみよう(いまは ${FOUR.filter(k => sts.has(k)).map(k => stIcon(k) + ([...new Set(S.pieces.filter(p => p.st === k && p.br).map(p => brOf(p).icon))].length > 1 ? `(${[...new Set(S.pieces.filter(p => p.st === k).map(p => brOf(p).icon))].join('')})` : '')).join('') || 'なし'})`},
+    {on:four, e:'🌿🍄🌱🦷', t: four ? 'たべものの つながりが ぜんぶ そろった' : `つぎは ${ROLES.filter(r => !roles[r.k]).map(r => r.e + ' ' + r.n).join('、')} も いると つながるよ(いまは ${ROLES.filter(r => roles[r.k]).map(r => r.e).join('') || 'なし'})`},
     {on:total >= STAR_N, e:'➕', t: total >= STAR_N ? `なかまが ${total}ひき ふえた` : `なかまを ${STAR_N}ひき いじょうに しよう(いまは ${total}ひき)`},
   ];
   const paths = humans.map(p => {
@@ -2255,11 +2298,11 @@ async function ending(){
   const prefer = locked.filter(z => !z.st || mine.includes(z.st));
   const target = (prefer.length ? prefer : locked)[rnd(Math.max(1, (prefer.length ? prefer : locked).length))];
   const talk = TALK.filter(([k]) => S.log[k]).slice(0, 3).map(([, t]) => '・' + t);
-  if(four) talk.unshift('・植物・菌類・無脊椎動物・脊椎動物がそろうと、食べもののつながり(植物→動物、生き物→菌類→土の栄養→植物)がまわって、みんながふえやすくなりました。');
-  else talk.unshift('・このゲームでは、いろいろな系統がそろうほど食べものがつながって、ふえやすくなります。同じ系統ばかりだと、食べものをうばいあいます。');
+  if(four) talk.unshift('・つくる(植物)・もどす(菌類)・植物を食べる動物・動物を食べる動物がそろうと、食べもののつながりがまわって、みんながふえやすくなります。🦐や🐟のような系統が同じでも、食べるものがちがえば役わりはちがいます。');
+  else talk.unshift('・つくる(植物)・もどす(菌類)・植物を食べる動物・動物を食べる動物の4つの役わりがそろうほど、食べものがつながって、ふえやすくなります。同じ食べものの生き物ばかりだと、食べものをうばいあいます。');
   // 同じ系統で ちがう 枝に わかれた とき(すみわけ)
   const splitSt = FOUR.filter(k => new Set(S.pieces.filter(p => p.st === k).map(unitKey)).size > 1);
-  if(splitSt.length) talk.splice(1, 0, `・${splitSt.map(k => stIcon(k) + '(' + [...new Set(S.pieces.filter(p => p.st === k).map(p => brOf(p).icon + brOf(p).name))].join('・') + ')').join('、')}のように、同じ系統でもちがう枝に分かれると、食べものやすむ場所をわけあって(すみわけ)、とりあいがおきにくくなります。ただし、植物・菌類・動物の食べもののつながりは、ちがう系統がそろわないとまわりません。`);
+  if(splitSt.length) talk.splice(1, 0, `・${splitSt.map(k => stIcon(k) + '(' + [...new Set(S.pieces.filter(p => p.st === k).map(p => brOf(p).icon + brOf(p).name))].join('・') + ')').join('、')}のように、同じ系統でもちがう枝に分かれると、食べものやすむ場所をわけあって(すみわけ)、とりあいがおきにくくなります。ただし、食べもののつながりは、つくる・もどす・食べる役わりがそろわないとまわりません。`);
   await popup('📖🏅', 'きょうの きろく', {
     html: `<div class="sec">あたらしく みつけた いきもの ${found.length ? found.length + 'しゅるい' : ''}</div>`
       + (found.length ? `<div class="path" style="justify-content:center">${found.map(z => icon(z.e)).join(' ')}</div>` : '<div class="srow off">こんかいは なし</div>')
@@ -2478,7 +2521,8 @@ $('#bHelp').onclick = () => {
     ${L('✨', 'とくちょうを2つから1つ選びます。とくちょうは4つまで。横の小さな絵は効きめ(❄️など=その危機に強い、➕=ふえやすい、🦷🚫=食べられにくい)。光っているのは、つぎの危機に強いとくちょう。')}
     ${L('🫁▶🐊', 'とくちょうによって、すがた(進化先)が変わります。カードに「〇〇 から この すがた」と出ます。')}
     ${L('🔀🦖🐦', '時代のはじめに、系統の中でもう一度えだが分かれます(魚か陸か、ほにゅうるいか、恐竜か鳥か、など)。えだごとに、ふえやすさや、危機への強さがちがいます。一度選んだえだからは戻れません。')}
-    ${L('○', 'ふえられる上限。いろいろな系統がいると食べものがつながって、みんなの上限が上がります。')}
+    ${L('🔗', 'たべものの つながり。🌿つくる(植物)・🍄もどす(菌類)・🌱植物を食べる動物・🦷動物を食べる動物の4つがそろうと、さいごに⭐がもらえます。系統が同じでも、食べるものがちがえば役わりはちがいます。')}
+    ${L('○', 'ふえられる上限。つくる(植物)・もどす(菌類)・植物を食べる動物・動物を食べる動物がそろうと、食べものがつながって、みんなの上限が上がります。')}
     ${L('🔄', 'ラウンドの終わりに、生き物の数に合わせてルーレットの広さが変わります。')}
     ${L('🔀', '1〜3ラウンドの終わりに、系統が枝分かれします。')}
     ${L('❄️🫧🌋🌡️☄️', '5回の大量絶滅(4・6・8・10・12ラウンドの終わり)。')}
