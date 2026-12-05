@@ -523,7 +523,7 @@ async function onDigTap(lx, ly) {
     DG.digging = false;
     await moveTo(c, r);
     layerTag(); save();
-    if (r === 6 && !S.seen.deep) { S.seen.deep = 1; await say('ai', 'この層は、消された記録の跡です。'); await say('me', 'ふかい。', 'think'); }
+    if (r === 6 && !S.seen.deep && DG.map.layers[3] === '削除済み領域') { S.seen.deep = 1; await say('ai', 'この層は、消された記録の跡です。'); await say('me', 'ふかい。', 'think'); }
     if (tl.t === 'item') { const it = ITEMS[tl.item]; await run(it.lines); if (it.ev) await addEv(it.ev); }
     if (tl.t === 'room' && !INV.st.auto) { await enterRoom(); return; }
   } finally { DG.busy = false; if (mode === 'dig' && INV) invReady(); }
@@ -665,7 +665,7 @@ function invReady() {
   if (INV.st.auto && done) { setCmd([]); INV.finish(); return; }
   const go = { label: '報告へ進む', cls: 'go', fn: () => { setCmd([]); INV.finish(); } };
   if (mode === 'wh') {
-    hint('ai', done ? '報告に使えるデータは揃っています。' : '光っている所をタップして調べる。');
+    hint('ai', done ? '報告に使えるデータは揃っています。' : '光っている所をタップして、調べてください。');
     setCmd([{ label: '地層に戻る', fn: () => leaveRoom() }, ...(done ? [go] : [])]);
   } else {
     hint('ai', done ? '報告に使えるデータは揃っています。' : '掘った穴のとなりをタップすると掘ります。穴の中はタップで移動。');
@@ -1048,7 +1048,7 @@ async function pressLine() {
   const R = CT.R, ln = CT.lines[CT.i];
   await bubble('そこ、くわしく！');
   await run(ln.k === 'add' ? R.add.press : R.press[ln.k]);
-  if (R.add && !CT.added && ln.k === R.add.at) { // 正しい所をゆさぶると、証言が追加される
+  if (R.add && !CT.added && ln.k === R.add.at) { // 正しい所を掘り下げると、証言が追加される
     CT.added = true;
     await run(R.add.lines || []);
     CT.lines.splice(CT.i + 1, 0, { t: R.add.line, k: 'add' });
@@ -1057,13 +1057,14 @@ async function pressLine() {
   }
   showStatement();
 }
+const CASE_NAME = { 1: '冷凍倉庫の停電', 2: '地方都市の氾濫', 3: '閣下の国の全権委任' };
 async function present(id) {
   closeEvidence(); setCmd([]);
   const R = CT.R, k = CT.lines[CT.i].k, key = k + ':' + id;
   await presentCut();
   if (R.ans.some(([l, e]) => l === k && e === id)) {
     await run(R.win);
-    await verdictStamp(CT.last ? '受理' : '訂正');
+    await verdictStamp(R.stamp || '訂正');
     const res = CT.res; CT = null; res(); return;
   }
   if (R.soft && R.soft[key]) { await run(R.soft[key]); return showStatement(); }
@@ -1077,12 +1078,17 @@ async function present(id) {
     await run([['mother', '確かに、この件に関わる記録です。ですが、この記述を覆すものではありません。'], ['ai', 'どの記述と、どの記録が食い違うのか。もう一度、考えてみましょう。']]);
     return showStatement();
   }
+  // 第4話は三つの事件の総括なので、前の話の記録はどれも関わる記録として扱う（罰なし）
+  if (S.ep === 4 && EVID[id].ep < 4 && id !== 'cube') {
+    await run([['mother', '確かに、これまでの事件に関わる記録です。ですが、この記述を覆すものではありません。'], ['ai', 'この記述と食い違う記録を、探しましょう。']]);
+    return showStatement();
+  }
   if (id === 'cube' || id === 'spore') await run([['mother', '……四角いですね。'], ['ai', '調査に無関係です。']]);
-  else if (EVID[id].ep !== S.ep) await run([['mother', `それは、第${EVID[id].ep}話の別の事件の記録です。この記述とは結びつきません。`]]);
+  else if (EVID[id].ep !== S.ep) await run([['mother', `それは、${CASE_NAME[EVID[id].ep]}の記録です。この記述とは結びつきません。`]]);
   else await run([['mother', 'その記録は、この記述の内容に触れていません。']]);
   await penalty();
   if (S.gauge <= 0) {
-    await run([['mother', '報告を差し戻します。'], ['me', 'C……', 'sleepy']]);
+    await run([['mother', '報告を却下します。'], (S.ep >= 4 || S.flags.goOn) ? ['me', '……もう一回。', 'think'] : ['me', 'C……', 'sleepy']]);
     await gameOver();
     S.gauge = 5; S.fails++; save(); gaugeShow(true);
     await testimonyTitle(R.title); CT.i = 0; CT.lines = R.lines.map((t, k) => ({ t, k })); CT.added = false;
@@ -1095,7 +1101,7 @@ async function gameOver() { // 報告却下
   await verdictStamp('却下');
   [392, 349, 311, 262].forEach((f, i) => tone(f, .5, { at: i * .28, type: 'triangle', vol: .06 }));
   const el = document.createElement('div'); el.className = 'card over';
-  el.innerHTML = '<canvas width="40" height="32"></canvas><div class="c1">報告却下</div><div class="c3">調査記録は、差し戻されました。</div>';
+  el.innerHTML = '<canvas width="40" height="32"></canvas><div class="c1">報告却下</div><div class="c3">報告の信頼度が、なくなりました。</div>';
   drawImg(el.querySelector('canvas').getContext('2d'), frontImg({ eye: 'closed', sq: -.04 }), 0, 0, 1);
   fx.appendChild(el); anime({ targets: el, opacity: [0, 1], duration: 600, easing: 'linear' });
   setBox('ai', '報告は、却下されました。', false);
@@ -1114,7 +1120,7 @@ async function choiceStage(st) {
   for (; ;) {
     hint('ai', 'どうしますか。');
     const k = await choose(st.options);
-    if (k !== st.bad) { await run(st.after); return; }
+    if (k !== st.bad) { S.flags.goOn = 1; save(); await run(st.after); return; }
     const el = document.createElement('div'); el.className = 'card bad';
     el.innerHTML = `<div class="c1">報告を締めた</div><div class="c3">${esc(st.badText)}</div>`;
     fx.appendChild(el); anime({ targets: el, opacity: [0, 1], duration: 600, easing: 'linear' });
