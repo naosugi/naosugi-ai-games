@@ -50,7 +50,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
 #tag{position:absolute;left:6px;top:6px;font-size:11px;padding:2px 6px;background:rgba(10,14,24,.7);border:1px solid var(--line);border-radius:4px;color:#cfe6ff;display:none}
 #nav3d{position:absolute;inset:auto 0 6px 0;display:none;justify-content:space-between;align-items:center;padding:0 6px}
 #nav3d button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(10,14,24,.55);color:#fff;font-size:18px}
-#viewname{font-size:12px;padding:2px 8px;background:rgba(10,14,24,.6);border-radius:4px}
+#viewname{font-size:12px;padding:2px 8px;background:rgba(10,14,24,.6);border-radius:4px;text-align:center;line-height:1.3}
+#viewname small{display:block;font-size:10px;color:#9fd4ec}
+.roomttl{position:absolute;left:0;right:0;top:12%;display:flex;flex-direction:column;align-items:center;padding:8px 0 10px;background:linear-gradient(90deg,transparent,rgba(8,14,28,.82) 18%,rgba(8,14,28,.82) 82%,transparent);border-top:1px solid rgba(127,232,255,.5);border-bottom:1px solid rgba(127,232,255,.5);pointer-events:none}
+.roomttl small{font-size:11px;color:#7fe8ff;letter-spacing:.2em}.roomttl b{font-size:clamp(17px,5.2vw,22px);color:#e8fbff;letter-spacing:.08em;text-shadow:0 2px 0 #000}
 #titlecard{position:absolute;inset:0;display:none;flex-direction:column;justify-content:flex-start;align-items:center;padding-top:5%;
   text-shadow:0 2px 0 #000,0 0 8px #000;pointer-events:none}
 #stage #titlecard canvas.logo{position:static;inset:auto;width:94%;height:auto;aspect-ratio:200/59;image-rendering:pixelated}
@@ -78,6 +81,13 @@ body.calm .tmenu button.sel::before{animation:none}
 .nm.me{color:var(--me)}.nm.ai{color:var(--ai)}.nm.mother{color:var(--mother)}.nm.report{color:var(--report)}
 #text{font-size:16px;line-height:1.7;white-space:pre-wrap;min-height:3.4em}
 #text.hint{color:var(--muted);font-size:14px}
+#logbtn{position:absolute;top:-15px;right:10px;font-size:12px;font-weight:700;min-height:28px;padding:2px 12px;border-radius:6px;background:#0e1424;border:2px solid var(--line);color:var(--muted)}
+#loglist{flex:1;overflow:auto;padding:4px 2px 12px;user-select:text;-webkit-user-select:text}
+.lgl{padding:8px 4px;border-bottom:1px solid #1e2944}.lgl b{font-size:12px}.lgl p{margin:3px 0 0;font-size:14px;line-height:1.7;color:#dfe6f2}.lgl p em{font-style:normal;font-weight:700;color:#ff7a66}
+.lgl.me b{color:var(--me)}.lgl.ai b{color:var(--ai)}.lgl.mother b{color:var(--mother)}.lgl.report b{color:var(--report)}
+.lgs{padding:6px 4px;font-size:12px;color:var(--muted);border-bottom:1px solid #1e2944}.lgs.ev{color:#9fe0ff}
+.lgc{margin:14px 0 4px;padding:4px 8px;font-size:12px;font-weight:700;color:#ffe0a8;background:#1d2742;border-radius:6px}.lge{color:var(--muted);text-align:center}
+body.titlemode #logbtn{display:none}
 #next{position:absolute;right:12px;bottom:6px;color:var(--muted);font-size:12px;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 #cmd{display:flex;gap:8px;padding:12px 10px;flex-wrap:wrap;justify-content:center}
@@ -88,6 +98,14 @@ body.calm .tmenu button.sel::before{animation:none}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(224,168,104,.25)}}
 body.calm .btn.pulse{animation:none}
 @media (prefers-reduced-motion:reduce){.btn.pulse,#next{animation:none}}
+@media (max-height:759px){
+  #top{padding:4px 10px}#evbtn,#setbtn{min-height:32px;padding:5px 9px}
+  #box{margin:10px 10px 0;min-height:96px;padding:18px 12px 8px}#text{font-size:15px;line-height:1.6;min-height:3.2em}
+  #cmd{padding:8px 10px;gap:6px}.btn{min-height:44px}
+  .tmenu{gap:6px}.tmenu button{min-height:44px;font-size:16px}
+  #mid{padding:6px 12px 2px}#mid .mh{margin-bottom:3px}
+  .testi li{padding:4px 8px 4px 26px;margin-bottom:2px;line-height:1.4}.testi li::before{left:8px;top:4px}
+}
 .btn:active{transform:translateY(1px)}
 .modal{position:fixed;inset:0;background:rgba(5,8,16,.88);display:none;z-index:10;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
 .modal.on{display:block}
@@ -166,11 +184,12 @@ body.calm .btn.pulse{animation:none}
   </div>
   <div id="mid"></div>
   <div id="bottom">
-    <div id="box"><div id="name" class="nm"></div><div id="text"></div><div id="next">▼</div></div>
+    <div id="box"><div id="name" class="nm"></div><button id="logbtn" aria-label="会話のログ">ログ</button><div id="text"></div><div id="next">▼</div></div>
     <div id="cmd"></div>
   </div>
 </div>
 <div id="modal" class="modal"><div class="in"><header><h2 id="evtitle">証拠ファイル</h2><button id="evclose">閉じる</button></header><div id="evlist"></div></div></div>
+<div id="logmodal" class="modal"><div class="in"><header><h2>ログ</h2><button id="logclose">閉じる</button></header><div id="loglist"></div></div></div>
 <div id="howmodal" class="modal"><div class="in"><header><h2>あそびかた</h2><button id="howclose">閉じる</button></header><div id="howlist"><dl>
   <dt>掘る</dt><dd>掘った穴のとなりをタップすると、データの地層を掘ります。光る記録を見つけましょう。</dd>
   <dt>調べる</dt><dd>光る枠の部屋に入ると、現場が3Dで再構成されます。光る所をタップして調べます。</dd>

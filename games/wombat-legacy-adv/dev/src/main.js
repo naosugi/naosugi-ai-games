@@ -4,7 +4,7 @@ import anime from 'animejs/lib/anime.es.js';
 import { WebGLRenderer, Raycaster, Vector2 } from 'three';
 import { PAL, renderWombat, renderFront, hash } from './sprites.js';
 import { buildScene, GLW, GLH } from './scenes3d.js';
-import { EVID, MAPS, ITEMS, HOTS, ROUNDS, EPISODES, EP_TITLES, FILES, AICOM } from './story.js';
+import { EVID, MAPS, ITEMS, HOTS, ROUNDS, EPISODES, EP_TITLES, FILES, AICOM, ROOMS } from './story.js';
 import { makeBgm } from './music.js';
 
 // ================= 基本 =================
@@ -18,7 +18,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => performance.now() / 1000;
 function fit() {
   const w = Math.min($('app').clientWidth, 480);
-  const s = Math.max(1, Math.min(w / PW, 3, (innerHeight - 270) / PH));
+  // 上のバー＋会話の欄とボタン＋中央の欄（証言4つほど）を引いた残りを、ゲーム画面に使う。760px未満は CSS で会話の欄を詰めている
+  const rest = innerHeight < 760 ? 44 + 166 + 140 : 53 + 206 + 120;
+  const s = Math.max(1, Math.min(w / PW, 3, (innerHeight - rest) / PH));
   stage.style.width = Math.floor(PW * s) + 'px';
   stage.style.height = Math.floor(PH * s) + 'px';
 }
@@ -27,7 +29,7 @@ addEventListener('resize', fit); fit();
 // ================= 保存 =================
 let S = null;
 function newState(ep = 1) {
-  const s = { v: 2, ep, si: 0, ev: [], digs: {}, seen: {}, flags: {}, gauge: 5, fails: 0, whView: {}, where: 'dig', round: null };
+  const s = { v: 2, ep, si: 0, ev: [], digs: {}, seen: {}, flags: {}, gauge: 5, fails: 0, whView: {}, where: 'dig', round: null, log: [] };
   for (const [id, e] of Object.entries(EVID)) if (e.ep < ep) s.ev.push(id);  // 話を選んで始めるときは、前の話の証拠を持っている
   return s;
 }
@@ -58,6 +60,12 @@ function audioUnlock() {
   if (AU.c.state === 'suspended') AU.c.resume().then(() => bgm.resume()); else bgm.resume();
 }
 document.addEventListener('pointerdown', audioUnlock, true);
+// タブを切り替えたり画面を消したりしたら、音を止める。戻ったら再開する
+document.addEventListener('visibilitychange', () => {
+  if (!AU.c) return;
+  if (document.hidden) { if (AU.c.state === 'running') AU.c.suspend().catch(() => { }); }
+  else if (AU.c.state === 'suspended') AU.c.resume().then(() => bgm.resume()).catch(() => { });
+});
 function tone(f, dur, o = {}) {
   const c = AU.c, v = (o.vol || .06) * VOLS[SET.vol]; if (!c || !v) return;
   const t = c.currentTime + (o.at || 0), os = c.createOscillator(), g = c.createGain();
@@ -545,7 +553,7 @@ function podFace() { // 第4話の複製の「同じ顔」
 function applyCam() { const c = R3.camS; R3.cam.position.set(c.px, c.py, c.pz); R3.cam.lookAt(c.lx, c.ly, c.lz); }
 function setView(i, instant) {
   const v = R3.views[i], from = R3.view; R3.view = i;
-  $('viewname').textContent = v.name; refreshMid();
+  $('viewname').innerHTML = `<small>${esc(ROOMS[R3.id] || '')}</small>${esc(v.name)}`; refreshMid();
   const to = { px: v.pos[0], py: v.pos[1], pz: v.pos[2], lx: v.look[0], ly: v.look[1], lz: v.look[2] };
   const place = () => { Object.assign(R3.camS, to); R3.wb.position.set(...v.wb); applyCam(); };
   if (instant) { place(); return Promise.resolve(); }
@@ -580,8 +588,17 @@ async function enterRoom() {
   await fadeTo(roomSetup);
   await startRoom();
 }
+function roomTitle(id) { // 部屋に入るとき、空間の名前を帯で出す
+  const name = ROOMS[id]; if (!name) return;
+  logPush('ch', name + 'を再構成');
+  const el = document.createElement('div'); el.className = 'roomttl'; el.innerHTML = `<small>記録から再構成</small><b>${esc(name)}</b>`; fx.appendChild(el);
+  if (SET.calm) { setTimeout(() => el.remove(), 2200); return; }
+  anime.timeline({}).add({ targets: el, opacity: [0, 1], translateY: [-6, 0], duration: 320, easing: 'easeOutQuad' })
+    .add({ targets: el, opacity: 0, duration: 450, delay: 1700, easing: 'linear', complete: () => el.remove() });
+}
 async function startRoom() {
   const id = DG.map.room;
+  if (!R3fail) roomTitle(id);
   if (R3fail) {
     await say('ai', 'この端末では、3Dの再構成ができませんでした。記録だけ取り出します。');
     for (const h of Object.values(HOTS[id])) if (h.ev) await addEv(h.ev);
@@ -873,6 +890,7 @@ async function ask(o) { // 三択で考える
   for (; ;) {
     speaker = o.who || 'mother'; setBox(speaker, o.q, false);
     const k = await choose(o.choices, true);
+    logPush('sys', o.q + ' → ' + o.choices[k]);
     if (k === o.ok) { SE.get(); PROMPT = null; return; }
     await run(o.bad || [['mother', 'その考えは、記録と合いません。']]); await softPenalty();
   }
@@ -883,11 +901,28 @@ async function showEv(o) { // 証言の外で証拠を示す
     speaker = o.who || 'mother'; setBox(speaker, o.q, false);
     const id = await new Promise(res => setCmd([{ label: '証拠を選ぶ', cls: 'go', fn: () => openEvidence('show', res) }]));
     setCmd([]);
+    logPush('sys', '示した記録：' + EVID[id].name);
     await presentCut();
     if (id === o.ev) { PROMPT = null; return; }
     await run(o.bad || [['mother', 'その記録では、示せていません。']]); await softPenalty();
   }
 }
+
+// ================= ログ（過去の台詞。直近100件を保存に含める） =================
+const LOG_MAX = 100;
+function logPush(w, t) { if (!S) return; const L = S.log || (S.log = []); L.push({ w, t }); if (L.length > LOG_MAX) L.splice(0, L.length - LOG_MAX); }
+function openLog() {
+  const L = (S && S.log) || [];
+  $('loglist').innerHTML = L.length ? L.map(e =>
+    e.w === 'ch' ? `<div class="lgc">${esc(e.t)}</div>`
+      : e.w === 'ev' || e.w === 'sys' ? `<div class="lgs ${e.w}">${esc(e.t)}</div>`
+        : `<div class="lgl ${e.w}"><b>${esc(LABEL[e.w] || '')}</b><p>${renderMarks(parseMarks(e.t), 1e9)}</p></div>`).join('')
+    : '<p class="lge">まだ記録がありません。</p>';
+  $('logmodal').classList.add('on');
+  const box = $('loglist'); box.scrollTop = box.scrollHeight;
+}
+$('logbtn').addEventListener('click', e => { e.stopPropagation(); SE.tick(); openLog(); });
+$('logclose').addEventListener('click', () => $('logmodal').classList.remove('on'));
 
 // ================= 文章の箱 =================
 const LABEL = { me: '調査官', ai: 'ローカルAI', mother: '母星AI', report: '証言' };
@@ -912,6 +947,7 @@ function hint(who, text) { if (dlg) return; setBox(who, text, false); $('text').
 function waitTap() { dlg = true; return new Promise(res => { advance = () => { advance = null; dlg = false; res(); }; }); }
 async function say(who, text, face = 'normal') {
   dlg = true; speaker = who; if (who === 'me') WB.face = face;
+  logPush(who, text);
   $('text').classList.remove('hint'); setBox(who, '', false);
   typing = true;
   const el = $('text'), seg = parseMarks(text);
@@ -965,7 +1001,7 @@ async function run(lines) {
 // ================= 証拠 =================
 async function addEv(id) {
   if (S.ev.includes(id)) return;
-  S.ev.push(id); save(); refreshMid();
+  S.ev.push(id); logPush('ev', '証拠ファイルに追加：' + EVID[id].name); save(); refreshMid();
   SE.get(); vibrate(30);
   const e = EVID[id], el = document.createElement('div'); el.className = 'getev';
   el.innerHTML = `<div class="gin"><div class="gk">証拠ファイルに追加</div><div class="gm">${e.mark}</div><b>${esc(e.name)}</b><p>${esc(e.desc)}</p></div>`;
@@ -1029,6 +1065,7 @@ async function court(st) {
 }
 async function playRound(R, last) {
   if (!R.pursuit) music('court'); else if (bgm.name !== 'pursuit') music(null);
+  logPush('ch', '審査：' + R.title);
   await testimonyTitle(R.title);
   if (R.pursuit) await pursuitIntro();
   return new Promise(res => { CT = { R, i: 0, res, last, lines: R.lines.map((t, k) => ({ t, k })), added: false }; showStatement(); });
@@ -1046,6 +1083,7 @@ function showStatement() {
 async function pressLine() {
   setCmd([]);
   const R = CT.R, ln = CT.lines[CT.i];
+  logPush('sys', '掘り下げ：' + ln.t);
   await bubble('そこ、くわしく！');
   await run(ln.k === 'add' ? R.add.press : R.press[ln.k]);
   if (R.add && !CT.added && ln.k === R.add.at) { // 正しい所を掘り下げると、証言が追加される
@@ -1061,6 +1099,7 @@ const CASE_NAME = { 1: '冷凍倉庫の停電', 2: '地方都市の氾濫', 3: '
 async function present(id) {
   closeEvidence(); setCmd([]);
   const R = CT.R, k = CT.lines[CT.i].k, key = k + ':' + id;
+  logPush('sys', '提出：' + EVID[id].name + '（' + CT.lines[CT.i].t + '）');
   await presentCut();
   if (R.ans.some(([l, e]) => l === k && e === id)) {
     await run(R.win);
@@ -1120,6 +1159,7 @@ async function choiceStage(st) {
   for (; ;) {
     hint('ai', 'どうしますか。');
     const k = await choose(st.options);
+    logPush('sys', '選んだ：' + st.options[k]);
     if (k !== st.bad) { S.flags.goOn = 1; save(); await run(st.after); return; }
     const el = document.createElement('div'); el.className = 'card bad';
     el.innerHTML = `<div class="c1">報告を締めた</div><div class="c3">${esc(st.badText)}</div>`;
@@ -1151,7 +1191,7 @@ function refreshMid() {
       `<div class="legend"><span><i class="lg item"></i>記録</span><span><i class="lg lock"></i>暗号化（掘れない）</span><span><i class="lg room"></i>入れる部屋</span></div>` +
       (INV ? `<div class="mh" style="margin-top:8px">報告に必要な記録</div>${needList()}` : '');
   } else if (mode === 'wh' && R3 && S) {
-    h = `<div class="mh">見取り図（タップで移動）</div><div class="map">${R3.views.map((v, i) => {
+    h = `<div class="mh">${esc(ROOMS[R3.id] || '')}の見取り図（タップで移動）</div><div class="map">${R3.views.map((v, i) => {
       const hs = R3.hot.filter(x => x.view === i), n = hs.filter(hotSeen).length;
       return `<button class="node ${i === R3.view ? 'on' : ''}" data-v="${i}"><b>${v.name}</b><small>調べた ${n}/${hs.length}</small></button>`;
     }).join('<i class="link"></i>')}</div>` + (INV ? `<div class="mh" style="margin-top:10px">報告に必要な記録</div>${needList()}` : '');
@@ -1473,7 +1513,7 @@ async function begin() {
 }
 async function runStage(st) {
   switch (st.k) {
-    case 'chapter': mode = 'none'; motherForm = 'normal'; setStageMode(); music('theme'); await chapterCard(S.ep); return;
+    case 'chapter': mode = 'none'; motherForm = 'normal'; setStageMode(); music('theme'); logPush('ch', '第' + S.ep + '話　' + EP_TITLES[S.ep]); await chapterCard(S.ep); return;
     case 'talk':
       if (st.mode && st.mode !== mode) await fadeTo(() => { mode = st.mode; setStageMode(); });
       music(st.bgm || (mode === 'space' ? 'theme' : 'calm'));
@@ -1514,6 +1554,7 @@ window.__wl = {
   hot: id => { const h = R3.hot.find(h => h.id === id); const v = h.mesh.position.clone().project(R3.cam); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 }; },
   ans: () => CT && { i: CT.i, ans: CT.R.ans, title: CT.R.title, keys: CT.lines.map(l => l.k), add: CT.R.add ? CT.R.add.at : null, added: CT.added },
   bgm: () => bgm.name,
+  au: () => AU.c ? AU.c.state : null,
   prompt: () => PROMPT,
   evname: id => EVID[id].name,
 };
