@@ -146,7 +146,7 @@ var AUDIO = (function () {
       bass: [45, 0, 0, 52, 45, 0, 52, 0, 41, 0, 0, 48, 41, 0, 48, 0, 48, 0, 0, 55, 48, 0, 55, 0, 43, 0, 0, 50, 43, 0, 50, 0]
     }
   };
-  var ALIAS = { library: 'forest', cave: 'volcano', city: 'village', space: 'snow', lab: 'sky', hyper: 'castle' };
+  var ALIAS = { library: 'forest', cave: 'volcano', city: 'village', space: 'snow', lab: 'sky', hyper: 'castle', vault: 'factory', maker: 'grass' };
   function schedule() {
     if (!ctx || !track) return;
     var spb = 60 / track.bpm / 2; // 8分音符

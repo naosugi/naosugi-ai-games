@@ -312,9 +312,11 @@
       for (var i = 0; i < (w.doors || []).length; i++) { var d = w.doors[i]; if (!d.open && d.x === f.x && d.z === f.z) return d; }
       return null;
     }
+    // パネルは前か、左どなりにあるもの
     function panelFront(r) {
-      var f = front(r);
+      var f = front(r), dl = (r.d + 3) % 4, lx = r.x + DX[dl], lz = r.z + DZ[dl];
       for (var i = 0; i < (w.panels || []).length; i++) { var p = w.panels[i]; if (p.x === f.x && p.z === f.z) return p; }
+      for (var j = 0; j < (w.panels || []).length; j++) { var q = w.panels[j]; if (q.x === lx && q.z === lz) return q; }
       return null;
     }
     // 4次元：同じ大きさのせかいが x 方向に layerW ずつならんでいる
@@ -858,7 +860,7 @@
     /* ---- ターンを進める ---- */
     var ctxs = w.robots.map(function (r, i) {
       var tab = st.shared ? 'r0' : 'r' + i;
-      var ctx = { r: r, vars: { apple: 0, banana: 0, grape: 0 }, frames: [], tab: tab, done: false };
+      var ctx = { r: r, vars: { apple: 0, banana: 0, grape: 0, melon: 0, cherry: 0 }, frames: [], tab: tab, done: false };
       ctx.gen = gList(ctx, proj[tab] || []);
       return ctx;
     });

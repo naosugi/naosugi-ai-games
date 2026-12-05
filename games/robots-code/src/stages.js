@@ -20,7 +20,10 @@
     { ch: 11, name: 'ならんだ数', sub: 'ぜんぶたす・いちばん大きい・さがす', skin: 'library' },
     { ch: 12, name: '数あて', sub: 'もっと大きい？小さい？・はんぶんずつ', skin: 'cave' },
     { ch: 13, name: 'ならべかえ', sub: 'くらべて入れかえる', skin: 'city' },
-    { ch: 14, name: 'さいき', sub: 'じぶんを呼ぶかんすう', skin: 'space' }
+    { ch: 14, name: 'さいき', sub: 'じぶんを呼ぶかんすう', skin: 'space' },
+    { ch: 15, name: 'AIラボ', sub: 'いちばん近いなかま・さかいめを学ぶ', skin: 'lab', extra: true },
+    { ch: 16, name: '4次元', sub: 'となりのせかいへ', skin: 'hyper', extra: true },
+    { ch: 17, name: 'あんごう', sub: 'ずらし暗号・こうかいかぎ暗号', skin: 'vault', extra: true }
   ];
 
   var STAGES = [
@@ -886,6 +889,106 @@
       required: 'short',
       model: { r0: [['call', 'A', [4]]], A: [['if', ['>', 'n', 0], [['attack'], ['fwd', 'n'], ['right'], ['call', 'A', [['-', 'n', 1]]]]]], P: [['if', ['=', 'n', 0], [['ret', 1]]], ['ret', ['×', 2, ['call', 'P', [['-', 'n', 1]]]]]], weapon: [['energy', '+', ['call', 'P', ['@dist']]]] },
       intro: 'チャレンジ！ うずまきの曲がりかどにクリスタル。数は「2を、クリスタルまでのきょりの数だけかけた数」（きょり3なら 2×2×2）。うずまきも、2ばいの計算も、さいきで作ろう。「みじかい」バッジが必要。'
+    },
+    /* ---------- おまけ 15 AIラボ ---------- */
+    {
+      id: '15-1', ch: 15, name: 'いちばん近いなかま', robot: 'carrier',
+      h: ['.........', '.222222..', '2222222..', '222222222'], start: [0, 3, 1], goal: [8, 3], clear: ['goal'],
+      cargos: [[0, 2, 3], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 1, tries: 1 }],
+      tests: [{ cargos: [[0, 2, 3], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 1, tries: 1 }] }, { cargos: [[0, 2, 11], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 2, tries: 1 }] }, { cargos: [[0, 2, 7], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 1, tries: 1 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'say'], vars: ['apple', 'banana', 'grape', 'melon'], conds: ['cmp'], toks: ['apple', 'banana', 'grape', 'melon', '@boxL', '@boxLL'], ops: ['+', '-', '×'],
+      ranges: { val: [0, 100] },
+      model: [['set', 'apple', '@boxL'], ['set', 'banana', 100], ['rep', 6, [['fwd', 1], ['set', 'grape', ['×', ['-', '@boxL', 'apple'], ['-', '@boxL', 'apple']]], ['if', ['<', 'grape', 'banana'], [['set', 'banana', 'grape'], ['set', 'melon', '@boxLL']]]]], ['say', 'melon'], ['fwd', 2]],
+      intro: 'AI（人工知能）がよく使う「いちばん近いなかま」で分けるやり方（k近傍法）。左のはこが「数」、その向こうが「なかまの番号」。スタートの左のはこの数にいちばん近い数を見つけて、そのなかまの番号をとびらに言おう（1回だけ）。近さは「ひき算した数×ひき算した数」でくらべるとマイナスにならないよ。'
+    },
+    {
+      id: '15-2', ch: 15, name: 'さかいめを学ぶ', robot: 'carrier',
+      h: ['...........', '.22222.....', '.222222.2..', '22222222222'], start: [0, 3, 1], goal: [10, 3], clear: ['goal'],
+      cargos: [[1, 2, 3], [2, 2, 8], [3, 2, 5], [4, 2, 11], [5, 2, 2], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 2, 7], [8, 2, 4]], doors: [{ at: [7, 3], secret: 2, tries: 1 }, { at: [9, 3], secret: 1, tries: 1 }],
+      tests: [{ cargos: [[1, 2, 3], [2, 2, 8], [3, 2, 5], [4, 2, 11], [5, 2, 2], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 2, 7], [8, 2, 4]], doors: [{ at: [7, 3], secret: 2, tries: 1 }, { at: [9, 3], secret: 1, tries: 1 }] }, { cargos: [[1, 2, 9], [2, 2, 4], [3, 2, 6], [4, 2, 12], [5, 2, 10], [1, 1, 2], [2, 1, 1], [3, 1, 1], [4, 1, 2], [5, 1, 2], [6, 2, 5], [8, 2, 8]], doors: [{ at: [7, 3], secret: 1, tries: 1 }, { at: [9, 3], secret: 2, tries: 1 }] }, { cargos: [[1, 2, 1], [2, 2, 2], [3, 2, 7], [4, 2, 3], [5, 2, 9], [1, 1, 1], [2, 1, 1], [3, 1, 2], [4, 1, 1], [5, 1, 2], [6, 2, 6], [8, 2, 2]], doors: [{ at: [7, 3], secret: 2, tries: 1 }, { at: [9, 3], secret: 1, tries: 1 }] }],
+      funcs: [{ name: 'C', params: [] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'say', 'call'], fpalette: ['if', 'say', 'set'], vars: ['apple'], conds: ['cmp'], toks: ['apple', '@boxL', '@boxLL'], ops: ['+', '-'],
+      model: { r0: [['rep', 5, [['fwd', 1], ['if', ['=', '@boxLL', 1], [['if', ['>', '@boxL', 'apple'], [['set', 'apple', '@boxL']]]]]]], ['fwd', 1], ['call', 'C'], ['fwd', 2], ['call', 'C'], ['fwd', 2]], C: [['if', ['>', '@boxL', 'apple'], [['say', 2]], [['say', 1]]]] },
+      intro: '「1＝小さいなかま」「2＝大きいなかま」の見本が5つ。見本から、どこから大きいなかまになるか（さかいめ）を学んでから、とびらの前の左のはこが1か2かを当てよう。見本から学ぶのが「機械学習」だよ。'
+    },
+    {
+      id: '15-3', ch: 15, name: 'チャレンジ：2つの特ちょう', robot: 'carrier', challenge: true,
+      h: ['.222222..', '2222222..', '2222222..', '222222222'], start: [0, 3, 1], goal: [8, 3], clear: ['goal'],
+      cargos: [[0, 2, 5], [0, 1, 6], [1, 2, 1], [2, 2, 2], [3, 2, 5], [4, 2, 6], [5, 2, 1], [6, 2, 2], [1, 1, 1], [2, 1, 1], [3, 1, 5], [4, 1, 4], [5, 1, 6], [6, 1, 5], [1, 0, 1], [2, 0, 1], [3, 0, 2], [4, 0, 2], [5, 0, 3], [6, 0, 3]], doors: [{ at: [7, 3], secret: 2, tries: 1 }],
+      tests: [{ cargos: [[0, 2, 5], [0, 1, 6], [1, 2, 1], [2, 2, 2], [3, 2, 5], [4, 2, 6], [5, 2, 1], [6, 2, 2], [1, 1, 1], [2, 1, 1], [3, 1, 5], [4, 1, 4], [5, 1, 6], [6, 1, 5], [1, 0, 1], [2, 0, 1], [3, 0, 2], [4, 0, 2], [5, 0, 3], [6, 0, 3]], doors: [{ at: [7, 3], secret: 2, tries: 1 }] }, { cargos: [[0, 2, 1], [0, 1, 2], [1, 2, 1], [2, 2, 2], [3, 2, 5], [4, 2, 6], [5, 2, 1], [6, 2, 2], [1, 1, 1], [2, 1, 1], [3, 1, 5], [4, 1, 4], [5, 1, 6], [6, 1, 5], [1, 0, 1], [2, 0, 1], [3, 0, 2], [4, 0, 2], [5, 0, 3], [6, 0, 3]], doors: [{ at: [7, 3], secret: 1, tries: 1 }] }, { cargos: [[0, 2, 2], [0, 1, 6], [1, 2, 1], [2, 2, 2], [3, 2, 5], [4, 2, 6], [5, 2, 1], [6, 2, 2], [1, 1, 1], [2, 1, 1], [3, 1, 5], [4, 1, 4], [5, 1, 6], [6, 1, 5], [1, 0, 1], [2, 0, 1], [3, 0, 2], [4, 0, 2], [5, 0, 3], [6, 0, 3]], doors: [{ at: [7, 3], secret: 3, tries: 1 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'say'], vars: ['apple', 'banana', 'grape', 'melon', 'cherry'], conds: ['cmp'], toks: ['apple', 'banana', 'grape', 'melon', 'cherry', '@boxL', '@boxLL', '@boxLLL'], ops: ['+', '-', '×'],
+      ranges: { val: [0, 100] },
+      required: 'short',
+      model: [['set', 'apple', '@boxL'], ['set', 'banana', '@boxLL'], ['set', 'cherry', 100], ['rep', 6, [['fwd', 1], ['set', 'grape', ['+', ['×', ['-', '@boxL', 'apple'], ['-', '@boxL', 'apple']], ['×', ['-', '@boxLL', 'banana'], ['-', '@boxLL', 'banana']]]], ['if', ['<', 'grape', 'cherry'], [['set', 'cherry', 'grape'], ['set', 'melon', '@boxLLL']]]]], ['say', 'melon'], ['fwd', 2]],
+      intro: 'チャレンジ！ こんどは数が2つ（たてと横の場所のようなもの）。2つの「ひき算×ひき算」をたした数がいちばん小さい見本のなかま（1・2・3）を当てよう。「みじかい」バッジが必要。'
+    },
+    /* ---------- おまけ 16 4次元 ---------- */
+    {
+      id: '16-1', ch: 16, name: 'となりのせかい', robot: 'carrier', layerW: 6,
+      h: ['...........', '11111.11111', '22322.22222', '11111.11111', '...........'], m: ['ggggggggggg', 'ggggggggggg', 'ggsgggggggg', 'ggggggggggg', 'ggggggggggg'],
+      start: [0, 2, 1], goal: [4, 2], clear: ['goal'],
+      palette: ['fwd', 'right', 'left', 'jump', 'wd'],
+      model: [['fwd', 1], ['wd', 1], ['fwd', 2], ['wd', -1], ['fwd', 1]],
+      intro: 'たて・横・高さのほかに、もう1つの向き「4次元」があったら？ ここでは、ならんでいる2つのせかい（w=0 と w=1）が4次元のとなりどうし。「4次元へ進む」で、同じ場所のまま、となりのせかいへ行けるよ。'
+    },
+    {
+      id: '16-2', ch: 16, name: 'かべがあったら4次元へ', robot: 'carrier', layerW: 10,
+      h: ['...................', '111111111.111111111', '223222322.222232222', '111111111.111111111', '...................'], m: ['ggggggggggggggggggg', 'ggggggggggggggggggg', 'ggsgggsgggggggsgggg', 'ggggggggggggggggggg', 'ggggggggggggggggggg'],
+      start: [0, 2, 1], goal: [18, 2], clear: ['goal'],
+      tests: [{ h: ['...................', '111111111.111111111', '223222322.222232222', '111111111.111111111', '...................'], m: ['ggggggggggggggggggg', 'ggggggggggggggggggg', 'ggsgggsgggggggsgggg', 'ggggggggggggggggggg', 'ggggggggggggggggggg'], goal: [18, 2] }, { h: ['...................', '111111111.111111111', '222322222.222223222', '111111111.111111111', '...................'], m: ['ggggggggggggggggggg', 'ggggggggggggggggggg', 'gggsgggggggggggsggg', 'ggggggggggggggggggg', 'ggggggggggggggggggg'], goal: [8, 2] }, { h: ['...................', '111111111.111111111', '232222322.222232222', '111111111.111111111', '...................'], m: ['ggggggggggggggggggg', 'ggggggggggggggggggg', 'gsggggsgggggggsgggg', 'ggggggggggggggggggg', 'ggggggggggggggggggg'], goal: [18, 2] }],
+      palette: ['fwd', 'right', 'left', 'jump', 'wd', 'rep', 'if', 'while'], conds: ['pathF', 'pathW', 'wallF'],
+      ranges: { rep: [1, 20] },
+      model: [['rep', 12, [['if', '?pathF', [['fwd', 1]], [['if', '?pathW', [['wd', 1]], [['wd', -1]]]]]]]],
+      intro: 'かべの場所はパターンごとにちがう。前に進めればすすみ、だめなら4次元の前（w が大きいほう）へ、それもだめなら4次元のうしろへ。'
+    },
+    {
+      id: '16-3', ch: 16, name: 'チャレンジ：3つのせかい', robot: 'carrier', layerW: 10, challenge: true,
+      h: ['.............................', '111111111.111111111.111111111', '232322222.223222222.222222223', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'gsgsggggggggsgggggggggggggggs', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'],
+      start: [0, 2, 1], goal: [18, 2], clear: ['goal'],
+      tests: [{ h: ['.............................', '111111111.111111111.111111111', '232322222.223222222.222222223', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'gsgsggggggggsgggggggggggggggs', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'], goal: [18, 2] }, { h: ['.............................', '111111111.111111111.111111111', '222232222.222223223.222222232', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'ggggsggggggggggsggsggggggggsg', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'], goal: [8, 2] }, { h: ['.............................', '111111111.111111111.111111111', '222322222.222222322.222222223', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'gggsggggggggggggsgggggggggggs', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'], goal: [18, 2] }],
+      palette: ['fwd', 'right', 'left', 'jump', 'wd', 'rep', 'if', 'while'], conds: ['pathF', 'pathW', 'wallF', 'atGoal'],
+      ranges: { rep: [1, 20] },
+      required: 'short',
+      model: [['rep', 12, [['if', '?pathF', [['fwd', 1]], [['if', '?pathW', [['wd', 1]], [['wd', -1]]]]]]]],
+      intro: 'チャレンジ！ せかいが3つ（w=0・1・2）。ゴールがどのせかいにあるかもパターンでちがう。「みじかい」バッジが必要。'
+    },
+    /* ---------- おまけ 17 あんごう ---------- */
+    {
+      id: '17-1', ch: 17, name: 'ずらし暗号', robot: 'carrier', letters: true,
+      h: ['.22222..', '.22222..', '22222222'], start: [0, 2, 1], clear: ['panels'],
+      cargos: [[1, 0, 21], [2, 0, 18], [3, 0, 5], [4, 0, 18], [5, 0, 23]], panels: [{ at: [1, 1], want: 18 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 2 }, { at: [4, 1], want: 15 }, { at: [5, 1], want: 20 }],
+      tests: [{ cargos: [[1, 0, 21], [2, 0, 18], [3, 0, 5], [4, 0, 18], [5, 0, 23]], panels: [{ at: [1, 1], want: 18 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 2 }, { at: [4, 1], want: 15 }, { at: [5, 1], want: 20 }] }, { cargos: [[1, 0, 11], [2, 0, 4], [3, 0, 19], [4, 0, 19], [5, 0, 2]], panels: [{ at: [1, 1], want: 8 }, { at: [2, 1], want: 1 }, { at: [3, 1], want: 16 }, { at: [4, 1], want: 16 }, { at: [5, 1], want: 25 }] }, { cargos: [[1, 0, 23], [2, 0, 18], [3, 0, 14], [4, 0, 2], [5, 0, 18]], panels: [{ at: [1, 1], want: 20 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 11 }, { at: [4, 1], want: 25 }, { at: [5, 1], want: 15 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple'], toks: ['apple', '@boxLL'], ops: ['+', '-'],
+      model: [['rep', 5, [['fwd', 1], ['set', 'apple', ['-', '@boxLL', 3]], ['if', ['<', 'apple', 1], [['add', 'apple', 26]]], ['write', 'apple']]]],
+      intro: 'むこうのはこは、文字を3つずつうしろにずらした暗号（A→D、B→E…、X→A）。A=1、B=2…Z=26 という数として読めるよ。3つもどして、左のパネルに本当の文字を書こう。まちがえるとおしまい。'
+    },
+    {
+      id: '17-2', ch: 17, name: 'かぎはいくつ？', robot: 'carrier', letters: true,
+      h: ['.22222..', '222222..', '22222222'], start: [0, 2, 1], clear: ['panels'],
+      cargos: [[0, 1, 5], [1, 0, 8], [2, 0, 17], [3, 0, 10], [4, 0, 6], [5, 0, 23]], panels: [{ at: [1, 1], want: 3 }, { at: [2, 1], want: 12 }, { at: [3, 1], want: 5 }, { at: [4, 1], want: 1 }, { at: [5, 1], want: 18 }],
+      tests: [{ cargos: [[0, 1, 5], [1, 0, 8], [2, 0, 17], [3, 0, 10], [4, 0, 6], [5, 0, 23]], panels: [{ at: [1, 1], want: 3 }, { at: [2, 1], want: 12 }, { at: [3, 1], want: 5 }, { at: [4, 1], want: 1 }, { at: [5, 1], want: 18 }] }, { cargos: [[0, 1, 10], [1, 0, 23], [2, 0, 11], [3, 0, 17], [4, 0, 19], [5, 0, 13]], panels: [{ at: [1, 1], want: 13 }, { at: [2, 1], want: 1 }, { at: [3, 1], want: 7 }, { at: [4, 1], want: 9 }, { at: [5, 1], want: 3 }] }, { cargos: [[0, 1, 20], [1, 0, 13], [2, 0, 7], [3, 0, 3], [4, 0, 6], [5, 0, 25]], panels: [{ at: [1, 1], want: 19 }, { at: [2, 1], want: 13 }, { at: [3, 1], want: 9 }, { at: [4, 1], want: 12 }, { at: [5, 1], want: 5 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple', 'banana'], toks: ['apple', 'banana', '@boxL', '@boxLL'], ops: ['+', '-', '%'],
+      model: [['set', 'banana', '@boxL'], ['rep', 5, [['fwd', 1], ['write', ['+', ['%', ['+', ['-', '@boxLL', 'banana'], 25], 26], 1]]]]],
+      intro: 'ずらす数（かぎ）はスタートの左のはこ。パターンごとにちがう。「26でわったあまり」を使うと、Zの先がAにもどるのをうまく計算できるよ。'
+    },
+    {
+      id: '17-3', ch: 17, name: 'こうかいかぎ暗号', robot: 'carrier',
+      h: ['.2222...', '.2222...', '22222222'], start: [0, 2, 1], clear: ['panels'],
+      cargos: [[1, 0, 2], [2, 0, 5], [3, 0, 7], [4, 0, 10]], panels: [{ at: [1, 1], want: 8 }, { at: [2, 1], want: 26 }, { at: [3, 1], want: 13 }, { at: [4, 1], want: 10 }],
+      tests: [{ cargos: [[1, 0, 2], [2, 0, 5], [3, 0, 7], [4, 0, 10]], panels: [{ at: [1, 1], want: 8 }, { at: [2, 1], want: 26 }, { at: [3, 1], want: 13 }, { at: [4, 1], want: 10 }] }, { cargos: [[1, 0, 4], [2, 0, 6], [3, 0, 8], [4, 0, 3]], panels: [{ at: [1, 1], want: 31 }, { at: [2, 1], want: 18 }, { at: [3, 1], want: 17 }, { at: [4, 1], want: 27 }] }, { cargos: [[1, 0, 11], [2, 0, 13], [3, 0, 2], [4, 0, 9]], panels: [{ at: [1, 1], want: 11 }, { at: [2, 1], want: 19 }, { at: [3, 1], want: 8 }, { at: [4, 1], want: 3 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple'], toks: ['apple', '@boxLL'], ops: ['+', '-', '×', '%'],
+      model: [['rep', 4, [['fwd', 1], ['set', 'apple', 1], ['rep', 3, [['set', 'apple', ['%', ['×', 'apple', '@boxLL'], 33]]]], ['write', 'apple']]]],
+      intro: 'みんなに見せてよい「かぎ」（3と33）で数をかくす。数を3回かけて、そのたびに33でわったあまりにする。これがインターネットでも使われている「こうかいかぎ暗号」のしくみ（ほんものは、ものすごく大きな数）。'
+    },
+    {
+      id: '17-4', ch: 17, name: 'チャレンジ：ひみつのかぎ', robot: 'carrier', letters: 'panels', challenge: true,
+      h: ['.22222..', '.22222..', '22222222'], start: [0, 2, 1], clear: ['panels'],
+      cargos: [[1, 0, 24], [2, 0, 9], [3, 0, 8], [4, 0, 9], [5, 0, 14]], panels: [{ at: [1, 1], want: 18 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 2 }, { at: [4, 1], want: 15 }, { at: [5, 1], want: 20 }],
+      tests: [{ cargos: [[1, 0, 24], [2, 0, 9], [3, 0, 8], [4, 0, 9], [5, 0, 14]], panels: [{ at: [1, 1], want: 18 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 2 }, { at: [4, 1], want: 15 }, { at: [5, 1], want: 20 }] }, { cargos: [[1, 0, 28], [2, 0, 19], [3, 0, 3], [4, 0, 12], [5, 0, 26]], panels: [{ at: [1, 1], want: 19 }, { at: [2, 1], want: 13 }, { at: [3, 1], want: 9 }, { at: [4, 1], want: 12 }, { at: [5, 1], want: 5 }] }, { cargos: [[1, 0, 19], [2, 0, 1], [3, 0, 13], [4, 0, 3], [5, 0, 27]], panels: [{ at: [1, 1], want: 13 }, { at: [2, 1], want: 1 }, { at: [3, 1], want: 7 }, { at: [4, 1], want: 9 }, { at: [5, 1], want: 3 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple'], toks: ['apple', '@boxLL'], ops: ['+', '-', '×', '%'],
+      required: 'short',
+      model: [['rep', 5, [['fwd', 1], ['set', 'apple', 1], ['rep', 7, [['set', 'apple', ['%', ['×', 'apple', '@boxLL'], 33]]]], ['write', 'apple']]]],
+      intro: 'チャレンジ！ こうかいかぎ（3と33）でかくした文字を、ひみつのかぎ 7 でもどそう。7回かけて、そのたびに33でわったあまり。もどった数は文字（A=1…）になるよ。「みじかい」バッジが必要。'
     }
   ];
 

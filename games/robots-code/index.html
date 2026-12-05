@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="作ってみたゲームの発表会">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="ROBOTS CODE（試作中）">
-<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くりかえし・もし・へんすう・かんすうなどをタップで並べ、3Dのブロックの世界で運ぶ・作る・敵をたおす。武器の強さもプログラムで計算する。">
+<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くりかえし・もし・へんすう・かんすうなどをタップで並べ、3Dのブロックの世界で運ぶ・作る・敵をたおす。クリア後はAI・4次元・暗号とステージづくり。">
 <meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/">
 <meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/thumb.jpg">
 <meta property="og:image:width" content="960">
@@ -173,6 +173,28 @@ a{color:var(--cyan)}
 #bRun.pulse{animation:pulse 1.2s infinite}
 @keyframes pulse{0%,100%{box-shadow:0 4px 0 #1d7c44,0 0 0 0 rgba(78,224,138,.7)}50%{box-shadow:0 4px 0 #1d7c44,0 0 0 10px rgba(78,224,138,0)}}
 
+/* ステージづくり */
+#scMake{background:linear-gradient(180deg,#2b3d7a,#15214b);overflow:auto}
+#scMake .topbar{padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px)}
+#scMake .ttl{font-weight:900;font-size:16px}
+#scMake .topbar .btn{padding:8px 10px;font-size:13px}
+.mk-tools{display:flex;gap:6px;overflow-x:auto;padding:4px 10px 8px;-webkit-overflow-scrolling:touch}
+.mk-tools .btn{flex:0 0 auto;padding:8px 10px;font-size:13px;white-space:nowrap}
+.mk-tools .btn.on{background:var(--yellow);color:#3a2400}
+.mk-wrap{padding:0 10px;display:flex;justify-content:center}
+#mkGrid{display:grid;gap:3px;width:min(100%,460px)}
+.mkc{aspect-ratio:1;border-radius:6px;font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;color:#10204a;position:relative;padding:0}
+.mkc .o{font-size:17px}
+.mkc.void{background:repeating-linear-gradient(45deg,#0b1430,#0b1430 4px,#16234f 4px,#16234f 8px);color:#5a6a9a}
+.mk-opts{display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 14px;font-size:13px;align-items:center;justify-content:center}
+.mk-opts select{font:inherit;font-weight:700;border-radius:8px;padding:3px 6px;color:#13204a}
+.mk-foot{display:flex;gap:10px;justify-content:center;padding:4px 10px calc(env(safe-area-inset-bottom) + 16px)}
+.mk-foot .btn{min-width:130px;font-size:16px}
+.zukan{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
+.zukan .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:0 0 auto}
+.zukan b{display:block}
+.zukan.no{opacity:.45}
+
 /* モーダル */
 #modal{position:fixed;inset:0;z-index:20;background:rgba(5,10,28,.6);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px)}
 #modal.center{align-items:center}
@@ -232,10 +254,28 @@ a{color:var(--cyan)}
     <button class="btn icon" id="sBack" aria-label="タイトルへ">🏠</button>
     <div class="ttl">ステージをえらぶ</div>
     <div class="sp"></div>
+    <button class="btn icon" id="sZukan" aria-label="敵ずかん">📖</button>
     <button class="btn icon" id="sSkin" aria-label="きせかえ">🎨</button>
     <button class="btn icon" id="sSet" aria-label="設定">⚙️</button>
   </div>
   <div class="sel-scroll" id="sList"></div>
+</section>
+
+<section id="scMake" class="screen hidden">
+  <div class="topbar">
+    <button class="btn icon" id="mkBack" aria-label="ステージ一覧へ">◀</button>
+    <div class="ttl">🛠 ステージをつくる</div>
+    <div class="sp"></div>
+    <button class="btn" id="mkCopy">📋 コード</button>
+    <button class="btn" id="mkLoad">📥 よみこむ</button>
+  </div>
+  <div class="mk-tools" id="mkTools"></div>
+  <div class="mk-wrap"><div id="mkGrid"></div></div>
+  <div class="mk-opts" id="mkOpts"></div>
+  <div class="mk-foot">
+    <button class="btn green" id="mkPlay">▶ あそぶ</button>
+    <button class="btn" id="mkClear">🗑 ぜんぶ消す</button>
+  </div>
 </section>
 
 <section id="scGame" class="screen hidden">
@@ -4547,7 +4587,10 @@ void main() {
     { ch: 11, name: 'ならんだ数', sub: 'ぜんぶたす・いちばん大きい・さがす', skin: 'library' },
     { ch: 12, name: '数あて', sub: 'もっと大きい？小さい？・はんぶんずつ', skin: 'cave' },
     { ch: 13, name: 'ならべかえ', sub: 'くらべて入れかえる', skin: 'city' },
-    { ch: 14, name: 'さいき', sub: 'じぶんを呼ぶかんすう', skin: 'space' }
+    { ch: 14, name: 'さいき', sub: 'じぶんを呼ぶかんすう', skin: 'space' },
+    { ch: 15, name: 'AIラボ', sub: 'いちばん近いなかま・さかいめを学ぶ', skin: 'lab', extra: true },
+    { ch: 16, name: '4次元', sub: 'となりのせかいへ', skin: 'hyper', extra: true },
+    { ch: 17, name: 'あんごう', sub: 'ずらし暗号・こうかいかぎ暗号', skin: 'vault', extra: true }
   ];
 
   var STAGES = [
@@ -5413,6 +5456,106 @@ void main() {
       required: 'short',
       model: { r0: [['call', 'A', [4]]], A: [['if', ['>', 'n', 0], [['attack'], ['fwd', 'n'], ['right'], ['call', 'A', [['-', 'n', 1]]]]]], P: [['if', ['=', 'n', 0], [['ret', 1]]], ['ret', ['×', 2, ['call', 'P', [['-', 'n', 1]]]]]], weapon: [['energy', '+', ['call', 'P', ['@dist']]]] },
       intro: 'チャレンジ！ うずまきの曲がりかどにクリスタル。数は「2を、クリスタルまでのきょりの数だけかけた数」（きょり3なら 2×2×2）。うずまきも、2ばいの計算も、さいきで作ろう。「みじかい」バッジが必要。'
+    },
+    /* ---------- おまけ 15 AIラボ ---------- */
+    {
+      id: '15-1', ch: 15, name: 'いちばん近いなかま', robot: 'carrier',
+      h: ['.........', '.222222..', '2222222..', '222222222'], start: [0, 3, 1], goal: [8, 3], clear: ['goal'],
+      cargos: [[0, 2, 3], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 1, tries: 1 }],
+      tests: [{ cargos: [[0, 2, 3], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 1, tries: 1 }] }, { cargos: [[0, 2, 11], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 2, tries: 1 }] }, { cargos: [[0, 2, 7], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 1, tries: 1 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'say'], vars: ['apple', 'banana', 'grape', 'melon'], conds: ['cmp'], toks: ['apple', 'banana', 'grape', 'melon', '@boxL', '@boxLL'], ops: ['+', '-', '×'],
+      ranges: { val: [0, 100] },
+      model: [['set', 'apple', '@boxL'], ['set', 'banana', 100], ['rep', 6, [['fwd', 1], ['set', 'grape', ['×', ['-', '@boxL', 'apple'], ['-', '@boxL', 'apple']]], ['if', ['<', 'grape', 'banana'], [['set', 'banana', 'grape'], ['set', 'melon', '@boxLL']]]]], ['say', 'melon'], ['fwd', 2]],
+      intro: 'AI（人工知能）がよく使う「いちばん近いなかま」で分けるやり方（k近傍法）。左のはこが「数」、その向こうが「なかまの番号」。スタートの左のはこの数にいちばん近い数を見つけて、そのなかまの番号をとびらに言おう（1回だけ）。近さは「ひき算した数×ひき算した数」でくらべるとマイナスにならないよ。'
+    },
+    {
+      id: '15-2', ch: 15, name: 'さかいめを学ぶ', robot: 'carrier',
+      h: ['...........', '.22222.....', '.222222.2..', '22222222222'], start: [0, 3, 1], goal: [10, 3], clear: ['goal'],
+      cargos: [[1, 2, 3], [2, 2, 8], [3, 2, 5], [4, 2, 11], [5, 2, 2], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 2, 7], [8, 2, 4]], doors: [{ at: [7, 3], secret: 2, tries: 1 }, { at: [9, 3], secret: 1, tries: 1 }],
+      tests: [{ cargos: [[1, 2, 3], [2, 2, 8], [3, 2, 5], [4, 2, 11], [5, 2, 2], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 2, 7], [8, 2, 4]], doors: [{ at: [7, 3], secret: 2, tries: 1 }, { at: [9, 3], secret: 1, tries: 1 }] }, { cargos: [[1, 2, 9], [2, 2, 4], [3, 2, 6], [4, 2, 12], [5, 2, 10], [1, 1, 2], [2, 1, 1], [3, 1, 1], [4, 1, 2], [5, 1, 2], [6, 2, 5], [8, 2, 8]], doors: [{ at: [7, 3], secret: 1, tries: 1 }, { at: [9, 3], secret: 2, tries: 1 }] }, { cargos: [[1, 2, 1], [2, 2, 2], [3, 2, 7], [4, 2, 3], [5, 2, 9], [1, 1, 1], [2, 1, 1], [3, 1, 2], [4, 1, 1], [5, 1, 2], [6, 2, 6], [8, 2, 2]], doors: [{ at: [7, 3], secret: 2, tries: 1 }, { at: [9, 3], secret: 1, tries: 1 }] }],
+      funcs: [{ name: 'C', params: [] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'say', 'call'], fpalette: ['if', 'say', 'set'], vars: ['apple'], conds: ['cmp'], toks: ['apple', '@boxL', '@boxLL'], ops: ['+', '-'],
+      model: { r0: [['rep', 5, [['fwd', 1], ['if', ['=', '@boxLL', 1], [['if', ['>', '@boxL', 'apple'], [['set', 'apple', '@boxL']]]]]]], ['fwd', 1], ['call', 'C'], ['fwd', 2], ['call', 'C'], ['fwd', 2]], C: [['if', ['>', '@boxL', 'apple'], [['say', 2]], [['say', 1]]]] },
+      intro: '「1＝小さいなかま」「2＝大きいなかま」の見本が5つ。見本から、どこから大きいなかまになるか（さかいめ）を学んでから、とびらの前の左のはこが1か2かを当てよう。見本から学ぶのが「機械学習」だよ。'
+    },
+    {
+      id: '15-3', ch: 15, name: 'チャレンジ：2つの特ちょう', robot: 'carrier', challenge: true,
+      h: ['.222222..', '2222222..', '2222222..', '222222222'], start: [0, 3, 1], goal: [8, 3], clear: ['goal'],
+      cargos: [[0, 2, 5], [0, 1, 6], [1, 2, 1], [2, 2, 2], [3, 2, 5], [4, 2, 6], [5, 2, 1], [6, 2, 2], [1, 1, 1], [2, 1, 1], [3, 1, 5], [4, 1, 4], [5, 1, 6], [6, 1, 5], [1, 0, 1], [2, 0, 1], [3, 0, 2], [4, 0, 2], [5, 0, 3], [6, 0, 3]], doors: [{ at: [7, 3], secret: 2, tries: 1 }],
+      tests: [{ cargos: [[0, 2, 5], [0, 1, 6], [1, 2, 1], [2, 2, 2], [3, 2, 5], [4, 2, 6], [5, 2, 1], [6, 2, 2], [1, 1, 1], [2, 1, 1], [3, 1, 5], [4, 1, 4], [5, 1, 6], [6, 1, 5], [1, 0, 1], [2, 0, 1], [3, 0, 2], [4, 0, 2], [5, 0, 3], [6, 0, 3]], doors: [{ at: [7, 3], secret: 2, tries: 1 }] }, { cargos: [[0, 2, 1], [0, 1, 2], [1, 2, 1], [2, 2, 2], [3, 2, 5], [4, 2, 6], [5, 2, 1], [6, 2, 2], [1, 1, 1], [2, 1, 1], [3, 1, 5], [4, 1, 4], [5, 1, 6], [6, 1, 5], [1, 0, 1], [2, 0, 1], [3, 0, 2], [4, 0, 2], [5, 0, 3], [6, 0, 3]], doors: [{ at: [7, 3], secret: 1, tries: 1 }] }, { cargos: [[0, 2, 2], [0, 1, 6], [1, 2, 1], [2, 2, 2], [3, 2, 5], [4, 2, 6], [5, 2, 1], [6, 2, 2], [1, 1, 1], [2, 1, 1], [3, 1, 5], [4, 1, 4], [5, 1, 6], [6, 1, 5], [1, 0, 1], [2, 0, 1], [3, 0, 2], [4, 0, 2], [5, 0, 3], [6, 0, 3]], doors: [{ at: [7, 3], secret: 3, tries: 1 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'say'], vars: ['apple', 'banana', 'grape', 'melon', 'cherry'], conds: ['cmp'], toks: ['apple', 'banana', 'grape', 'melon', 'cherry', '@boxL', '@boxLL', '@boxLLL'], ops: ['+', '-', '×'],
+      ranges: { val: [0, 100] },
+      required: 'short',
+      model: [['set', 'apple', '@boxL'], ['set', 'banana', '@boxLL'], ['set', 'cherry', 100], ['rep', 6, [['fwd', 1], ['set', 'grape', ['+', ['×', ['-', '@boxL', 'apple'], ['-', '@boxL', 'apple']], ['×', ['-', '@boxLL', 'banana'], ['-', '@boxLL', 'banana']]]], ['if', ['<', 'grape', 'cherry'], [['set', 'cherry', 'grape'], ['set', 'melon', '@boxLLL']]]]], ['say', 'melon'], ['fwd', 2]],
+      intro: 'チャレンジ！ こんどは数が2つ（たてと横の場所のようなもの）。2つの「ひき算×ひき算」をたした数がいちばん小さい見本のなかま（1・2・3）を当てよう。「みじかい」バッジが必要。'
+    },
+    /* ---------- おまけ 16 4次元 ---------- */
+    {
+      id: '16-1', ch: 16, name: 'となりのせかい', robot: 'carrier', layerW: 6,
+      h: ['...........', '11111.11111', '22322.22222', '11111.11111', '...........'], m: ['ggggggggggg', 'ggggggggggg', 'ggsgggggggg', 'ggggggggggg', 'ggggggggggg'],
+      start: [0, 2, 1], goal: [4, 2], clear: ['goal'],
+      palette: ['fwd', 'right', 'left', 'jump', 'wd'],
+      model: [['fwd', 1], ['wd', 1], ['fwd', 2], ['wd', -1], ['fwd', 1]],
+      intro: 'たて・横・高さのほかに、もう1つの向き「4次元」があったら？ ここでは、ならんでいる2つのせかい（w=0 と w=1）が4次元のとなりどうし。「4次元へ進む」で、同じ場所のまま、となりのせかいへ行けるよ。'
+    },
+    {
+      id: '16-2', ch: 16, name: 'かべがあったら4次元へ', robot: 'carrier', layerW: 10,
+      h: ['...................', '111111111.111111111', '223222322.222232222', '111111111.111111111', '...................'], m: ['ggggggggggggggggggg', 'ggggggggggggggggggg', 'ggsgggsgggggggsgggg', 'ggggggggggggggggggg', 'ggggggggggggggggggg'],
+      start: [0, 2, 1], goal: [18, 2], clear: ['goal'],
+      tests: [{ h: ['...................', '111111111.111111111', '223222322.222232222', '111111111.111111111', '...................'], m: ['ggggggggggggggggggg', 'ggggggggggggggggggg', 'ggsgggsgggggggsgggg', 'ggggggggggggggggggg', 'ggggggggggggggggggg'], goal: [18, 2] }, { h: ['...................', '111111111.111111111', '222322222.222223222', '111111111.111111111', '...................'], m: ['ggggggggggggggggggg', 'ggggggggggggggggggg', 'gggsgggggggggggsggg', 'ggggggggggggggggggg', 'ggggggggggggggggggg'], goal: [8, 2] }, { h: ['...................', '111111111.111111111', '232222322.222232222', '111111111.111111111', '...................'], m: ['ggggggggggggggggggg', 'ggggggggggggggggggg', 'gsggggsgggggggsgggg', 'ggggggggggggggggggg', 'ggggggggggggggggggg'], goal: [18, 2] }],
+      palette: ['fwd', 'right', 'left', 'jump', 'wd', 'rep', 'if', 'while'], conds: ['pathF', 'pathW', 'wallF'],
+      ranges: { rep: [1, 20] },
+      model: [['rep', 12, [['if', '?pathF', [['fwd', 1]], [['if', '?pathW', [['wd', 1]], [['wd', -1]]]]]]]],
+      intro: 'かべの場所はパターンごとにちがう。前に進めればすすみ、だめなら4次元の前（w が大きいほう）へ、それもだめなら4次元のうしろへ。'
+    },
+    {
+      id: '16-3', ch: 16, name: 'チャレンジ：3つのせかい', robot: 'carrier', layerW: 10, challenge: true,
+      h: ['.............................', '111111111.111111111.111111111', '232322222.223222222.222222223', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'gsgsggggggggsgggggggggggggggs', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'],
+      start: [0, 2, 1], goal: [18, 2], clear: ['goal'],
+      tests: [{ h: ['.............................', '111111111.111111111.111111111', '232322222.223222222.222222223', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'gsgsggggggggsgggggggggggggggs', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'], goal: [18, 2] }, { h: ['.............................', '111111111.111111111.111111111', '222232222.222223223.222222232', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'ggggsggggggggggsggsggggggggsg', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'], goal: [8, 2] }, { h: ['.............................', '111111111.111111111.111111111', '222322222.222222322.222222223', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'gggsggggggggggggsgggggggggggs', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'], goal: [18, 2] }],
+      palette: ['fwd', 'right', 'left', 'jump', 'wd', 'rep', 'if', 'while'], conds: ['pathF', 'pathW', 'wallF', 'atGoal'],
+      ranges: { rep: [1, 20] },
+      required: 'short',
+      model: [['rep', 12, [['if', '?pathF', [['fwd', 1]], [['if', '?pathW', [['wd', 1]], [['wd', -1]]]]]]]],
+      intro: 'チャレンジ！ せかいが3つ（w=0・1・2）。ゴールがどのせかいにあるかもパターンでちがう。「みじかい」バッジが必要。'
+    },
+    /* ---------- おまけ 17 あんごう ---------- */
+    {
+      id: '17-1', ch: 17, name: 'ずらし暗号', robot: 'carrier', letters: true,
+      h: ['.22222..', '.22222..', '22222222'], start: [0, 2, 1], clear: ['panels'],
+      cargos: [[1, 0, 21], [2, 0, 18], [3, 0, 5], [4, 0, 18], [5, 0, 23]], panels: [{ at: [1, 1], want: 18 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 2 }, { at: [4, 1], want: 15 }, { at: [5, 1], want: 20 }],
+      tests: [{ cargos: [[1, 0, 21], [2, 0, 18], [3, 0, 5], [4, 0, 18], [5, 0, 23]], panels: [{ at: [1, 1], want: 18 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 2 }, { at: [4, 1], want: 15 }, { at: [5, 1], want: 20 }] }, { cargos: [[1, 0, 11], [2, 0, 4], [3, 0, 19], [4, 0, 19], [5, 0, 2]], panels: [{ at: [1, 1], want: 8 }, { at: [2, 1], want: 1 }, { at: [3, 1], want: 16 }, { at: [4, 1], want: 16 }, { at: [5, 1], want: 25 }] }, { cargos: [[1, 0, 23], [2, 0, 18], [3, 0, 14], [4, 0, 2], [5, 0, 18]], panels: [{ at: [1, 1], want: 20 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 11 }, { at: [4, 1], want: 25 }, { at: [5, 1], want: 15 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple'], toks: ['apple', '@boxLL'], ops: ['+', '-'],
+      model: [['rep', 5, [['fwd', 1], ['set', 'apple', ['-', '@boxLL', 3]], ['if', ['<', 'apple', 1], [['add', 'apple', 26]]], ['write', 'apple']]]],
+      intro: 'むこうのはこは、文字を3つずつうしろにずらした暗号（A→D、B→E…、X→A）。A=1、B=2…Z=26 という数として読めるよ。3つもどして、左のパネルに本当の文字を書こう。まちがえるとおしまい。'
+    },
+    {
+      id: '17-2', ch: 17, name: 'かぎはいくつ？', robot: 'carrier', letters: true,
+      h: ['.22222..', '222222..', '22222222'], start: [0, 2, 1], clear: ['panels'],
+      cargos: [[0, 1, 5], [1, 0, 8], [2, 0, 17], [3, 0, 10], [4, 0, 6], [5, 0, 23]], panels: [{ at: [1, 1], want: 3 }, { at: [2, 1], want: 12 }, { at: [3, 1], want: 5 }, { at: [4, 1], want: 1 }, { at: [5, 1], want: 18 }],
+      tests: [{ cargos: [[0, 1, 5], [1, 0, 8], [2, 0, 17], [3, 0, 10], [4, 0, 6], [5, 0, 23]], panels: [{ at: [1, 1], want: 3 }, { at: [2, 1], want: 12 }, { at: [3, 1], want: 5 }, { at: [4, 1], want: 1 }, { at: [5, 1], want: 18 }] }, { cargos: [[0, 1, 10], [1, 0, 23], [2, 0, 11], [3, 0, 17], [4, 0, 19], [5, 0, 13]], panels: [{ at: [1, 1], want: 13 }, { at: [2, 1], want: 1 }, { at: [3, 1], want: 7 }, { at: [4, 1], want: 9 }, { at: [5, 1], want: 3 }] }, { cargos: [[0, 1, 20], [1, 0, 13], [2, 0, 7], [3, 0, 3], [4, 0, 6], [5, 0, 25]], panels: [{ at: [1, 1], want: 19 }, { at: [2, 1], want: 13 }, { at: [3, 1], want: 9 }, { at: [4, 1], want: 12 }, { at: [5, 1], want: 5 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple', 'banana'], toks: ['apple', 'banana', '@boxL', '@boxLL'], ops: ['+', '-', '%'],
+      model: [['set', 'banana', '@boxL'], ['rep', 5, [['fwd', 1], ['write', ['+', ['%', ['+', ['-', '@boxLL', 'banana'], 25], 26], 1]]]]],
+      intro: 'ずらす数（かぎ）はスタートの左のはこ。パターンごとにちがう。「26でわったあまり」を使うと、Zの先がAにもどるのをうまく計算できるよ。'
+    },
+    {
+      id: '17-3', ch: 17, name: 'こうかいかぎ暗号', robot: 'carrier',
+      h: ['.2222...', '.2222...', '22222222'], start: [0, 2, 1], clear: ['panels'],
+      cargos: [[1, 0, 2], [2, 0, 5], [3, 0, 7], [4, 0, 10]], panels: [{ at: [1, 1], want: 8 }, { at: [2, 1], want: 26 }, { at: [3, 1], want: 13 }, { at: [4, 1], want: 10 }],
+      tests: [{ cargos: [[1, 0, 2], [2, 0, 5], [3, 0, 7], [4, 0, 10]], panels: [{ at: [1, 1], want: 8 }, { at: [2, 1], want: 26 }, { at: [3, 1], want: 13 }, { at: [4, 1], want: 10 }] }, { cargos: [[1, 0, 4], [2, 0, 6], [3, 0, 8], [4, 0, 3]], panels: [{ at: [1, 1], want: 31 }, { at: [2, 1], want: 18 }, { at: [3, 1], want: 17 }, { at: [4, 1], want: 27 }] }, { cargos: [[1, 0, 11], [2, 0, 13], [3, 0, 2], [4, 0, 9]], panels: [{ at: [1, 1], want: 11 }, { at: [2, 1], want: 19 }, { at: [3, 1], want: 8 }, { at: [4, 1], want: 3 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple'], toks: ['apple', '@boxLL'], ops: ['+', '-', '×', '%'],
+      model: [['rep', 4, [['fwd', 1], ['set', 'apple', 1], ['rep', 3, [['set', 'apple', ['%', ['×', 'apple', '@boxLL'], 33]]]], ['write', 'apple']]]],
+      intro: 'みんなに見せてよい「かぎ」（3と33）で数をかくす。数を3回かけて、そのたびに33でわったあまりにする。これがインターネットでも使われている「こうかいかぎ暗号」のしくみ（ほんものは、ものすごく大きな数）。'
+    },
+    {
+      id: '17-4', ch: 17, name: 'チャレンジ：ひみつのかぎ', robot: 'carrier', letters: 'panels', challenge: true,
+      h: ['.22222..', '.22222..', '22222222'], start: [0, 2, 1], clear: ['panels'],
+      cargos: [[1, 0, 24], [2, 0, 9], [3, 0, 8], [4, 0, 9], [5, 0, 14]], panels: [{ at: [1, 1], want: 18 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 2 }, { at: [4, 1], want: 15 }, { at: [5, 1], want: 20 }],
+      tests: [{ cargos: [[1, 0, 24], [2, 0, 9], [3, 0, 8], [4, 0, 9], [5, 0, 14]], panels: [{ at: [1, 1], want: 18 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 2 }, { at: [4, 1], want: 15 }, { at: [5, 1], want: 20 }] }, { cargos: [[1, 0, 28], [2, 0, 19], [3, 0, 3], [4, 0, 12], [5, 0, 26]], panels: [{ at: [1, 1], want: 19 }, { at: [2, 1], want: 13 }, { at: [3, 1], want: 9 }, { at: [4, 1], want: 12 }, { at: [5, 1], want: 5 }] }, { cargos: [[1, 0, 19], [2, 0, 1], [3, 0, 13], [4, 0, 3], [5, 0, 27]], panels: [{ at: [1, 1], want: 13 }, { at: [2, 1], want: 1 }, { at: [3, 1], want: 7 }, { at: [4, 1], want: 9 }, { at: [5, 1], want: 3 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple'], toks: ['apple', '@boxLL'], ops: ['+', '-', '×', '%'],
+      required: 'short',
+      model: [['rep', 5, [['fwd', 1], ['set', 'apple', 1], ['rep', 7, [['set', 'apple', ['%', ['×', 'apple', '@boxLL'], 33]]]], ['write', 'apple']]]],
+      intro: 'チャレンジ！ こうかいかぎ（3と33）でかくした文字を、ひみつのかぎ 7 でもどそう。7回かけて、そのたびに33でわったあまり。もどった数は文字（A=1…）になるよ。「みじかい」バッジが必要。'
     }
   ];
 
@@ -5733,9 +5876,11 @@ void main() {
       for (var i = 0; i < (w.doors || []).length; i++) { var d = w.doors[i]; if (!d.open && d.x === f.x && d.z === f.z) return d; }
       return null;
     }
+    // パネルは前か、左どなりにあるもの
     function panelFront(r) {
-      var f = front(r);
+      var f = front(r), dl = (r.d + 3) % 4, lx = r.x + DX[dl], lz = r.z + DZ[dl];
       for (var i = 0; i < (w.panels || []).length; i++) { var p = w.panels[i]; if (p.x === f.x && p.z === f.z) return p; }
+      for (var j = 0; j < (w.panels || []).length; j++) { var q = w.panels[j]; if (q.x === lx && q.z === lz) return q; }
       return null;
     }
     // 4次元：同じ大きさのせかいが x 方向に layerW ずつならんでいる
@@ -6279,7 +6424,7 @@ void main() {
     /* ---- ターンを進める ---- */
     var ctxs = w.robots.map(function (r, i) {
       var tab = st.shared ? 'r0' : 'r' + i;
-      var ctx = { r: r, vars: { apple: 0, banana: 0, grape: 0 }, frames: [], tab: tab, done: false };
+      var ctx = { r: r, vars: { apple: 0, banana: 0, grape: 0, melon: 0, cherry: 0 }, frames: [], tab: tab, done: false };
       ctx.gen = gList(ctx, proj[tab] || []);
       return ctx;
     });
@@ -6566,7 +6711,7 @@ var AUDIO = (function () {
       bass: [45, 0, 0, 52, 45, 0, 52, 0, 41, 0, 0, 48, 41, 0, 48, 0, 48, 0, 0, 55, 48, 0, 55, 0, 43, 0, 0, 50, 43, 0, 50, 0]
     }
   };
-  var ALIAS = { library: 'forest', cave: 'volcano', city: 'village', space: 'snow', lab: 'sky', hyper: 'castle' };
+  var ALIAS = { library: 'forest', cave: 'volcano', city: 'village', space: 'snow', lab: 'sky', hyper: 'castle', vault: 'factory', maker: 'grass' };
   function schedule() {
     if (!ctx || !track) return;
     var spb = 60 / track.bpm / 2; // 8分音符
@@ -6684,7 +6829,8 @@ var VIEW = (function () {
     city: { grass: 0x8c939c, dirt: 0x6b7079, stone: 0x50565f, sky: 0xffb08a, fog: 0xffd6c0, decor: 'lamp', plate: true, seed: 37 },
     space: { grass: 0x5a5f7a, dirt: 0x3c3f55, stone: 0x2c2e40, sky: 0x070a1a, fog: 0x10142a, decor: 'star', seed: 83 },
     lab: { grass: 0xe8eef5, dirt: 0xb8c4d2, stone: 0x8fa0b5, sky: 0xdff3ff, fog: 0xf2f9ff, decor: 'none', plate: true, seed: 13 },
-    hyper: { grass: 0xb48cff, dirt: 0x6a4fb3, stone: 0x40307a, sky: 0x1a1036, fog: 0x2a1c52, decor: 'star', seed: 7 }
+    hyper: { grass: 0xb48cff, dirt: 0x6a4fb3, stone: 0x40307a, sky: 0x1a1036, fog: 0x2a1c52, decor: 'star', seed: 7 },
+    vault: { grass: 0x4a4f5e, dirt: 0x33363f, stone: 0x6b6f7a, sky: 0x15171f, fog: 0x2a2d38, decor: 'gem', plate: true, seed: 47 }
   };
   var MATS = {};
   function buildMaterials(name) {
@@ -6984,6 +7130,12 @@ var VIEW = (function () {
     if (stage && stage.stopGoal) goalObjs.forEach(function (go) {
       var lb = makeLabel('ここでとまる', '#ff8a3d', '#ffffff', 0.44); lb.position.set(0, 2.9, 0); go.add(lb);
     });
+    if (stage && stage.layerW) {
+      var my = 0; world.heights.forEach(function (row) { row.forEach(function (v) { if (v > my) my = v; }); });
+      for (var lw = 0; lw * stage.layerW < W; lw++) {
+        var ll = makeLabel('w=' + lw, '#8a3fd0', '#ffffff', 0.5 + W * 0.04); ll.position.set(lw * stage.layerW + (stage.layerW - 1) / 2, my + 1.6, -0.4); markerGroup.add(ll);
+      }
+    }
     if (stage && stage.coords) {
       var gy = 99; world.heights.forEach(function (row) { row.forEach(function (v) { if (v >= 0 && v < gy) gy = v; }); });
       for (var ax = 0; ax < W; ax++) { var l1 = makeLabel(String(ax), '#3d7bd9', '#ffffff', 0.4); l1.position.set(ax + 0.5, gy + 0.2, -0.6); markerGroup.add(l1); }
@@ -7004,7 +7156,7 @@ var VIEW = (function () {
     fitCamera(true);
     kick(1500);
   }
-  function numText(v) { return st && st.letters && v >= 1 && v <= 26 ? String.fromCharCode(64 + v) : String(v); }
+  function numText(v, panel) { return st && (st.letters === true || (st.letters === 'panels' && panel)) && v >= 1 && v <= 26 ? String.fromCharCode(64 + v) : String(v); }
   var markCache = {};
   function markTex(ch) {
     if (markCache[ch]) return markCache[ch];
@@ -7158,6 +7310,21 @@ var VIEW = (function () {
       carrier: { body: 0x2b2f3a, head: 0x3a3f4f, accent: 0xffd34d, eye: 0xffd34d },
       builder: { body: 0x2b2f3a, head: 0x3a3f4f, accent: 0xffd34d, eye: 0xffd34d, hat: 0xffd34d },
       weapon: { body: 0x2b2f3a, head: 0x3a3f4f, accent: 0xffd34d, eye: 0xff4d4d }
+    },
+    danboru: {
+      carrier: { body: 0xc8955a, head: 0xd9a86c, accent: 0x8a5a2b, eye: 0x3a2400 },
+      builder: { body: 0xc8955a, head: 0xd9a86c, accent: 0x8a5a2b, eye: 0x3a2400, hat: 0xb07a40 },
+      weapon: { body: 0xc8955a, head: 0xd9a86c, accent: 0x8a5a2b, eye: 0xff5d73 }
+    },
+    panda: {
+      carrier: { body: 0xffffff, head: 0xffffff, accent: 0x1b1b2a, eye: 0x1b1b2a, ribbon: 0x1b1b2a },
+      builder: { body: 0xffffff, head: 0xffffff, accent: 0x1b1b2a, eye: 0x1b1b2a, hat: 0x1b1b2a, ribbon: 0x1b1b2a },
+      weapon: { body: 0xffffff, head: 0xffffff, accent: 0x1b1b2a, eye: 0x1b1b2a, ribbon: 0x1b1b2a }
+    },
+    sushi: {
+      carrier: { body: 0xff8a5c, head: 0xfdfdf6, accent: 0x1f3d2a, eye: 0x1f3d2a },
+      builder: { body: 0xffd34d, head: 0xfdfdf6, accent: 0x1f3d2a, eye: 0x1f3d2a, hat: 0x1f3d2a },
+      weapon: { body: 0xe8484f, head: 0xfdfdf6, accent: 0x1f3d2a, eye: 0x1f3d2a }
     },
     gold: {
       carrier: { body: 0xffd34d, head: 0xfff3c4, accent: 0xffffff, eye: 0x65f6ff },
@@ -7671,7 +7838,7 @@ var VIEW = (function () {
       promises.push(playAttack(R, a, dur));
     } else if (k === 'say' || k === 'write') {
       var hp2 = R.group.position;
-      if (a.value != null) popText(hp2.x, hp2.y + 1.35, hp2.z, (k === 'say' ? '「' + a.value + '」' : numText(a.value)), '#ffffff', '#1a2240');
+      if (a.value != null) popText(hp2.x, hp2.y + 1.35, hp2.z, (k === 'say' ? '「' + a.value + '」' : numText(a.value, true)), '#ffffff', '#1a2240');
       promises.push(tween(dur, function (p) { R.head.rotation.x = -Math.sin(p * Math.PI) * 0.2; }));
       a.events.forEach(function (ev) {
         if (ev.type === 'say') {
@@ -7686,7 +7853,7 @@ var VIEW = (function () {
           }));
         } else if (ev.type === 'write') {
           var P0 = panelObjs[ev.id];
-          if (P0) setLabel(P0.label, numText(ev.v), ev.ok ? '#2fae6a' : '#c0392b');
+          if (P0) setLabel(P0.label, numText(ev.v, true), ev.ok ? '#2fae6a' : '#c0392b');
           if (ev.ok) { var pp = P0.label.position; burst(pp.x, pp.y - 0.6, pp.z, [0x7dff9a, 0xffffff], 10, { speed: 1, up: 2, life: 0.6, size: 0.08, glow: true }); }
         }
       });
@@ -7858,7 +8025,7 @@ var VIEW = (function () {
 })();
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v0.5';
+  var VERSION = 'v0.6';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES);
   var BY_ID = {};
@@ -7914,7 +8081,7 @@ var VIEW = (function () {
     wd: { label: '4次元へ進む', ico: '🌀' },
     waitSig: { label: 'あいずまで待つ', ico: '⏱' }
   };
-  var VARS = { apple: '🍎りんご', banana: '🍌バナナ', grape: '🍇ぶどう' };
+  var VARS = { apple: '🍎りんご', banana: '🍌バナナ', grape: '🍇ぶどう', melon: '🍈メロン', cherry: '🍒さくらんぼ' };
   var SIGS = { red: 'あか', blue: 'あお', yellow: 'きいろ' };
   var OPL = { '+': '＋', '-': '－', '×': '×', '÷': '÷', '%': 'あまり' };
   var WHERE = { front: '前', below: '前の下', above: '前の上' };
@@ -8017,10 +8184,10 @@ var VIEW = (function () {
   var screen = '';
   function show(name) {
     screen = name;
-    ['scTitle', 'scSelect', 'scGame'].forEach(function (id) { $(id).classList.toggle('hidden', id !== name); });
-    canvas.style.visibility = name === 'scSelect' ? 'hidden' : 'visible';
+    ['scTitle', 'scSelect', 'scGame', 'scMake'].forEach(function (id) { $(id).classList.toggle('hidden', id !== name); });
+    canvas.style.visibility = name === 'scSelect' || name === 'scMake' ? 'hidden' : 'visible';
     VIEW.setInteractive(name === 'scGame');
-    $('ver').classList.toggle('hidden', name === 'scGame');
+    $('ver').classList.toggle('hidden', name === 'scGame' || name === 'scMake');
   }
   function toast(msg, ms) {
     var t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); t.style.opacity = 1;
@@ -8077,10 +8244,11 @@ var VIEW = (function () {
     ocean: 'linear-gradient(90deg,#1f7fd0,#7ff0e0)', castle: 'linear-gradient(90deg,#5a4fa8,#ffd34d)',
     library: 'linear-gradient(90deg,#7a5236,#e8c07a)', cave: 'linear-gradient(90deg,#1e2433,#7fe9ff)',
     city: 'linear-gradient(90deg,#50565f,#ffb08a)', space: 'linear-gradient(90deg,#070a1a,#b48cff)',
-    lab: 'linear-gradient(90deg,#8fa0b5,#e8f6ff)', hyper: 'linear-gradient(90deg,#40307a,#ff7ac8)'
+    lab: 'linear-gradient(90deg,#8fa0b5,#e8f6ff)', hyper: 'linear-gradient(90deg,#40307a,#ff7ac8)', vault: 'linear-gradient(90deg,#2b2f3a,#ffd34d)'
   };
   function passed(id) { var s = save.st[id]; return !!(s && s.p); }
   function unlocked(st) { return save.unlockAll || st.index === 0 || passed(STAGES[st.index - 1].id); }
+  function lastMain() { var m = STAGES.filter(function (s) { return !chapterOf(s).extra; }); return m[m.length - 1]; }
   function currentStage() {
     for (var i = 0; i < STAGES.length; i++) if (!passed(STAGES[i].id)) return STAGES[i];
     return STAGES[STAGES.length - 1];
@@ -8089,9 +8257,13 @@ var VIEW = (function () {
     show('scSelect');
     VIEW.stopTitle();
     AUDIO.playBgm('title');
-    var cur = currentStage(), h = '';
+    var cur = currentStage(), h = '', mainDone = save.unlockAll || passed(lastMain().id);
     CHAPTERS.forEach(function (c) {
-      h += '<div class="chap"><h2>' + c.ch + '章 ' + esc(c.name) + '<small>' + esc(c.sub) + '</small></h2><div class="band" style="background:' + (BANDS[c.skin] || BANDS.grass) + '"></div><div class="tiles">';
+      if (c.extra && !CHAPTERS.some(function (x) { return x.extra && x.ch < c.ch; })) {
+        h += '<div class="chap" style="text-align:center;background:linear-gradient(180deg,#fff4d6,#ffe39a)"><h2>🎁 クリア後のおまけ</h2><div class="small" style="color:#6a4a00">' + (mainDone ? 'AI・4次元・暗号のステージと、じぶんでステージを作るモード' : '14章のチャレンジをクリアすると開くよ') + '</div>' +
+          (mainDone ? '<div class="selfoot"><button class="btn primary" id="sMake">🛠 ステージをつくる</button></div>' : '') + '</div>';
+      }
+      h += '<div class="chap"><h2>' + (c.extra ? 'おまけ ' : c.ch + '章 ') + esc(c.name) + '<small>' + esc(c.sub) + '</small></h2><div class="band" style="background:' + (BANDS[c.skin] || BANDS.grass) + '"></div><div class="tiles">';
       STAGES.filter(function (s) { return s.ch === c.ch; }).forEach(function (s) {
         var ss = save.st[s.id] || {}, lock = !unlocked(s);
         h += '<button class="tile' + (s.challenge ? ' chal' : '') + (lock ? ' lock' : '') + (s === cur ? ' cur' : '') + '" data-st="' + s.id + '">' +
@@ -8100,8 +8272,9 @@ var VIEW = (function () {
       });
       h += '</div></div>';
     });
-    h += '<div class="chap" style="text-align:center;font-size:13px;color:#4a5a86">試作版は' + CHAPTERS.length + '章までです。続きは、遊んだようすを見ながら作っていきます。<br>✓クリア　◆みじかい（ブロックが少ない）　⚡はやい（ターンが少ない）</div>';
+    h += '<div class="chap" style="text-align:center;font-size:13px;color:#4a5a86">✓クリア　◆みじかい（ブロックが少ない）　⚡はやい（ターンが少ない）<br>ステージは、遊んだようすを見ながら直していきます。</div>';
     $('sList').innerHTML = h;
+    var mk = $('sMake'); if (mk) mk.addEventListener('click', function () { AUDIO.sfx('tap'); openMaker(); });
     var curEl = $('sList').querySelector('.tile.cur');
     if (curEl) setTimeout(function () { curEl.scrollIntoView({ block: 'center' }); }, 30);
   }
@@ -8114,6 +8287,7 @@ var VIEW = (function () {
   $('sBack').addEventListener('click', function () { AUDIO.sfx('tap'); showTitle(); });
   $('sSet').addEventListener('click', openSettings);
   $('sSkin').addEventListener('click', openSkins);
+  $('sZukan').addEventListener('click', openZukan);
 
   /* ---------- ゲーム ---------- */
   var G = { st: null, proj: {}, tab: 'r0', tabs: [], prog: [], sel: { p: null, b: null, i: 0 }, selBy: {}, undo: [], redo: [], cur: '', running: false, step: false, stopReq: false, busy: false, outs: null, pat: 0, viewPat: 0, records: null, idx: 0, result: null, dirty: false, range: false, ra: null, t0: 0, runs: 0 };
@@ -8121,7 +8295,7 @@ var VIEW = (function () {
   if (window.ResizeObserver) new ResizeObserver(function () { if (screen === 'scGame' || screen === 'scTitle') VIEW.resize(); }).observe(gView);
   if (window.ResizeObserver) new ResizeObserver(function () { if (screen === 'scTitle') VIEW.resize(); }).observe($('scTitle'));
 
-  function chapterOf(st) { for (var i = 0; i < CHAPTERS.length; i++) if (CHAPTERS[i].ch === st.ch) return CHAPTERS[i]; return CHAPTERS[0]; }
+  function chapterOf(st) { if (st.custom) return { ch: 0, name: 'じぶんのステージ', skin: st.skin || 'grass' }; for (var i = 0; i < CHAPTERS.length; i++) if (CHAPTERS[i].ch === st.ch) return CHAPTERS[i]; return CHAPTERS[0]; }
   function tabInfo(key) { for (var i = 0; i < G.tabs.length; i++) if (G.tabs[i].key === key) return G.tabs[i]; return G.tabs[0]; }
   function tabLabel(t) {
     if (t.kind === 'weapon') return '⚡ぶき';
@@ -8140,7 +8314,9 @@ var VIEW = (function () {
   }
   function projSpecStr() { return JSON.stringify({ p: SIM.projectSpec(G.proj), t: G.tab }); }
   function openStage(id) {
-    var st = BY_ID[id];
+    var st = typeof id === 'string' ? BY_ID[id] : id;
+    id = st.id;
+    (st.enemies || []).concat.apply([], (st.tests || []).map(function (t) { return t.enemies || []; })).concat(st.enemies || []).forEach(function (e) { save.seen['en_' + e.t] = 1; });
     G.st = st;
     G.tabs = SIM.tabsFor(st);
     var ss = sst(id);
@@ -8157,7 +8333,7 @@ var VIEW = (function () {
     VIEW.setHost(gView);
     VIEW.setFocus(0);
     resetWorld(true);
-    $('gName').innerHTML = esc(st.id + ' ' + st.name) + '<small>' + chapterOf(st).ch + '章 ' + esc(chapterOf(st).name) + '</small>';
+    $('gName').innerHTML = st.custom ? esc(st.name) + '<small>じぶんで作ったステージ</small>' : esc(st.id + ' ' + st.name) + '<small>' + (chapterOf(st).extra ? 'おまけ ' : chapterOf(st).ch + '章 ') + esc(chapterOf(st).name) + '</small>';
     renderGoals(); renderTabs(); renderPalette(); renderProg(); setRunUI(false);
     $('bSpeed').textContent = '×' + save.speed;
     $('vCut').classList.toggle('on', VIEW.isCutaway());
@@ -8220,6 +8396,7 @@ var VIEW = (function () {
   });
   function renderGoals() {
     var st = G.st, ss = sst(st.id);
+    if (st.custom) { $('gGoals').innerHTML = ''; return; }
     $('gGoals').innerHTML =
       '<div class="goal' + (ss.s ? ' on' : '') + (st.required === 'short' ? ' req' : '') + '">◆みじかい<b>' + st.target.blocks + 'こ</b></div>' +
       '<div class="goal' + (ss.f ? ' on' : '') + (st.required === 'fast' ? ' req' : '') + '">⚡はやい' + (st.tests ? '（合計）' : '') + '<b>' + st.target.turns + 'ターン</b></div>';
@@ -8459,7 +8636,7 @@ var VIEW = (function () {
     if (G.dirty) resetWorld();
     clearMarks();
     hideBubble();
-    var ss = sst(G.st.id); ss.last = SIM.projectSpec(G.proj); writeSave();
+    if (!G.st.custom) { var ss = sst(G.st.id); ss.last = SIM.projectSpec(G.proj); writeSave(); }
     renderProg();
   }
   function restoreSpec(specStr) {
@@ -8895,7 +9072,7 @@ var VIEW = (function () {
     var patTxt = st.tests && res.failedTest != null ? 'パターン' + (res.failedTest + 1) + 'で：' : '';
     renderInfo(VIEW.getRobotPos().y, st.inventory ? lastInv(G.idx) : 0, G.records.length ? G.records[G.records.length - 1].turn : 0);
     if (res.status === 'clear') {
-      var gr = SIM.grade(st, res), ss = sst(st.id);
+      var gr = SIM.grade(st, res), ss = st.custom ? {} : sst(st.id);
       var newB = { c: gr.clear && !ss.c, s: gr.short && !ss.s, f: gr.fast && !ss.f };
       var wasPassed = !!ss.p;
       if (gr.clear) ss.c = 1; if (gr.short) ss.s = 1; if (gr.fast) ss.f = 1;
@@ -8958,7 +9135,8 @@ var VIEW = (function () {
   $('vCut').addEventListener('click', function () { var on = !VIEW.isCutaway(); VIEW.setCutaway(on); $('vCut').classList.toggle('on', on); AUDIO.sfx('tap'); toast(on ? 'ロボットより上のブロックを消したよ' : 'ぜんぶ表示'); });
   $('gBack').addEventListener('click', function () {
     if (G.running) { G.stopReq = true; G.step = false; }
-    AUDIO.sfx('tap'); leaveStage(); showSelect();
+    AUDIO.sfx('tap'); var custom = G.st && G.st.custom; leaveStage();
+    if (custom) openMaker(); else showSelect();
   });
   function leaveStage() {
     if (!G.st) return;
@@ -8972,10 +9150,21 @@ var VIEW = (function () {
     { id: 'default', name: 'いつもの', col: ['#3aa0ff', '#ffc93c', '#ff5a5f'], need: null },
     { id: 'sakura', name: 'さくら（リボンつき）', col: ['#ff8fc7', '#ff9fd0', '#ff6fae'], need: '1-6', cond: '1章のチャレンジをクリアすると使える' },
     { id: 'night', name: 'ナイト（黒と金）', col: ['#2b2f3a', '#ffd34d', '#3a3f4f'], need: '3-6', cond: '3章のチャレンジをクリアすると使える' },
-    { id: 'gold', name: 'ゴールド（ぴかぴか）', col: ['#ffd34d', '#ffe680', '#ffbf1a'], need: '6-6', cond: '6章のチャレンジをクリアすると使える' }
+    { id: 'gold', name: 'ゴールド（ぴかぴか）', col: ['#ffd34d', '#ffe680', '#ffbf1a'], need: '6-6', cond: '6章のチャレンジをクリアすると使える' },
+    { id: 'danboru', name: 'ダンボール', col: ['#c8955a', '#d9a86c', '#8a5a2b'], cnt: 's', n: 20, cond: '◆みじかいバッジを20こ集めると使える' },
+    { id: 'panda', name: 'パンダ', col: ['#ffffff', '#1b1b2a', '#ffffff'], cnt: 'f', n: 20, cond: '⚡はやいバッジを20こ集めると使える' },
+    { id: 'sushi', name: 'おすし', col: ['#ff8a5c', '#fdfdf6', '#1f3d2a'], need: '14-6', cond: '14章のチャレンジをクリアすると使える' }
   ];
+  function badgeCount(k) { var n = 0; for (var id in save.st) if (save.st[id][k] && BY_ID[id]) n++; return n; }
+  function skinOk(sk) { return save.unlockAll || (!sk.need && !sk.cnt) || (sk.need && passed(sk.need)) || (sk.cnt && badgeCount(sk.cnt) >= sk.n); }
   function showResult(res, gr, newB, wasPassed) {
     var st = G.st;
+    if (st.custom) {
+      modalActs.mkBack = function () { closeModal(); leaveStage(); openMaker(); };
+      modalActs.close = closeModal;
+      modal('<h3>🎉 クリア！</h3><p>じぶんで作ったステージを、' + res.blocks + 'このブロック・' + res.turns + 'ターンでクリアしたよ。</p><p class="small">「📋 コード」をコピーすると、友だちにも遊んでもらえるよ。</p><div class="mrow"><button class="btn primary" data-act="mkBack">つくるにもどる</button><button class="btn" data-act="close">もう一度</button></div>', { center: true });
+      return;
+    }
     var items = [
       { k: 'c', on: gr.clear, n: newB.c, em: '✓', t: 'クリア', v: res.blocks + 'こ・' + res.turns + 'ターン' },
       { k: 's', on: gr.short, n: newB.s, em: '◆', t: 'みじかい', v: 'ブロック' + st.target.blocks + 'こ以内' },
@@ -9009,11 +9198,13 @@ var VIEW = (function () {
     // スキンの解放
     var unlockMsg = '';
     SKINS.forEach(function (sk) {
+      if (sk.cnt && skinOk(sk) && !save.seen['skin_' + sk.id] && !st.custom) { save.seen['skin_' + sk.id] = 1; writeSave(); unlockMsg += '<p style="text-align:center;background:#3a1d33;border-radius:12px;padding:8px">🎀 きせかえ「' + esc(sk.name) + '」が使えるようになった！</p>'; return; }
       if (!sk.need || sk.need !== st.id || !gr.passed || wasPassed || save.seen['skin_' + sk.id]) return;
       save.seen['skin_' + sk.id] = 1; if (sk.id === 'sakura') save.seen.sakura = 1; writeSave();
       unlockMsg += '<p style="text-align:center;background:#3a1d33;border-radius:12px;padding:8px">🎀 きせかえ「' + esc(sk.name) + '」が使えるようになった！<br><span class="small">ステージ一覧の 🎨 から変えられるよ</span></p>';
     });
-    if (gr.passed && !wasPassed && !STAGES[st.index + 1]) unlockMsg += '<p style="text-align:center">試作版のステージはここまで！ あそんでくれてありがとう。</p>';
+    if (gr.passed && !wasPassed && st.id === lastMain().id) unlockMsg += '<p style="text-align:center;background:#1d3a2a;border-radius:12px;padding:8px">🏆 本編ぜんぶクリア！ ステージ一覧に「🎁 クリア後のおまけ」が開いたよ。</p>';
+    if (gr.passed && !wasPassed && !STAGES[st.index + 1]) unlockMsg += '<p style="text-align:center">おまけのステージもぜんぶクリア！ あそんでくれてありがとう。</p>';
     h += unlockMsg;
     modalActs.rNext = function () { closeModal(); leaveStage(); openStage(STAGES[st.index + 1].id); };
     modalActs.rList = function () { closeModal(); leaveStage(); showSelect(); };
@@ -9045,6 +9236,7 @@ var VIEW = (function () {
   }
   function openHint() {
     if (G.running) return;
+    if (G.st.custom) { toast('じぶんで作ったステージには、ヒントはないよ'); return; }
     var st = G.st, ss = sst(st.id), lv = ss.h || 0;
     function body() {
       var h = '<h3>💡 ヒント</h3>';
@@ -9070,13 +9262,170 @@ var VIEW = (function () {
   function openSkins() {
     AUDIO.sfx('tap');
     var h = '<h3>🎨 きせかえ</h3><div class="mlist">' + SKINS.map(function (s) {
-      var ok = !s.need || passed(s.need) || save.unlockAll;
+      var ok = skinOk(s);
       return '<button class="btn' + (save.skin === s.id ? ' primary' : '') + '" data-act="skin" data-id="' + s.id + '"' + (ok ? '' : ' disabled') + '><span class="skinrow">' + s.col.map(function (c) { return '<span class="sw" style="background:' + c + '"></span>'; }).join('') + s.name + (ok ? '' : '<span class="small">　🔒 ' + s.cond + '</span>') + '</span></button>';
     }).join('') + '</div><p class="small">ほかのきせかえは、これから増やしていくよ。</p><div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
     modalActs.skin = function (b) { save.skin = b.dataset.id; writeSave(); VIEW.setRobotSkin(save.skin); log({ e: 'skin', v: save.skin }); openSkins(); };
     modalActs.close = closeModal;
     modal(h);
   }
+
+  /* ---------- 敵ずかん ---------- */
+  var ZUKAN = [
+    { t: 'normal', ic: '👾', c: '#9b59ff', name: 'ふつうの敵', d: '決まった道を行ったり来たりする。1だんならよじのぼれる。' },
+    { t: 'swarm', ic: '🟢', c: '#63d35a', name: 'ちびっこ', d: 'よわい（つよさ2）。でも数が多い。' },
+    { t: 'chaser', ic: '👁', c: '#2b2b38', name: 'おいかけ', d: 'いちばん近いロボットへ、道をさがしておいかけてくる。' },
+    { t: 'armor', ic: '🛡', c: '#8a95a8', name: 'てっかめん', d: 'かたい（こうげきから3へらす）。重くてのぼれない。' },
+    { t: 'shield', ic: '🔰', c: '#4a7dff', name: 'たてもち', d: '前からのこうげきはたてでふせぐ。横かうしろからねらおう。' },
+    { t: 'heat', ic: '🔥', c: '#ff6a2a', name: 'マグマぞく', d: 'マグマの上でもへいき。' },
+    { t: 'fly', ic: '🦇', c: '#6a3fa0', name: 'とびもの', d: '空をとぶので、あなやマグマに落ちない。' }
+  ];
+  function openZukan() {
+    AUDIO.sfx('tap');
+    var h = '<h3>📖 敵ずかん</h3>' + ZUKAN.map(function (z) {
+      var seen = save.seen['en_' + z.t] || save.unlockAll;
+      return '<div class="zukan' + (seen ? '' : ' no') + '"><div class="ic" style="background:' + z.c + '">' + (seen ? z.ic : '？') + '</div><div>' + (seen ? '<b>' + esc(z.name) + '</b>' + esc(z.d) : '<b>？？？</b>まだ出会っていない') + '</div></div>';
+    }).join('') + '<p class="small">「ステージをつくる」では、ぜんぶの敵を置けるよ。</p><div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
+    modalActs.close = closeModal;
+    modal(h);
+  }
+
+  /* ---------- ステージをつくる ---------- */
+  var LS_MAKER = 'robocode_maker';
+  function defMaker() {
+    var h = []; for (var z = 0; z < 6; z++) { h.push([]); for (var x = 0; x < 6; x++) h[z].push(1); }
+    return { v: 1, w: 6, d: 6, h: h, start: [0, 5, 0], goal: [5, 0], cargos: [], targets: [], rocks: [], enemies: [], robot: 'carrier', inv: 4, hp: 6, et: 'normal', skin: 'grass' };
+  }
+  var MK = (function () { try { var m = JSON.parse(localStorage.getItem(LS_MAKER) || 'null'); if (m && m.v === 1 && m.h) return m; } catch (e) {} return defMaker(); })();
+  var mkTool = 'up';
+  function saveMaker() { try { localStorage.setItem(LS_MAKER, JSON.stringify(MK)); } catch (e) {} }
+  var MK_TOOLS = [['up', '⬆ 高く'], ['down', '⬇ 低く'], ['void', '⬛ あな'], ['robot', '🤖 ロボット'], ['goal', '🏁 ゴール'], ['cargo', '📦 にもつ'], ['target', '🎯 おき場'], ['rock', '💎 クリスタル'], ['enemy', '👾 敵'], ['erase', '🧽 けす']];
+  function mkFind(list, x, z) { for (var i = 0; i < list.length; i++) if (list[i][0] === x && list[i][1] === z) return i; return -1; }
+  function openMaker() {
+    show('scMake');
+    AUDIO.playBgm('grass');
+    renderMaker();
+  }
+  function renderMaker() {
+    $('mkTools').innerHTML = MK_TOOLS.map(function (t) { return '<button class="btn' + (mkTool === t[0] ? ' on' : '') + '" data-tool="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+    var g = $('mkGrid'); g.style.gridTemplateColumns = 'repeat(' + MK.w + ',1fr)';
+    var arrows = ['⬆', '➡', '⬇', '⬅'], h = '';
+    for (var z = 0; z < MK.d; z++) for (var x = 0; x < MK.w; x++) {
+      var v = MK.h[z][x], o = '';
+      if (MK.start[0] === x && MK.start[1] === z) o = '🤖' + arrows[MK.start[2]];
+      else if (MK.goal && MK.goal[0] === x && MK.goal[1] === z) o = '🏁';
+      else if (mkFind(MK.cargos, x, z) >= 0) o = '📦';
+      else if (mkFind(MK.targets, x, z) >= 0) o = '🎯';
+      else if (mkFind(MK.rocks, x, z) >= 0) o = '💎' + MK.rocks[mkFind(MK.rocks, x, z)][2];
+      else if (mkFind(MK.enemies, x, z) >= 0) o = (ZUKAN.filter(function (q) { return q.t === MK.enemies[mkFind(MK.enemies, x, z)][2]; })[0] || ZUKAN[0]).ic;
+      var light = 92 - Math.min(9, v) * 6;
+      h += '<button class="mkc' + (v < 0 ? ' void' : '') + '" data-x="' + x + '" data-z="' + z + '" style="' + (v < 0 ? '' : 'background:hsl(105,45%,' + light + '%)') + '"><span class="o">' + o + '</span>' + (v < 0 ? '' : v) + '</button>';
+    }
+    g.innerHTML = h;
+    function sel(id, val, opts) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
+    var sizes = [5, 6, 7, 8, 9, 10].map(function (n) { return [n, n]; });
+    $('mkOpts').innerHTML =
+      '<label>よこ ' + sel('mkW', MK.w, sizes) + '</label><label>たて ' + sel('mkD', MK.d, sizes) + '</label>' +
+      '<label>ロボット ' + sel('mkR', MK.robot, [['carrier', '運ぶロボ'], ['builder', '工事ロボ'], ['weapon', '武器ロボ']]) + '</label>' +
+      '<label>置けるブロック ' + sel('mkI', MK.inv, [0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map(function (n) { return [n, n]; })) + '</label>' +
+      '<label>クリスタルの数 ' + sel('mkH', MK.hp, [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 20].map(function (n) { return [n, n]; })) + '</label>' +
+      '<label>敵 ' + sel('mkE', MK.et, ZUKAN.filter(function (q) { return q.t !== 'chaser' || true; }).map(function (q) { return [q.t, q.ic + q.name]; })) + '</label>' +
+      '<label>けしき ' + sel('mkS', MK.skin, [['grass', '草原'], ['forest', '森'], ['volcano', '火山'], ['village', '村'], ['desert', 'さばく'], ['snow', '雪山'], ['factory', '工場'], ['sky', '空の島'], ['ocean', '海'], ['castle', '城'], ['space', '宇宙']]) + '</label>';
+  }
+  $('mkTools').addEventListener('click', function (e) { var b = e.target.closest('[data-tool]'); if (!b) return; mkTool = b.dataset.tool; AUDIO.sfx('select'); renderMaker(); });
+  $('mkGrid').addEventListener('click', function (e) {
+    var b = e.target.closest('.mkc'); if (!b) return;
+    var x = +b.dataset.x, z = +b.dataset.z, v = MK.h[z][x];
+    function clearAt() { [MK.cargos, MK.targets, MK.rocks, MK.enemies].forEach(function (l) { var i = mkFind(l, x, z); if (i >= 0) l.splice(i, 1); }); if (MK.goal && MK.goal[0] === x && MK.goal[1] === z) MK.goal = null; }
+    var isStart = MK.start[0] === x && MK.start[1] === z;
+    if (mkTool === 'up') MK.h[z][x] = Math.min(9, v < 0 ? 1 : v + 1);
+    else if (mkTool === 'down') MK.h[z][x] = Math.max(1, v - 1);
+    else if (mkTool === 'void') { if (isStart) { toast('ロボットのいる場所はあなにできないよ'); return; } MK.h[z][x] = -1; clearAt(); }
+    else if (v < 0) { toast('あなの上には置けないよ'); return; }
+    else if (mkTool === 'robot') { if (isStart) MK.start[2] = (MK.start[2] + 1) % 4; else { clearAt(); MK.start = [x, z, MK.start[2]]; } }
+    else if (isStart && mkTool !== 'erase') { toast('ロボットの場所には置けないよ（もう一度🤖でタップすると向きがかわる）'); return; }
+    else if (mkTool === 'goal') { clearAt(); MK.goal = [x, z]; }
+    else if (mkTool === 'cargo') { clearAt(); MK.cargos.push([x, z]); }
+    else if (mkTool === 'target') { clearAt(); MK.targets.push([x, z]); }
+    else if (mkTool === 'rock') { clearAt(); MK.rocks.push([x, z, MK.hp]); }
+    else if (mkTool === 'enemy') { clearAt(); MK.enemies.push([x, z, MK.et]); }
+    else if (mkTool === 'erase') clearAt();
+    AUDIO.sfx('tap'); saveMaker(); renderMaker();
+  });
+  $('mkOpts').addEventListener('change', function (e) {
+    var id = e.target.id, v = e.target.value;
+    if (id === 'mkW' || id === 'mkD') {
+      var nw = id === 'mkW' ? +v : MK.w, nd = id === 'mkD' ? +v : MK.d, h = [];
+      for (var z = 0; z < nd; z++) { h.push([]); for (var x = 0; x < nw; x++) h[z].push(MK.h[z] && MK.h[z][x] != null ? MK.h[z][x] : 1); }
+      MK.h = h; MK.w = nw; MK.d = nd;
+      function inside(p) { return p[0] < nw && p[1] < nd; }
+      MK.cargos = MK.cargos.filter(inside); MK.targets = MK.targets.filter(inside); MK.rocks = MK.rocks.filter(inside); MK.enemies = MK.enemies.filter(inside);
+      if (MK.goal && !inside(MK.goal)) MK.goal = null;
+      if (!inside(MK.start)) MK.start = [0, 0, MK.start[2]];
+    }
+    if (id === 'mkR') MK.robot = v;
+    if (id === 'mkI') MK.inv = +v;
+    if (id === 'mkH') MK.hp = +v;
+    if (id === 'mkE') MK.et = v;
+    if (id === 'mkS') MK.skin = v;
+    saveMaker(); renderMaker();
+  });
+  function makerStage() {
+    var clear = [];
+    if (MK.goal) clear.push('goal');
+    if (MK.targets.length) clear.push('cargo');
+    if (!clear.length && MK.enemies.length) clear.push('enemies');
+    if (!clear.length && MK.rocks.length) clear.push('rocks');
+    var weapon = MK.robot === 'weapon';
+    var st = {
+      id: 'my', ch: 0, name: 'じぶんのステージ', custom: true, skin: MK.skin,
+      h: MK.h.map(function (row) { return row.map(function (v) { return v < 0 ? '.' : String(v); }).join(''); }),
+      start: MK.start.slice(), goal: MK.goal ? MK.goal.slice() : null, robot: MK.robot, inventory: MK.inv,
+      cargos: MK.cargos.map(function (c) { return [c[0], c[1]]; }), targets: MK.targets.map(function (c) { return [c[0], c[1]]; }),
+      rocks: MK.rocks.map(function (c) { return [c[0], c[1], c[2], 1]; }),
+      enemies: MK.enemies.map(function (c) { return { t: c[2], at: [c[0], c[1]], d: 0 }; }),
+      clear: clear,
+      palette: ['fwd', 'right', 'left', 'jump'].concat(MK.robot === 'carrier' ? ['pick', 'drop'] : MK.robot === 'builder' ? ['place', 'dig'] : ['attack']).concat(['wait', 'rep', 'if', 'while', 'until', 'set', 'add', 'call']),
+      wpalette: weapon ? ['energy', 'rep', 'if', 'while', 'set', 'add'] : null,
+      funcs: [{ name: 'A', params: ['n'] }], fpalette: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'place', 'dig', 'attack', 'wait', 'rep', 'if', 'while', 'set', 'add', 'call'].filter(function (o) { return o !== 'pick' && o !== 'drop' || MK.robot === 'carrier'; }),
+      conds: ['wallF', 'holeF', 'pathF', 'cargoF', 'carry', 'enemyF', 'rockF', 'safeF', 'atGoal', 'enemyLeft', 'cmp'], vals: ['hp', 'energy', 'x', 'z'],
+      vars: ['apple', 'banana', 'grape'], toks: ['apple', 'banana', 'grape', '@x', '@z', '@hp', '@energy'], ops: ['+', '-', '×', '÷', '%'],
+      wheres: ['front', 'below', 'above'], ranges: { energy: [1, 9], wrep: [1, 9], rep: [1, 20] },
+      model: [], intro: 'じぶんで作ったステージ。どんなプログラムでクリアできるかな？'
+    };
+    if (!st.goal) delete st.goal;
+    if (!weapon) delete st.wpalette;
+    st.target = { blocks: 0, turns: 0, ok: false }; st.hintOps = [];
+    return st;
+  }
+  $('mkPlay').addEventListener('click', function () {
+    var st = makerStage();
+    if (!st.clear.length) { AUDIO.sfx('nope'); toast('ゴール・おき場・敵・クリスタルのどれかを置いてね'); return; }
+    if (st.targets.length && st.cargos.length < st.targets.length) { AUDIO.sfx('nope'); toast('おき場の数だけ、にもつを置いてね'); return; }
+    AUDIO.sfx('tap'); openStage(st);
+  });
+  $('mkClear').addEventListener('click', function () { if (!confirmTwice('mkClear')) return; MK = defMaker(); saveMaker(); renderMaker(); });
+  $('mkBack').addEventListener('click', function () { AUDIO.sfx('tap'); showSelect(); });
+  function mkCode() { return 'RC1:' + btoa(unescape(encodeURIComponent(JSON.stringify(MK)))); }
+  $('mkCopy').addEventListener('click', function () {
+    var code = mkCode();
+    modalActs.cp = function () { var ta = $('mkTa'); ta.focus(); ta.select(); try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(function () { toast('コピーしました'); }); else { document.execCommand('copy'); toast('コピーしました'); } } catch (e) {} };
+    modalActs.close = closeModal;
+    modal('<h3>📋 ステージのコード</h3><p class="small">このコードを友だちにわたすと、「📥 よみこむ」で同じステージを遊べるよ。</p><textarea id="mkTa" style="width:100%;height:120px;font-size:12px" readonly>' + esc(code) + '</textarea><div class="mrow"><button class="btn primary" data-act="cp">コピー</button><button class="btn" data-act="close">とじる</button></div>');
+  });
+  $('mkLoad').addEventListener('click', function () {
+    modalActs.ld = function () {
+      var v = ($('mkTa').value || '').trim();
+      try {
+        if (v.indexOf('RC1:') !== 0) throw 0;
+        var m = JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));
+        if (!m || !m.h || !m.start || m.w > 10 || m.d > 10) throw 0;
+        MK = m; saveMaker(); closeModal(); renderMaker(); toast('よみこみました');
+      } catch (e) { toast('コードがよめなかった'); }
+    };
+    modalActs.close = closeModal;
+    modal('<h3>📥 コードをよみこむ</h3><textarea id="mkTa" style="width:100%;height:120px;font-size:12px" placeholder="RC1: から始まるコードをはりつけてね"></textarea><div class="mrow"><button class="btn primary" data-act="ld">よみこむ</button><button class="btn" data-act="close">やめる</button></div>');
+  });
 
   /* ---------- 設定・保護者メニュー ---------- */
   function openSettings() {
@@ -9209,7 +9558,7 @@ var VIEW = (function () {
     commit(function () { G.proj = SIM.normProject(G.st, spec); G.prog = G.proj[G.tab]; G.sel = { p: null, b: null, i: G.prog.length }; });
     renderTabs(); renderPalette(); renderProg();
   }
-  window.ROBOCODE = { save: function () { return save; }, report: buildReport, openStage: openStage, setProject: setProject, switchTab: switchTab, G: G };
+  window.ROBOCODE = { save: function () { return save; }, report: buildReport, openStage: openStage, setProject: setProject, switchTab: switchTab, openMaker: openMaker, G: G };
 })();
 </script>
 </body>
