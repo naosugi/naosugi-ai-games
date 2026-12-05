@@ -102,7 +102,12 @@ var NG = [
   ['9-3', [['fwd', 2], ['wait', 1], ['fwd', 6]], '決めうちで待つ'],
   ['9-4', { r0: [['attack'], ['fwd', 6]], weapon: [['energy', '+', '@hp']] }, '1回で全部ためる'],
   ['9-4', { r0: [['attack'], ['fwd', 6]], weapon: [['rep', 3, [['energy', '+', 3]]], ['energy', '+', 1]] }, '10だけ'],
-  ['10-6', { r0: [['while', ['not', '?atGoal'], [['right'], ['while', ['not', '?pathF'], [['left']]], ['fwd', 1]]]], weapon: [] }, '岩をこわさない']
+  ['10-6', { r0: [['while', ['not', '?atGoal'], [['right'], ['while', ['not', '?pathF'], [['left']]], ['fwd', 1]]]], weapon: [] }, '岩をこわさない'],
+  ['11-1', { r0: [['rep', 5, [['fwd', 1]]], ['attack'], ['fwd', 2]], weapon: [['energy', '+', 14]] }, '決めうちの数'],
+  ['12-1', [['say', 4], ['fwd', 3]], '決めうちの答え'],
+  ['12-3', [['while', ['not', '?opened'], [['add', 'apple', 1], ['say', 'apple']]], ['fwd', 3]], '1からじゅんばん（回数が足りない）'],
+  ['13-3', [['rep', 3, [['fwd', 1], ['if', ['>', '@boxL', '@boxNext'], [['swap']]]]]], '1回だけ'],
+  ['14-1', { r0: [['fwd', 3]], A: [] }, '決めうち']
 ];
 NG.forEach(function (t) {
   var r = runSpec(S[t[0]], t[1]);
@@ -112,9 +117,9 @@ NG.forEach(function (t) {
 });
 
 // 「はやい」が必要なステージは、決めうちの「待つ」ではクリアにならない
-[['9-5', { r0: S['9-5'].model.r0, r1: [['wait', 18], ['fwd', 10]] }], ['10-5', { r0: S['10-5'].model.r0, r1: [['wait', 9], ['while', '?pathF', [['fwd', 1]]], ['rep', 2, [['place', 'below'], ['fwd', 1]]], ['fwd', 1], ['right'], ['fwd', 1]], r2: [['wait', 24], ['fwd', 12]], weapon: S['10-5'].model.weapon }]].forEach(function (t) {
+[['13-5', { r0: [['rep', 5, [['call', 'P']]]], P: S['13-5'].model.P }], ['9-5', { r0: S['9-5'].model.r0, r1: [['wait', 18], ['fwd', 10]] }], ['10-5', { r0: S['10-5'].model.r0, r1: [['wait', 9], ['while', '?pathF', [['fwd', 1]]], ['rep', 2, [['place', 'below'], ['fwd', 1]]], ['fwd', 1], ['right'], ['fwd', 1]], r2: [['wait', 24], ['fwd', 12]], weapon: S['10-5'].model.weapon }]].forEach(function (t) {
   var r = runSpec(S[t[0]], t[1]), gg = SIM.grade(S[t[0]], r);
-  console.log('待つで決めうち ' + t[0] + ' : ' + r.status + (r.reason ? '（' + r.reason + '）' : '') + ' ターン' + r.turns + '（めやす' + S[t[0]].target.turns + '） 合格=' + gg.passed);
+  console.log('決めうち（はやいが必要） ' + t[0] + ' : ' + r.status + (r.reason ? '（' + r.reason + '）' : '') + ' ターン' + r.turns + '（めやす' + S[t[0]].target.turns + '） 合格=' + gg.passed);
   check(!gg.passed, t[0] + ' 決めうちの「待つ」で合格してしまう');
 });
 

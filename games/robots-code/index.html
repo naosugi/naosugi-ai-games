@@ -141,7 +141,7 @@ a{color:var(--cyan)}
 #gTabs .tab.on{background:var(--yellow);color:#3a2400;border-color:var(--yellow)}
 #gTabs .tab.on small{background:#fff3c4;color:#6a4a00}
 #gTabs .tab.k-weapon{border-color:var(--c-energy)}
-.op-set,.op-add,.op-sub{background:var(--c-var)}.op-call,.op-ret{background:var(--c-func)}.op-signal,.op-waitSig{background:var(--c-sig)}
+.op-set,.op-add,.op-sub{background:var(--c-var)}.op-call,.op-ret{background:var(--c-func)}.op-signal,.op-waitSig{background:var(--c-sig)}.op-say,.op-write{background:#2a8fb8}.op-swap{background:#b8622a}.op-wd{background:#8a3fd0}
 .blk .expr{font:inherit;font-weight:800;font-size:15px;color:#13204a;background:#fff;border-radius:8px;padding:4px 8px;min-width:44px}
 .exview{background:#0b1430;border-radius:12px;padding:12px;font-size:18px;font-weight:800;line-height:2;text-align:center}
 .exview .exat,.exview b{padding:2px 6px;border-radius:8px;cursor:pointer}
@@ -4543,7 +4543,11 @@ void main() {
     { ch: 7, name: 'へんすう', sub: 'へんすう・たし算とかけ算', skin: 'factory' },
     { ch: 8, name: 'ざひょう', sub: 'x と z・みんな同じプログラム', skin: 'sky' },
     { ch: 9, name: 'わり算とあまり', sub: 'わり算・あまり・あいず', skin: 'ocean' },
-    { ch: 10, name: 'かんすう', sub: 'かんすう・ひきすう・3台いっしょ', skin: 'castle' }
+    { ch: 10, name: 'かんすう', sub: 'かんすう・ひきすう・3台いっしょ', skin: 'castle' },
+    { ch: 11, name: 'ならんだ数', sub: 'ぜんぶたす・いちばん大きい・さがす', skin: 'library' },
+    { ch: 12, name: '数あて', sub: 'もっと大きい？小さい？・はんぶんずつ', skin: 'cave' },
+    { ch: 13, name: 'ならべかえ', sub: 'くらべて入れかえる', skin: 'city' },
+    { ch: 14, name: 'さいき', sub: 'じぶんを呼ぶかんすう', skin: 'space' }
   ];
 
   var STAGES = [
@@ -5188,6 +5192,227 @@ void main() {
       required: 'short',
       model: { r0: [['while', ['not', '?atGoal'], [['call', 'B']]]], B: [['right'], ['while', ['not', '?pathF'], [['if', '?rockF', [['attack']], [['left']]]]], ['fwd', 1]], weapon: [['while', ['<', '@energy', '@hp'], [['energy', '+', 3]]]] },
       intro: 'チャレンジ！ 6章のめいろに、道をふさぐ岩が出てきた。「右手のほうそく」で1歩進む動きをかんすうBにまとめて、岩があったらこわして進もう。めいろは3パターン。「みじかい」バッジが必要。'
+    },
+    /* ---------- 11章 ならんだ数 ---------- */
+    {
+      id: '11-1', ch: 11, name: 'ぜんぶたす', robot: 'weapon', h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      cargos: [[1, 1, 3], [2, 1, 1], [3, 1, 4], [4, 1, 1], [5, 1, 5]], rocks: [[7, 2, 14, 1]], goal: [7, 2], clear: ['goal'],
+      tests: [{ cargos: [[1, 1, 3], [2, 1, 1], [3, 1, 4], [4, 1, 1], [5, 1, 5]], rocks: [[7, 2, 14, 1]] }, { cargos: [[1, 1, 2], [2, 1, 7], [3, 1, 1], [4, 1, 8], [5, 1, 2]], rocks: [[7, 2, 20, 1]] }, { cargos: [[1, 1, 5], [2, 1, 5], [3, 1, 5], [4, 1, 5], [5, 1, 5]], rocks: [[7, 2, 25, 1]] }],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'set', 'add'], wpalette: ['energy', 'set', 'add'], vars: ['apple', 'banana'], conds: ['cmp', 'boxLF'], toks: ['apple', 'banana', '@boxL', '@x'], ops: ['+', '-', '%'],
+      model: { r0: [['rep', 5, [['fwd', 1], ['add', 'apple', '@boxL']]], ['attack'], ['fwd', 2]], weapon: [['energy', '+', 'apple']] },
+      intro: '左にならんだはこの数を、ぜんぶたした数がクリスタルの数。「左のはこの数」を🍎りんごにたしながら進もう。数はパターンごとにちがうよ。'
+    },
+    {
+      id: '11-2', ch: 11, name: 'いちばん大きい数', robot: 'weapon', h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      cargos: [[1, 1, 3], [2, 1, 9], [3, 1, 2], [4, 1, 7], [5, 1, 4]], rocks: [[7, 2, 9, 1]], goal: [7, 2], clear: ['goal'],
+      tests: [{ cargos: [[1, 1, 3], [2, 1, 9], [3, 1, 2], [4, 1, 7], [5, 1, 4]], rocks: [[7, 2, 9, 1]] }, { cargos: [[1, 1, 8], [2, 1, 1], [3, 1, 6], [4, 1, 2], [5, 1, 5]], rocks: [[7, 2, 8, 1]] }, { cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 10]], rocks: [[7, 2, 10, 1]] }],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'set', 'add'], wpalette: ['energy', 'set', 'add'], vars: ['apple', 'banana'], conds: ['cmp', 'boxLF'], toks: ['apple', 'banana', '@boxL', '@x'], ops: ['+', '-', '%'],
+      model: { r0: [['rep', 5, [['fwd', 1], ['if', ['>', '@boxL', 'apple'], [['set', 'apple', '@boxL']]]]], ['attack'], ['fwd', 2]], weapon: [['energy', '+', 'apple']] },
+      intro: 'クリスタルの数は、ならんだ中でいちばん大きい数。「今までより大きかったら、おぼえなおす」をくりかえそう。'
+    },
+    {
+      id: '11-3', ch: 11, name: '5いじょうをかぞえる', robot: 'weapon', h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      cargos: [[1, 1, 6], [2, 1, 2], [3, 1, 8], [4, 1, 5], [5, 1, 1]], rocks: [[7, 2, 3, 1]], goal: [7, 2], clear: ['goal'],
+      tests: [{ cargos: [[1, 1, 6], [2, 1, 2], [3, 1, 8], [4, 1, 5], [5, 1, 1]], rocks: [[7, 2, 3, 1]] }, { cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 9]], rocks: [[7, 2, 1, 1]] }, { cargos: [[1, 1, 7], [2, 1, 7], [3, 1, 7], [4, 1, 2], [5, 1, 7]], rocks: [[7, 2, 4, 1]] }],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'set', 'add'], wpalette: ['energy', 'set', 'add'], vars: ['apple', 'banana'], conds: ['cmp', 'boxLF'], toks: ['apple', 'banana', '@boxL', '@x'], ops: ['+', '-', '%'],
+      model: { r0: [['rep', 5, [['fwd', 1], ['if', ['≧', '@boxL', 5], [['add', 'apple', 1]]]]], ['attack'], ['fwd', 2]], weapon: [['energy', '+', 'apple']] },
+      intro: '5いじょう（5か、5より大きい）の数がいくつあるかが、クリスタルの数。'
+    },
+    {
+      id: '11-4', ch: 11, name: '7をさがす', robot: 'carrier', stopGoal: true, h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      cargos: [[1, 1, 2], [2, 1, 5], [3, 1, 7], [4, 1, 1], [5, 1, 4]], goal: [3, 2], clear: ['goal'],
+      tests: [{ cargos: [[1, 1, 2], [2, 1, 5], [3, 1, 7], [4, 1, 1], [5, 1, 4]], goal: [3, 2] }, { cargos: [[1, 1, 7], [2, 1, 3], [3, 1, 1], [4, 1, 2], [5, 1, 6]], goal: [1, 2] }, { cargos: [[1, 1, 1], [2, 1, 3], [3, 1, 5], [4, 1, 4], [5, 1, 7]], goal: [5, 2] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@x'],
+      model: [['while', ['≠', '@boxL', 7], [['fwd', 1]]]],
+      intro: '7のはこのとなりで止まろう。7がどこにあるかは、パターンごとにちがう。'
+    },
+    {
+      id: '11-5', ch: 11, name: 'いちばん大きいのはどこ', robot: 'carrier', stopGoal: true, coords: true, h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      cargos: [[1, 1, 3], [2, 1, 9], [3, 1, 2], [4, 1, 7], [5, 1, 4]], goal: [2, 2], clear: ['goal'],
+      tests: [{ cargos: [[1, 1, 3], [2, 1, 9], [3, 1, 2], [4, 1, 7], [5, 1, 4]], goal: [2, 2] }, { cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 10]], goal: [5, 2] }, { cargos: [[1, 1, 8], [2, 1, 1], [3, 1, 6], [4, 1, 2], [5, 1, 5]], goal: [1, 2] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add'], vars: ['apple', 'banana'], conds: ['cmp', 'boxLF'], toks: ['apple', 'banana', '@boxL', '@x'], ops: ['+', '-'],
+      model: [['rep', 5, [['fwd', 1], ['if', ['>', '@boxL', 'apple'], [['set', 'apple', '@boxL'], ['set', 'banana', '@x']]]]], ['right'], ['right'], ['while', ['>', '@x', 'banana'], [['fwd', 1]]]],
+      intro: 'いちばん大きい数のはこのとなりで止まろう。大きさといっしょに、その場所の x も🍌バナナにおぼえておくと、あとでもどれるよ。'
+    },
+    {
+      id: '11-6', ch: 11, name: 'チャレンジ：ぐうすうだけたす', robot: 'weapon', challenge: true, h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      cargos: [[1, 1, 3], [2, 1, 4], [3, 1, 6], [4, 1, 1], [5, 1, 8]], rocks: [[7, 2, 18, 1]], goal: [7, 2], clear: ['goal'],
+      tests: [{ cargos: [[1, 1, 3], [2, 1, 4], [3, 1, 6], [4, 1, 1], [5, 1, 8]], rocks: [[7, 2, 18, 1]] }, { cargos: [[1, 1, 2], [2, 1, 2], [3, 1, 2], [4, 1, 2], [5, 1, 2]], rocks: [[7, 2, 10, 1]] }, { cargos: [[1, 1, 1], [2, 1, 3], [3, 1, 5], [4, 1, 7], [5, 1, 10]], rocks: [[7, 2, 10, 1]] }],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'set', 'add'], wpalette: ['energy', 'set', 'add'], vars: ['apple', 'banana'], conds: ['cmp', 'boxLF'], toks: ['apple', 'banana', '@boxL', '@x'], ops: ['+', '-', '%'],
+      required: 'short',
+      model: { r0: [['rep', 5, [['fwd', 1], ['if', ['=', ['%', '@boxL', 2], 0], [['add', 'apple', '@boxL']]]]], ['attack'], ['fwd', 2]], weapon: [['energy', '+', 'apple']] },
+      intro: 'チャレンジ！ 2でわり切れる数（ぐうすう）だけをたした数がクリスタルの数。「あまり」を使おう。「みじかい」バッジが必要。'
+    },
+    /* ---------- 12章 数あて ---------- */
+    {
+      id: '12-1', ch: 12, name: 'あいことばのとびら', robot: 'carrier',
+      h: ['.2.', '.2.', '.2.', '.2.'], start: [1, 3, 0], goal: [1, 0], clear: ['goal'],
+      doors: [{ at: [1, 2], secret: 4, tries: 10 }],
+      tests: [{ doors: [{ at: [1, 2], secret: 4, tries: 10 }] }, { doors: [{ at: [1, 2], secret: 9, tries: 10 }] }, { doors: [{ at: [1, 2], secret: 1, tries: 10 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'say'], vars: ['apple'], conds: ['opened', 'big', 'small'], toks: ['apple'],
+      model: [['while', ['not', '?opened'], [['add', 'apple', 1], ['say', 'apple']]], ['fwd', 3]],
+      intro: 'とびらは、1〜10のどれか1つの数を言うと開く。10回まで言える。1から順番にためしてみよう。'
+    },
+    {
+      id: '12-2', ch: 12, name: 'もっと大きい？小さい？', robot: 'carrier',
+      h: ['.2.', '.2.', '.2.', '.2.'], start: [1, 3, 0], goal: [1, 0], clear: ['goal'],
+      doors: [{ at: [1, 2], secret: 17, tries: 11 }],
+      tests: [{ doors: [{ at: [1, 2], secret: 17, tries: 11 }] }, { doors: [{ at: [1, 2], secret: 3, tries: 11 }] }, { doors: [{ at: [1, 2], secret: 10, tries: 11 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'say'], vars: ['apple', 'banana', 'grape'], conds: ['opened', 'big', 'small'], toks: ['apple', 'banana', 'grape'], ops: ['+', '-', '÷'],
+      model: [['set', 'apple', 10], ['say', 'apple'], ['while', '?big', [['add', 'apple', 1], ['say', 'apple']]], ['while', '?small', [['sub', 'apple', 1], ['say', 'apple']]], ['fwd', 3]],
+      intro: '答えは1〜20。まちがえると、とびらが「もっと大きい」「もっと小さい」と教えてくれる。まん中の10から始めると、11回でかならず当たるよ。'
+    },
+    {
+      id: '12-3', ch: 12, name: 'はんぶんずつ', robot: 'carrier',
+      h: ['.2.', '.2.', '.2.', '.2.'], start: [1, 3, 0], goal: [1, 0], clear: ['goal'],
+      doors: [{ at: [1, 2], secret: 13, tries: 5 }],
+      tests: [{ doors: [{ at: [1, 2], secret: 13, tries: 5 }] }, { doors: [{ at: [1, 2], secret: 1, tries: 5 }] }, { doors: [{ at: [1, 2], secret: 16, tries: 5 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'say'], vars: ['apple', 'banana', 'grape'], conds: ['opened', 'big', 'small'], toks: ['apple', 'banana', 'grape'], ops: ['+', '-', '÷'],
+      model: [['set', 'apple', 1], ['set', 'banana', 16], ['while', ['not', '?opened'], [['set', 'grape', ['÷', ['+', 'apple', 'banana'], 2]], ['say', 'grape'], ['if', '?big', [['set', 'apple', ['+', 'grape', 1]]], [['set', 'banana', ['-', 'grape', 1]]]]]]].concat([['fwd', 3]]),
+      intro: '答えは1〜16で、5回しか言えない！ 🍎は「ありえるいちばん小さい数」、🍌は「いちばん大きい数」。いつもまん中🍇を言えば、のこりがはんぶんずつになるよ。'
+    },
+    {
+      id: '12-4', ch: 12, name: '1〜100を7回で', robot: 'carrier',
+      h: ['.2.', '.2.', '.2.', '.2.'], start: [1, 3, 0], goal: [1, 0], clear: ['goal'],
+      doors: [{ at: [1, 2], secret: 73, tries: 7 }],
+      tests: [{ doors: [{ at: [1, 2], secret: 73, tries: 7 }] }, { doors: [{ at: [1, 2], secret: 1, tries: 7 }] }, { doors: [{ at: [1, 2], secret: 100, tries: 7 }] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'say'], vars: ['apple', 'banana', 'grape'], conds: ['opened', 'big', 'small'], toks: ['apple', 'banana', 'grape'], ops: ['+', '-', '÷'],
+      ranges: { val: [0, 100] },
+      model: [['set', 'apple', 1], ['set', 'banana', 100], ['while', ['not', '?opened'], [['set', 'grape', ['÷', ['+', 'apple', 'banana'], 2]], ['say', 'grape'], ['if', '?big', [['set', 'apple', ['+', 'grape', 1]]], [['set', 'banana', ['-', 'grape', 1]]]]]]].concat([['fwd', 3]]),
+      intro: '1〜100の中から、たった7回で当てよう。はんぶんずつにするやり方（二分たんさく）なら、100こあってもすぐ見つかる。'
+    },
+    {
+      id: '12-5', ch: 12, name: 'とびらが3つ', robot: 'carrier',
+      h: ['.2.', '.2.', '.2.', '.2.', '.2.', '.2.', '.2.'], start: [1, 6, 0], goal: [1, 0], clear: ['goal'],
+      doors: [{ at: [1, 5], secret: 21, tries: 6 }, { at: [1, 3], secret: 50, tries: 6 }, { at: [1, 1], secret: 7, tries: 6 }],
+      funcs: [{ name: 'S', params: [] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'call'], fpalette: ['if', 'while', 'set', 'add', 'sub', 'say'], vars: ['apple', 'banana', 'grape'], conds: ['opened', 'big', 'small'], toks: ['apple', 'banana', 'grape'], ops: ['+', '-', '÷'],
+      ranges: { val: [0, 50] },
+      model: { r0: [['rep', 3, [['call', 'S'], ['fwd', 2]]]], S: [['set', 'apple', 1], ['set', 'banana', 50], ['while', ['not', '?opened'], [['set', 'grape', ['÷', ['+', 'apple', 'banana'], 2]], ['say', 'grape'], ['if', '?big', [['set', 'apple', ['+', 'grape', 1]]], [['set', 'banana', ['-', 'grape', 1]]]]]]] },
+      intro: 'とびらが3つ。どれも答えは1〜50で、6回まで。数あてのやり方をかんすうSにまとめて、3回使おう。'
+    },
+    {
+      id: '12-6', ch: 12, name: 'チャレンジ：ナゾのクリスタル', robot: 'weapon', challenge: true,
+      h: ['1111111', '2222222', '1111111'], start: [0, 1, 1], goal: [6, 1], clear: ['goal'],
+      rocks: [[3, 1, 61, 1, 7]],
+      tests: [{ rocks: [[3, 1, 61, 1, 7]] }, { rocks: [[3, 1, 1, 1, 7]] }, { rocks: [[3, 1, 88, 1, 7]] }],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'set', 'add', 'sub'], wpalette: ['energy', 'set'], vars: ['apple', 'banana', 'grape'], conds: ['targetF', 'big', 'small'], toks: ['apple', 'banana', 'grape'], ops: ['+', '-', '÷'],
+      ranges: { val: [0, 100] },
+      required: 'short',
+      model: { r0: [['set', 'apple', 1], ['set', 'banana', 100], ['while', '?targetF', [['set', 'grape', ['÷', ['+', 'apple', 'banana'], 2]], ['attack'], ['if', '?big', [['set', 'apple', ['+', 'grape', 1]]], [['set', 'banana', ['-', 'grape', 1]]]]]], ['fwd', 6]], weapon: [['energy', '+', 'grape']] },
+      intro: 'チャレンジ！ 数が見えないクリスタル（1〜100）。ぴったりでないとはね返るけど「もっと大きい／小さい」はわかる。7回までにこわそう。「みじかい」バッジが必要。'
+    },
+    /* ---------- 13章 ならべかえ ---------- */
+    {
+      id: '13-1', ch: 13, name: 'ひとつだけ入れかえる', robot: 'carrier',
+      h: ['111111', '222222', '222222', '111111'], start: [0, 2, 1], sortRow: { x: 1, z: 1, n: 4 }, clear: ['sorted'],
+      cargos: [[1, 1, 1], [2, 1, 3], [3, 1, 2], [4, 1, 4]],
+      tests: [{ cargos: [[1, 1, 1], [2, 1, 3], [3, 1, 2], [4, 1, 4]] }, { cargos: [[1, 1, 2], [2, 1, 1], [3, 1, 3], [4, 1, 4]] }, { cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 4], [4, 1, 3]] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@boxNext', '@x'],
+      model: [['fwd', 1], ['while', ['<', '@boxL', '@boxNext'], [['fwd', 1]]], ['swap']],
+      intro: 'はこを左から小さい順にならべよう。「入れかえる」は、左のはこと、その1つ前のはこをとりかえる。1か所だけ順番がちがうところがあるよ。'
+    },
+    {
+      id: '13-2', ch: 13, name: '大きいのを右へ', robot: 'carrier',
+      h: ['1111111', '2222222', '2222222', '1111111'], start: [0, 2, 1], sortRow: { x: 1, z: 1, n: 5 }, clear: ['sorted'],
+      cargos: [[1, 1, 3], [2, 1, 1], [3, 1, 2], [4, 1, 4], [5, 1, 5]],
+      tests: [{ cargos: [[1, 1, 3], [2, 1, 1], [3, 1, 2], [4, 1, 4], [5, 1, 5]] }, { cargos: [[1, 1, 1], [2, 1, 4], [3, 1, 2], [4, 1, 3], [5, 1, 5]] }, { cargos: [[1, 1, 5], [2, 1, 1], [3, 1, 2], [4, 1, 3], [5, 1, 4]] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@boxNext', '@x'],
+      model: [['rep', 4, [['fwd', 1], ['if', ['>', '@boxL', '@boxNext'], [['swap']]]]]],
+      intro: 'となりどうしをくらべて、左が大きかったら入れかえる。これを左から右へ1回やると、大きい数が右へ運ばれていくよ。'
+    },
+    {
+      id: '13-3', ch: 13, name: 'バブルソート', robot: 'carrier',
+      h: ['111111', '222222', '222222', '111111'], start: [0, 2, 1], sortRow: { x: 1, z: 1, n: 4 }, clear: ['sorted'],
+      cargos: [[1, 1, 4], [2, 1, 3], [3, 1, 2], [4, 1, 1]],
+      tests: [{ cargos: [[1, 1, 4], [2, 1, 3], [3, 1, 2], [4, 1, 1]] }, { cargos: [[1, 1, 2], [2, 1, 4], [3, 1, 1], [4, 1, 3]] }, { cargos: [[1, 1, 3], [2, 1, 1], [3, 1, 4], [4, 1, 2]] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@boxNext', '@x'],
+      model: [['rep', 3, [['rep', 3, [['fwd', 1], ['if', ['>', '@boxL', '@boxNext'], [['swap']]]]], ['right'], ['right'], ['fwd', 3], ['right'], ['right']]]],
+      intro: '「左から右へくらべて入れかえる」を何回かくりかえすと、ぜんぶならぶ。もどってくる動きも入れて、くりかえそう（バブルソート）。'
+    },
+    {
+      id: '13-4', ch: 13, name: '6こならべる', robot: 'carrier',
+      funcs: [{ name: 'P', params: [] }],
+      h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1], sortRow: { x: 1, z: 1, n: 6 }, clear: ['sorted'],
+      cargos: [[1, 1, 6], [2, 1, 2], [3, 1, 5], [4, 1, 1], [5, 1, 4], [6, 1, 3]],
+      tests: [{ cargos: [[1, 1, 6], [2, 1, 2], [3, 1, 5], [4, 1, 1], [5, 1, 4], [6, 1, 3]] }, { cargos: [[1, 1, 1], [2, 1, 6], [3, 1, 2], [4, 1, 5], [5, 1, 3], [6, 1, 4]] }, { cargos: [[1, 1, 6], [2, 1, 5], [3, 1, 4], [4, 1, 3], [5, 1, 2], [6, 1, 1]] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'call'], fpalette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@boxNext', '@x'],
+      model: { r0: [['rep', 5, [['call', 'P']]]], P: [['rep', 5, [['fwd', 1], ['if', ['>', '@boxL', '@boxNext'], [['swap']]]]], ['right'], ['right'], ['fwd', 5], ['right'], ['right']] },
+      intro: '6このはこ。1回分の動き（くらべて入れかえながら進み、もどる）をかんすうPにして、何回か使おう。'
+    },
+    {
+      id: '13-5', ch: 13, name: 'ならんだら止める', robot: 'carrier', final: true,
+      funcs: [{ name: 'P', params: [] }], required: 'fast', vars: ['apple'],
+      h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1], sortRow: { x: 1, z: 1, n: 6 }, clear: ['sorted'],
+      cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 5], [5, 1, 4], [6, 1, 6]],
+      tests: [{ cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 5], [5, 1, 4], [6, 1, 6]] }, { cargos: [[1, 1, 2], [2, 1, 1], [3, 1, 3], [4, 1, 4], [5, 1, 5], [6, 1, 6]] }, { cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 6], [6, 1, 5]] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'call'], fpalette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap', 'set'], conds: ['cmp', 'boxLF'], toks: ['apple', '@boxL', '@boxNext', '@x'],
+      model: { r0: [['set', 'apple', 1], ['while', ['=', 'apple', 1], [['set', 'apple', 0], ['call', 'P']]]], P: [['rep', 5, [['fwd', 1], ['if', ['>', '@boxL', '@boxNext'], [['swap'], ['set', 'apple', 1]]]]], ['right'], ['right'], ['fwd', 5], ['right'], ['right']] },
+      intro: 'ほとんどならんでいるはこ。このステージは、プログラムが終わったときにならんでいればクリア。1回も入れかえなかったら、もうならんでいる！ 入れかえたら🍎を1にして、🍎が1のあいだだけくりかえそう。「はやい」バッジが必要。'
+    },
+    {
+      id: '13-6', ch: 13, name: 'チャレンジ：大きい順', robot: 'carrier',
+      funcs: [{ name: 'P', params: [] }], challenge: true, required: 'short',
+      h: ['1111111', '2222222', '2222222', '1111111'], start: [0, 2, 1], sortRow: { x: 1, z: 1, n: 5, desc: true }, clear: ['sorted'],
+      cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 5]],
+      tests: [{ cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 5]] }, { cargos: [[1, 1, 3], [2, 1, 5], [3, 1, 1], [4, 1, 4], [5, 1, 2]] }, { cargos: [[1, 1, 2], [2, 1, 1], [3, 1, 5], [4, 1, 3], [5, 1, 4]] }],
+      palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'call'], fpalette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@boxNext', '@x'],
+      model: { r0: [['rep', 4, [['call', 'P']]]], P: [['rep', 4, [['fwd', 1], ['if', ['<', '@boxL', '@boxNext'], [['swap']]]]], ['right'], ['right'], ['fwd', 4], ['right'], ['right']] },
+      intro: 'チャレンジ！ こんどは左から大きい順にならべよう。「みじかい」バッジが必要。'
+    },
+    /* ---------- 14章 さいき ---------- */
+    {
+      id: '14-1', ch: 14, name: 'じぶんを呼ぶ', robot: 'carrier', stopGoal: true,
+      h: ['2.......', '22222222', '........'], start: [0, 1, 1], cargos: [[0, 0, 3]], goal: [3, 1], clear: ['goal'],
+      tests: [{ cargos: [[0, 0, 3]], goal: [3, 1] }, { cargos: [[0, 0, 5]], goal: [5, 1] }, { cargos: [[0, 0, 2]], goal: [2, 1] }],
+      funcs: [{ name: 'A', params: ['n'] }],
+      palette: ['fwd', 'right', 'left', 'call'], fpalette: ['fwd', 'right', 'left', 'if', 'call'], conds: ['cmp'], toks: ['@boxL'], ops: ['+', '-'],
+      model: { r0: [['call', 'A', ['@boxL']]], A: [['if', ['>', 'n', 0], [['fwd', 1], ['call', 'A', [['-', 'n', 1]]]]]] },
+      intro: 'かんすうの中で、そのかんすう自身を呼んでもいい（さいき）。「A(n)：もし n＞0 なら 1歩進んで A(n−1)」。左のはこの数だけ進んで止まろう。'
+    },
+    {
+      id: '14-2', ch: 14, name: 'さいきのうずまき', robot: 'carrier',
+      h: ['.......', '.22222.', '.2...2.', '.2.2.2.', '.2.222.', '.2.....', '.2.....', '.......'], start: [1, 6, 0], goal: [3, 3], clear: ['goal'],
+      funcs: [{ name: 'A', params: ['n'] }],
+      palette: ['fwd', 'right', 'left', 'call'], fpalette: ['fwd', 'right', 'left', 'if', 'call'], conds: ['cmp'], ops: ['+', '-'],
+      model: { r0: [['call', 'A', [5]]], A: [['if', ['>', 'n', 0], [['fwd', 'n'], ['right'], ['call', 'A', [['-', 'n', 1]]]]]] },
+      intro: '5、4、3、2、1とみじかくなるうずまき。A(n) の中で「n マス進んで右を向き、A(n−1)」。くりかえすを使わずに作ってみよう。'
+    },
+    {
+      id: '14-3', ch: 14, name: 'かいじょうのぶき', robot: 'weapon',
+      h: ['1111111', '2222222', '1111111'], start: [0, 1, 1], goal: [6, 1], clear: ['goal'],
+      rocks: [[2, 1, 6, 1], [4, 1, 24, 1], [6, 1, 120, 1]],
+      funcs: [{ name: 'F', params: ['n'] }], fcalls: ['F'],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'set', 'add'], wpalette: ['energy'], fpalette: ['if', 'ret'], vars: ['apple'], conds: ['cmp'], toks: ['apple'], ops: ['+', '-', '×'],
+      model: { r0: [['set', 'apple', 2], ['rep', 3, [['add', 'apple', 1], ['attack'], ['fwd', 2]]]], weapon: [['energy', '+', ['call', 'F', ['apple']]]], F: [['if', ['≦', 'n', 1], [['ret', 1]]], ['ret', ['×', 'n', ['call', 'F', [['-', 'n', 1]]]]]] },
+      intro: 'クリスタルは 6（3×2×1）、24（4×3×2×1）、120（5×4×3×2×1）。F(n) は「n × F(n−1)」を答えにして返す（F(1)は1）。ぶきで F(🍎) を使おう。'
+    },
+    {
+      id: '14-4', ch: 14, name: 'フィボナッチ', robot: 'weapon',
+      h: ['1111111', '2222222', '1111111'], start: [0, 1, 1], goal: [6, 1], clear: ['goal'],
+      rocks: [[2, 1, 5, 1], [4, 1, 8, 1], [6, 1, 13, 1]],
+      funcs: [{ name: 'F', params: ['n'] }], fcalls: ['F'],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'set', 'add'], wpalette: ['energy'], fpalette: ['if', 'ret'], vars: ['apple'], conds: ['cmp'], toks: ['apple'], ops: ['+', '-'],
+      model: { r0: [['set', 'apple', 4], ['rep', 3, [['add', 'apple', 1], ['attack'], ['fwd', 2]]]], weapon: [['energy', '+', ['call', 'F', ['apple']]]], F: [['if', ['≦', 'n', 2], [['ret', 1]]], ['ret', ['+', ['call', 'F', [['-', 'n', 1]]], ['call', 'F', [['-', 'n', 2]]]]]] },
+      intro: '1、1、2、3、5、8、13…と、前の2つをたしてできる数（フィボナッチ数）。F(n) = F(n−1) + F(n−2)。クリスタルは5番目・6番目・7番目だよ。'
+    },
+    {
+      id: '14-5', ch: 14, name: 'フラクタルの道', robot: 'carrier',
+      h: ['............', '.....22.....', '....2222....', '...22..22...', '..222..222..', '.2222..2222.', '............'], start: [1, 5, 1], goal: [10, 5], clear: ['goal'],
+      funcs: [{ name: 'K', params: ['n'] }],
+      palette: ['fwd', 'right', 'left', 'call'], fpalette: ['fwd', 'right', 'left', 'if', 'call'], conds: ['cmp'], ops: ['+', '-'],
+      model: { r0: [['call', 'K', [2]]], K: [['if', ['=', 'n', 0], [['fwd', 1]], [['call', 'K', [['-', 'n', 1]]], ['left'], ['call', 'K', [['-', 'n', 1]]], ['right'], ['call', 'K', [['-', 'n', 1]]], ['right'], ['call', 'K', [['-', 'n', 1]]], ['left'], ['call', 'K', [['-', 'n', 1]]]]]] },
+      intro: '小さな形の中に、同じ形がまた入っている道（フラクタル）。K(0) は1歩、K(n) は「K(n−1)・左・K(n−1)・右・K(n−1)・右・K(n−1)・左・K(n−1)」。K(2) で進もう。'
+    },
+    {
+      id: '14-6', ch: 14, name: 'チャレンジ：2ばいのうずまき', robot: 'weapon', challenge: true,
+      h: ['.......', '.22222.', '.....2.', '...2.2.', '...222.', '.......'], start: [1, 1, 1], goal: [3, 3], clear: ['goal'],
+      rocks: [[5, 1, 16, 1], [5, 4, 8, 1], [3, 4, 4, 1], [3, 3, 2, 1]],
+      funcs: [{ name: 'A', params: ['n'] }, { name: 'P', params: ['n'] }], fcalls: ['P'],
+      palette: ['fwd', 'right', 'left', 'attack', 'call'], wpalette: ['energy'], fpalette: ['fwd', 'right', 'left', 'attack', 'if', 'ret', 'call'], conds: ['cmp'], toks: ['@dist'], ops: ['+', '-', '×'],
+      required: 'short',
+      model: { r0: [['call', 'A', [4]]], A: [['if', ['>', 'n', 0], [['attack'], ['fwd', 'n'], ['right'], ['call', 'A', [['-', 'n', 1]]]]]], P: [['if', ['=', 'n', 0], [['ret', 1]]], ['ret', ['×', 2, ['call', 'P', [['-', 'n', 1]]]]]], weapon: [['energy', '+', ['call', 'P', ['@dist']]]] },
+      intro: 'チャレンジ！ うずまきの曲がりかどにクリスタル。数は「2を、クリスタルまでのきょりの数だけかけた数」（きょり3なら 2×2×2）。うずまきも、2ばいの計算も、さいきで作ろう。「みじかい」バッジが必要。'
     }
   ];
 
@@ -5239,12 +5464,17 @@ void main() {
     tooMuch: '1回にためられるエネルギーの数をこえた（へらして、ためたよ）',
     crash: 'ロボットどうしがぶつかった',
     deep: '関数の呼び出しが深すぎる',
+    noTries: 'ためせる回数をこえてしまった',
+    wrongCode: '暗号の答えがちがった',
     incomplete: 'プログラムが終わったけど、まだクリアしていない',
     leftEnemy: '敵がまだのこっている',
     leftBuild: '青いところが、まだぜんぶうまっていない',
     noBase: 'まだ拠点になっていない（かべは高さ2、出入り口はかどではないところに1つ）',
     leftRock: '岩がまだのこっている',
     notStop: 'ゴールでぴったり止まっていない',
+    notSorted: 'まだ小さい順にならんでいない',
+    leftPanel: 'まだ答えを書いていないパネルがある',
+    leftDoor: 'まだ開いていないとびらがある',
     limit: 'くりかえしが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
@@ -5411,7 +5641,7 @@ void main() {
     var gl = st.goals || (st.goal ? [st.goal] : []);
     gl.forEach(function (g) { w.goals.push({ x: g[0], y: g[2] != null ? g[2] : top(g[0], g[1]), z: g[1], rid: g[3] != null ? g[3] : null }); });
     w.goal = w.goals[0] || null;
-    (st.rocks || []).forEach(function (c, i) { w.rocks.push({ id: i, x: c[0], y: top(c[0], c[1]), z: c[1], hp: c[2], max: c[2], exact: !!c[3], alive: true }); });
+    (st.rocks || []).forEach(function (c, i) { w.rocks.push({ id: i, x: c[0], y: top(c[0], c[1]), z: c[1], hp: c[2], max: c[2], exact: !!c[3], hidden: !!c[4], left: c[4] || 0, alive: true }); });
     (st.marks || []).forEach(function (c) { w.marks[c[0] + ',' + c[1]] = c[2]; });
     (st.build || []).forEach(function (c) { w.ghosts.push({ x: c[0], y: c[1], z: c[2] }); });
     if (st.magma) {
@@ -5420,6 +5650,19 @@ void main() {
       w.magmaCount = (st.magma.pool || []).length;
     }
     if (st.base) w.base = st.base;
+    (st.doors || []).forEach(function (d, i) {
+      w.doors = w.doors || [];
+      var y = top(d.at[0], d.at[1]);
+      w.doors.push({ id: i, x: d.at[0], z: d.at[1], y: y, secret: d.secret, tries: d.tries, left: d.tries, open: false, last: null });
+      w.blocks[K(d.at[0], y, d.at[1])] = 'door'; w.blocks[K(d.at[0], y + 1, d.at[1])] = 'door';
+    });
+    (st.panels || []).forEach(function (pn, i) {
+      w.panels = w.panels || [];
+      var y = top(pn.at[0], pn.at[1]);
+      w.panels.push({ id: i, x: pn.at[0], z: pn.at[1], y: y, want: pn.want, got: null });
+      w.blocks[K(pn.at[0], y, pn.at[1])] = 'panel';
+    });
+    w.answer = 0;
     (st.lasers || []).forEach(function (g) { w.lasers = w.lasers || []; w.lasers.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
     (st.gates || []).forEach(function (g) { w.gates = w.gates || []; w.gates.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
     if (st.defend) w.defend = { x: st.defend[0], z: st.defend[1], turns: st.defend[2] };
@@ -5437,7 +5680,7 @@ void main() {
     return w;
   }
 
-  function breakable(t) { return t === 'grass' || t === 'dirt' || t === 'placed' || t === 'wood' || t === 'sand' || t === 'snow'; }
+  function breakable(t) { if (t === 'door' || t === 'panel') return false; return t === 'grass' || t === 'dirt' || t === 'placed' || t === 'wood' || t === 'sand' || t === 'snow'; }
 
   /* ---------- 実行 ---------- */
   function run(st0, project, vi) {
@@ -5485,6 +5728,25 @@ void main() {
     }
     function pos(r) { return { x: r.x, y: r.y, z: r.z, d: r.d }; }
     function front(r) { return { x: r.x + DX[r.d], z: r.z + DZ[r.d] }; }
+    function doorFront(r) {
+      var f = front(r);
+      for (var i = 0; i < (w.doors || []).length; i++) { var d = w.doors[i]; if (!d.open && d.x === f.x && d.z === f.z) return d; }
+      return null;
+    }
+    function panelFront(r) {
+      var f = front(r);
+      for (var i = 0; i < (w.panels || []).length; i++) { var p = w.panels[i]; if (p.x === f.x && p.z === f.z) return p; }
+      return null;
+    }
+    // 4次元：同じ大きさのせかいが x 方向に layerW ずつならんでいる
+    function wdTarget(r, dir) {
+      if (!st.layerW) return null;
+      var nx = r.x + dir * st.layerW;
+      if (!inMap(nx, r.z) || solid(nx, r.y, r.z) || robotAt(nx, r.y, r.z)) return null;
+      var ly = landY(nx, r.y, r.z);
+      if (ly === null || ly !== r.y) return null;
+      return nx;
+    }
     var H = { cargoAt: cargoAt, solid: solid, front: front, inMap: inMap, landY: landY, K: K, REASONS: REASONS, robotAt: robotAt, enemyAt: enemyAt, block: block };
 
     /* ---- センサー ---- */
@@ -5509,6 +5771,15 @@ void main() {
         case 'box': { var c = cargoAt(f.x, r.y, f.z); return c && c.num != null ? c.num : 0; }
         case 'boxR': { var d2 = (r.d + 1) % 4, c2 = cargoAt(f.x + DX[d2], r.y, f.z + DZ[d2]); return c2 && c2.num != null ? c2.num : 0; }
         case 'dist': tg = target(r); return tg ? tg.dist : 0;
+        case 'boxL': case 'boxLL': case 'boxLLL': case 'boxNext': {
+          var dl = (r.d + 3) % 4, k = v === 'boxL' ? 1 : v === 'boxLL' ? 2 : v === 'boxLLL' ? 3 : 1;
+          var bx = r.x + DX[dl] * k + (v === 'boxNext' ? DX[r.d] : 0), bz = r.z + DZ[dl] * k + (v === 'boxNext' ? DZ[r.d] : 0);
+          var cc = cargoAt(bx, r.y, bz); return cc && cc.num != null ? cc.num : 0;
+        }
+        case 'ans': return w.answer || 0;
+        case 'tries': { var dd = doorFront(r); return dd ? dd.left : 0; }
+        case 'w': return st.layerW ? Math.floor(r.x / st.layerW) : 0;
+        case 'lx': return st.layerW ? r.x % st.layerW : r.x;
       }
       if (w.senseVal) return w.senseVal(ctx, v, arg, H);
       return 0;
@@ -5530,6 +5801,11 @@ void main() {
         case 'etype': tg = ctx.tgt !== undefined ? ctx.tgt : target(r); return !!(tg && tg.kind === 'enemy' && tg.o.t === arg);
         case 'facing': tg = ctx.tgt !== undefined ? ctx.tgt : target(r); return !!(tg && tg.kind === 'enemy' && (tg.o.d + 2) % 4 === r.d);
         case 'enemyLeft': return w.enemies.some(function (e) { return e.alive; });
+        case 'big': return w.answer === 1;
+        case 'small': return w.answer === -1;
+        case 'opened': { var d0 = doorFront(r); return !d0 && w.answer === 0 && w.said; }
+        case 'boxLF': { var dl2 = (r.d + 3) % 4; return !!cargoAt(r.x + DX[dl2], r.y, r.z + DZ[dl2]); }
+        case 'pathW': return wdTarget(r, 1) != null;
       }
       if (w.senseBool) return w.senseBool(ctx, v, arg, H);
       return false;
@@ -5738,7 +6014,14 @@ void main() {
         act.events.push(ev);
         if (wres.E <= 0) { ev.blocked = 1; fail(act, 'noPower'); }
         if (tg.kind === 'rock') {
+          if (o.exact && o.hidden && wres.E !== o.hp) {
+            // ナゾのクリスタル：はね返るけど「もっと大きい／小さい」を教えてくれる（できなかった命令にはしない）
+            ev.bounce = 1; w.answer = o.hp > wres.E ? 1 : -1; w.said = true; ev.ans = w.answer; o.left--; ev.left = o.left;
+            if (o.left <= 0) fail(act, 'noTries');
+            return;
+          }
           if (o.exact && wres.E !== o.hp) { ev.bounce = 1; fail(act, 'notExact'); }
+          if (o.hidden) { w.answer = 0; ev.ans = 0; }
           var dmg = Math.max(0, wres.E);
           o.hp -= dmg; ev.dmg = dmg;
           if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; }
@@ -5752,10 +6035,46 @@ void main() {
           ev.hp = Math.max(0, o.hp);
         }
       },
-      swap: function (act, r) { act.kind = 'swap'; if (!w.swapAt || !w.swapAt(r, act, H)) fail(act, 'noSwap'); },
-      say: function (act, r, n, ctx) { act.kind = 'say'; var v = num(ctx, n.e, n); act.value = v; if (!w.sayAt || !w.sayAt(r, v, act, H)) fail(act, 'noDoor'); },
-      write: function (act, r, n, ctx) { act.kind = 'write'; var v = num(ctx, n.e, n); act.value = v; if (!w.writeAt || !w.writeAt(r, v, act, H)) fail(act, 'noPanel'); },
-      wd: function (act, r, n) { act.kind = 'wd'; if (!w.wdAt || !w.wdAt(r, n.dir, act, H)) fail(act, 'noDim'); }
+      swap: function (act, r) {
+        act.kind = 'swap';
+        var dl = (r.d + 3) % 4;
+        var a = cargoAt(r.x + DX[dl], r.y, r.z + DZ[dl]), b = cargoAt(r.x + DX[dl] + DX[r.d], r.y, r.z + DZ[dl] + DZ[r.d]);
+        if (!a || !b) fail(act, 'noSwap');
+        var ax = a.x, az = a.z; a.x = b.x; a.z = b.z; b.x = ax; b.z = az;
+        act.events.push({ type: 'swap', a: a.id, b: b.id, pa: { x: a.x, y: a.y, z: a.z }, pb: { x: b.x, y: b.y, z: b.z } });
+      },
+      say: function (act, r, n, ctx) {
+        act.kind = 'say';
+        var v = num(ctx, n.e, n); act.value = v;
+        var d = doorFront(r);
+        if (!d) fail(act, 'noDoor');
+        d.left--; w.said = true;
+        var ans = v === d.secret ? 0 : (d.secret > v ? 1 : -1);
+        w.answer = ans; d.last = v;
+        act.events.push({ type: 'say', id: d.id, v: v, ans: ans, left: d.left });
+        if (ans === 0) {
+          d.open = true;
+          delete w.blocks[K(d.x, d.y, d.z)]; delete w.blocks[K(d.x, d.y + 1, d.z)];
+          act.events.push({ type: 'doorOpen', id: d.id, x: d.x, y: d.y, z: d.z });
+        } else if (d.left <= 0) fail(act, 'noTries');
+      },
+      write: function (act, r, n, ctx) {
+        act.kind = 'write';
+        var v = num(ctx, n.e, n); act.value = v;
+        var p = panelFront(r);
+        if (!p) fail(act, 'noPanel');
+        p.got = v;
+        act.events.push({ type: 'write', id: p.id, v: v, ok: v === p.want });
+        if (v !== p.want) fail(act, 'wrongCode');
+      },
+      wd: function (act, r, n) {
+        act.kind = 'wd';
+        var nx = wdTarget(r, n.dir || 1);
+        if (nx == null) fail(act, 'noDim');
+        act.events.push({ type: 'wd', from: { x: r.x, y: r.y, z: r.z }, to: { x: nx, y: r.y, z: r.z } });
+        r.x = nx;
+        if (enemyAt(r.x, r.y, r.z)) fail(act, 'enemyHit');
+      }
     };
     function killEnemy(o, ev) {
       o.alive = false; o.hp = 0; ev.killed = 1;
@@ -5902,8 +6221,20 @@ void main() {
       return missing === 0 && doors === 1;
     }
     w.baseOk = baseOk;
+    function sortedOk() {
+      var sr = st.sortRow; if (!sr) return false;
+      var prev = -Infinity;
+      for (var i = 0; i < sr.n; i++) {
+        var c = cargoAt(sr.x + i * (sr.dx || 1), w.top(sr.x + i * (sr.dx || 1), sr.z), sr.z);
+        if (!c) return false;
+        if (sr.desc ? c.num > prev && i > 0 : c.num < prev) return false;
+        prev = c.num;
+      }
+      return true;
+    }
     function checkClear(final) {
       var cl = st.clear || [];
+      if (st.final && !final) return false;
       if (!cl.length) return false;
       return cl.every(function (c) {
         if (c === 'goal' && st.stopGoal && !final) return false;
@@ -5915,6 +6246,9 @@ void main() {
         if (c === 'build') return w.ghosts.every(function (g) { return solid(g.x, g.y, g.z); });
         if (c === 'base') return baseOk();
         if (c === 'defend') return w.defend && w.turn >= w.defend.turns;
+        if (c === 'sorted') return sortedOk();
+        if (c === 'panels') return (w.panels || []).every(function (p) { return p.got === p.want; });
+        if (c === 'doors') return (w.doors || []).every(function (d) { return d.open; });
         if (w.clearFns && w.clearFns[c]) return w.clearFns[c](H);
         return false;
       });
@@ -5929,6 +6263,9 @@ void main() {
         if (c === 'base' && !baseOk()) return 'noBase';
         if (c === 'rocks' && w.rocks.some(function (e) { return e.alive; })) return 'leftRock';
         if (c === 'goal' && st.stopGoal) return 'notStop';
+        if (c === 'sorted' && !sortedOk()) return 'notSorted';
+        if (c === 'panels') return 'leftPanel';
+        if (c === 'doors' && (w.doors || []).some(function (d) { return !d.open; })) return 'leftDoor';
       }
       return 'incomplete';
     }
@@ -5982,7 +6319,7 @@ void main() {
             seqIdx++;
           }
         }
-        if (!pending.length && st.stopGoal && ctxs.every(function (c) { return c.done; }) && checkClear(true)) { if (cur) cur.clear = true; result = { status: 'clear' }; break; }
+        if (!pending.length && (st.stopGoal || st.final) && ctxs.every(function (c) { return c.done; }) && checkClear(true)) { if (cur) cur.clear = true; result = { status: 'clear' }; break; }
         if (!pending.length) {
           if (!dynamic() || idle >= IDLE_TURNS) { result = { status: 'incomplete', code: whyNot(), reason: '' }; result.reason = REASONS[result.code]; break; }
           idle++;
@@ -6285,7 +6622,7 @@ var VIEW = (function () {
   var st = null, blocks = {}, W = 1, D = 1;
   var meshesByType = {};
   var robots = [], enemies = {}, rocks = {}, magmaMeshes = {}, ghosts = [], focus = 0;
-  var cargoMeshes = {}, switchMeshes = [], goalObjs = [], defendObj = null, gateObjs = [];
+  var cargoMeshes = {}, switchMeshes = [], goalObjs = [], defendObj = null, gateObjs = [], doorObjs = {}, panelObjs = {};
   function setGates(t) {
     gateObjs.forEach(function (o) {
       var open = (t % o.p) === o.open;
@@ -6401,6 +6738,13 @@ var VIEW = (function () {
       edge(g, 0xb08a3e);
     });
     var snow = tex(seed + 8, function (g, r) { noise(g, r, 0xf6f9ff, 0.06); edge(g, 0xc8d4e8); });
+    var door = tex(seed + 10, function (g, r) {
+      noise(g, r, 0x5a6478, 0.1); edge(g, 0x2b3140);
+      g.fillStyle = '#ffd34d'; g.fillRect(3, 3, 10, 6);
+      g.fillStyle = '#2b3140'; for (var i = 0; i < 3; i++) for (var j = 0; j < 2; j++) g.fillRect(4 + i * 3, 4 + j * 3, 2, 2);
+      g.fillStyle = '#65f6ff'; g.fillRect(6, 11, 4, 2);
+    });
+    var panel = tex(seed + 11, function (g, r) { noise(g, r, 0x23305a, 0.1); edge(g, 0x65f6ff); g.fillStyle = '#65f6ff'; g.fillRect(3, 3, 10, 1); g.fillRect(3, 12, 10, 1); });
     var rock = tex(seed + 9, function (g, r) {
       noise(g, r, 0x6d6874, 0.22);
       g.fillStyle = '#3c3842';
@@ -6412,8 +6756,8 @@ var VIEW = (function () {
     MATS = {
       grass: [mSide, mSide, mTop, mDirt, mSide, mSide],
       dirt: mDirt, stone: mStone, placed: mPlank, wood: mPlank, sand: lam(sand), snow: lam(snow),
-      crate: lam(crate), rock: lam(rock),
-      colors: { grass: S.grass, dirt: S.dirt, stone: S.stone, placed: 0xe0a24a, wood: 0xe0a24a, sand: 0xe6c46e, snow: 0xf6f9ff }
+      crate: lam(crate), rock: lam(rock), door: lam(door), panel: lam(panel),
+      colors: { grass: S.grass, dirt: S.dirt, stone: S.stone, placed: 0xe0a24a, wood: 0xe0a24a, sand: 0xe6c46e, snow: 0xf6f9ff, door: 0x5a6478, panel: 0x23305a }
     };
     return S;
   }
@@ -6568,7 +6912,7 @@ var VIEW = (function () {
       var m = new T.Mesh(BOX, MATS.crate);
       m.scale.set(0.72, 0.72, 0.72);
       m.position.set(c.x + 0.5, c.y + 0.36, c.z + 0.5);
-      if (c.num != null) { var lb = makeLabel(String(c.num), '#fff4d6', '#3a2400', 0.7); lb.position.set(0, 0.95, 0); m.add(lb); }
+      if (c.num != null) { var lb = makeLabel(numText(c.num), '#fff4d6', '#3a2400', 0.7); lb.position.set(0, 0.95, 0); m.add(lb); }
       markerGroup.add(m); cargoMeshes[c.id] = m;
     });
     (world.rocks || []).forEach(function (rk) { if (rk.alive) rocks[rk.id] = makeRock(rk); });
@@ -6597,6 +6941,15 @@ var VIEW = (function () {
       }
       var fl = makeFlag(); fl.position.set(b.x0 + b.w / 2, b.y, b.z0 + b.d / 2); markerGroup.add(fl);
     }
+    doorObjs = {}; panelObjs = {};
+    (world.doors || []).forEach(function (d) {
+      var lb = makeLabel('あと' + d.left + '回', '#1e2e66', '#ffffff', 0.44); lb.position.set(d.x + 0.5, d.y + 2.4, d.z + 0.5); markerGroup.add(lb);
+      doorObjs[d.id] = { label: lb, d: d };
+    });
+    (world.panels || []).forEach(function (pn) {
+      var lb = makeLabel('？', '#23305a', '#65f6ff', 0.5); lb.position.set(pn.x + 0.5, pn.y + 1.5, pn.z + 0.5); markerGroup.add(lb);
+      panelObjs[pn.id] = { label: lb };
+    });
     gateObjs = [];
     (world.gates || []).forEach(function (gt) {
       var g = new T.Group();
@@ -6651,6 +7004,7 @@ var VIEW = (function () {
     fitCamera(true);
     kick(1500);
   }
+  function numText(v) { return st && st.letters && v >= 1 && v <= 26 ? String.fromCharCode(64 + v) : String(v); }
   var markCache = {};
   function markTex(ch) {
     if (markCache[ch]) return markCache[ch];
@@ -6950,7 +7304,7 @@ var VIEW = (function () {
     } else {
       var m2 = new T.Mesh(BOX, MATS.rock); m2.scale.set(0.86, 0.8, 0.86); m2.position.y = 0.4; g.add(m2);
     }
-    var lb = makeLabel(String(rk.hp), rk.exact ? '#0b5d78' : '#2a2630', '#ffffff', 0.5);
+    var lb = makeLabel(rk.hidden ? '？' : String(rk.hp), rk.exact ? (rk.hidden ? '#5a1d78' : '#0b5d78') : '#2a2630', '#ffffff', 0.5);
     lb.position.set(0, 1.12, 0); g.add(lb);
     g.position.set(rk.x + 0.5, rk.y, rk.z + 0.5);
     markerGroup.add(g);
@@ -7315,6 +7669,50 @@ var VIEW = (function () {
       });
     } else if (k === 'attack') {
       promises.push(playAttack(R, a, dur));
+    } else if (k === 'say' || k === 'write') {
+      var hp2 = R.group.position;
+      if (a.value != null) popText(hp2.x, hp2.y + 1.35, hp2.z, (k === 'say' ? '「' + a.value + '」' : numText(a.value)), '#ffffff', '#1a2240');
+      promises.push(tween(dur, function (p) { R.head.rotation.x = -Math.sin(p * Math.PI) * 0.2; }));
+      a.events.forEach(function (ev) {
+        if (ev.type === 'say') {
+          var D0 = doorObjs[ev.id];
+          if (D0) {
+            setLabel(D0.label, ev.ans === 0 ? 'あたり！' : (ev.ans > 0 ? 'もっと大きい ↑' : 'もっと小さい ↓') + ' あと' + ev.left + '回', ev.ans === 0 ? '#2fae6a' : '#1e2e66');
+          }
+        } else if (ev.type === 'doorOpen') {
+          promises.push(tween(dur * 0.5, function () {}, dur * 0.5).then(function () {
+            delete blocks[ev.x + ',' + ev.y + ',' + ev.z]; delete blocks[ev.x + ',' + (ev.y + 1) + ',' + ev.z]; rebuildBlocks();
+            burst(ev.x + 0.5, ev.y + 1, ev.z + 0.5, [0xffd34d, 0x65f6ff, 0xffffff], 24, { speed: 2, up: 3, life: 0.9, size: 0.1, glow: true });
+          }));
+        } else if (ev.type === 'write') {
+          var P0 = panelObjs[ev.id];
+          if (P0) setLabel(P0.label, numText(ev.v), ev.ok ? '#2fae6a' : '#c0392b');
+          if (ev.ok) { var pp = P0.label.position; burst(pp.x, pp.y - 0.6, pp.z, [0x7dff9a, 0xffffff], 10, { speed: 1, up: 2, life: 0.6, size: 0.08, glow: true }); }
+        }
+      });
+    } else if (k === 'swap') {
+      swingArm(R, dur);
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'swap') return;
+        var ma = cargoMeshes[ev.a], mb = cargoMeshes[ev.b];
+        var A0 = ma.position.clone(), B0 = mb.position.clone();
+        promises.push(tween(dur, function (p) {
+          var q = ease(p);
+          ma.position.lerpVectors(A0, B0, q); ma.position.y = A0.y + Math.sin(p * Math.PI) * 0.6;
+          mb.position.lerpVectors(B0, A0, q); mb.position.y = B0.y + Math.sin(p * Math.PI) * 0.3;
+        }));
+      });
+    } else if (k === 'wd') {
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'wd') return;
+        var A4 = wp(ev.from), B4 = wp(ev.to);
+        burst(A4.x, A4.y + 0.5, A4.z, [0xb48cff, 0xff7ac8, 0xffffff], 16, { speed: 1.2, up: 1.5, life: 0.6, size: 0.09, glow: true });
+        promises.push(tween(dur * 0.4, function (p) { var s3 = 1 - p; g.scale.set(s3, s3, s3); }).then(function () {
+          g.position.set(B4.x, B4.y, B4.z);
+          burst(B4.x, B4.y + 0.5, B4.z, [0xb48cff, 0xff7ac8, 0xffffff], 16, { speed: 1.2, up: 1.5, life: 0.6, size: 0.09, glow: true });
+          return tween(dur * 0.4, function (p) { g.scale.set(p, p, p); });
+        }).then(function () { g.scale.set(1, 1, 1); }));
+      });
     } else if (k === 'wait') {
       promises.push(tween(dur, function (p) { R.head.position.y = 0.8 + Math.sin(p * Math.PI) * 0.04; }));
     } else {
@@ -7372,12 +7770,18 @@ var VIEW = (function () {
       var obj = ev.kind === 'rock' ? rocks[ev.id] : enemies[ev.id];
       if (!obj) return;
       var op = obj.group.position;
-      if (ev.bounce || ev.blocked) {
+      if ((ev.bounce || ev.blocked) && ev.ans == null) {
         burst(tx, ty, tz, [0xff9a3d, 0xffffff], 10, { speed: 1.6, up: 1.6, life: 0.4, size: 0.07, glow: true });
         popText(op.x, op.y + 1.4, op.z, '✕', '#ff5d73', '#ffffff');
         return tween(dur * 0.4, function (p) { obj.group.position.x = op.x + Math.sin(p * Math.PI * 6) * 0.04 * (1 - p); });
       }
       if (ev.dmg) popText(op.x, op.y + 1.4, op.z, '−' + ev.dmg, '#ff5d73', '#ffffff');
+      if (ev.ans != null && ev.bounce) {
+        popText(op.x, op.y + 1.8, op.z, ev.ans > 0 ? 'もっと大きい ↑' : 'もっと小さい ↓', '#5a1d78', '#ffffff');
+        setLabel(obj.label, '？ あと' + ev.left + '回');
+        burst(tx, ty, tz, [0xb48cff, 0xffffff], 8, { speed: 1.2, up: 1.4, life: 0.4, size: 0.07, glow: true });
+        return;
+      }
       if (ev.kind === 'rock') {
         setLabel(obj.label, String(ev.hp));
         if (ev.killed) {
@@ -7454,7 +7858,7 @@ var VIEW = (function () {
 })();
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v0.4';
+  var VERSION = 'v0.5';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES);
   var BY_ID = {};
@@ -7504,6 +7908,10 @@ var VIEW = (function () {
     call: { label: 'を使う', ico: '📦' },
     ret: { label: '答えにしてもどる', ico: '↩' },
     signal: { label: 'あいずを出す', ico: '🚩' },
+    say: { label: 'とびらに言う', ico: '💬' },
+    swap: { label: '左のはこを前ととりかえる', ico: '🔀' },
+    write: { label: 'パネルに書く', ico: '✏️' },
+    wd: { label: '4次元へ進む', ico: '🌀' },
     waitSig: { label: 'あいずまで待つ', ico: '⏱' }
   };
   var VARS = { apple: '🍎りんご', banana: '🍌バナナ', grape: '🍇ぶどう' };
@@ -7526,9 +7934,14 @@ var VIEW = (function () {
     enemyLeft: ['敵がのこっている', '敵がもういない'],
     'mark:R': ['足もとが右矢印', '足もとが右矢印じゃない'],
     'mark:L': ['足もとが左矢印', '足もとが左矢印じゃない'],
-    'mark:J': ['足もとがジャンプ矢印', '足もとがジャンプ矢印じゃない']
+    'mark:J': ['足もとがジャンプ矢印', '足もとがジャンプ矢印じゃない'],
+    big: ['とびらが「もっと大きい」', 'とびらが「もっと大きい」じゃない'],
+    small: ['とびらが「もっと小さい」', 'とびらが「もっと小さい」じゃない'],
+    opened: ['とびらが開いた', 'とびらがまだ開いていない'],
+    boxLF: ['左にはこがある', '左にはこがない'],
+    pathW: ['4次元の先に道がある', '4次元の先に道がない']
   };
-  var VALS = { hp: '前のつよさ', energy: 'エネルギー', x: 'ロボットのx', z: 'ロボットのz', turn: 'いまのターン', box: '前のはこの数', boxR: '右ななめ前のはこの数', dist: '前の的までのきょり', ans: 'とびらの答え', letter: '前の文字', armor: '前のかたさ' };
+  var VALS = { hp: '前のつよさ', energy: 'エネルギー', x: 'ロボットのx', z: 'ロボットのz', turn: 'いまのターン', box: '前のはこの数', boxR: '右ななめ前のはこの数', dist: '前の的までのきょり', ans: 'とびらの答え', letter: '前の文字', armor: '前のかたさ', boxL: '左のはこの数', boxLL: '2つ左のはこの数', boxLLL: '3つ左のはこの数', boxNext: '左ななめ前のはこの数', tries: 'のこりの回数', w: 'ロボットのw', lx: 'せかいの中のx' };
   var CMPS = ['=', '<', '>', '≠', '≦', '≧'];
   var CMPL = { '=': '＝', '<': '＜', '>': '＞', '≠': '≠', '≦': '≦', '≧': '≧' };
 
@@ -7571,6 +7984,9 @@ var VIEW = (function () {
     if (n.op === 'sub') return (VARS[n.v] || n.v) + ' から ' + exprText(n.e, hide) + ' をひく';
     if (n.op === 'call') return n.f + ' を使う' + (n.args && n.args.length ? '（' + n.args.map(function (a) { return exprText(a, hide); }).join(', ') + '）' : '');
     if (n.op === 'ret') return exprText(n.e, hide) + ' を答えにしてもどる';
+    if (n.op === 'say') return 'とびらに ' + exprText(n.e, hide) + ' と言う';
+    if (n.op === 'write') return 'パネルに ' + exprText(n.e, hide) + ' と書く';
+    if (n.op === 'wd') return '4次元の' + (n.dir < 0 ? 'うしろ' : '前') + 'へ進む';
     if (n.op === 'signal') return 'あいず「' + (SIGS[n.s] || n.s) + '」を出す';
     if (n.op === 'waitSig') return 'あいず「' + (SIGS[n.s] || n.s) + '」まで待つ';
     var s = d.label;
@@ -7966,6 +8382,10 @@ var VIEW = (function () {
       var fd = funcDef(n.f);
       inner += '<span>' + esc(n.f) + ' を使う</span>';
       (fd && fd.params || []).forEach(function (pn, i) { inner += '<span class="num">' + pn + '=</span>' + exprField(n.id, 'a' + i, (n.args || [])[i], range(G.st, 'arg', tab), 'e'); });
+    } else if (n.op === 'say' || n.op === 'write') {
+      inner += '<span>' + (n.op === 'say' ? 'とびらに' : 'パネルに') + '</span>' + exprField(n.id, 'e', n.e, range(G.st, 'val', tab), 'e') + '<span>' + (n.op === 'say' ? 'と言う' : 'と書く') + '</span>';
+    } else if (n.op === 'wd') {
+      inner += '<span>4次元の</span><select data-id="' + n.id + '" data-k="dir" aria-label="むき"><option value="1"' + (n.dir !== -1 ? ' selected' : '') + '>前</option><option value="-1"' + (n.dir === -1 ? ' selected' : '') + '>うしろ</option></select><span>へ進む</span>';
     } else if (n.op === 'ret') inner += exprField(n.id, 'e', n.e, range(G.st, 'val', tab), 'e') + '<span>を答えにしてもどる</span>';
     else if (n.op === 'signal' || n.op === 'waitSig') {
       inner += '<span>あいず</span><select data-id="' + n.id + '" data-k="s" aria-label="あいず">' + (G.st.signals || ['red']).map(function (v) { return '<option value="' + v + '"' + (n.s === v ? ' selected' : '') + '>' + SIGS[v] + '</option>'; }).join('') + '</select><span>' + (n.op === 'signal' ? 'を出す' : 'まで待つ') + '</span>';
@@ -8070,7 +8490,8 @@ var VIEW = (function () {
     if (op === 'until') n.c = firstCond();
     if (op === 'set' || op === 'add' || op === 'sub') { n.v = (G.st.vars || ['apple'])[0]; n.e = { k: 'num', v: op === 'set' ? 0 : 1 }; }
     if (op.indexOf('call:') === 0) { n.op = 'call'; n.f = op.slice(5); n.args = ((funcDef(n.f) || {}).params || []).map(function () { return { k: 'num', v: 1 }; }); }
-    if (op === 'ret') n.e = { k: 'num', v: 0 };
+    if (op === 'ret' || op === 'say' || op === 'write') n.e = { k: 'num', v: op === 'say' ? 1 : 0 };
+    if (op === 'wd') n.dir = 1;
     if (op === 'signal' || op === 'waitSig') n.s = (G.st.signals || ['red'])[0];
     return n;
   }
@@ -8116,6 +8537,7 @@ var VIEW = (function () {
     commit(function () {
       if (k === 'where') n.where = v;
       else if (k === 'v' || k === 's') n[k] = v;
+      else if (k === 'dir') n.dir = +v;
       else if (/^a\d$/.test(k)) { n.args = n.args || []; n.args[+k.slice(1)] = parseVal(v); }
       else if (k === 'n' || k === 'e') n[k] = parseVal(v);
       else if (k === 'c') {
@@ -8383,7 +8805,7 @@ var VIEW = (function () {
     return true;
   }
   var TOK = 0;
-  var KIND_SFX = { move: 'step', jump: 'jump', turn: 'turn', pick: 'pick', drop: 'drop', place: 'place', dig: 'dig', wait: 'tap', fallVoid: 'fall', attack: 'beam' };
+  var KIND_SFX = { move: 'step', jump: 'jump', turn: 'turn', pick: 'pick', drop: 'drop', place: 'place', dig: 'dig', wait: 'tap', fallVoid: 'fall', attack: 'beam', say: 'select', swap: 'pick', write: 'place', wd: 'unlock' };
   function playNext() {
     if (G.busy) return;
     if (G.idx >= G.records.length) { patternDone(); return; }
@@ -8401,6 +8823,8 @@ var VIEW = (function () {
       if (a.fall > 0) setTimeout(function () { AUDIO.sfx('land'); }, 360 / save.speed);
       a.events.forEach(function (e) {
         if (e.type === 'switch') setTimeout(function () { AUDIO.sfx('sw'); }, 220 / save.speed);
+        if (e.type === 'doorOpen' || (e.type === 'write' && e.ok)) setTimeout(function () { AUDIO.sfx('sw'); }, 250 / save.speed);
+        if (e.type === 'say' && e.ans !== 0) setTimeout(function () { AUDIO.sfx('nope'); }, 250 / save.speed);
         if (e.type === 'beam') { delay = 120 / save.speed; var s2 = e.killed ? 'kill' : (e.bounce || e.blocked) ? 'bounce' : e.dmg ? 'hit' : null; if (s2) setTimeout(function () { AUDIO.sfx(s2); }, delay); }
       });
     });
@@ -8409,7 +8833,7 @@ var VIEW = (function () {
     if (rec.en.some(function (e) { return e.events.some(function (x) { return x.type === 'die'; }); })) setTimeout(function () { AUDIO.sfx('kill'); }, 300 / save.speed);
     if (!rec.acts.length && rec.en.some(function (e) { return e.kind !== 'stay'; })) AUDIO.sfx('tap');
     var myTok = G.tok;
-    VIEW.play(rec, save.speed).then(function () {
+    VIEW.play(rec, save.speed).then(null, function (err) { try { console.error(err); } catch (e) {} }).then(function () {
       if (myTok !== G.tok) return;
       G.busy = false;
       var p = VIEW.getRobotPos();

@@ -43,12 +43,17 @@
     tooMuch: '1回にためられるエネルギーの数をこえた（へらして、ためたよ）',
     crash: 'ロボットどうしがぶつかった',
     deep: '関数の呼び出しが深すぎる',
+    noTries: 'ためせる回数をこえてしまった',
+    wrongCode: '暗号の答えがちがった',
     incomplete: 'プログラムが終わったけど、まだクリアしていない',
     leftEnemy: '敵がまだのこっている',
     leftBuild: '青いところが、まだぜんぶうまっていない',
     noBase: 'まだ拠点になっていない（かべは高さ2、出入り口はかどではないところに1つ）',
     leftRock: '岩がまだのこっている',
     notStop: 'ゴールでぴったり止まっていない',
+    notSorted: 'まだ小さい順にならんでいない',
+    leftPanel: 'まだ答えを書いていないパネルがある',
+    leftDoor: 'まだ開いていないとびらがある',
     limit: 'くりかえしが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
@@ -215,7 +220,7 @@
     var gl = st.goals || (st.goal ? [st.goal] : []);
     gl.forEach(function (g) { w.goals.push({ x: g[0], y: g[2] != null ? g[2] : top(g[0], g[1]), z: g[1], rid: g[3] != null ? g[3] : null }); });
     w.goal = w.goals[0] || null;
-    (st.rocks || []).forEach(function (c, i) { w.rocks.push({ id: i, x: c[0], y: top(c[0], c[1]), z: c[1], hp: c[2], max: c[2], exact: !!c[3], alive: true }); });
+    (st.rocks || []).forEach(function (c, i) { w.rocks.push({ id: i, x: c[0], y: top(c[0], c[1]), z: c[1], hp: c[2], max: c[2], exact: !!c[3], hidden: !!c[4], left: c[4] || 0, alive: true }); });
     (st.marks || []).forEach(function (c) { w.marks[c[0] + ',' + c[1]] = c[2]; });
     (st.build || []).forEach(function (c) { w.ghosts.push({ x: c[0], y: c[1], z: c[2] }); });
     if (st.magma) {
@@ -224,6 +229,19 @@
       w.magmaCount = (st.magma.pool || []).length;
     }
     if (st.base) w.base = st.base;
+    (st.doors || []).forEach(function (d, i) {
+      w.doors = w.doors || [];
+      var y = top(d.at[0], d.at[1]);
+      w.doors.push({ id: i, x: d.at[0], z: d.at[1], y: y, secret: d.secret, tries: d.tries, left: d.tries, open: false, last: null });
+      w.blocks[K(d.at[0], y, d.at[1])] = 'door'; w.blocks[K(d.at[0], y + 1, d.at[1])] = 'door';
+    });
+    (st.panels || []).forEach(function (pn, i) {
+      w.panels = w.panels || [];
+      var y = top(pn.at[0], pn.at[1]);
+      w.panels.push({ id: i, x: pn.at[0], z: pn.at[1], y: y, want: pn.want, got: null });
+      w.blocks[K(pn.at[0], y, pn.at[1])] = 'panel';
+    });
+    w.answer = 0;
     (st.lasers || []).forEach(function (g) { w.lasers = w.lasers || []; w.lasers.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
     (st.gates || []).forEach(function (g) { w.gates = w.gates || []; w.gates.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
     if (st.defend) w.defend = { x: st.defend[0], z: st.defend[1], turns: st.defend[2] };
@@ -241,7 +259,7 @@
     return w;
   }
 
-  function breakable(t) { return t === 'grass' || t === 'dirt' || t === 'placed' || t === 'wood' || t === 'sand' || t === 'snow'; }
+  function breakable(t) { if (t === 'door' || t === 'panel') return false; return t === 'grass' || t === 'dirt' || t === 'placed' || t === 'wood' || t === 'sand' || t === 'snow'; }
 
   /* ---------- 実行 ---------- */
   function run(st0, project, vi) {
@@ -289,6 +307,25 @@
     }
     function pos(r) { return { x: r.x, y: r.y, z: r.z, d: r.d }; }
     function front(r) { return { x: r.x + DX[r.d], z: r.z + DZ[r.d] }; }
+    function doorFront(r) {
+      var f = front(r);
+      for (var i = 0; i < (w.doors || []).length; i++) { var d = w.doors[i]; if (!d.open && d.x === f.x && d.z === f.z) return d; }
+      return null;
+    }
+    function panelFront(r) {
+      var f = front(r);
+      for (var i = 0; i < (w.panels || []).length; i++) { var p = w.panels[i]; if (p.x === f.x && p.z === f.z) return p; }
+      return null;
+    }
+    // 4次元：同じ大きさのせかいが x 方向に layerW ずつならんでいる
+    function wdTarget(r, dir) {
+      if (!st.layerW) return null;
+      var nx = r.x + dir * st.layerW;
+      if (!inMap(nx, r.z) || solid(nx, r.y, r.z) || robotAt(nx, r.y, r.z)) return null;
+      var ly = landY(nx, r.y, r.z);
+      if (ly === null || ly !== r.y) return null;
+      return nx;
+    }
     var H = { cargoAt: cargoAt, solid: solid, front: front, inMap: inMap, landY: landY, K: K, REASONS: REASONS, robotAt: robotAt, enemyAt: enemyAt, block: block };
 
     /* ---- センサー ---- */
@@ -313,6 +350,15 @@
         case 'box': { var c = cargoAt(f.x, r.y, f.z); return c && c.num != null ? c.num : 0; }
         case 'boxR': { var d2 = (r.d + 1) % 4, c2 = cargoAt(f.x + DX[d2], r.y, f.z + DZ[d2]); return c2 && c2.num != null ? c2.num : 0; }
         case 'dist': tg = target(r); return tg ? tg.dist : 0;
+        case 'boxL': case 'boxLL': case 'boxLLL': case 'boxNext': {
+          var dl = (r.d + 3) % 4, k = v === 'boxL' ? 1 : v === 'boxLL' ? 2 : v === 'boxLLL' ? 3 : 1;
+          var bx = r.x + DX[dl] * k + (v === 'boxNext' ? DX[r.d] : 0), bz = r.z + DZ[dl] * k + (v === 'boxNext' ? DZ[r.d] : 0);
+          var cc = cargoAt(bx, r.y, bz); return cc && cc.num != null ? cc.num : 0;
+        }
+        case 'ans': return w.answer || 0;
+        case 'tries': { var dd = doorFront(r); return dd ? dd.left : 0; }
+        case 'w': return st.layerW ? Math.floor(r.x / st.layerW) : 0;
+        case 'lx': return st.layerW ? r.x % st.layerW : r.x;
       }
       if (w.senseVal) return w.senseVal(ctx, v, arg, H);
       return 0;
@@ -334,6 +380,11 @@
         case 'etype': tg = ctx.tgt !== undefined ? ctx.tgt : target(r); return !!(tg && tg.kind === 'enemy' && tg.o.t === arg);
         case 'facing': tg = ctx.tgt !== undefined ? ctx.tgt : target(r); return !!(tg && tg.kind === 'enemy' && (tg.o.d + 2) % 4 === r.d);
         case 'enemyLeft': return w.enemies.some(function (e) { return e.alive; });
+        case 'big': return w.answer === 1;
+        case 'small': return w.answer === -1;
+        case 'opened': { var d0 = doorFront(r); return !d0 && w.answer === 0 && w.said; }
+        case 'boxLF': { var dl2 = (r.d + 3) % 4; return !!cargoAt(r.x + DX[dl2], r.y, r.z + DZ[dl2]); }
+        case 'pathW': return wdTarget(r, 1) != null;
       }
       if (w.senseBool) return w.senseBool(ctx, v, arg, H);
       return false;
@@ -542,7 +593,14 @@
         act.events.push(ev);
         if (wres.E <= 0) { ev.blocked = 1; fail(act, 'noPower'); }
         if (tg.kind === 'rock') {
+          if (o.exact && o.hidden && wres.E !== o.hp) {
+            // ナゾのクリスタル：はね返るけど「もっと大きい／小さい」を教えてくれる（できなかった命令にはしない）
+            ev.bounce = 1; w.answer = o.hp > wres.E ? 1 : -1; w.said = true; ev.ans = w.answer; o.left--; ev.left = o.left;
+            if (o.left <= 0) fail(act, 'noTries');
+            return;
+          }
           if (o.exact && wres.E !== o.hp) { ev.bounce = 1; fail(act, 'notExact'); }
+          if (o.hidden) { w.answer = 0; ev.ans = 0; }
           var dmg = Math.max(0, wres.E);
           o.hp -= dmg; ev.dmg = dmg;
           if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; }
@@ -556,10 +614,46 @@
           ev.hp = Math.max(0, o.hp);
         }
       },
-      swap: function (act, r) { act.kind = 'swap'; if (!w.swapAt || !w.swapAt(r, act, H)) fail(act, 'noSwap'); },
-      say: function (act, r, n, ctx) { act.kind = 'say'; var v = num(ctx, n.e, n); act.value = v; if (!w.sayAt || !w.sayAt(r, v, act, H)) fail(act, 'noDoor'); },
-      write: function (act, r, n, ctx) { act.kind = 'write'; var v = num(ctx, n.e, n); act.value = v; if (!w.writeAt || !w.writeAt(r, v, act, H)) fail(act, 'noPanel'); },
-      wd: function (act, r, n) { act.kind = 'wd'; if (!w.wdAt || !w.wdAt(r, n.dir, act, H)) fail(act, 'noDim'); }
+      swap: function (act, r) {
+        act.kind = 'swap';
+        var dl = (r.d + 3) % 4;
+        var a = cargoAt(r.x + DX[dl], r.y, r.z + DZ[dl]), b = cargoAt(r.x + DX[dl] + DX[r.d], r.y, r.z + DZ[dl] + DZ[r.d]);
+        if (!a || !b) fail(act, 'noSwap');
+        var ax = a.x, az = a.z; a.x = b.x; a.z = b.z; b.x = ax; b.z = az;
+        act.events.push({ type: 'swap', a: a.id, b: b.id, pa: { x: a.x, y: a.y, z: a.z }, pb: { x: b.x, y: b.y, z: b.z } });
+      },
+      say: function (act, r, n, ctx) {
+        act.kind = 'say';
+        var v = num(ctx, n.e, n); act.value = v;
+        var d = doorFront(r);
+        if (!d) fail(act, 'noDoor');
+        d.left--; w.said = true;
+        var ans = v === d.secret ? 0 : (d.secret > v ? 1 : -1);
+        w.answer = ans; d.last = v;
+        act.events.push({ type: 'say', id: d.id, v: v, ans: ans, left: d.left });
+        if (ans === 0) {
+          d.open = true;
+          delete w.blocks[K(d.x, d.y, d.z)]; delete w.blocks[K(d.x, d.y + 1, d.z)];
+          act.events.push({ type: 'doorOpen', id: d.id, x: d.x, y: d.y, z: d.z });
+        } else if (d.left <= 0) fail(act, 'noTries');
+      },
+      write: function (act, r, n, ctx) {
+        act.kind = 'write';
+        var v = num(ctx, n.e, n); act.value = v;
+        var p = panelFront(r);
+        if (!p) fail(act, 'noPanel');
+        p.got = v;
+        act.events.push({ type: 'write', id: p.id, v: v, ok: v === p.want });
+        if (v !== p.want) fail(act, 'wrongCode');
+      },
+      wd: function (act, r, n) {
+        act.kind = 'wd';
+        var nx = wdTarget(r, n.dir || 1);
+        if (nx == null) fail(act, 'noDim');
+        act.events.push({ type: 'wd', from: { x: r.x, y: r.y, z: r.z }, to: { x: nx, y: r.y, z: r.z } });
+        r.x = nx;
+        if (enemyAt(r.x, r.y, r.z)) fail(act, 'enemyHit');
+      }
     };
     function killEnemy(o, ev) {
       o.alive = false; o.hp = 0; ev.killed = 1;
@@ -706,8 +800,20 @@
       return missing === 0 && doors === 1;
     }
     w.baseOk = baseOk;
+    function sortedOk() {
+      var sr = st.sortRow; if (!sr) return false;
+      var prev = -Infinity;
+      for (var i = 0; i < sr.n; i++) {
+        var c = cargoAt(sr.x + i * (sr.dx || 1), w.top(sr.x + i * (sr.dx || 1), sr.z), sr.z);
+        if (!c) return false;
+        if (sr.desc ? c.num > prev && i > 0 : c.num < prev) return false;
+        prev = c.num;
+      }
+      return true;
+    }
     function checkClear(final) {
       var cl = st.clear || [];
+      if (st.final && !final) return false;
       if (!cl.length) return false;
       return cl.every(function (c) {
         if (c === 'goal' && st.stopGoal && !final) return false;
@@ -719,6 +825,9 @@
         if (c === 'build') return w.ghosts.every(function (g) { return solid(g.x, g.y, g.z); });
         if (c === 'base') return baseOk();
         if (c === 'defend') return w.defend && w.turn >= w.defend.turns;
+        if (c === 'sorted') return sortedOk();
+        if (c === 'panels') return (w.panels || []).every(function (p) { return p.got === p.want; });
+        if (c === 'doors') return (w.doors || []).every(function (d) { return d.open; });
         if (w.clearFns && w.clearFns[c]) return w.clearFns[c](H);
         return false;
       });
@@ -733,6 +842,9 @@
         if (c === 'base' && !baseOk()) return 'noBase';
         if (c === 'rocks' && w.rocks.some(function (e) { return e.alive; })) return 'leftRock';
         if (c === 'goal' && st.stopGoal) return 'notStop';
+        if (c === 'sorted' && !sortedOk()) return 'notSorted';
+        if (c === 'panels') return 'leftPanel';
+        if (c === 'doors' && (w.doors || []).some(function (d) { return !d.open; })) return 'leftDoor';
       }
       return 'incomplete';
     }
@@ -786,7 +898,7 @@
             seqIdx++;
           }
         }
-        if (!pending.length && st.stopGoal && ctxs.every(function (c) { return c.done; }) && checkClear(true)) { if (cur) cur.clear = true; result = { status: 'clear' }; break; }
+        if (!pending.length && (st.stopGoal || st.final) && ctxs.every(function (c) { return c.done; }) && checkClear(true)) { if (cur) cur.clear = true; result = { status: 'clear' }; break; }
         if (!pending.length) {
           if (!dynamic() || idle >= IDLE_TURNS) { result = { status: 'incomplete', code: whyNot(), reason: '' }; result.reason = REASONS[result.code]; break; }
           idle++;

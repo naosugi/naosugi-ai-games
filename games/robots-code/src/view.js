@@ -8,7 +8,7 @@ var VIEW = (function () {
   var st = null, blocks = {}, W = 1, D = 1;
   var meshesByType = {};
   var robots = [], enemies = {}, rocks = {}, magmaMeshes = {}, ghosts = [], focus = 0;
-  var cargoMeshes = {}, switchMeshes = [], goalObjs = [], defendObj = null, gateObjs = [];
+  var cargoMeshes = {}, switchMeshes = [], goalObjs = [], defendObj = null, gateObjs = [], doorObjs = {}, panelObjs = {};
   function setGates(t) {
     gateObjs.forEach(function (o) {
       var open = (t % o.p) === o.open;
@@ -124,6 +124,13 @@ var VIEW = (function () {
       edge(g, 0xb08a3e);
     });
     var snow = tex(seed + 8, function (g, r) { noise(g, r, 0xf6f9ff, 0.06); edge(g, 0xc8d4e8); });
+    var door = tex(seed + 10, function (g, r) {
+      noise(g, r, 0x5a6478, 0.1); edge(g, 0x2b3140);
+      g.fillStyle = '#ffd34d'; g.fillRect(3, 3, 10, 6);
+      g.fillStyle = '#2b3140'; for (var i = 0; i < 3; i++) for (var j = 0; j < 2; j++) g.fillRect(4 + i * 3, 4 + j * 3, 2, 2);
+      g.fillStyle = '#65f6ff'; g.fillRect(6, 11, 4, 2);
+    });
+    var panel = tex(seed + 11, function (g, r) { noise(g, r, 0x23305a, 0.1); edge(g, 0x65f6ff); g.fillStyle = '#65f6ff'; g.fillRect(3, 3, 10, 1); g.fillRect(3, 12, 10, 1); });
     var rock = tex(seed + 9, function (g, r) {
       noise(g, r, 0x6d6874, 0.22);
       g.fillStyle = '#3c3842';
@@ -135,8 +142,8 @@ var VIEW = (function () {
     MATS = {
       grass: [mSide, mSide, mTop, mDirt, mSide, mSide],
       dirt: mDirt, stone: mStone, placed: mPlank, wood: mPlank, sand: lam(sand), snow: lam(snow),
-      crate: lam(crate), rock: lam(rock),
-      colors: { grass: S.grass, dirt: S.dirt, stone: S.stone, placed: 0xe0a24a, wood: 0xe0a24a, sand: 0xe6c46e, snow: 0xf6f9ff }
+      crate: lam(crate), rock: lam(rock), door: lam(door), panel: lam(panel),
+      colors: { grass: S.grass, dirt: S.dirt, stone: S.stone, placed: 0xe0a24a, wood: 0xe0a24a, sand: 0xe6c46e, snow: 0xf6f9ff, door: 0x5a6478, panel: 0x23305a }
     };
     return S;
   }
@@ -291,7 +298,7 @@ var VIEW = (function () {
       var m = new T.Mesh(BOX, MATS.crate);
       m.scale.set(0.72, 0.72, 0.72);
       m.position.set(c.x + 0.5, c.y + 0.36, c.z + 0.5);
-      if (c.num != null) { var lb = makeLabel(String(c.num), '#fff4d6', '#3a2400', 0.7); lb.position.set(0, 0.95, 0); m.add(lb); }
+      if (c.num != null) { var lb = makeLabel(numText(c.num), '#fff4d6', '#3a2400', 0.7); lb.position.set(0, 0.95, 0); m.add(lb); }
       markerGroup.add(m); cargoMeshes[c.id] = m;
     });
     (world.rocks || []).forEach(function (rk) { if (rk.alive) rocks[rk.id] = makeRock(rk); });
@@ -320,6 +327,15 @@ var VIEW = (function () {
       }
       var fl = makeFlag(); fl.position.set(b.x0 + b.w / 2, b.y, b.z0 + b.d / 2); markerGroup.add(fl);
     }
+    doorObjs = {}; panelObjs = {};
+    (world.doors || []).forEach(function (d) {
+      var lb = makeLabel('あと' + d.left + '回', '#1e2e66', '#ffffff', 0.44); lb.position.set(d.x + 0.5, d.y + 2.4, d.z + 0.5); markerGroup.add(lb);
+      doorObjs[d.id] = { label: lb, d: d };
+    });
+    (world.panels || []).forEach(function (pn) {
+      var lb = makeLabel('？', '#23305a', '#65f6ff', 0.5); lb.position.set(pn.x + 0.5, pn.y + 1.5, pn.z + 0.5); markerGroup.add(lb);
+      panelObjs[pn.id] = { label: lb };
+    });
     gateObjs = [];
     (world.gates || []).forEach(function (gt) {
       var g = new T.Group();
@@ -374,6 +390,7 @@ var VIEW = (function () {
     fitCamera(true);
     kick(1500);
   }
+  function numText(v) { return st && st.letters && v >= 1 && v <= 26 ? String.fromCharCode(64 + v) : String(v); }
   var markCache = {};
   function markTex(ch) {
     if (markCache[ch]) return markCache[ch];
@@ -673,7 +690,7 @@ var VIEW = (function () {
     } else {
       var m2 = new T.Mesh(BOX, MATS.rock); m2.scale.set(0.86, 0.8, 0.86); m2.position.y = 0.4; g.add(m2);
     }
-    var lb = makeLabel(String(rk.hp), rk.exact ? '#0b5d78' : '#2a2630', '#ffffff', 0.5);
+    var lb = makeLabel(rk.hidden ? '？' : String(rk.hp), rk.exact ? (rk.hidden ? '#5a1d78' : '#0b5d78') : '#2a2630', '#ffffff', 0.5);
     lb.position.set(0, 1.12, 0); g.add(lb);
     g.position.set(rk.x + 0.5, rk.y, rk.z + 0.5);
     markerGroup.add(g);
@@ -1038,6 +1055,50 @@ var VIEW = (function () {
       });
     } else if (k === 'attack') {
       promises.push(playAttack(R, a, dur));
+    } else if (k === 'say' || k === 'write') {
+      var hp2 = R.group.position;
+      if (a.value != null) popText(hp2.x, hp2.y + 1.35, hp2.z, (k === 'say' ? '「' + a.value + '」' : numText(a.value)), '#ffffff', '#1a2240');
+      promises.push(tween(dur, function (p) { R.head.rotation.x = -Math.sin(p * Math.PI) * 0.2; }));
+      a.events.forEach(function (ev) {
+        if (ev.type === 'say') {
+          var D0 = doorObjs[ev.id];
+          if (D0) {
+            setLabel(D0.label, ev.ans === 0 ? 'あたり！' : (ev.ans > 0 ? 'もっと大きい ↑' : 'もっと小さい ↓') + ' あと' + ev.left + '回', ev.ans === 0 ? '#2fae6a' : '#1e2e66');
+          }
+        } else if (ev.type === 'doorOpen') {
+          promises.push(tween(dur * 0.5, function () {}, dur * 0.5).then(function () {
+            delete blocks[ev.x + ',' + ev.y + ',' + ev.z]; delete blocks[ev.x + ',' + (ev.y + 1) + ',' + ev.z]; rebuildBlocks();
+            burst(ev.x + 0.5, ev.y + 1, ev.z + 0.5, [0xffd34d, 0x65f6ff, 0xffffff], 24, { speed: 2, up: 3, life: 0.9, size: 0.1, glow: true });
+          }));
+        } else if (ev.type === 'write') {
+          var P0 = panelObjs[ev.id];
+          if (P0) setLabel(P0.label, numText(ev.v), ev.ok ? '#2fae6a' : '#c0392b');
+          if (ev.ok) { var pp = P0.label.position; burst(pp.x, pp.y - 0.6, pp.z, [0x7dff9a, 0xffffff], 10, { speed: 1, up: 2, life: 0.6, size: 0.08, glow: true }); }
+        }
+      });
+    } else if (k === 'swap') {
+      swingArm(R, dur);
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'swap') return;
+        var ma = cargoMeshes[ev.a], mb = cargoMeshes[ev.b];
+        var A0 = ma.position.clone(), B0 = mb.position.clone();
+        promises.push(tween(dur, function (p) {
+          var q = ease(p);
+          ma.position.lerpVectors(A0, B0, q); ma.position.y = A0.y + Math.sin(p * Math.PI) * 0.6;
+          mb.position.lerpVectors(B0, A0, q); mb.position.y = B0.y + Math.sin(p * Math.PI) * 0.3;
+        }));
+      });
+    } else if (k === 'wd') {
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'wd') return;
+        var A4 = wp(ev.from), B4 = wp(ev.to);
+        burst(A4.x, A4.y + 0.5, A4.z, [0xb48cff, 0xff7ac8, 0xffffff], 16, { speed: 1.2, up: 1.5, life: 0.6, size: 0.09, glow: true });
+        promises.push(tween(dur * 0.4, function (p) { var s3 = 1 - p; g.scale.set(s3, s3, s3); }).then(function () {
+          g.position.set(B4.x, B4.y, B4.z);
+          burst(B4.x, B4.y + 0.5, B4.z, [0xb48cff, 0xff7ac8, 0xffffff], 16, { speed: 1.2, up: 1.5, life: 0.6, size: 0.09, glow: true });
+          return tween(dur * 0.4, function (p) { g.scale.set(p, p, p); });
+        }).then(function () { g.scale.set(1, 1, 1); }));
+      });
     } else if (k === 'wait') {
       promises.push(tween(dur, function (p) { R.head.position.y = 0.8 + Math.sin(p * Math.PI) * 0.04; }));
     } else {
@@ -1095,12 +1156,18 @@ var VIEW = (function () {
       var obj = ev.kind === 'rock' ? rocks[ev.id] : enemies[ev.id];
       if (!obj) return;
       var op = obj.group.position;
-      if (ev.bounce || ev.blocked) {
+      if ((ev.bounce || ev.blocked) && ev.ans == null) {
         burst(tx, ty, tz, [0xff9a3d, 0xffffff], 10, { speed: 1.6, up: 1.6, life: 0.4, size: 0.07, glow: true });
         popText(op.x, op.y + 1.4, op.z, '✕', '#ff5d73', '#ffffff');
         return tween(dur * 0.4, function (p) { obj.group.position.x = op.x + Math.sin(p * Math.PI * 6) * 0.04 * (1 - p); });
       }
       if (ev.dmg) popText(op.x, op.y + 1.4, op.z, '−' + ev.dmg, '#ff5d73', '#ffffff');
+      if (ev.ans != null && ev.bounce) {
+        popText(op.x, op.y + 1.8, op.z, ev.ans > 0 ? 'もっと大きい ↑' : 'もっと小さい ↓', '#5a1d78', '#ffffff');
+        setLabel(obj.label, '？ あと' + ev.left + '回');
+        burst(tx, ty, tz, [0xb48cff, 0xffffff], 8, { speed: 1.2, up: 1.4, life: 0.4, size: 0.07, glow: true });
+        return;
+      }
       if (ev.kind === 'rock') {
         setLabel(obj.label, String(ev.hp));
         if (ev.killed) {

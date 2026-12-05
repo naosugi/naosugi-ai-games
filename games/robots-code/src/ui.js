@@ -1,6 +1,6 @@
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v0.4';
+  var VERSION = 'v0.5';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES);
   var BY_ID = {};
@@ -50,6 +50,10 @@
     call: { label: 'を使う', ico: '📦' },
     ret: { label: '答えにしてもどる', ico: '↩' },
     signal: { label: 'あいずを出す', ico: '🚩' },
+    say: { label: 'とびらに言う', ico: '💬' },
+    swap: { label: '左のはこを前ととりかえる', ico: '🔀' },
+    write: { label: 'パネルに書く', ico: '✏️' },
+    wd: { label: '4次元へ進む', ico: '🌀' },
     waitSig: { label: 'あいずまで待つ', ico: '⏱' }
   };
   var VARS = { apple: '🍎りんご', banana: '🍌バナナ', grape: '🍇ぶどう' };
@@ -72,9 +76,14 @@
     enemyLeft: ['敵がのこっている', '敵がもういない'],
     'mark:R': ['足もとが右矢印', '足もとが右矢印じゃない'],
     'mark:L': ['足もとが左矢印', '足もとが左矢印じゃない'],
-    'mark:J': ['足もとがジャンプ矢印', '足もとがジャンプ矢印じゃない']
+    'mark:J': ['足もとがジャンプ矢印', '足もとがジャンプ矢印じゃない'],
+    big: ['とびらが「もっと大きい」', 'とびらが「もっと大きい」じゃない'],
+    small: ['とびらが「もっと小さい」', 'とびらが「もっと小さい」じゃない'],
+    opened: ['とびらが開いた', 'とびらがまだ開いていない'],
+    boxLF: ['左にはこがある', '左にはこがない'],
+    pathW: ['4次元の先に道がある', '4次元の先に道がない']
   };
-  var VALS = { hp: '前のつよさ', energy: 'エネルギー', x: 'ロボットのx', z: 'ロボットのz', turn: 'いまのターン', box: '前のはこの数', boxR: '右ななめ前のはこの数', dist: '前の的までのきょり', ans: 'とびらの答え', letter: '前の文字', armor: '前のかたさ' };
+  var VALS = { hp: '前のつよさ', energy: 'エネルギー', x: 'ロボットのx', z: 'ロボットのz', turn: 'いまのターン', box: '前のはこの数', boxR: '右ななめ前のはこの数', dist: '前の的までのきょり', ans: 'とびらの答え', letter: '前の文字', armor: '前のかたさ', boxL: '左のはこの数', boxLL: '2つ左のはこの数', boxLLL: '3つ左のはこの数', boxNext: '左ななめ前のはこの数', tries: 'のこりの回数', w: 'ロボットのw', lx: 'せかいの中のx' };
   var CMPS = ['=', '<', '>', '≠', '≦', '≧'];
   var CMPL = { '=': '＝', '<': '＜', '>': '＞', '≠': '≠', '≦': '≦', '≧': '≧' };
 
@@ -117,6 +126,9 @@
     if (n.op === 'sub') return (VARS[n.v] || n.v) + ' から ' + exprText(n.e, hide) + ' をひく';
     if (n.op === 'call') return n.f + ' を使う' + (n.args && n.args.length ? '（' + n.args.map(function (a) { return exprText(a, hide); }).join(', ') + '）' : '');
     if (n.op === 'ret') return exprText(n.e, hide) + ' を答えにしてもどる';
+    if (n.op === 'say') return 'とびらに ' + exprText(n.e, hide) + ' と言う';
+    if (n.op === 'write') return 'パネルに ' + exprText(n.e, hide) + ' と書く';
+    if (n.op === 'wd') return '4次元の' + (n.dir < 0 ? 'うしろ' : '前') + 'へ進む';
     if (n.op === 'signal') return 'あいず「' + (SIGS[n.s] || n.s) + '」を出す';
     if (n.op === 'waitSig') return 'あいず「' + (SIGS[n.s] || n.s) + '」まで待つ';
     var s = d.label;
@@ -512,6 +524,10 @@
       var fd = funcDef(n.f);
       inner += '<span>' + esc(n.f) + ' を使う</span>';
       (fd && fd.params || []).forEach(function (pn, i) { inner += '<span class="num">' + pn + '=</span>' + exprField(n.id, 'a' + i, (n.args || [])[i], range(G.st, 'arg', tab), 'e'); });
+    } else if (n.op === 'say' || n.op === 'write') {
+      inner += '<span>' + (n.op === 'say' ? 'とびらに' : 'パネルに') + '</span>' + exprField(n.id, 'e', n.e, range(G.st, 'val', tab), 'e') + '<span>' + (n.op === 'say' ? 'と言う' : 'と書く') + '</span>';
+    } else if (n.op === 'wd') {
+      inner += '<span>4次元の</span><select data-id="' + n.id + '" data-k="dir" aria-label="むき"><option value="1"' + (n.dir !== -1 ? ' selected' : '') + '>前</option><option value="-1"' + (n.dir === -1 ? ' selected' : '') + '>うしろ</option></select><span>へ進む</span>';
     } else if (n.op === 'ret') inner += exprField(n.id, 'e', n.e, range(G.st, 'val', tab), 'e') + '<span>を答えにしてもどる</span>';
     else if (n.op === 'signal' || n.op === 'waitSig') {
       inner += '<span>あいず</span><select data-id="' + n.id + '" data-k="s" aria-label="あいず">' + (G.st.signals || ['red']).map(function (v) { return '<option value="' + v + '"' + (n.s === v ? ' selected' : '') + '>' + SIGS[v] + '</option>'; }).join('') + '</select><span>' + (n.op === 'signal' ? 'を出す' : 'まで待つ') + '</span>';
@@ -616,7 +632,8 @@
     if (op === 'until') n.c = firstCond();
     if (op === 'set' || op === 'add' || op === 'sub') { n.v = (G.st.vars || ['apple'])[0]; n.e = { k: 'num', v: op === 'set' ? 0 : 1 }; }
     if (op.indexOf('call:') === 0) { n.op = 'call'; n.f = op.slice(5); n.args = ((funcDef(n.f) || {}).params || []).map(function () { return { k: 'num', v: 1 }; }); }
-    if (op === 'ret') n.e = { k: 'num', v: 0 };
+    if (op === 'ret' || op === 'say' || op === 'write') n.e = { k: 'num', v: op === 'say' ? 1 : 0 };
+    if (op === 'wd') n.dir = 1;
     if (op === 'signal' || op === 'waitSig') n.s = (G.st.signals || ['red'])[0];
     return n;
   }
@@ -662,6 +679,7 @@
     commit(function () {
       if (k === 'where') n.where = v;
       else if (k === 'v' || k === 's') n[k] = v;
+      else if (k === 'dir') n.dir = +v;
       else if (/^a\d$/.test(k)) { n.args = n.args || []; n.args[+k.slice(1)] = parseVal(v); }
       else if (k === 'n' || k === 'e') n[k] = parseVal(v);
       else if (k === 'c') {
@@ -929,7 +947,7 @@
     return true;
   }
   var TOK = 0;
-  var KIND_SFX = { move: 'step', jump: 'jump', turn: 'turn', pick: 'pick', drop: 'drop', place: 'place', dig: 'dig', wait: 'tap', fallVoid: 'fall', attack: 'beam' };
+  var KIND_SFX = { move: 'step', jump: 'jump', turn: 'turn', pick: 'pick', drop: 'drop', place: 'place', dig: 'dig', wait: 'tap', fallVoid: 'fall', attack: 'beam', say: 'select', swap: 'pick', write: 'place', wd: 'unlock' };
   function playNext() {
     if (G.busy) return;
     if (G.idx >= G.records.length) { patternDone(); return; }
@@ -947,6 +965,8 @@
       if (a.fall > 0) setTimeout(function () { AUDIO.sfx('land'); }, 360 / save.speed);
       a.events.forEach(function (e) {
         if (e.type === 'switch') setTimeout(function () { AUDIO.sfx('sw'); }, 220 / save.speed);
+        if (e.type === 'doorOpen' || (e.type === 'write' && e.ok)) setTimeout(function () { AUDIO.sfx('sw'); }, 250 / save.speed);
+        if (e.type === 'say' && e.ans !== 0) setTimeout(function () { AUDIO.sfx('nope'); }, 250 / save.speed);
         if (e.type === 'beam') { delay = 120 / save.speed; var s2 = e.killed ? 'kill' : (e.bounce || e.blocked) ? 'bounce' : e.dmg ? 'hit' : null; if (s2) setTimeout(function () { AUDIO.sfx(s2); }, delay); }
       });
     });
@@ -955,7 +975,7 @@
     if (rec.en.some(function (e) { return e.events.some(function (x) { return x.type === 'die'; }); })) setTimeout(function () { AUDIO.sfx('kill'); }, 300 / save.speed);
     if (!rec.acts.length && rec.en.some(function (e) { return e.kind !== 'stay'; })) AUDIO.sfx('tap');
     var myTok = G.tok;
-    VIEW.play(rec, save.speed).then(function () {
+    VIEW.play(rec, save.speed).then(null, function (err) { try { console.error(err); } catch (e) {} }).then(function () {
       if (myTok !== G.tok) return;
       G.busy = false;
       var p = VIEW.getRobotPos();
