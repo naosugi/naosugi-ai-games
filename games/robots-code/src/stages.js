@@ -9,7 +9,7 @@
   var CHAPTERS = [
     { ch: 1, name: '動かす', sub: '前に進む・向きをかえる・ジャンプ・荷物', skin: 'grass' },
     { ch: 2, name: 'くり返し', sub: 'くり返す・工事ロボ', skin: 'forest' },
-    { ch: 3, name: '武器', sub: '武器ロボ・武器のプログラム・敵', skin: 'volcano' },
+    { ch: 3, name: '武器', sub: '武器ロボ・ビームのプログラム・敵', skin: 'volcano' },
     { ch: 4, name: '建築', sub: '前の上・くり返しの中のくり返し・マグマ', skin: 'village' },
     { ch: 5, name: 'もしも', sub: 'もし〜なら・センサー', skin: 'desert' },
     { ch: 6, name: '〜の間', sub: '〜の間くり返す・〜まで待つ', skin: 'snow' },
@@ -136,14 +136,14 @@
     },
     /* ---------- 3章 武器 ---------- */
     {
-      id: '3-1', ch: 3, name: '武器のプログラム', robot: 'weapon',
+      id: '3-1', ch: 3, name: 'ビームのプログラム', robot: 'weapon',
       h: ['1111111', '2222222', '1111111'],
       start: [0, 1, 1], goal: [6, 1], rocks: [[3, 1, 3]], clear: ['goal'],
       palette: ['fwd', 'right', 'left', 'attack'], wpalette: ['energy'],
       ranges: { energy: [1, 3] },
       initial: { r0: [['attack'], ['fwd', 6]], weapon: [] },
       model: { r0: [['attack'], ['fwd', 6]], weapon: [['energy', '+', 3]] },
-      intro: '武器ロボの登場！「こうげき」すると、上の「武器」タブのプログラムが動いて、たまったエネルギーの強さでビームが出るよ。岩の数（強さ3）だけエネルギーをためよう。'
+      intro: '武器ロボの登場！「こうげき」すると、上の「⚡ビーム」タブのプログラムが動いて、ためたエネルギーの強さでビームが出るよ。岩の数（3）だけエネルギーをためよう。'
     },
     {
       id: '3-2', ch: 3, name: 'ぴったりクリスタル', robot: 'weapon',
@@ -162,7 +162,7 @@
       palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep'],
       ranges: { energy: [1, 3], wrep: [1, 5] },
       model: { r0: [['rep', 2, [['attack'], ['fwd', 3]]]], weapon: [['rep', 3, [['energy', '+', 3]]]] },
-      intro: 'ビームがとどくのは前の5マスまで。武器のプログラムは、こうげきするたびに最初から動くよ。'
+      intro: 'ビームがとどくのは前の5マスまで。「⚡ビーム」タブのプログラムは、こうげきするたびに最初から動くよ。'
     },
     {
       id: '3-4', ch: 3, name: '敵が通る道', robot: 'carrier',
@@ -293,7 +293,7 @@
       palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep', 'if'], conds: ['cmp'], vals: ['hp'],
       ranges: { energy: [1, 3], wrep: [1, 5], cmp: [0, 20] },
       model: { r0: [['rep', 3, [['attack'], ['fwd', 2]]]], weapon: [['if', ['=', '@hp', 12], [['rep', 4, [['energy', '+', 3]]]], [['rep', 2, [['energy', '+', 3]]]]]] },
-      intro: 'クリスタルは6か12。並び方は3パターンあって、どれでもクリアできるプログラムが必要。武器の中で「もし 前の強さ＝12 なら」を使おう。'
+      intro: 'クリスタルは6か12。並び方は3パターンあって、どれでもクリアできるプログラムが必要。「⚡ビーム」タブで「もし 前の強さ＝12 なら」を使おう。'
     },
     {
       id: '5-5', ch: 5, name: '見はりの敵', robot: 'weapon',
@@ -455,7 +455,7 @@
       palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep', 'set', 'add'], vars: ['apple'], toks: ['apple'],
       ranges: { energy: [1, 9], wrep: [1, 5] },
       model: { r0: [['rep', 3, [['attack'], ['fwd', 2]]]], weapon: [['add', 'apple', 3], ['energy', '+', 'apple']] },
-      intro: 'クリスタルは3、6、9。変数は、こうげきのあとも数を覚えている。武器のプログラムで🍎りんごを増やしながら使おう。'
+      intro: 'クリスタルは3、6、9。変数は、こうげきのあとも数を覚えている。「⚡ビーム」タブで🍎りんごを増やしながら使おう。'
     },
     {
       id: '7-5', ch: 7, name: 'かけ算の武器', robot: 'weapon',

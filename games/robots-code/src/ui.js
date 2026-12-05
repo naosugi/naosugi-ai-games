@@ -1,6 +1,6 @@
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v0.6';
+  var VERSION = 'v0.7';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES);
   var BY_ID = {};
@@ -62,6 +62,7 @@
   var WHERE = { front: '前', below: '前の下', above: '前の上' };
   var ROBOT_NAME = { carrier: '運ぶロボ', builder: '工事ロボ', weapon: '武器ロボ' };
   var ROBOT_ICO = { carrier: '📦', builder: '🔨', weapon: '⚔️' };
+  var ROBOT_ROLE = { carrier: '荷物を「持つ」「下ろす」ができる', builder: 'ブロックを「置く」「こわす」ができる', weapon: '「こうげき」でビームを出せる' };
   var CONDS = {
     wallF: ['前がかべ', '前がかべじゃない'],
     holeF: ['前があな', '前があなじゃない'],
@@ -273,7 +274,7 @@
   function chapterOf(st) { if (st.custom) return { ch: 0, name: '自分のステージ', skin: st.skin || 'grass' }; for (var i = 0; i < CHAPTERS.length; i++) if (CHAPTERS[i].ch === st.ch) return CHAPTERS[i]; return CHAPTERS[0]; }
   function tabInfo(key) { for (var i = 0; i < G.tabs.length; i++) if (G.tabs[i].key === key) return G.tabs[i]; return G.tabs[0]; }
   function tabLabel(t) {
-    if (t.kind === 'weapon') return '⚡武器';
+    if (t.kind === 'weapon') return '⚡ビーム';
     if (t.kind === 'func') return '📦関数' + t.key + (t.params && t.params.length ? '（' + t.params.join(',') + '）' : '');
     if (t.shared) return '🤖' + t.rids.length + '台いっしょ';
     var same = G.tabs.filter(function (x) { return x.kind === 'robot' && x.type === t.type; });
@@ -292,6 +293,8 @@
     var st = typeof id === 'string' ? BY_ID[id] : id;
     id = st.id;
     (st.enemies || []).concat.apply([], (st.tests || []).map(function (t) { return t.enemies || []; })).concat(st.enemies || []).forEach(function (e) { save.seen['en_' + e.t] = 1; });
+    SIM.tabsFor(st).forEach(function (t) { if (t.type) save.seen['rb_' + t.type] = 1; });
+    var tk = targetKinds(st); for (var k in tk) save.seen['tg_' + k] = 1;
     G.st = st;
     G.tabs = SIM.tabsFor(st);
     var ss = sst(id);
@@ -301,8 +304,9 @@
     G.sel = { p: null, b: null, i: G.prog.length };
     G.cur = projSpecStr();
     G.undo = []; G.redo = []; G.range = false; G.ra = null;
-    G.runs = 0; G.t0 = Date.now(); G.viewPat = 0;
+    G.runs = 0; G.t0 = Date.now(); G.viewPat = 0; G.told = {}; G.told[G.tab] = 1; G.beams = []; G.moving = null;
     show('scGame');
+    applySplit();
     VIEW.setRobotSkin(save.skin);
     VIEW.stopTitle();
     VIEW.setHost(gView);
@@ -384,42 +388,165 @@
       return '<button class="tab k-' + t.kind + (t.key === G.tab ? ' on' : '') + '" data-tab="' + t.key + '">' + esc(tabLabel(t)) + '<small>' + n + '</small></button>';
     }).join('');
     var cur = tabInfo(G.tab);
-    $('gRobotName').textContent = multi ? (cur.kind === 'weapon' ? '⚡ 武器のプログラム' : tabLabel(cur)) : '🤖 ' + ROBOT_NAME[cur.type];
+    $('gRobotName').textContent = multi ? (cur.kind === 'weapon' ? '⚡ ビームのプログラム' : tabLabel(cur)) : '🤖 ' + ROBOT_NAME[cur.type];
   }
   function switchTab(key, quiet) {
     if (key === G.tab || !G.proj[key]) return;
+    if (G.moving) exitMove(true);
+    dndCancel();
     G.selBy[G.tab] = G.sel;
     G.tab = key; G.prog = G.proj[key];
     G.sel = G.selBy[key] || { p: null, b: null, i: G.prog.length };
     if (G.range) exitRange();
     var t = tabInfo(key);
     if (t.kind === 'robot') VIEW.setFocus(t.rids[0]);
-    if (!quiet) AUDIO.sfx('select');
+    if (!quiet) {
+      AUDIO.sfx('select');
+      // はじめて見るタブでは、そのロボット（またはビーム）の役わりを出す
+      if (!G.told[key]) {
+        G.told[key] = 1;
+        if (t.kind === 'robot' && !t.shared) toast(tabLabel(t) + '：' + ROBOT_ROLE[t.type]);
+        else if (t.kind === 'weapon') toast('⚡ビーム：こうげきのたびに動いて、ビームの強さを決める');
+      }
+    }
+    G.cur = projSpecStr(); // 「元にもどす」で、そのとき見ていたタブにもどるように
     renderTabs(); renderPalette(); renderProg();
   }
   $('gTabs').addEventListener('click', function (e) {
     var b = e.target.closest('[data-tab]'); if (!b) return;
     switchTab(b.dataset.tab);
   });
+  // そのステージで初めて出てくるブロック（パレットに NEW を付ける）
+  var NEWOPS = null;
+  function allPal(st) {
+    var o = [], p = st.palette;
+    if (Array.isArray(p)) o = o.concat(p); else if (p) for (var k in p) o = o.concat(p[k]);
+    o = o.concat(st.wpalette || [], st.fpalette || []);
+    (st.funcs || []).forEach(function (f) { o = o.concat(f.palette || []); });
+    return o;
+  }
+  function newOps(st) {
+    if (!NEWOPS) {
+      NEWOPS = {}; var seen = {};
+      STAGES.forEach(function (s0) {
+        var n = {};
+        allPal(s0).forEach(function (op) { if (!seen[op]) { seen[op] = 1; n[op] = 1; } });
+        NEWOPS[s0.id] = n;
+      });
+    }
+    return st.custom ? {} : NEWOPS[st.id] || {};
+  }
   function renderPalette() {
-    var t = tabInfo(G.tab), pal = paletteFor(t), h = '';
+    var t = tabInfo(G.tab), pal = paletteFor(t), h = '', nw = newOps(G.st), cnt = 0;
+    function btn(op, cls, ico, label, isNew) {
+      cnt++;
+      return '<button class="blk op-' + cls + (isNew ? ' new' : '') + '" data-op="' + op + '"><span class="ico">' + ico + '</span>' + label + (isNew ? '<i class="newb">NEW</i>' : '') + '</button>';
+    }
     pal.forEach(function (op) {
       var d = OPDEF[op];
       if (!d) return;
-      var extra = d.where ? '［前］' : '';
-      h += '<button class="blk op-' + op + '" data-op="' + op + '"><span class="ico">' + d.ico + '</span>' + d.label + extra + '</button>';
-      if (op === 'if') h += '<button class="blk op-if" data-op="ifelse"><span class="ico">' + OPDEF.ifelse.ico + '</span>' + OPDEF.ifelse.label + '</button>';
+      if (op === 'call') {
+        (G.st.funcs || []).forEach(function (f) { h += btn('call:' + f.name, 'call', '📦', f.name + (f.params && f.params.length ? '（' + f.params.join(',') + '）' : '') + ' を使う', nw.call); });
+        return;
+      }
+      h += btn(op, op, d.ico, d.label + (d.where ? '［前］' : ''), nw[op]);
+      if (op === 'if') h += btn('ifelse', 'if', OPDEF.ifelse.ico, OPDEF.ifelse.label, nw[op]);
     });
-    if (pal.indexOf('call') >= 0) h = h.replace(/<button class="blk op-call"[^]*?<\/button>/, (G.st.funcs || []).map(function (f) {
-      return '<button class="blk op-call" data-op="call:' + f.name + '"><span class="ico">📦</span>' + f.name + (f.params && f.params.length ? '（' + f.params.join(',') + '）' : '') + ' を使う</button>';
-    }).join(''));
-    $('gPalette').innerHTML = h;
+    var el = $('gPalette');
+    el.innerHTML = h;
+    // 1列に入りきらないときは2段にする（上の段から順に読めるように並べる）
+    el.classList.remove('two'); el.style.gridTemplateColumns = '';
+    if (cnt > 2 && el.scrollWidth > el.clientWidth + 2) {
+      el.classList.add('two');
+      el.style.gridTemplateColumns = 'repeat(' + Math.ceil(cnt / 2) + ', max-content)';
+    }
+    el.scrollLeft = 0;
     $('pRange').classList.toggle('hidden', !pal.some(function (o) { return OPDEF[o] && OPDEF[o].cont; }));
   }
 
+  /* ---------- マップとプログラムの大きさ（さかい目を上下に動かす・タップで切りかえ） ---------- */
+  window.addEventListener('resize', function () { if (screen === 'scGame' && G.st) renderPalette(); });
+  function applySplit() { gView.style.setProperty('--split', (save.split || 40) + '%'); }
+  (function () {
+    var sp = $('gSplit'), st = null;
+    sp.addEventListener('pointerdown', function (e) {
+      st = { y: e.clientY, h: gView.getBoundingClientRect().height, moved: false };
+      try { sp.setPointerCapture(e.pointerId); } catch (er) {}
+      gView.classList.add('sizing'); e.preventDefault();
+    });
+    sp.addEventListener('pointermove', function (e) {
+      if (!st) return;
+      var dy = e.clientY - st.y;
+      if (Math.abs(dy) > 5) st.moved = true;
+      if (!st.moved) return;
+      var H = $('scGame').getBoundingClientRect().height;
+      save.split = Math.round(Math.max(18, Math.min(62, (st.h + dy) / H * 100)));
+      applySplit();
+    });
+    function end(cancel) {
+      if (!st) return;
+      if (!st.moved && !cancel) { save.split = (save.split || 40) > 30 ? 22 : 40; applySplit(); AUDIO.sfx('tap'); }
+      gView.classList.remove('sizing');
+      writeSave(); st = null;
+    }
+    sp.addEventListener('pointerup', function () { end(false); });
+    sp.addEventListener('pointercancel', function () { end(true); });
+  })();
+
   /* ---------- プログラムの表示 ---------- */
+  // 武器ロボの「ビーム」タブの上に出す説明
+  function staticE(list, e) {
+    e = e || 0;
+    for (var i = 0; i < list.length; i++) {
+      var n = list[i];
+      if (n.op === 'energy' && n.e && n.e.k === 'num') {
+        var v = n.e.v; if (G.st.emax) v = Math.max(0, Math.min(G.st.emax, v));
+        e = n.o === '-' ? e - v : n.o === '+' ? e + v : v;
+      } else if (n.op === 'rep' && n.n && n.n.k === 'num') {
+        for (var k = 0; k < n.n.v; k++) { e = staticE(n.body, e); if (e === null) return null; }
+      } else return null;
+    }
+    return e;
+  }
+  function beamsHtml() {
+    if (!G.beams || !G.beams.length) return '';
+    return '<span class="wl">' + (G.running ? '今のこうげき' : 'この前のこうげき') + '</span>' + G.beams.slice(-8).map(function (b) {
+      return '<span class="wb' + (b.r === '✕' ? ' ng' : b.r === '💥' ? ' ok' : '') + '">⚡' + b.e + ' ' + b.r + '</span>';
+    }).join('');
+  }
+  function targetKinds(st) {
+    var k = {};
+    [st].concat(st.tests || []).forEach(function (v) {
+      (v.rocks || []).forEach(function (r) { k[r[4] ? 'hidden' : r[3] ? 'crystal' : 'rock'] = 1; });
+      if ((v.enemies || []).length) k.enemy = 1;
+    });
+    return k;
+  }
+  var RULES = {
+    rock: '🪨岩：ビームの強さの分だけ数がへる。0でこわれる',
+    enemy: '👾敵：ビームの強さの分だけ数がへる。0でたおせる',
+    crystal: '💎クリスタル：数とぴったり同じ強さでないと、はね返る',
+    hidden: '❓ナゾのクリスタル：はずすと「もっと大きい／小さい」を教えてくれる'
+  };
+  function weaponCard() {
+    var se = staticE(G.prog), tk = targetKinds(G.st);
+    var h = '<div class="winfo"><div class="wexp">💥「こうげき」のたびに、ここが上から動く。ためた⚡の合計が<b>ビームの強さ</b>。</div>';
+    h += '<div class="wnow">ビームの強さ<b>⚡' + (se === null ? '？' : se) + '</b>' + (se === null ? '<span>こうげきのときに決まる</span>' : '') + '</div>';
+    h += '<div class="wlast">' + beamsHtml() + '</div>';
+    var rs = ['rock', 'crystal', 'hidden', 'enemy'].filter(function (x) { return tk[x]; });
+    if (rs.length) h += '<ul class="wrule">' + rs.map(function (x) { return '<li>' + RULES[x] + '</li>'; }).join('') + '</ul>';
+    return h + '</div>';
+  }
+  function updateBeams() {
+    var el = gProg.querySelector('.winfo .wlast'); if (el) el.innerHTML = beamsHtml();
+  }
+  function emptyHint() {
+    var t = tabInfo(G.tab);
+    if (G.tabs.length > 1 && t.kind === 'robot' && !t.shared) return tabLabel(t) + 'は' + ROBOT_ROLE[t.type] + '。下のブロックをタップして入れよう';
+    return '下のブロックをタップして入れよう';
+  }
   function renderProg() {
-    gProg.innerHTML = renderList(G.prog, null, null);
+    gProg.innerHTML = (tabInfo(G.tab).kind === 'weapon' ? weaponCard() : '') + renderList(G.prog, null, null);
     var total = SIM.projectBlocks(G.st, G.proj);
     $('gCount').textContent = 'ブロック' + total + '個・めやす' + G.st.target.blocks + 'こ';
     $('pUndo').disabled = !G.undo.length; $('pRedo').disabled = !G.redo.length;
@@ -431,8 +558,9 @@
     var h = '';
     for (var i = 0; i <= list.length; i++) {
       var isSel = G.sel.p === pid && (G.sel.b || null) === (br || null) && G.sel.i === i;
-      var hint = (pid === null && list.length === 0) ? ' empty-hint' : '';
-      h += '<div class="slot' + (isSel ? ' sel' : '') + hint + '" data-p="' + (pid || '') + '" data-b="' + (br || '') + '" data-i="' + i + '"></div>';
+      var hint = (pid === null && list.length === 0) ? ' empty-hint" data-hint="' + esc(emptyHint()) : '';
+      var mv = G.moving && !MV_IN && !(list[i] && list[i].id === G.moving) && !(list[i - 1] && list[i - 1].id === G.moving) ? ' mv' : '';
+      h += '<div class="slot' + (isSel ? ' sel' : '') + mv + hint + '" data-p="' + (pid || '') + '" data-b="' + (br || '') + '" data-i="' + i + '"></div>';
       if (i < list.length) h += nodeHtml(list[i]);
     }
     return h;
@@ -546,14 +674,17 @@
       if (d.where) inner += whereSelect(n);
       if (d.num) inner += exprField(n.id, 'n', n.n, range(G.st, n.op, tab), 'n') + (n.op === 'fwd' ? '' : '<span class="num">' + d.unit + '</span>');
     }
-    var cls = 'blk op-' + n.op + markCls(n.id);
+    var cls = 'blk op-' + n.op + markCls(n.id) + (G.moving === n.id ? ' moving' : '');
     if (d.cont) {
-      var h = '<div class="cont c-' + n.op + '"><div class="' + cls + '" data-id="' + n.id + '">' + inner + '</div><div class="body">' + renderList(n.body, n.id, 'body') + '</div>';
+      var save0 = MV_IN; if (G.moving === n.id) MV_IN = true;
+      var h = '<div class="cont c-' + n.op + (G.moving === n.id ? ' moving' : '') + '"><div class="' + cls + '" data-id="' + n.id + '">' + inner + '</div><div class="body">' + renderList(n.body, n.id, 'body') + '</div>';
       if (n.op === 'if' && n.els) h += '<div class="els" data-id="' + n.id + '">ちがうなら</div><div class="body">' + renderList(n.els, n.id, 'els') + '</div>';
+      MV_IN = save0;
       return h + '<div class="foot"></div></div>';
     }
     return '<div class="' + cls + '" data-id="' + n.id + '">' + inner + '</div>';
   }
+  var MV_IN = false;
   var marks = {};
   var warnSet = {};
   function markCls(id) {
@@ -661,12 +792,22 @@
 
   /* ---------- タップ操作 ---------- */
   $('gPalette').addEventListener('click', function (e) {
+    if (Date.now() - DND_T < 400) return;
     var b = e.target.closest('[data-op]'); if (!b) return;
     if (G.range) { exitRange(); }
+    if (G.moving) exitMove(true);
     insertOp(b.dataset.op);
   });
   gProg.addEventListener('click', function (e) {
     if (G.running) return;
+    if (Date.now() - DND_T < 400) return;
+    if (G.moving) {
+      if (e.target.closest('select,.expr')) return;
+      var sl = e.target.closest('.slot.mv');
+      if (sl) { var mid = G.moving; G.moving = null; hideBubble(); moveNode(mid, sl.dataset.p || null, sl.dataset.b || null, +sl.dataset.i); return; }
+      if (e.target.closest('.blk.moving')) { exitMove(); return; }
+      toast('動かす先の「ここへ」をタップしてね'); return;
+    }
     if (e.target.closest('select')) return;
     var ex = e.target.closest('.expr');
     if (ex) { openExpr(ex.dataset.id, ex.dataset.k); return; }
@@ -705,6 +846,166 @@
       }
     }, 'select');
   });
+
+  /* ---------- ブロックを動かす ---------- */
+  function moveNode(id, p, b, i) {
+    commit(function () {
+      var g = find(id); if (!g) return;
+      if (p && (p === id || find(p, [g.node]))) return; // 自分の中には入れない
+      var dst = listOf(p, b), node = g.node;
+      g.list.splice(g.index, 1);
+      if (dst === g.list && g.index < i) i--;
+      i = Math.max(0, Math.min(i, dst.length));
+      dst.splice(i, 0, node);
+      G.sel = { p: p, b: b, i: i + 1 };
+    }, 'select');
+  }
+  function startMove(id) {
+    if (G.running) return;
+    G.moving = id; AUDIO.sfx('select');
+    renderProg();
+    showBubble('動かす先の<b>「ここへ」</b>をタップしてね。', 'info', [{ t: 'やめる', act: 'moveOff' }]);
+  }
+  function exitMove(quiet) {
+    if (!G.moving) return;
+    G.moving = null; hideBubble();
+    if (!quiet) renderProg();
+  }
+
+  /* ドラッグ：プログラムのブロックは横に動かすか長おし、パレットのブロックは上に引き出すか長おし（マウスはすぐ） */
+  var DR = null, DND_T = 0, TOUCH_T = 0;
+  function dndStart(kind, target, x, y, dev) {
+    if (G.running || G.range || G.moving || DR) return;
+    if (target.closest('select,option,.expr')) return;
+    var el, src;
+    if (kind === 'prog') {
+      src = target.closest('.blk[data-id], .els[data-id]'); if (!src || !gProg.contains(src)) return;
+      var cont = src.parentElement;
+      el = cont && cont.classList.contains('cont') ? cont : src;
+      if (src.classList.contains('els')) src = cont.firstElementChild;
+    } else {
+      src = target.closest('[data-op]'); if (!src) return;
+      el = src;
+    }
+    DR = { kind: kind, src: src, el: el, id: src.dataset.id, op: src.dataset.op, x0: x, y0: y, x: x, y: y, dev: dev, on: false, slot: null, trash: false, vy: 0 };
+    if (dev === 'touch') DR.timer = setTimeout(function () { if (DR && !DR.on) dndBegin(); }, 320);
+  }
+  function dndMove(x, y) {
+    if (!DR) return false;
+    DR.x = x; DR.y = y;
+    if (!DR.on) {
+      var dx = x - DR.x0, dy = y - DR.y0, ax = Math.abs(dx), ay = Math.abs(dy);
+      if (DR.dev === 'mouse') { if (ax + ay > 6) dndBegin(); else return false; }
+      else if (DR.kind === 'prog' && ax > 10 && ax > ay * 1.2) dndBegin();
+      else if (DR.kind === 'pal' && dy < -10 && ay > ax * 1.2) dndBegin();
+      else if (ax > 10 || ay > 10) { dndCancel(); return false; }
+      else return false;
+    }
+    dndPlace();
+    return true;
+  }
+  function dndBegin() {
+    clearTimeout(DR.timer);
+    DR.on = true;
+    var r = DR.src.getBoundingClientRect();
+    var g = DR.src.cloneNode(true);
+    g.id = 'dndGhost'; g.removeAttribute('data-id'); g.removeAttribute('data-op');
+    g.classList.remove('run', 'err', 'warn', 'warn1', 'pick1', 'inrange', 'new');
+    g.classList.add('blk');
+    g.querySelectorAll('select').forEach(function (sel) { sel.disabled = true; });
+    var nb = g.querySelector('.newb'); if (nb) nb.remove();
+    if (DR.kind === 'prog' && DR.el !== DR.src) {
+      var f = find(DR.id), c = f ? SIM.countBlocks((f.node.body || []).concat(f.node.els || [])) : 0;
+      if (c) g.insertAdjacentHTML('beforeend', '<span class="gcnt">中の' + c + '個もいっしょ</span>');
+    }
+    g.style.width = Math.min(r.width, gProg.clientWidth - 20) + 'px';
+    DR.ox = Math.min(DR.x0 - r.left, 60); DR.oy = DR.x0 != null ? DR.y0 - r.top : 20;
+    document.body.appendChild(g);
+    DR.ghost = g;
+    DR.el.classList.add('dragging');
+    gProg.classList.add('dnd');
+    if (DR.kind === 'prog') $('gPalette').classList.add('trash');
+    AUDIO.sfx('select');
+    try { if (DR.dev === 'touch' && navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+    dndPlace();
+    DR.raf = requestAnimationFrame(dndTick);
+  }
+  function dndTick() {
+    if (!DR || !DR.on) return;
+    if (DR.vy) { gProg.scrollTop += DR.vy; dndPlace(true); }
+    DR.raf = requestAnimationFrame(dndTick);
+  }
+  function dndPlace(noScroll) {
+    var x = DR.x, y = DR.y;
+    DR.ghost.style.transform = 'translate(' + (x - DR.ox) + 'px,' + (y - DR.oy) + 'px)';
+    var pr = $('gPalette').getBoundingClientRect(), r = gProg.getBoundingClientRect();
+    var trash = DR.kind === 'prog' && y >= pr.top;
+    if (trash !== DR.trash) { DR.trash = trash; $('gPalette').classList.toggle('hot', trash); }
+    if (!noScroll) DR.vy = y < r.top + 40 && y > r.top - 60 ? -Math.ceil((r.top + 40 - y) / 6) : (y > r.bottom - 40 && y < r.bottom + 10 && !trash ? Math.ceil((y - r.bottom + 40) / 6) : 0);
+    var best = null;
+    if (!trash && x >= r.left && x <= r.right && y >= r.top - 60 && y <= r.bottom + 10) {
+      var bs = 1e9, ty = Math.min(Math.max(y, r.top), r.bottom);
+      gProg.querySelectorAll('.slot').forEach(function (sl) {
+        if (DR.el.contains(sl)) return;
+        var q = sl.getBoundingClientRect(); if (q.bottom < r.top - 4 || q.top > r.bottom + 4) return;
+        var sc = Math.abs(q.top + q.height / 2 - ty) + Math.max(0, q.left - x) * 0.5;
+        if (sc < bs) { bs = sc; best = sl; }
+      });
+    }
+    if (best !== DR.slot) {
+      if (DR.slot) DR.slot.classList.remove('drop');
+      DR.slot = best;
+      if (best) best.classList.add('drop');
+    }
+  }
+  function dndEnd() {
+    if (!DR) return false;
+    clearTimeout(DR.timer);
+    if (!DR.on) { DR = null; return false; }
+    var d = DR; dndClean();
+    DND_T = Date.now();
+    if (d.kind === 'prog' && d.trash) {
+      commit(function () { var g = find(d.id); if (!g) return; g.list.splice(g.index, 1); G.sel = { p: g.pid, b: g.br, i: g.index }; }, 'del');
+      renderTabs();
+    } else if (d.slot) {
+      var p = d.slot.dataset.p || null, b = d.slot.dataset.b || null, i = +d.slot.dataset.i;
+      if (d.kind === 'prog') moveNode(d.id, p, b, i);
+      else { G.sel = { p: p, b: b, i: i }; insertOp(d.op); }
+    } else AUDIO.sfx('tap');
+    return true;
+  }
+  function dndClean() {
+    if (!DR) return;
+    clearTimeout(DR.timer); cancelAnimationFrame(DR.raf);
+    if (DR.ghost) DR.ghost.remove();
+    if (DR.el) DR.el.classList.remove('dragging');
+    if (DR.slot) DR.slot.classList.remove('drop');
+    gProg.classList.remove('dnd');
+    $('gPalette').classList.remove('trash', 'hot');
+    DR = null;
+  }
+  function dndCancel() { if (DR && DR.on) DND_T = Date.now(); dndClean(); }
+  [[gProg, 'prog'], [$('gPalette'), 'pal']].forEach(function (pair) {
+    pair[0].addEventListener('touchstart', function (e) {
+      TOUCH_T = Date.now();
+      if (e.touches.length !== 1) { dndCancel(); return; }
+      var t = e.touches[0]; dndStart(pair[1], e.target, t.clientX, t.clientY, 'touch');
+    }, { passive: true });
+    pair[0].addEventListener('mousedown', function (e) {
+      if (e.button !== 0 || Date.now() - TOUCH_T < 800) return;
+      dndStart(pair[1], e.target, e.clientX, e.clientY, 'mouse');
+    });
+    pair[0].addEventListener('contextmenu', function (e) { if (DR) e.preventDefault(); });
+  });
+  document.addEventListener('touchmove', function (e) {
+    if (!DR) return;
+    var t = e.touches[0];
+    if (dndMove(t.clientX, t.clientY) && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('touchend', function (e) { if (DR && dndEnd() && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchcancel', dndCancel);
+  document.addEventListener('mousemove', function (e) { if (DR && DR.dev === 'mouse') { if (dndMove(e.clientX, e.clientY)) e.preventDefault(); } });
+  document.addEventListener('mouseup', function () { if (DR && DR.dev === 'mouse') dndEnd(); });
 
   /* ---------- 式を作る ---------- */
   function getField(n, k) {
@@ -796,7 +1097,7 @@
     var f = find(id); if (!f) return;
     var n = f.node;
     var h = '<h3>' + (OPDEF[n.op] ? OPDEF[n.op].ico : '') + ' ' + esc(nodeText(n)) + '</h3><div class="mlist">';
-    h += '<button class="btn red" data-act="bDel">🗑 消す</button>';
+    h += '<button class="btn primary" data-act="bMove">✋ 動かす（行き先をえらぶ）</button>';
     h += '<div class="mrow" style="margin:0"><button class="btn" data-act="bUp">▲ 上へ</button><button class="btn" data-act="bDown">▼ 下へ</button></div>';
     canWrap().forEach(function (w) { h += '<button class="btn" data-act="bWrap" data-w="' + w[0] + '">' + w[1] + '</button>'; });
     if (f.pid) h += '<button class="btn" data-act="bOut">↖ 外に出す</button>';
@@ -804,7 +1105,9 @@
     if (n.op === 'if') h += '<button class="btn" data-act="bElse">' + (n.els ? '✂ 「ちがうなら」を外す' : '➕ 「ちがうなら」を付ける') + '</button>';
     h += '<button class="btn" data-act="bCopy">⧉ コピーして下に入れる</button>';
     h += '<button class="btn" data-act="bAfter">▶ このブロックの後ろに入れる</button>';
+    h += '<button class="btn red" data-act="bDel">🗑 消す</button>';
     h += '<button class="btn ghost" data-act="close">とじる</button></div>';
+    modalActs.bMove = function () { closeModal(); startMove(id); };
     modalActs.bDel = function () { closeModal(); commit(function () { var g = find(id); g.list.splice(g.index, 1); G.sel = { p: g.pid, b: g.br, i: g.index }; }, 'del'); renderTabs(); };
     modalActs.bUp = function () {
       closeModal(); commit(function () {
@@ -870,6 +1173,7 @@
   $('pRange').addEventListener('click', function () {
     if (G.running) return;
     if (G.range) { exitRange(); return; }
+    if (G.moving) exitMove();
     G.range = true; G.ra = null;
     $('pRange').classList.add('on');
     AUDIO.sfx('select');
@@ -901,10 +1205,12 @@
 
   $('pUndo').addEventListener('click', function () {
     if (G.running || !G.undo.length) return;
+    if (G.moving) exitMove(true);
     G.redo.push(G.cur); restoreSpec(G.undo.pop()); AUDIO.sfx('del');
   });
   $('pRedo').addEventListener('click', function () {
     if (G.running || !G.redo.length) return;
+    if (G.moving) exitMove(true);
     G.undo.push(G.cur); restoreSpec(G.redo.pop()); AUDIO.sfx('add');
   });
 
@@ -912,6 +1218,7 @@
   var bubbleActs = {
     close: hideBubble,
     rangeOff: exitRange,
+    moveOff: function () { exitMove(); },
     hint: function () { openHint(); },
     reset: function () { resetWorld(); hideBubble(); }
   };
@@ -942,9 +1249,11 @@
   function startRun(stepMode) {
     if (!SIM.projectBlocks(G.st, G.proj)) { AUDIO.sfx('nope'); toast('下のブロックをタップして、プログラムを作ろう'); return false; }
     if (G.range) exitRange();
+    if (G.moving) exitMove(true);
+    dndCancel();
     clearMarks(); hideBubble();
     var all = SIM.runAll(G.st, G.proj);
-    G.outs = all.outs; G.result = all.result; G.pat = 0;
+    G.outs = all.outs; G.result = all.result; G.pat = 0; G.beams = []; updateBeams();
     G.records = G.outs[0].records; G.idx = 0;
     G.step = stepMode; G.stopReq = false; G.busy = false;
     if (G.dirty || (G.st.tests && G.viewPat !== 0)) { G.viewPat = 0; resetWorld(); }
@@ -969,6 +1278,7 @@
     setMarks(rec.acts.filter(function (a) { return a.tab === G.tab; }).map(function (a) { return a.nodeId; }), 'run');
     var snd = null, delay = 0;
     rec.acts.forEach(function (a) {
+      if (a.kind === 'attack') { G.beams.push(beamResult(a)); updateBeams(); }
       if (a.warn) { addWarn(a.nodeId); snd = snd || 'nope'; }
       else if (a.fail && a.kind !== 'fallVoid') snd = a.kind === 'move' || a.kind === 'jump' ? 'land' : 'nope';
       else snd = snd || KIND_SFX[a.kind] || 'tap';
@@ -995,6 +1305,17 @@
       if (!G.step) setTimeout(playNext, 40 / save.speed);
     });
   }
+  function beamResult(a) {
+    var ev = null; a.events.forEach(function (e) { if (e.type === 'beam') ev = e; });
+    var r = '…';
+    if (ev && ev.kind) {
+      if (ev.killed) r = '💥';
+      else if (ev.ans != null && ev.bounce) r = ev.ans > 0 ? '↑' : '↓';
+      else if (ev.bounce || ev.blocked) r = '✕';
+      else if (ev.dmg) r = '−' + ev.dmg;
+    }
+    return { e: a.energy || 0, r: r };
+  }
   function patternDone() {
     var r = G.outs[G.pat].result;
     if (r.status === 'clear' && G.pat < G.outs.length - 1) {
@@ -1004,7 +1325,7 @@
       setTimeout(function () {
         if (myTok !== G.tok) return;
         G.pat++; G.viewPat = G.pat;
-        G.records = G.outs[G.pat].records; G.idx = 0;
+        G.records = G.outs[G.pat].records; G.idx = 0; G.beams = []; updateBeams();
         resetWorld(true); G.dirty = true;
         setMarks([], 'run');
         renderInfo(VIEW.getRobotPos().y, G.st.inventory || 0, 0);
@@ -1117,6 +1438,7 @@
     if (!G.st) return;
     log({ e: 'leave', s: G.st.id, dur: Date.now() - G.t0, ps: passed(G.st.id) ? 1 : 0 });
     G.tok = ++TOK; G.running = false; G.busy = false; G.step = false;
+    G.moving = null; dndCancel();
     setRunUI(false);
   }
 
@@ -1245,7 +1567,17 @@
     modal(h);
   }
 
-  /* ---------- 敵ずかん ---------- */
+  /* ---------- ずかん（ロボット・こわせるもの・敵） ---------- */
+  var ZUKAN_R = [
+    { k: 'rb_carrier', ic: '📦', c: '#3a8dff', name: '運ぶロボ', d: '荷物を「持つ」「下ろす」ができる。' },
+    { k: 'rb_builder', ic: '🔨', c: '#e9a400', name: '工事ロボ', d: 'ブロックを「置く」「こわす」ができる。こうげきはできない。' },
+    { k: 'rb_weapon', ic: '⚔️', c: '#e2494d', name: '武器ロボ', d: '「こうげき」で前にビームを出す（とどくのは5マス先まで）。ビームの強さは「⚡ビーム」タブのプログラムで決める。' }
+  ];
+  var ZUKAN_T = [
+    { k: 'tg_rock', ic: '🪨', c: '#6d6874', name: '岩', d: 'ビームの強さの分だけ数がへる。0になるとこわれる。何回かに分けてこうげきしてもいい。' },
+    { k: 'tg_crystal', ic: '💎', c: '#2bb5d6', name: 'クリスタル', d: '数とぴったり同じ強さのビームでしかこわれない。ちがうと、はね返る。' },
+    { k: 'tg_hidden', ic: '❓', c: '#7a4fd0', name: 'ナゾのクリスタル', d: '数がかくれている。はずすと「もっと大きい／小さい」を教えてくれる。ためせる回数は決まっている。' }
+  ];
   var ZUKAN = [
     { t: 'normal', ic: '👾', c: '#9b59ff', name: 'ふつうの敵', d: '決まった道を行ったり来たりする。1だんならよじのぼれる。' },
     { t: 'swarm', ic: '🟢', c: '#63d35a', name: 'ちびっこ', d: 'よわい（強さ2）。でも数が多い。' },
@@ -1255,12 +1587,17 @@
     { t: 'heat', ic: '🔥', c: '#ff6a2a', name: 'マグマ族', d: 'マグマの上でもへいき。' },
     { t: 'fly', ic: '🦇', c: '#6a3fa0', name: '空飛ぶ敵', d: '空をとぶので、あなやマグマに落ちない。' }
   ];
+  function zukanRow(seen, z) {
+    return '<div class="zukan' + (seen ? '' : ' no') + '"><div class="ic" style="background:' + z.c + '">' + (seen ? z.ic : '？') + '</div><div>' + (seen ? '<b>' + esc(z.name) + '</b>' + esc(z.d) : '<b>？？？</b>まだ出会っていない') + '</div></div>';
+  }
   function openZukan() {
     AUDIO.sfx('tap');
-    var h = '<h3>📖 敵ずかん</h3>' + ZUKAN.map(function (z) {
-      var seen = save.seen['en_' + z.t] || save.unlockAll;
-      return '<div class="zukan' + (seen ? '' : ' no') + '"><div class="ic" style="background:' + z.c + '">' + (seen ? z.ic : '？') + '</div><div>' + (seen ? '<b>' + esc(z.name) + '</b>' + esc(z.d) : '<b>？？？</b>まだ出会っていない') + '</div></div>';
-    }).join('') + '<p class="small">「ステージを作る」では、全部の敵を置けるよ。</p><div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
+    var all = save.unlockAll;
+    var h = '<h3>📖 ずかん</h3>' +
+      '<div class="zsec">ロボット</div>' + ZUKAN_R.map(function (z) { return zukanRow(all || save.seen[z.k], z); }).join('') +
+      '<div class="zsec">ビームでこわせるもの</div>' + ZUKAN_T.map(function (z) { return zukanRow(all || save.seen[z.k], z); }).join('') +
+      '<div class="zsec">敵 <small>ビームの強さの分だけ数がへって、0でたおせる</small></div>' + ZUKAN.map(function (z) { return zukanRow(all || save.seen['en_' + z.t], z); }).join('') +
+      '<p class="small">「ステージを作る」では、全部の敵を置けるよ。</p><div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
     modalActs.close = closeModal;
     modal(h);
   }
