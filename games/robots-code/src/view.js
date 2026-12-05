@@ -345,7 +345,7 @@ var VIEW = (function () {
       for (var bi = 0; bi < 4; bi++) bars.add(box(0.8, 0.07, 0.07, 0xff4d4d, 0, 0.3 + bi * 0.45, 0, true));
       g.add(bars);
       var lamp = box(0.18, 0.18, 0.18, 0x4dff9a, 0, 1.95, 0, true); g.add(lamp);
-      var lb = makeLabel('÷' + gt.p + ' あまり' + gt.open, '#1e2e66', '#ffffff', 0.42); lb.position.set(0, 2.4, 0); g.add(lb);
+      var lb = makeLabel('÷' + gt.p + ' 余り' + gt.open, '#1e2e66', '#ffffff', 0.42); lb.position.set(0, 2.4, 0); g.add(lb);
       g.position.set(gt.x + 0.5, gt.y, gt.z + 0.5);
       var hz = world.blocks[(gt.x - 1) + ',' + (gt.y - 1) + ',' + gt.z] || world.blocks[(gt.x + 1) + ',' + (gt.y - 1) + ',' + gt.z];
       if (!hz) g.rotation.y = Math.PI / 2;
@@ -361,7 +361,7 @@ var VIEW = (function () {
       }
       g.add(bars);
       var lamp = box(0.16, 0.16, 0.16, 0x4dff9a, -0.46, 1.58, 0, true); g.add(lamp);
-      var lb = makeLabel('÷' + gt.p + ' あまり' + gt.open, '#5a1020', '#ffffff', 0.42); lb.position.set(0, 2.1, 0); g.add(lb);
+      var lb = makeLabel('÷' + gt.p + ' 余り' + gt.open, '#5a1020', '#ffffff', 0.42); lb.position.set(0, 2.1, 0); g.add(lb);
       g.position.set(gt.x + 0.5, gt.y, gt.z + 0.5);
       var hz = world.blocks[(gt.x - 1) + ',' + (gt.y - 1) + ',' + gt.z] || world.blocks[(gt.x + 1) + ',' + (gt.y - 1) + ',' + gt.z];
       if (!hz) g.rotation.y = Math.PI / 2;
@@ -369,7 +369,7 @@ var VIEW = (function () {
     });
     setGates(1);
     if (stage && stage.stopGoal) goalObjs.forEach(function (go) {
-      var lb = makeLabel('ここでとまる', '#ff8a3d', '#ffffff', 0.44); lb.position.set(0, 2.9, 0); go.add(lb);
+      var lb = makeLabel('ここで止まる', '#ff8a3d', '#ffffff', 0.44); lb.position.set(0, 2.9, 0); go.add(lb);
     });
     if (stage && stage.layerW) {
       var my = 0; world.heights.forEach(function (row) { row.forEach(function (v) { if (v > my) my = v; }); });

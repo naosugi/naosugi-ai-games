@@ -7,23 +7,23 @@
  */
 (function (root) {
   var CHAPTERS = [
-    { ch: 1, name: 'うごかす', sub: '前に進む・向きをかえる・ジャンプ・にもつ', skin: 'grass' },
-    { ch: 2, name: 'くりかえし', sub: 'くりかえす・工事ロボ', skin: 'forest' },
-    { ch: 3, name: 'ぶき', sub: '武器ロボ・ぶきのプログラム・敵', skin: 'volcano' },
-    { ch: 4, name: 'けんちく', sub: '前の上・くりかえしの中のくりかえし・マグマ', skin: 'village' },
+    { ch: 1, name: '動かす', sub: '前に進む・向きをかえる・ジャンプ・荷物', skin: 'grass' },
+    { ch: 2, name: 'くり返し', sub: 'くり返す・工事ロボ', skin: 'forest' },
+    { ch: 3, name: '武器', sub: '武器ロボ・武器のプログラム・敵', skin: 'volcano' },
+    { ch: 4, name: '建築', sub: '前の上・くり返しの中のくり返し・マグマ', skin: 'village' },
     { ch: 5, name: 'もしも', sub: 'もし〜なら・センサー', skin: 'desert' },
-    { ch: 6, name: '〜のあいだ', sub: '〜のあいだくりかえす・〜まで待つ', skin: 'snow' },
-    { ch: 7, name: 'へんすう', sub: 'へんすう・たし算とかけ算', skin: 'factory' },
-    { ch: 8, name: 'ざひょう', sub: 'x と z・みんな同じプログラム', skin: 'sky' },
-    { ch: 9, name: 'わり算とあまり', sub: 'わり算・あまり・あいず', skin: 'ocean' },
-    { ch: 10, name: 'かんすう', sub: 'かんすう・ひきすう・3台いっしょ', skin: 'castle' },
-    { ch: 11, name: 'ならんだ数', sub: 'ぜんぶたす・いちばん大きい・さがす', skin: 'library' },
-    { ch: 12, name: '数あて', sub: 'もっと大きい？小さい？・はんぶんずつ', skin: 'cave' },
-    { ch: 13, name: 'ならべかえ', sub: 'くらべて入れかえる', skin: 'city' },
-    { ch: 14, name: 'さいき', sub: 'じぶんを呼ぶかんすう', skin: 'space' },
-    { ch: 15, name: 'AIラボ', sub: 'いちばん近いなかま・さかいめを学ぶ', skin: 'lab', extra: true },
-    { ch: 16, name: '4次元', sub: 'となりのせかいへ', skin: 'hyper', extra: true },
-    { ch: 17, name: 'あんごう', sub: 'ずらし暗号・こうかいかぎ暗号', skin: 'vault', extra: true }
+    { ch: 6, name: '〜の間', sub: '〜の間くり返す・〜まで待つ', skin: 'snow' },
+    { ch: 7, name: '変数', sub: '変数・たし算とかけ算', skin: 'factory' },
+    { ch: 8, name: '座標', sub: 'x と z・みんな同じプログラム', skin: 'sky' },
+    { ch: 9, name: '割り算と余り', sub: '割り算・余り・合図', skin: 'ocean' },
+    { ch: 10, name: '関数', sub: '関数・引数・3台いっしょ', skin: 'castle' },
+    { ch: 11, name: '並んだ数', sub: '全部足す・一番大きい・探す', skin: 'library' },
+    { ch: 12, name: '数当て', sub: 'もっと大きい？小さい？・半分ずつ', skin: 'cave' },
+    { ch: 13, name: '並べかえ', sub: '比べて入れかえる', skin: 'city' },
+    { ch: 14, name: '再帰', sub: '自分を呼ぶ関数', skin: 'space' },
+    { ch: 15, name: 'AIラボ', sub: '一番近い仲間・境目を学ぶ', skin: 'lab', extra: true },
+    { ch: 16, name: '4次元', sub: 'となりの世界へ', skin: 'hyper', extra: true },
+    { ch: 17, name: 'あんごう', sub: 'ずらし暗号・公開かぎ暗号', skin: 'vault', extra: true }
   ];
 
   var STAGES = [
@@ -34,15 +34,15 @@
       palette: ['fwd'],
       initial: [['fwd', 1]],
       model: [['fwd', 3]],
-      intro: '「前に進む」の数をかえて、光っているゴールまで進もう。数のところをタップすると、えらべるよ。'
+      intro: '「前に進む」の数をかえて、光っているゴールまで進もう。数のところをタップすると、選べるよ。'
     },
     {
-      id: '1-2', ch: 1, name: 'まがる', robot: 'carrier',
+      id: '1-2', ch: 1, name: '曲がる', robot: 'carrier',
       h: ['11111', '12221', '12111', '12111', '12111', '11111'],
       start: [1, 4, 0], goal: [3, 1], clear: ['goal'],
       palette: ['fwd', 'right', 'left'],
       model: [['fwd', 3], ['right'], ['fwd', 2]],
-      intro: '曲がるときは「右を向く」「左を向く」。下にならんだブロックをタップすると、プログラムに入るよ。'
+      intro: '曲がるときは「右を向く」「左を向く」。下に並んだブロックをタップすると、プログラムに入るよ。'
     },
     {
       id: '1-3', ch: 1, name: 'S字', robot: 'carrier',
@@ -53,40 +53,40 @@
       intro: '右と左を組み合わせて、S字の道を進もう。'
     },
     {
-      id: '1-4', ch: 1, name: 'だんさ', robot: 'carrier',
+      id: '1-4', ch: 1, name: '段差', robot: 'carrier',
       h: ['1461', '1361', '1311', '1311', '1211', '1211', '1211', '1111'],
       start: [1, 6, 0], goal: [1, 0], clear: ['goal'],
       palette: ['fwd', 'right', 'left', 'jump'],
       initial: [['fwd', 2], ['fwd', 1], ['fwd', 2], ['jump']],
       model: [['fwd', 2], ['jump'], ['fwd', 2], ['jump']],
-      intro: 'だんさは「ジャンプ」で1だん上れる。まちがっているブロックをタップして消し、ジャンプを入れよう。ゴールが見えないときは、画面を指でなぞるか ↻ でカメラをまわそう。2本指で広げると大きく見えるよ。'
+      intro: '段差は「ジャンプ」で1だん上れる。まちがっているブロックをタップして消し、ジャンプを入れよう。ゴールが見えないときは、画面を指でなぞるか ↻ でカメラをまわそう。2本指で広げると大きく見えるよ。'
     },
     {
-      id: '1-5', ch: 1, name: 'にもつ', robot: 'carrier',
+      id: '1-5', ch: 1, name: '荷物', robot: 'carrier',
       h: ['1111111', '1111111', '1211111', '1222221', '1211111', '1211111', '1111111'],
       start: [1, 5, 0], cargos: [[1, 2]], targets: [[5, 3]], clear: ['cargo'],
       palette: ['fwd', 'right', 'left', 'jump', 'pick', 'drop'],
       initial: [['fwd', 2], ['pick'], ['right'], ['fwd', 3]],
       model: [['fwd', 2], ['pick'], ['right'], ['fwd', 3], ['drop']],
-      intro: '「持つ」で前のにもつを持ち、「おろす」で前におろす。にもつを光る場所へ運ぼう。'
+      intro: '「持つ」で前の荷物を持ち、「下ろす」で前に下ろす。荷物を光る場所へ運ぼう。'
     },
     {
-      id: '1-6', ch: 1, name: 'チャレンジ：ふたつのにもつ', robot: 'carrier', challenge: true,
+      id: '1-6', ch: 1, name: 'チャレンジ：二つの荷物', robot: 'carrier', challenge: true,
       h: ['111111', '111111', '111111', '113111', '113331', '112111', '112111', '111111'],
       start: [2, 6, 0], cargos: [[2, 5], [3, 4]], targets: [[2, 3], [4, 4]], clear: ['cargo'],
       palette: ['fwd', 'right', 'left', 'jump', 'pick', 'drop'],
       required: 'short',
       model: [['pick'], ['fwd', 1], ['jump'], ['drop'], ['right'], ['pick'], ['fwd', 1], ['drop']],
-      intro: 'チャレンジ！ にもつを2つとも光る場所へ運ぼう。ここは「みじかい」バッジを取らないとクリアにならないよ。'
+      intro: 'チャレンジ！ 荷物を2つとも光る場所へ運ぼう。ここは「短い」バッジを取らないとクリアにならないよ。'
     },
     {
-      id: '2-1', ch: 2, name: 'かいだん', robot: 'carrier',
+      id: '2-1', ch: 2, name: '階段', robot: 'carrier',
       h: ['...', '.b.', '.a.', '.9.', '.8.', '.7.', '.6.', '.5.', '.4.', '.3.', '.2.', '.1.', '...'],
       start: [1, 11, 0], goal: [1, 1], clear: ['goal'],
       palette: ['fwd', 'right', 'left', 'jump', 'rep'],
       initial: [['rep', 5, [['jump']]]],
       model: [['rep', 10, [['jump']]]],
-      intro: '「くりかえす」の中に入れたブロックは、決めた回数だけくりかえすよ。回数をかえてみよう。'
+      intro: '「くり返す」の中に入れたブロックは、決めた回数だけくり返すよ。回数をかえてみよう。'
     },
     {
       id: '2-2', ch: 2, name: 'ギザギザ', robot: 'carrier',
@@ -94,24 +94,24 @@
       start: [0, 4, 0], goal: [4, 0], clear: ['goal'],
       palette: ['fwd', 'right', 'left', 'jump', 'rep'],
       model: [['rep', 4, [['fwd', 1], ['right'], ['fwd', 1], ['left']]]],
-      intro: '同じ動きのくりかえしを見つけて、「くりかえす」でまとめよう。'
+      intro: '同じ動きのくり返しを見つけて、「くり返す」でまとめよう。'
     },
     {
-      id: '2-3', ch: 2, name: 'はし', robot: 'builder',
+      id: '2-3', ch: 2, name: '橋', robot: 'builder',
       h: ['222', '222', '222', '...', '...', '...', '222', '222'],
       start: [1, 6, 0], goal: [1, 2], clear: ['goal'], inventory: 5,
       palette: ['fwd', 'right', 'left', 'jump', 'rep', 'place'],
       initial: [['rep', 3, [['place', 'front'], ['fwd', 1]]], ['fwd', 1]],
       model: [['rep', 3, [['place', 'below'], ['fwd', 1]]], ['fwd', 1]],
-      intro: '工事ロボの登場！「置く」は前か、前の下にブロックを置ける。谷にはしをかけよう。'
+      intro: '工事ロボの登場！「置く」は前か、前の下にブロックを置ける。谷に橋をかけよう。'
     },
     {
-      id: '2-4', ch: 2, name: 'しかく', robot: 'carrier',
+      id: '2-4', ch: 2, name: '四角', robot: 'carrier',
       h: ['1111', '1221', '1221', '1111'],
       start: [0, 3, 0], switches: [[0, 0], [3, 0], [3, 3], [0, 3]], clear: ['switch'],
       palette: ['fwd', 'right', 'left', 'jump', 'rep'],
       model: [['rep', 4, [['fwd', 3], ['right']]]],
-      intro: '4つのスイッチをぜんぶふもう。スタートのすみのスイッチは、もどってきてふむよ。'
+      intro: '4つのスイッチを全部ふもう。スタートのすみのスイッチは、もどってきてふむよ。'
     },
     {
       id: '2-5', ch: 2, name: '土のかべ', robot: 'builder',
@@ -121,7 +121,7 @@
       palette: ['fwd', 'right', 'left', 'jump', 'rep', 'dig'],
       initial: [['rep', 4, [['fwd', 1]]]],
       model: [['rep', 4, [['dig', 'front'], ['fwd', 1]]]],
-      intro: '「こわす」で土のかべをこわせるよ。くりかえすの中に「こわす」を入れよう。'
+      intro: '「こわす」で土のかべをこわせるよ。くり返すの中に「こわす」を入れよう。'
     },
     {
       id: '2-6', ch: 2, name: 'チャレンジ：とうのてっぺん', robot: 'builder', challenge: true,
@@ -132,18 +132,18 @@
       palette: ['fwd', 'right', 'left', 'jump', 'rep', 'place', 'dig'],
       required: 'short',
       model: [['rep', 3, [['place', 'below'], ['fwd', 1]]], ['rep', 3, [['place', 'front'], ['jump']]], ['jump']],
-      intro: 'チャレンジ！ はしとかいだんを作って、とうのてっぺんへ。トンネルの中ではジャンプできないよ。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 橋と階段を作って、とうのてっぺんへ。トンネルの中ではジャンプできないよ。「短い」バッジが必要。'
     },
-    /* ---------- 3章 ぶき ---------- */
+    /* ---------- 3章 武器 ---------- */
     {
-      id: '3-1', ch: 3, name: 'ぶきのプログラム', robot: 'weapon',
+      id: '3-1', ch: 3, name: '武器のプログラム', robot: 'weapon',
       h: ['1111111', '2222222', '1111111'],
       start: [0, 1, 1], goal: [6, 1], rocks: [[3, 1, 3]], clear: ['goal'],
       palette: ['fwd', 'right', 'left', 'attack'], wpalette: ['energy'],
       ranges: { energy: [1, 3] },
       initial: { r0: [['attack'], ['fwd', 6]], weapon: [] },
       model: { r0: [['attack'], ['fwd', 6]], weapon: [['energy', '+', 3]] },
-      intro: '武器ロボの登場！「こうげき」すると、上の「ぶき」タブのプログラムが動いて、たまったエネルギーの強さでビームが出るよ。岩の数（つよさ3）だけエネルギーをためよう。'
+      intro: '武器ロボの登場！「こうげき」すると、上の「武器」タブのプログラムが動いて、たまったエネルギーの強さでビームが出るよ。岩の数（強さ3）だけエネルギーをためよう。'
     },
     {
       id: '3-2', ch: 3, name: 'ぴったりクリスタル', robot: 'weapon',
@@ -153,16 +153,16 @@
       ranges: { energy: [1, 3], wrep: [1, 5] },
       initial: { r0: [['attack'], ['fwd', 6]], weapon: [['energy', '+', 3]] },
       model: { r0: [['attack'], ['fwd', 6]], weapon: [['rep', 4, [['energy', '+', 3]]]] },
-      intro: 'クリスタル（光る岩）は、数とぴったり同じ強さでないとこわれない。1回でためられるのは3まで。「くりかえす」で12をつくろう。'
+      intro: 'クリスタル（光る岩）は、数とぴったり同じ強さでないとこわれない。1回でためられるのは3まで。「くり返す」で12を作ろう。'
     },
     {
-      id: '3-3', ch: 3, name: 'ふたつのクリスタル', robot: 'weapon',
+      id: '3-3', ch: 3, name: '二つのクリスタル', robot: 'weapon',
       h: ['1111111', '2222222', '1111111'],
       start: [0, 1, 1], goal: [6, 1], rocks: [[3, 1, 9, 1], [6, 1, 9, 1]], clear: ['goal'],
       palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep'],
       ranges: { energy: [1, 3], wrep: [1, 5] },
       model: { r0: [['rep', 2, [['attack'], ['fwd', 3]]]], weapon: [['rep', 3, [['energy', '+', 3]]]] },
-      intro: 'ビームがとどくのは前の5マスまで。ぶきのプログラムは、こうげきするたびに最初から動くよ。'
+      intro: 'ビームがとどくのは前の5マスまで。武器のプログラムは、こうげきするたびに最初から動くよ。'
     },
     {
       id: '3-4', ch: 3, name: '敵が通る道', robot: 'carrier',
@@ -175,17 +175,17 @@
       intro: '敵が2ひき、いったりきたりしている。ぶつかったらおしまい。「待つ」で、通りすぎるのを待ってから進もう。1ターンずつ動かす「1ターン」ボタンも使ってみよう。'
     },
     {
-      id: '3-5', ch: 3, name: 'むかってくる敵', robot: 'weapon',
+      id: '3-5', ch: 3, name: '向かってくる敵', robot: 'weapon',
       h: ['1111111', '2222222', '1111111'],
       start: [0, 1, 1], goal: [6, 1], clear: ['goal'],
       enemies: [{ t: 'normal', at: [6, 1], d: 3, hp: 8, path: [[6, 1], [5, 1], [4, 1], [3, 1], [2, 1]] }],
       palette: ['fwd', 'right', 'left', 'attack', 'wait', 'rep'], wpalette: ['energy', 'rep'],
       ranges: { energy: [1, 3], wrep: [1, 5] },
       model: { r0: [['wait', 1], ['attack'], ['fwd', 6]], weapon: [['rep', 3, [['energy', '+', 3]]]] },
-      intro: '敵がむかってくる！ ビームは5マス先までしかとどかない。敵のつよさは8。クリスタルとちがって、8より大きい強さでもたおせるよ。'
+      intro: '敵が向かってくる！ ビームは5マス先までしかとどかない。敵の強さは8。クリスタルとちがって、8より大きい強さでもたおせるよ。'
     },
     {
-      id: '3-6', ch: 3, name: 'チャレンジ：はしをかけてこわせ', challenge: true,
+      id: '3-6', ch: 3, name: 'チャレンジ：橋をかけてこわせ', challenge: true,
       robots: [{ t: 'builder', at: [1, 2, 1] }, { t: 'weapon', at: [0, 1, 1] }],
       h: ['1111111', '22..222', '2222...'],
       start: [0, 1, 1], goals: [[6, 1, null, 1]], rocks: [[5, 1, 8, 1]], clear: ['goal'], inventory: 2,
@@ -193,44 +193,44 @@
       ranges: { energy: [1, 3], wrep: [1, 5] },
       required: 'short',
       model: { r0: [['rep', 2, [['fwd', 1], ['left'], ['place', 'below'], ['right']]]], r1: [['attack'], ['fwd', 6]], weapon: [['rep', 4, [['energy', '+', 2]]]] },
-      intro: 'チャレンジ！ 工事ロボが先に動いて、終わったら武器ロボが動く。工事ロボで谷にはしをかけて、武器ロボをゴールへ。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 工事ロボが先に動いて、終わったら武器ロボが動く。工事ロボで谷に橋をかけて、武器ロボをゴールへ。「短い」バッジが必要。'
     },
-    /* ---------- 4章 けんちく ---------- */
+    /* ---------- 4章 建築 ---------- */
     {
-      id: '4-1', ch: 4, name: 'かべをつくる', robot: 'builder',
+      id: '4-1', ch: 4, name: 'かべを作る', robot: 'builder',
       h: ['1111', '1111', '1111', '1111'],
       start: [0, 2, 0], clear: ['build'], inventory: 6,
       build: [[0, 1, 1], [0, 2, 1], [1, 1, 1], [1, 2, 1], [2, 1, 1], [2, 2, 1]],
       palette: ['fwd', 'right', 'left', 'jump', 'place', 'dig', 'rep'], wheres: ['front', 'below', 'above'],
       initial: [['place', 'front'], ['place', 'above']],
       model: [['rep', 3, [['place', 'front'], ['place', 'above'], ['right'], ['fwd', 1], ['left']]]],
-      intro: '青いところにブロックを置いて、高さ2のかべを作ろう。「置く」の場所に「前の上」がふえたよ。'
+      intro: '青いところにブロックを置いて、高さ2のかべを作ろう。「置く」の場所に「前の上」が増えたよ。'
     },
     {
-      id: '4-2', ch: 4, name: 'コの字のはし', robot: 'builder',
+      id: '4-2', ch: 4, name: 'コの字の橋', robot: 'builder',
       h: ['....', '.11.', '.11.', '2...'],
       start: [0, 3, 0], clear: ['build'], inventory: 9,
       build: [[0, 1, 2], [0, 1, 1], [0, 1, 0], [1, 1, 0], [2, 1, 0], [3, 1, 0], [3, 1, 1], [3, 1, 2], [3, 1, 3]],
       palette: ['fwd', 'right', 'left', 'jump', 'place', 'dig', 'rep'], wheres: ['front', 'below', 'above'],
       model: [['rep', 3, [['rep', 3, [['place', 'below'], ['fwd', 1]]], ['right']]]],
-      intro: '「くりかえす」の中に「くりかえす」を入れられるよ。同じ形の3つの辺を見つけよう。'
+      intro: '「くり返す」の中に「くり返す」を入れられるよ。同じ形の3つの辺を見つけよう。'
     },
     {
-      id: '4-3', ch: 4, name: 'ふたつのはし', robot: 'builder',
+      id: '4-3', ch: 4, name: '二つの橋', robot: 'builder',
       h: ['222', '...', '...', '...', '...', '222'],
       start: [0, 5, 0], clear: ['build'], inventory: 8,
       build: [[0, 1, 4], [0, 1, 3], [0, 1, 2], [0, 1, 1], [2, 1, 1], [2, 1, 2], [2, 1, 3], [2, 1, 4]],
       palette: ['fwd', 'right', 'left', 'jump', 'place', 'dig', 'rep'], wheres: ['front', 'below', 'above'],
       model: [['rep', 2, [['rep', 4, [['place', 'below'], ['fwd', 1]]], ['fwd', 1], ['right'], ['fwd', 2], ['right']]]],
-      intro: '行って、まがって、もどってくる。2本のはしを、くりかえしの中のくりかえしで作ろう。'
+      intro: '行って、曲がって、もどってくる。2本の橋を、くり返しの中のくり返しで作ろう。'
     },
     {
-      id: '4-4', ch: 4, name: 'かいだんをつくる', robot: 'builder',
+      id: '4-4', ch: 4, name: '階段を作る', robot: 'builder',
       h: ['.7.', '.7.', '.7.', '...', '...', '...', '.4.', '.4.', '...', '...', '...', '.1.'],
       start: [1, 11, 0], goal: [1, 1], clear: ['goal'], inventory: 6,
       palette: ['fwd', 'right', 'left', 'jump', 'place', 'dig', 'rep'], wheres: ['front', 'below', 'above'],
       model: [['rep', 2, [['rep', 3, [['place', 'front'], ['jump']]], ['fwd', 2]]]],
-      intro: '前にブロックを置いてジャンプすると、1だん上れる。かいだんを作って、高いところのゴールへ。'
+      intro: '前にブロックを置いてジャンプすると、1だん上れる。階段を作って、高いところのゴールへ。'
     },
     {
       id: '4-5', ch: 4, name: 'マグマのわな', robot: 'builder',
@@ -243,14 +243,14 @@
       intro: '工事ロボは武器を持っていない。土をこわしてマグマを流し、みぞの敵をたおそう。マグマにはブロックを置ける。ロボットがマグマに入るとおしまい。'
     },
     {
-      id: '4-6', ch: 4, name: 'チャレンジ：きょてんをつくる', robot: 'builder', challenge: true,
+      id: '4-6', ch: 4, name: 'チャレンジ：きょてんを作る', robot: 'builder', challenge: true,
       h: ['11111', '11111', '11111', '11111', '11111'],
       start: [0, 3, 0], clear: ['base'], inventory: 16,
       base: { x0: 1, z0: 1, w: 3, d: 3, y: 1, h: 2 },
       palette: ['fwd', 'right', 'left', 'jump', 'place', 'dig', 'rep'], wheres: ['front', 'below', 'above'],
       required: 'short',
       model: [['rep', 4, [['rep', 2, [['right'], ['place', 'front'], ['place', 'above'], ['left'], ['fwd', 1]]], ['fwd', 1], ['right'], ['fwd', 1]]]],
-      intro: 'チャレンジ！ まん中のマスをかこむ、高さ2のかべの拠点を作ろう。出入り口は1つだけ（かどではないところ）。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 真ん中のマスをかこむ、高さ2のかべのきょてんを作ろう。出入り口は1つだけ（かどではないところ）。「短い」バッジが必要。'
     },
     /* ---------- 5章 もしも ---------- */
     {
@@ -282,7 +282,7 @@
       palette: ['fwd', 'right', 'left', 'jump', 'rep', 'if'], conds: ['wallF'],
       ranges: { rep: [1, 20] },
       model: [['rep', 20, [['if', '?wallF', [['right']], [['fwd', 1]]]]]],
-      intro: '前がかべなら右を向く、ちがうなら前に進む。これをくりかえすだけで、うずまきの道を進めるかな。'
+      intro: '前がかべなら右を向く、ちがうなら前に進む。これをくり返すだけで、うずまきの道を進めるかな。'
     },
     {
       id: '5-4', ch: 5, name: 'どっちのクリスタル？', robot: 'weapon',
@@ -293,7 +293,7 @@
       palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep', 'if'], conds: ['cmp'], vals: ['hp'],
       ranges: { energy: [1, 3], wrep: [1, 5], cmp: [0, 20] },
       model: { r0: [['rep', 3, [['attack'], ['fwd', 2]]]], weapon: [['if', ['=', '@hp', 12], [['rep', 4, [['energy', '+', 3]]]], [['rep', 2, [['energy', '+', 3]]]]]] },
-      intro: 'クリスタルは6か12。ならび方は3パターンあって、どれでもクリアできるプログラムが必要。ぶきの中で「もし 前のつよさ＝12 なら」を使おう。'
+      intro: 'クリスタルは6か12。並び方は3パターンあって、どれでもクリアできるプログラムが必要。武器の中で「もし 前の強さ＝12 なら」を使おう。'
     },
     {
       id: '5-5', ch: 5, name: '見はりの敵', robot: 'weapon',
@@ -304,7 +304,7 @@
       palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if'], wpalette: ['energy', 'rep'], conds: ['enemyF'],
       ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5] },
       model: { r0: [['rep', 10, [['if', '?enemyF', [['attack']], [['fwd', 1]]]]]], weapon: [['energy', '+', 2]] },
-      intro: '見はりの敵（つよさ2）がいる。いる場所は3パターン。「もし 前に敵がいる なら こうげき、ちがうなら進む」を使おう。'
+      intro: '見はりの敵（強さ2）がいる。いる場所は3パターン。「もし 前に敵がいる なら こうげき、ちがうなら進む」を使おう。'
     },
     {
       id: '5-6', ch: 5, name: 'チャレンジ：さばくのいせき', robot: 'weapon', challenge: true,
@@ -317,9 +317,9 @@
       ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5], cmp: [0, 20] },
       required: 'short',
       model: { r0: [['rep', 16, [['if', '?rockF', [['attack']], [['fwd', 1], ['if', ['?', 'mark', 'R'], [['right']]]]]]]], weapon: [['if', ['=', '@hp', 9], [['rep', 3, [['energy', '+', 3]]]], [['rep', 2, [['energy', '+', 3]]]]]] },
-      intro: 'チャレンジ！ 道をふさぐクリスタル（6か9）をこわしながら、矢印で曲がってゴールへ。クリスタルの場所は3パターン。「もし」の中に「もし」を入れてみよう。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 道をふさぐクリスタル（6か9）をこわしながら、矢印で曲がってゴールへ。クリスタルの場所は3パターン。「もし」の中に「もし」を入れてみよう。「短い」バッジが必要。'
     },
-    /* ---------- 6章 〜のあいだ ---------- */
+    /* ---------- 6章 〜の間 ---------- */
     {
       id: '6-1', ch: 6, name: 'がけの手前で止まる', robot: 'carrier',
       h: ['........', '2222....', '...2....', '...2....'],
@@ -331,10 +331,10 @@
       ],
       palette: ['fwd', 'right', 'left', 'jump', 'rep', 'if', 'while'], conds: ['holeF', 'pathF'],
       model: [['while', ['not', '?holeF'], [['fwd', 1]]], ['right'], ['fwd', 2]],
-      intro: '道の長さが3パターンある。「〜のあいだくりかえす」は、じょうけんが合っているあいだずっとくりかえすよ。がけの手前まで進んだら、右に曲がってゴールへ。'
+      intro: '道の長さが3パターンある。「〜の間くり返す」は、条件が合っている間ずっとくり返すよ。がけの手前まで進んだら、右に曲がってゴールへ。'
     },
     {
-      id: '6-2', ch: 6, name: 'まがりかどまで', robot: 'carrier',
+      id: '6-2', ch: 6, name: '曲がり角まで', robot: 'carrier',
       h: ['111112', '112222', '112111', '222111'],
       start: [0, 3, 1], goal: [5, 0], clear: ['goal'],
       tests: [
@@ -344,10 +344,10 @@
       ],
       palette: ['fwd', 'right', 'left', 'jump', 'rep', 'if', 'while'], conds: ['pathF', 'holeF'],
       model: [['rep', 2, [['while', '?pathF', [['fwd', 1]]], ['left'], ['while', '?pathF', [['fwd', 1]]], ['right']]]],
-      intro: '曲がるまでの長さがパターンごとにちがう。「前に道がある あいだ 進む」で、まがりかどまで進もう。'
+      intro: '曲がるまでの長さがパターンごとにちがう。「前に道がある 間 進む」で、曲がり角まで進もう。'
     },
     {
-      id: '6-3', ch: 6, name: 'ためつづけるぶき', robot: 'weapon',
+      id: '6-3', ch: 6, name: 'ためつづける武器', robot: 'weapon',
       h: ['1111111', '2222222', '1111111'],
       start: [0, 1, 1], goal: [6, 1], clear: ['goal'], rocks: [[3, 1, 12, 1]],
       tests: [{ rocks: [[3, 1, 12, 1]] }, { rocks: [[3, 1, 6, 1]] }, { rocks: [[3, 1, 9, 1]] }],
@@ -355,7 +355,7 @@
       ranges: { energy: [1, 3], wrep: [1, 3], cmp: [0, 20] },
       initial: { r0: [['attack'], ['fwd', 6]], weapon: [] },
       model: { r0: [['attack'], ['fwd', 6]], weapon: [['while', ['<', '@energy', '@hp'], [['energy', '+', 3]]]] },
-      intro: 'クリスタルの数は12・6・9の3パターン。「エネルギー＜前のつよさ のあいだ ためる」で、どれにもぴったり合わせよう。'
+      intro: 'クリスタルの数は12・6・9の3パターン。「エネルギー＜前の強さ の間 ためる」で、どれにもぴったり合わせよう。'
     },
     {
       id: '6-4', ch: 6, name: 'わたれるまで待つ', robot: 'carrier',
@@ -369,10 +369,10 @@
       ],
       palette: ['fwd', 'right', 'left', 'wait', 'rep', 'if', 'while', 'until'], conds: ['safeF'],
       model: [['fwd', 1], ['until', '?safeF'], ['fwd', 2], ['until', '?safeF'], ['fwd', 3]],
-      intro: '敵の動き方は3パターン。「〜まで待つ」を使えば、前があんぜんになるまで待てるよ。'
+      intro: '敵の動き方は3パターン。「〜まで待つ」を使えば、前が安全になるまで待てるよ。'
     },
     {
-      id: '6-5', ch: 6, name: 'めいろ', robot: 'carrier',
+      id: '6-5', ch: 6, name: '迷路', robot: 'carrier',
       h: ['2222222', '2121112', '2122212', '2111212', '2221212', '1111212', '2222212'],
       start: [0, 6, 1], goal: [6, 0], clear: ['goal'],
       tests: [
@@ -383,10 +383,10 @@
       palette: ['fwd', 'right', 'left', 'jump', 'rep', 'if', 'while'], conds: ['pathF', 'atGoal'],
       ranges: { rep: [1, 20] },
       model: [['while', ['not', '?atGoal'], [['right'], ['while', ['not', '?pathF'], [['left']]], ['fwd', 1]]]],
-      intro: 'めいろは3パターン。右手をかべにつけたまま歩くと、いつか出口に着くんだって。「右を向いて、道がないあいだ左を向いて、1歩進む」をゴールに着くまでくりかえそう。'
+      intro: '迷路は3パターン。右手をかべにつけたまま歩くと、いつか出口に着くんだって。「右を向いて、道がない間左を向いて、1歩進む」をゴールに着くまでくり返そう。'
     },
     {
-      id: '6-6', ch: 6, name: 'チャレンジ：まもりのとう', robot: 'weapon', challenge: true,
+      id: '6-6', ch: 6, name: 'チャレンジ：守りのとう', robot: 'weapon', challenge: true,
       h: ['1111112111111', '1111112111111', '1111112111111', '1111112111111', '1111112111111', '1111112111111', '2222222222222', '1111112111111', '1111112111111', '1111112111111', '1111112111111', '1111112111111', '1111112111111'],
       start: [6, 6, 0], clear: ['enemies'],
       enemies: [
@@ -419,26 +419,26 @@
       ranges: { energy: [1, 3], wrep: [1, 5] },
       required: 'short',
       model: { r0: [['while', '?enemyLeft', [['while', ['not', '?enemyF'], [['right']]], ['attack']]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
-      intro: 'チャレンジ！ 4つの方向から敵がやってくる。前に敵がいなければ向きをかえ、いたらこうげき。敵がのこっているあいだ、これをくりかえそう。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 4つの方向から敵がやってくる。前に敵がいなければ向きをかえ、いたらこうげき。敵が残っている間、これをくり返そう。「短い」バッジが必要。'
     },
-    /* ---------- 7章 へんすう ---------- */
+    /* ---------- 7章 変数 ---------- */
     {
-      id: '7-1', ch: 7, name: 'はこの数をおぼえる', robot: 'carrier', stopGoal: true,
+      id: '7-1', ch: 7, name: 'はこの数を覚える', robot: 'carrier', stopGoal: true,
       h: ['11111111', '11111111', '12111111', '12222222', '11111111'],
       start: [1, 3, 0], cargos: [[1, 2, 3]], goal: [4, 3], clear: ['goal'],
       tests: [{ cargos: [[1, 2, 3]], goal: [4, 3] }, { cargos: [[1, 2, 5]], goal: [6, 3] }, { cargos: [[1, 2, 2]], goal: [3, 3] }],
       palette: ['fwd', 'right', 'left', 'set'], vars: ['apple'], toks: ['apple', '@box'],
       model: [['set', 'apple', '@box'], ['right'], ['fwd', 'apple']],
-      intro: 'へんすう「🍎りんご」は数をおぼえておける箱。前のはこの数をおぼえてから右を向き、その数だけ進んで、ゴールでぴったり止まろう。右を向くと、はこは前から見えなくなるよ。'
+      intro: '変数「🍎りんご」は数を覚えておける箱。前のはこの数を覚えてから右を向き、その数だけ進んで、ゴールでぴったり止まろう。右を向くと、はこは前から見えなくなるよ。'
     },
     {
-      id: '7-2', ch: 7, name: 'かぞえて曲がる', robot: 'carrier', stopGoal: true,
+      id: '7-2', ch: 7, name: '数えて曲がる', robot: 'carrier', stopGoal: true,
       h: ['11111111', '11111111', '11111111', '22222222', '21111111', '21111111'],
       start: [0, 5, 0], goal: [2, 3], clear: ['goal'],
       tests: [{ h: ['11111111', '11111111', '11111111', '22222222', '21111111', '21111111'], goal: [2, 3] }, { h: ['11111111', '22222222', '21111111', '21111111', '21111111', '21111111'], goal: [4, 1] }, { h: ['11111111', '11111111', '22222222', '21111111', '21111111', '21111111'], goal: [3, 2] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add'], conds: ['pathF', 'wallF'], vars: ['apple'], toks: ['apple'],
       model: [['while', '?pathF', [['fwd', 1], ['add', 'apple', 1]]], ['right'], ['fwd', 'apple']],
-      intro: '1歩進むたびに🍎りんごに1をたすと、歩いた数をかぞえられる。曲がったあと、同じ数だけ進んで止まろう。'
+      intro: '1歩進むたびに🍎りんごに1を足すと、歩いた数を数えられる。曲がったあと、同じ数だけ進んで止まろう。'
     },
     {
       id: '7-3', ch: 7, name: 'だんだん長く', robot: 'carrier',
@@ -446,25 +446,25 @@
       start: [3, 4, 0], goal: [7, 1], clear: ['goal'],
       palette: ['fwd', 'right', 'left', 'rep', 'set', 'add'], vars: ['apple'], toks: ['apple'],
       model: [['rep', 6, [['add', 'apple', 1], ['fwd', 'apple'], ['right']]]],
-      intro: '1マス、2マス、3マス…と、だんだん長くなるうずまき。へんすうを「前に進む」の数に使ってみよう。'
+      intro: '1マス、2マス、3マス…と、だんだん長くなるうずまき。変数を「前に進む」の数に使ってみよう。'
     },
     {
-      id: '7-4', ch: 7, name: 'つよくなるぶき', robot: 'weapon',
+      id: '7-4', ch: 7, name: 'つよくなる武器', robot: 'weapon',
       h: ['1111111', '2222222', '1111111'],
       start: [0, 1, 1], goal: [6, 1], rocks: [[2, 1, 3, 1], [4, 1, 6, 1], [6, 1, 9, 1]], clear: ['goal'],
       palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep', 'set', 'add'], vars: ['apple'], toks: ['apple'],
       ranges: { energy: [1, 9], wrep: [1, 5] },
       model: { r0: [['rep', 3, [['attack'], ['fwd', 2]]]], weapon: [['add', 'apple', 3], ['energy', '+', 'apple']] },
-      intro: 'クリスタルは3、6、9。へんすうは、こうげきのあとも数をおぼえている。ぶきのプログラムで🍎りんごをふやしながら使おう。'
+      intro: 'クリスタルは3、6、9。変数は、こうげきのあとも数を覚えている。武器のプログラムで🍎りんごを増やしながら使おう。'
     },
     {
-      id: '7-5', ch: 7, name: 'かけ算のぶき', robot: 'weapon',
+      id: '7-5', ch: 7, name: 'かけ算の武器', robot: 'weapon',
       h: ['111111111', '222222222', '111111111'],
       start: [0, 1, 1], goal: [8, 1], rocks: [[1, 1, 1, 1], [3, 1, 4, 1], [5, 1, 9, 1], [7, 1, 16, 1]], clear: ['goal'],
       palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep', 'set', 'add'], vars: ['apple'], toks: ['apple'], ops: ['+', '×'],
       ranges: { energy: [1, 9], wrep: [1, 5] },
       model: { r0: [['rep', 4, [['attack'], ['fwd', 2]]]], weapon: [['add', 'apple', 1], ['energy', '+', ['×', 'apple', 'apple']]] },
-      intro: '1、4、9、16。どんなきまりかな？ 数のところをタップすると「✎ 数をつくる」で ＋ や × の計算を作れるよ。'
+      intro: '1、4、9、16。どんなきまりかな？ 数のところをタップすると「✎ 数を作る」で ＋ や × の計算を作れるよ。'
     },
     {
       id: '7-6', ch: 7, name: 'チャレンジ：ばいばいクリスタル', robot: 'weapon', challenge: true,
@@ -474,9 +474,9 @@
       ranges: { energy: [1, 9], wrep: [1, 5] },
       required: 'short',
       model: { r0: [['set', 'apple', 1], ['rep', 4, [['attack'], ['add', 'banana', 1], ['fwd', 'banana']]]], weapon: [['set', 'apple', ['×', 'apple', 2]], ['energy', '+', 'apple']] },
-      intro: 'チャレンジ！ クリスタルは2、4、8、16（前の2ばい）。あいだのマスも1、2、3、4とふえていく。へんすうを2つ使おう。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ クリスタルは2、4、8、16（前の2倍）。間のマスも1、2、3、4とふえていく。変数を2つ使おう。「短い」バッジが必要。'
     },
-    /* ---------- 8章 ざひょう ---------- */
+    /* ---------- 8章 座標 ---------- */
     {
       id: '8-1', ch: 8, name: 'x が5のところ', robot: 'carrier', stopGoal: true, coords: true,
       h: ['........', '22222222', '........'],
@@ -484,7 +484,7 @@
       tests: [{ start: [1, 1, 1] }, { start: [0, 1, 1] }, { start: [3, 1, 1] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while'], conds: ['cmp', 'pathF'], toks: ['@x'],
       model: [['while', ['<', '@x', 5], [['fwd', 1]]]],
-      intro: 'マスには「ざひょう」という番号がある。横は x、たては z。スタートの場所が3パターンあるので、「ロボットのx ＜ 5 のあいだ 進む」で x が5のところに止まろう。'
+      intro: 'マスには「座標」という番号がある。横は x、たては z。スタートの場所が3パターンあるので、「ロボットのx ＜ 5 の間 進む」で x が5のところに止まろう。'
     },
     {
       id: '8-2', ch: 8, name: 'もくてきちへ', robot: 'carrier', stopGoal: true, coords: true,
@@ -502,25 +502,25 @@
       start: [0, 1, 1], goals: [[2, 1], [4, 2], [6, 3]], clear: ['goal'],
       palette: ['fwd', 'right', 'left'], toks: ['@x', '@z'], ops: ['+', '×'],
       model: [['fwd', ['×', '@z', 2]]],
-      intro: '3台のロボットが、同じ1つのプログラムで同時に動く。ゴールは、それぞれ自分の z の2ばいの x。「ロボットのz」は、ロボットごとにちがう数になるよ。'
+      intro: '3台のロボットが、同じ1つのプログラムで同時に動く。ゴールは、それぞれ自分の z の2倍の x。「ロボットのz」は、ロボットごとにちがう数になるよ。'
     },
     {
-      id: '8-4', ch: 8, name: 'たからの地図', robot: 'carrier', stopGoal: true, coords: true,
+      id: '8-4', ch: 8, name: '宝の地図', robot: 'carrier', stopGoal: true, coords: true,
       h: ['1111111', '1111111', '1111111', '1111111', '1111111', '1111111', '1111111'],
       start: [1, 6, 0], cargos: [[1, 5, 4], [2, 5, 2]], goal: [4, 2], clear: ['goal'],
       tests: [{ cargos: [[1, 5, 4], [2, 5, 2]], goal: [4, 2] }, { cargos: [[1, 5, 6], [2, 5, 1]], goal: [6, 1] }, { cargos: [[1, 5, 3], [2, 5, 3]], goal: [3, 3] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set'], conds: ['cmp'], vars: ['apple', 'banana'], toks: ['apple', 'banana', '@box', '@boxR', '@x', '@z'],
       model: [['set', 'apple', '@box'], ['set', 'banana', '@boxR'], ['right'], ['while', ['<', '@x', 'apple'], [['fwd', 1]]], ['left'], ['while', ['>', '@z', 'banana'], [['fwd', 1]]]],
-      intro: '前のはこはたからの x、右ななめ前のはこは z。2つのへんすうにおぼえてから、たからの場所で止まろう。'
+      intro: '前のはこは宝の x、右ななめ前のはこは z。2つの変数に覚えてから、宝の場所で止まろう。'
     },
     {
-      id: '8-5', ch: 8, name: 'ざひょうにおく', robot: 'carrier', coords: true,
+      id: '8-5', ch: 8, name: '座標におく', robot: 'carrier', coords: true,
       h: ['11111111', '11111111', '11111111', '11111111'],
       start: [0, 2, 0], cargos: [[0, 1, 4]], targets: [[4, 2]], clear: ['cargo'],
       tests: [{ cargos: [[0, 1, 4]], targets: [[4, 2]] }, { cargos: [[0, 1, 6]], targets: [[6, 2]] }, { cargos: [[0, 1, 3]], targets: [[3, 2]] }],
       palette: ['fwd', 'right', 'left', 'pick', 'drop', 'rep', 'if', 'while', 'set'], conds: ['cmp'], vars: ['apple'], toks: ['apple', '@box', '@x'], ops: ['+', '-'],
       model: [['set', 'apple', '@box'], ['pick'], ['right'], ['while', ['<', '@x', ['-', 'apple', 1]], [['fwd', 1]]], ['drop']],
-      intro: 'にもつに書いてある数が、おく場所の x。おろすと1マス前に置かれるから、どこで止まればいいかな。'
+      intro: '荷物に書いてある数が、おく場所の x。下ろすと1マス前に置かれるから、どこで止まればいいかな。'
     },
     {
       id: '8-6', ch: 8, name: 'チャレンジ：3台の武器ロボ', shared: true, stopGoal: true, coords: true, challenge: true,
@@ -531,17 +531,17 @@
       ranges: { energy: [1, 3], wrep: [1, 5] },
       required: 'short',
       model: { r0: [['attack'], ['fwd', '@z'], ['left'], ['fwd', '@z']], weapon: [['energy', '+', ['×', '@z', 3]]] },
-      intro: 'チャレンジ！ 3台の武器ロボが同じプログラムで動く。クリスタルの数は「z の3ばい」。こわしたら、z と同じ数だけ進んで左へ。いちばん上の列のゴールで止まろう。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 3台の武器ロボが同じプログラムで動く。クリスタルの数は「z の3ばい」。こわしたら、z と同じ数だけ進んで左へ。一番上の列のゴールで止まろう。「短い」バッジが必要。'
     },
-    /* ---------- 9章 わり算とあまり ---------- */
+    /* ---------- 9章 割り算と余り ---------- */
     {
-      id: '9-1', ch: 9, name: 'まんなかで止まる', robot: 'carrier', stopGoal: true,
+      id: '9-1', ch: 9, name: '真ん中で止まる', robot: 'carrier', stopGoal: true,
       h: ['.........', '2222222..', '.........'],
       start: [0, 1, 1], goal: [3, 1], clear: ['goal'],
       tests: [{ h: ['.........', '2222222..', '.........'], goal: [3, 1] }, { h: ['.........', '22222....', '.........'], goal: [2, 1] }, { h: ['.........', '222222222', '.........'], goal: [4, 1] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add'], conds: ['pathF', 'cmp'], vars: ['apple'], toks: ['apple'], ops: ['+', '-', '÷'],
       model: [['while', '?pathF', [['fwd', 1], ['add', 'apple', 1]]], ['right'], ['right'], ['fwd', ['÷', 'apple', 2]]],
-      intro: '道のはしまで行って長さをかぞえ、もどってちょうどまん中で止まろう。「÷」はわり算。7÷2 のようにわり切れないときは、あまりをすてた 3 になるよ。'
+      intro: '道のはしまで行って長さを数え、もどってちょうど真ん中で止まろう。「÷」は割り算。7÷2 のように割り切れないときは、余りをすてた 3 になるよ。'
     },
     {
       id: '9-2', ch: 9, name: 'はこの数ごとに', robot: 'builder', coords: true,
@@ -552,7 +552,7 @@
       palette: ['fwd', 'right', 'left', 'place', 'rep', 'if', 'while', 'set', 'add'], conds: ['cmp'], vars: ['apple', 'banana'], toks: ['apple', 'banana', '@boxR', '@x'], ops: ['+', '-', '÷', '%'],
       ranges: { rep: [1, 20] },
       model: [['set', 'apple', '@boxR'], ['rep', 12, [['fwd', 1], ['if', ['=', ['%', '@x', 'apple'], 0], [['left'], ['place', 'front'], ['right']]]]]],
-      intro: '右ななめ前のはこの数ごとに、左がわにはしらを立てよう。「あまり」は、わり算のあまり。x を数でわったあまりが0なら、ちょうどその数ごとの場所だよ。'
+      intro: '右ななめ前のはこの数ごとに、左がわに柱を立てよう。「余り」は、割り算の余り。x を数で割った余りが0なら、ちょうどその数ごとの場所だよ。'
     },
     {
       id: '9-3', ch: 9, name: 'レーザーのとびら', robot: 'carrier', coords: true,
@@ -562,26 +562,26 @@
       tests: [{ start: [1, 1, 1] }, { start: [0, 1, 1] }, { start: [2, 1, 1] }],
       palette: ['fwd', 'right', 'left', 'wait', 'rep', 'if', 'while', 'until'], conds: ['cmp'], toks: ['@x', '@turn'], ops: ['+', '-', '%'],
       model: [['while', ['<', '@x', 3], [['fwd', 1]]], ['until', ['=', ['%', '@turn', 3], 0]], ['fwd', 3], ['until', ['=', ['%', '@turn', 2], 1]], ['fwd', 3]],
-      intro: 'レーザーは、ターンの数をわったあまりが決まった数のときだけ消える（上の「÷3 あまり0」は、3でわってあまり0のターン）。入ったときにレーザーが出ているとおしまい。スタートの場所は3パターン。'
+      intro: 'レーザーは、ターンの数を割った余りが決まった数のときだけ消える（上の「÷3 余り0」は、3で割って余り0のターン）。入ったときにレーザーが出ているとおしまい。スタートの場所は3パターン。'
     },
     {
-      id: '9-4', ch: 9, name: 'あまりのクリスタル', robot: 'weapon', emax: 3,
+      id: '9-4', ch: 9, name: '余りのクリスタル', robot: 'weapon', emax: 3,
       h: ['1111111', '2222222', '1111111'],
       start: [0, 1, 1], goal: [6, 1], rocks: [[3, 1, 10, 1]], clear: ['goal'],
       tests: [{ rocks: [[3, 1, 10, 1]] }, { rocks: [[3, 1, 8, 1]] }, { rocks: [[3, 1, 13, 1]] }],
       palette: ['fwd', 'right', 'left', 'attack', 'rep'], wpalette: ['energy', 'rep', 'if', 'while', 'set'], conds: ['cmp'], vals: ['energy', 'hp'], vars: ['apple'], toks: ['apple', '@hp', '@energy'], ops: ['+', '-', '÷', '%'],
       model: { r0: [['attack'], ['fwd', 6]], weapon: [['rep', ['÷', '@hp', 3], [['energy', '+', 3]]], ['energy', '+', ['%', '@hp', 3]]] },
-      intro: '1回にためられるのは3まで。クリスタルは10・8・13の3パターン。たとえば 10 は「3が3こと、あまり1」。わり算とあまりで、ぴったりの強さを作ろう。'
+      intro: '1回にためられるのは3まで。クリスタルは10・8・13の3パターン。たとえば 10 は「3が3個と、余り1」。割り算と余りで、ぴったりの強さを作ろう。'
     },
     {
-      id: '9-5', ch: 9, name: 'あいずを出す', mode: 'sim', required: 'fast',
+      id: '9-5', ch: 9, name: '合図を出す', mode: 'sim', required: 'fast',
       robots: [{ t: 'builder', at: [2, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }],
       h: ['...........', '.........2.', '222222...22', '...........'],
       start: [0, 2, 1], goals: [[10, 2, null, 1]], clear: ['goal'], inventory: 3,
       tests: [{ robots: [{ t: 'builder', at: [2, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }] }, { robots: [{ t: 'builder', at: [4, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }] }, { robots: [{ t: 'builder', at: [1, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }] }],
       palette: { builder: ['fwd', 'right', 'left', 'place', 'rep', 'if', 'while', 'wait', 'signal', 'waitSig'], carrier: ['fwd', 'right', 'left', 'rep', 'wait', 'signal', 'waitSig'] }, conds: ['pathF'], signals: ['red', 'blue'],
       model: { r0: [['while', '?pathF', [['fwd', 1]]], ['rep', 3, [['place', 'below'], ['fwd', 1]]], ['fwd', 1], ['left'], ['fwd', 1], ['signal', 'red']], r1: [['waitSig', 'red'], ['fwd', 10]] },
-      intro: '2台が同時に動く。工事ロボがはしをかけて、わきによけたら「あいず」を出そう。運ぶロボはあいずが来るまで待つ。工事ロボのスタートは3パターン。「はやい」バッジ（3パターンの合計ターン）が必要。'
+      intro: '2台が同時に動く。工事ロボが橋をかけて、わきによけたら「合図」を出そう。運ぶロボは合図が来るまで待つ。工事ロボのスタートは3パターン。「速い」バッジ（3パターンの合計ターン）が必要。'
     },
     {
       id: '9-6', ch: 9, name: 'チャレンジ：レーザーとクリスタル', robot: 'weapon', emax: 3, coords: true, challenge: true,
@@ -592,9 +592,9 @@
       palette: ['fwd', 'right', 'left', 'attack', 'wait', 'rep', 'if', 'while', 'until'], wpalette: ['energy', 'rep', 'if', 'while', 'set'], conds: ['cmp'], vals: ['energy', 'hp'], vars: ['apple'], toks: ['apple', '@x', '@turn', '@hp', '@energy'], ops: ['+', '-', '÷', '%'],
       required: 'short',
       model: { r0: [['while', ['<', '@x', 3], [['fwd', 1]]], ['until', ['=', ['%', '@turn', 3], 0]], ['fwd', 2], ['attack'], ['fwd', 4]], weapon: [['rep', ['÷', '@hp', 3], [['energy', '+', 3]]], ['energy', '+', ['%', '@hp', 3]]] },
-      intro: 'チャレンジ！ レーザーをタイミングよくくぐって、クリスタル（11・7・10）をぴったりこわそう。スタートも3パターン。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ レーザーをタイミングよくくぐって、クリスタル（11・7・10）をぴったりこわそう。スタートも3パターン。「短い」バッジが必要。'
     },
-    /* ---------- 10章 かんすう ---------- */
+    /* ---------- 10章 関数 ---------- */
     {
       id: '10-1', ch: 10, name: 'まとめて名前をつける', robot: 'carrier',
       h: ['..........', '.222.2222.', '...222..2.', '.....2....', '..........'],
@@ -602,16 +602,16 @@
       funcs: [{ name: 'A', params: [] }],
       palette: ['fwd', 'right', 'left', 'rep', 'call'], fpalette: ['fwd', 'right', 'left', 'rep'],
       model: { r0: [['call', 'A'], ['call', 'A'], ['left'], ['call', 'A'], ['right'], ['call', 'A']], A: [['fwd', 2], ['right'], ['fwd', 1], ['left']] },
-      intro: '何回も出てくる動きは「かんすう」にまとめて、名前をつけられる。上の「📦かんすうA」タブに中身を作って、「A を使う」で呼び出そう。'
+      intro: '何回も出てくる動きは「関数」にまとめて、名前をつけられる。上の「📦関数A」タブに中身を作って、「A を使う」で呼び出そう。'
     },
     {
-      id: '10-2', ch: 10, name: 'ひきすう n', robot: 'carrier',
+      id: '10-2', ch: 10, name: '引数 n', robot: 'carrier',
       h: ['........', '.2222...', '....2...', '.2222...', '.2......', '.222222.', '......2.', '.222222.', '.2......', '.222....', '...2....', '.222....', '.2......', '.2......', '........'],
       start: [1, 1, 1], goal: [1, 13], clear: ['goal'],
       funcs: [{ name: 'A', params: ['n'] }],
       palette: ['fwd', 'right', 'left', 'rep', 'call'], fpalette: ['fwd', 'right', 'left', 'rep'],
       model: { r0: [['call', 'A', [3]], ['call', 'A', [5]], ['call', 'A', [2]]], A: [['fwd', 'n'], ['right'], ['fwd', 2], ['right'], ['fwd', 'n'], ['left'], ['fwd', 2], ['left']] },
-      intro: 'かんすうには数をわたせる（ひきすう）。かんすうの中では、わたされた数を「n」で使えるよ。はばのちがう「コの字」を3回。'
+      intro: '関数には数をわたせる（引数）。関数の中では、わたされた数を「n」で使えるよ。はばのちがう「コの字」を3回。'
     },
     {
       id: '10-3', ch: 10, name: '3台に同じ命令', mode: 'sim',
@@ -622,10 +622,10 @@
       funcs: [{ name: 'A', params: [] }],
       palette: ['fwd', 'right', 'left', 'place', 'rep', 'call'], fpalette: ['fwd', 'right', 'left', 'place', 'rep'], wheres: ['front', 'below', 'above'],
       model: { r0: [['call', 'A']], r1: [['call', 'A']], r2: [['call', 'A']], A: [['place', 'front'], ['place', 'above'], ['right'], ['fwd', 1], ['left'], ['place', 'front'], ['place', 'above']] },
-      intro: '3台の工事ロボが同時に動く。かんすうは、どのロボットのプログラムからも使える。同じかべを3つ作ろう。'
+      intro: '3台の工事ロボが同時に動く。関数は、どのロボットのプログラムからも使える。同じかべを3つ作ろう。'
     },
     {
-      id: '10-4', ch: 10, name: 'おいかけてくる敵', robot: 'weapon',
+      id: '10-4', ch: 10, name: '追いかけてくる敵', robot: 'weapon',
       h: ['......2......', '......2......', '......2......', '......2......', '......2......', '......2......', '2222222222222', '......2......', '......2......', '......2......', '......2......', '......2......', '......2......'],
       start: [6, 6, 0], clear: ['enemies'],
       enemies: [{t:  'chaser',  at:  [6,  0],  d:  2,  wait:  0},  {t:  'chaser',  at:  [12,  6],  d:  3,  wait:  2},  {t:  'chaser',  at:  [0,  6],  d:  1,  wait:  4}],
@@ -634,10 +634,10 @@
       palette: ['fwd', 'right', 'left', 'attack', 'wait', 'rep', 'if', 'while', 'until', 'call'], fpalette: ['fwd', 'right', 'left', 'attack', 'wait', 'rep', 'if', 'while', 'until'], wpalette: ['energy', 'rep'], conds: ['enemyF', 'enemyLeft'],
       ranges: { energy: [1, 3], wrep: [1, 5] },
       model: { r0: [['while', '?enemyLeft', [['call', 'A']]]], A: [['while', ['not', '?enemyF'], [['right']]], ['attack']], weapon: [['rep', 2, [['energy', '+', 3]]]] },
-      intro: 'この敵はロボットをおいかけてくる。「見つけるまで向きをかえて、こうげき」をかんすうAにして、敵がのこっているあいだ使おう。敵の来かたは3パターン。'
+      intro: 'この敵はロボットを追いかけてくる。「見つけるまで向きをかえて、こうげき」を関数Aにして、敵が残っている間使おう。敵の来かたは3パターン。'
     },
     {
-      id: '10-5', ch: 10, name: 'あいずのリレー', mode: 'sim', required: 'fast',
+      id: '10-5', ch: 10, name: '合図のリレー', mode: 'sim', required: 'fast',
       robots: [{ t: 'weapon', at: [2, 2, 1] }, { t: 'builder', at: [1, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }],
       h: ['.............', '.......2.....', '222222222..22', '...........2.', '.............'],
       start: [0, 2, 1], goals: [[12, 2, null, 2]], rocks: [[6, 2, 6, 1]], clear: ['goal'], inventory: 2,
@@ -651,10 +651,10 @@
         r2: [['waitSig', 'blue'], ['fwd', 12]],
         weapon: [['rep', 2, [['energy', '+', 3]]]]
       },
-      intro: '3台が同時に動く。武器ロボがクリスタルをこわしてよけたら「あか」、工事ロボがはしをかけてよけたら「あお」。あいずでバトンをわたそう。武器ロボのスタートは3パターン。「はやい」バッジが必要。'
+      intro: '3台が同時に動く。武器ロボがクリスタルをこわしてよけたら「あか」、工事ロボが橋をかけてよけたら「あお」。合図でバトンをわたそう。武器ロボのスタートは3パターン。「速い」バッジが必要。'
     },
     {
-      id: '10-6', ch: 10, name: 'チャレンジ：たんけん', robot: 'weapon', challenge: true,
+      id: '10-6', ch: 10, name: 'チャレンジ：探検', robot: 'weapon', challenge: true,
       h: ['2222222', '2121112', '2122212', '2111212', '2221212', '1111212', '2222212'],
       start: [0, 6, 1], goal: [6, 0], clear: ['goal'], rocks: [[3, 6, 5], [6, 3, 7]],
       tests: [
@@ -667,35 +667,35 @@
       ranges: { energy: [1, 3], wrep: [1, 5], rep: [1, 20] },
       required: 'short',
       model: { r0: [['while', ['not', '?atGoal'], [['call', 'B']]]], B: [['right'], ['while', ['not', '?pathF'], [['if', '?rockF', [['attack']], [['left']]]]], ['fwd', 1]], weapon: [['while', ['<', '@energy', '@hp'], [['energy', '+', 3]]]] },
-      intro: 'チャレンジ！ 6章のめいろに、道をふさぐ岩が出てきた。「右手のほうそく」で1歩進む動きをかんすうBにまとめて、岩があったらこわして進もう。めいろは3パターン。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 6章の迷路に、道をふさぐ岩が出てきた。「右手のほうそく」で1歩進む動きを関数Bにまとめて、岩があったらこわして進もう。迷路は3パターン。「短い」バッジが必要。'
     },
-    /* ---------- 11章 ならんだ数 ---------- */
+    /* ---------- 11章 並んだ数 ---------- */
     {
-      id: '11-1', ch: 11, name: 'ぜんぶたす', robot: 'weapon', h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      id: '11-1', ch: 11, name: '全部足す', robot: 'weapon', h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
       cargos: [[1, 1, 3], [2, 1, 1], [3, 1, 4], [4, 1, 1], [5, 1, 5]], rocks: [[7, 2, 14, 1]], goal: [7, 2], clear: ['goal'],
       tests: [{ cargos: [[1, 1, 3], [2, 1, 1], [3, 1, 4], [4, 1, 1], [5, 1, 5]], rocks: [[7, 2, 14, 1]] }, { cargos: [[1, 1, 2], [2, 1, 7], [3, 1, 1], [4, 1, 8], [5, 1, 2]], rocks: [[7, 2, 20, 1]] }, { cargos: [[1, 1, 5], [2, 1, 5], [3, 1, 5], [4, 1, 5], [5, 1, 5]], rocks: [[7, 2, 25, 1]] }],
       palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'set', 'add'], wpalette: ['energy', 'set', 'add'], vars: ['apple', 'banana'], conds: ['cmp', 'boxLF'], toks: ['apple', 'banana', '@boxL', '@x'], ops: ['+', '-', '%'],
       model: { r0: [['rep', 5, [['fwd', 1], ['add', 'apple', '@boxL']]], ['attack'], ['fwd', 2]], weapon: [['energy', '+', 'apple']] },
-      intro: '左にならんだはこの数を、ぜんぶたした数がクリスタルの数。「左のはこの数」を🍎りんごにたしながら進もう。数はパターンごとにちがうよ。'
+      intro: '左に並んだはこの数を、全部足した数がクリスタルの数。「左のはこの数」を🍎りんごに足しながら進もう。数はパターンごとにちがうよ。'
     },
     {
-      id: '11-2', ch: 11, name: 'いちばん大きい数', robot: 'weapon', h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      id: '11-2', ch: 11, name: '一番大きい数', robot: 'weapon', h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
       cargos: [[1, 1, 3], [2, 1, 9], [3, 1, 2], [4, 1, 7], [5, 1, 4]], rocks: [[7, 2, 9, 1]], goal: [7, 2], clear: ['goal'],
       tests: [{ cargos: [[1, 1, 3], [2, 1, 9], [3, 1, 2], [4, 1, 7], [5, 1, 4]], rocks: [[7, 2, 9, 1]] }, { cargos: [[1, 1, 8], [2, 1, 1], [3, 1, 6], [4, 1, 2], [5, 1, 5]], rocks: [[7, 2, 8, 1]] }, { cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 10]], rocks: [[7, 2, 10, 1]] }],
       palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'set', 'add'], wpalette: ['energy', 'set', 'add'], vars: ['apple', 'banana'], conds: ['cmp', 'boxLF'], toks: ['apple', 'banana', '@boxL', '@x'], ops: ['+', '-', '%'],
       model: { r0: [['rep', 5, [['fwd', 1], ['if', ['>', '@boxL', 'apple'], [['set', 'apple', '@boxL']]]]], ['attack'], ['fwd', 2]], weapon: [['energy', '+', 'apple']] },
-      intro: 'クリスタルの数は、ならんだ中でいちばん大きい数。「今までより大きかったら、おぼえなおす」をくりかえそう。'
+      intro: 'クリスタルの数は、並んだ中で一番大きい数。「今までより大きかったら、覚え直す」をくり返そう。'
     },
     {
-      id: '11-3', ch: 11, name: '5いじょうをかぞえる', robot: 'weapon', h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      id: '11-3', ch: 11, name: '5以上を数える', robot: 'weapon', h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
       cargos: [[1, 1, 6], [2, 1, 2], [3, 1, 8], [4, 1, 5], [5, 1, 1]], rocks: [[7, 2, 3, 1]], goal: [7, 2], clear: ['goal'],
       tests: [{ cargos: [[1, 1, 6], [2, 1, 2], [3, 1, 8], [4, 1, 5], [5, 1, 1]], rocks: [[7, 2, 3, 1]] }, { cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 9]], rocks: [[7, 2, 1, 1]] }, { cargos: [[1, 1, 7], [2, 1, 7], [3, 1, 7], [4, 1, 2], [5, 1, 7]], rocks: [[7, 2, 4, 1]] }],
       palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'set', 'add'], wpalette: ['energy', 'set', 'add'], vars: ['apple', 'banana'], conds: ['cmp', 'boxLF'], toks: ['apple', 'banana', '@boxL', '@x'], ops: ['+', '-', '%'],
       model: { r0: [['rep', 5, [['fwd', 1], ['if', ['≧', '@boxL', 5], [['add', 'apple', 1]]]]], ['attack'], ['fwd', 2]], weapon: [['energy', '+', 'apple']] },
-      intro: '5いじょう（5か、5より大きい）の数がいくつあるかが、クリスタルの数。'
+      intro: '5以上（5か、5より大きい）の数がいくつあるかが、クリスタルの数。'
     },
     {
-      id: '11-4', ch: 11, name: '7をさがす', robot: 'carrier', stopGoal: true, h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      id: '11-4', ch: 11, name: '7を探す', robot: 'carrier', stopGoal: true, h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
       cargos: [[1, 1, 2], [2, 1, 5], [3, 1, 7], [4, 1, 1], [5, 1, 4]], goal: [3, 2], clear: ['goal'],
       tests: [{ cargos: [[1, 1, 2], [2, 1, 5], [3, 1, 7], [4, 1, 1], [5, 1, 4]], goal: [3, 2] }, { cargos: [[1, 1, 7], [2, 1, 3], [3, 1, 1], [4, 1, 2], [5, 1, 6]], goal: [1, 2] }, { cargos: [[1, 1, 1], [2, 1, 3], [3, 1, 5], [4, 1, 4], [5, 1, 7]], goal: [5, 2] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@x'],
@@ -703,23 +703,23 @@
       intro: '7のはこのとなりで止まろう。7がどこにあるかは、パターンごとにちがう。'
     },
     {
-      id: '11-5', ch: 11, name: 'いちばん大きいのはどこ', robot: 'carrier', stopGoal: true, coords: true, h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      id: '11-5', ch: 11, name: '一番大きいのはどこ', robot: 'carrier', stopGoal: true, coords: true, h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
       cargos: [[1, 1, 3], [2, 1, 9], [3, 1, 2], [4, 1, 7], [5, 1, 4]], goal: [2, 2], clear: ['goal'],
       tests: [{ cargos: [[1, 1, 3], [2, 1, 9], [3, 1, 2], [4, 1, 7], [5, 1, 4]], goal: [2, 2] }, { cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 10]], goal: [5, 2] }, { cargos: [[1, 1, 8], [2, 1, 1], [3, 1, 6], [4, 1, 2], [5, 1, 5]], goal: [1, 2] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add'], vars: ['apple', 'banana'], conds: ['cmp', 'boxLF'], toks: ['apple', 'banana', '@boxL', '@x'], ops: ['+', '-'],
       model: [['rep', 5, [['fwd', 1], ['if', ['>', '@boxL', 'apple'], [['set', 'apple', '@boxL'], ['set', 'banana', '@x']]]]], ['right'], ['right'], ['while', ['>', '@x', 'banana'], [['fwd', 1]]]],
-      intro: 'いちばん大きい数のはこのとなりで止まろう。大きさといっしょに、その場所の x も🍌バナナにおぼえておくと、あとでもどれるよ。'
+      intro: '一番大きい数のはこのとなりで止まろう。大きさといっしょに、その場所の x も🍌バナナに覚えておくと、あとでもどれるよ。'
     },
     {
-      id: '11-6', ch: 11, name: 'チャレンジ：ぐうすうだけたす', robot: 'weapon', challenge: true, h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
+      id: '11-6', ch: 11, name: 'チャレンジ：ぐうすうだけ足す', robot: 'weapon', challenge: true, h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1],
       cargos: [[1, 1, 3], [2, 1, 4], [3, 1, 6], [4, 1, 1], [5, 1, 8]], rocks: [[7, 2, 18, 1]], goal: [7, 2], clear: ['goal'],
       tests: [{ cargos: [[1, 1, 3], [2, 1, 4], [3, 1, 6], [4, 1, 1], [5, 1, 8]], rocks: [[7, 2, 18, 1]] }, { cargos: [[1, 1, 2], [2, 1, 2], [3, 1, 2], [4, 1, 2], [5, 1, 2]], rocks: [[7, 2, 10, 1]] }, { cargos: [[1, 1, 1], [2, 1, 3], [3, 1, 5], [4, 1, 7], [5, 1, 10]], rocks: [[7, 2, 10, 1]] }],
       palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'set', 'add'], wpalette: ['energy', 'set', 'add'], vars: ['apple', 'banana'], conds: ['cmp', 'boxLF'], toks: ['apple', 'banana', '@boxL', '@x'], ops: ['+', '-', '%'],
       required: 'short',
       model: { r0: [['rep', 5, [['fwd', 1], ['if', ['=', ['%', '@boxL', 2], 0], [['add', 'apple', '@boxL']]]]], ['attack'], ['fwd', 2]], weapon: [['energy', '+', 'apple']] },
-      intro: 'チャレンジ！ 2でわり切れる数（ぐうすう）だけをたした数がクリスタルの数。「あまり」を使おう。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 2で割り切れる数（ぐうすう）だけを足した数がクリスタルの数。「余り」を使おう。「短い」バッジが必要。'
     },
-    /* ---------- 12章 数あて ---------- */
+    /* ---------- 12章 数当て ---------- */
     {
       id: '12-1', ch: 12, name: 'あいことばのとびら', robot: 'carrier',
       h: ['.2.', '.2.', '.2.', '.2.'], start: [1, 3, 0], goal: [1, 0], clear: ['goal'],
@@ -727,7 +727,7 @@
       tests: [{ doors: [{ at: [1, 2], secret: 4, tries: 10 }] }, { doors: [{ at: [1, 2], secret: 9, tries: 10 }] }, { doors: [{ at: [1, 2], secret: 1, tries: 10 }] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'say'], vars: ['apple'], conds: ['opened', 'big', 'small'], toks: ['apple'],
       model: [['while', ['not', '?opened'], [['add', 'apple', 1], ['say', 'apple']]], ['fwd', 3]],
-      intro: 'とびらは、1〜10のどれか1つの数を言うと開く。10回まで言える。1から順番にためしてみよう。'
+      intro: 'とびらは、1〜10のどれか1つの数を言うと開く。10回まで言える。1から順番に試してみよう。'
     },
     {
       id: '12-2', ch: 12, name: 'もっと大きい？小さい？', robot: 'carrier',
@@ -736,16 +736,16 @@
       tests: [{ doors: [{ at: [1, 2], secret: 17, tries: 11 }] }, { doors: [{ at: [1, 2], secret: 3, tries: 11 }] }, { doors: [{ at: [1, 2], secret: 10, tries: 11 }] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'say'], vars: ['apple', 'banana', 'grape'], conds: ['opened', 'big', 'small'], toks: ['apple', 'banana', 'grape'], ops: ['+', '-', '÷'],
       model: [['set', 'apple', 10], ['say', 'apple'], ['while', '?big', [['add', 'apple', 1], ['say', 'apple']]], ['while', '?small', [['sub', 'apple', 1], ['say', 'apple']]], ['fwd', 3]],
-      intro: '答えは1〜20。まちがえると、とびらが「もっと大きい」「もっと小さい」と教えてくれる。まん中の10から始めると、11回でかならず当たるよ。'
+      intro: '答えは1〜20。まちがえると、とびらが「もっと大きい」「もっと小さい」と教えてくれる。真ん中の10から始めると、11回でかならず当たるよ。'
     },
     {
-      id: '12-3', ch: 12, name: 'はんぶんずつ', robot: 'carrier',
+      id: '12-3', ch: 12, name: '半分ずつ', robot: 'carrier',
       h: ['.2.', '.2.', '.2.', '.2.'], start: [1, 3, 0], goal: [1, 0], clear: ['goal'],
       doors: [{ at: [1, 2], secret: 13, tries: 5 }],
       tests: [{ doors: [{ at: [1, 2], secret: 13, tries: 5 }] }, { doors: [{ at: [1, 2], secret: 1, tries: 5 }] }, { doors: [{ at: [1, 2], secret: 16, tries: 5 }] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'say'], vars: ['apple', 'banana', 'grape'], conds: ['opened', 'big', 'small'], toks: ['apple', 'banana', 'grape'], ops: ['+', '-', '÷'],
       model: [['set', 'apple', 1], ['set', 'banana', 16], ['while', ['not', '?opened'], [['set', 'grape', ['÷', ['+', 'apple', 'banana'], 2]], ['say', 'grape'], ['if', '?big', [['set', 'apple', ['+', 'grape', 1]]], [['set', 'banana', ['-', 'grape', 1]]]]]]].concat([['fwd', 3]]),
-      intro: '答えは1〜16で、5回しか言えない！ 🍎は「ありえるいちばん小さい数」、🍌は「いちばん大きい数」。いつもまん中🍇を言えば、のこりがはんぶんずつになるよ。'
+      intro: '答えは1〜16で、5回しか言えない！ 🍎は「ありえる一番小さい数」、🍌は「一番大きい数」。いつも真ん中🍇を言えば、残りが半分ずつになるよ。'
     },
     {
       id: '12-4', ch: 12, name: '1〜100を7回で', robot: 'carrier',
@@ -755,7 +755,7 @@
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'say'], vars: ['apple', 'banana', 'grape'], conds: ['opened', 'big', 'small'], toks: ['apple', 'banana', 'grape'], ops: ['+', '-', '÷'],
       ranges: { val: [0, 100] },
       model: [['set', 'apple', 1], ['set', 'banana', 100], ['while', ['not', '?opened'], [['set', 'grape', ['÷', ['+', 'apple', 'banana'], 2]], ['say', 'grape'], ['if', '?big', [['set', 'apple', ['+', 'grape', 1]]], [['set', 'banana', ['-', 'grape', 1]]]]]]].concat([['fwd', 3]]),
-      intro: '1〜100の中から、たった7回で当てよう。はんぶんずつにするやり方（二分たんさく）なら、100こあってもすぐ見つかる。'
+      intro: '1〜100の中から、たった7回で当てよう。半分ずつにするやり方（二分たんさく）なら、100個あってもすぐ見つかる。'
     },
     {
       id: '12-5', ch: 12, name: 'とびらが3つ', robot: 'carrier',
@@ -765,7 +765,7 @@
       palette: ['fwd', 'right', 'left', 'rep', 'call'], fpalette: ['if', 'while', 'set', 'add', 'sub', 'say'], vars: ['apple', 'banana', 'grape'], conds: ['opened', 'big', 'small'], toks: ['apple', 'banana', 'grape'], ops: ['+', '-', '÷'],
       ranges: { val: [0, 50] },
       model: { r0: [['rep', 3, [['call', 'S'], ['fwd', 2]]]], S: [['set', 'apple', 1], ['set', 'banana', 50], ['while', ['not', '?opened'], [['set', 'grape', ['÷', ['+', 'apple', 'banana'], 2]], ['say', 'grape'], ['if', '?big', [['set', 'apple', ['+', 'grape', 1]]], [['set', 'banana', ['-', 'grape', 1]]]]]]] },
-      intro: 'とびらが3つ。どれも答えは1〜50で、6回まで。数あてのやり方をかんすうSにまとめて、3回使おう。'
+      intro: 'とびらが3つ。どれも答えは1〜50で、6回まで。数当てのやり方を関数Sにまとめて、3回使おう。'
     },
     {
       id: '12-6', ch: 12, name: 'チャレンジ：ナゾのクリスタル', robot: 'weapon', challenge: true,
@@ -776,17 +776,17 @@
       ranges: { val: [0, 100] },
       required: 'short',
       model: { r0: [['set', 'apple', 1], ['set', 'banana', 100], ['while', '?targetF', [['set', 'grape', ['÷', ['+', 'apple', 'banana'], 2]], ['attack'], ['if', '?big', [['set', 'apple', ['+', 'grape', 1]]], [['set', 'banana', ['-', 'grape', 1]]]]]], ['fwd', 6]], weapon: [['energy', '+', 'grape']] },
-      intro: 'チャレンジ！ 数が見えないクリスタル（1〜100）。ぴったりでないとはね返るけど「もっと大きい／小さい」はわかる。7回までにこわそう。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 数が見えないクリスタル（1〜100）。ぴったりでないとはね返るけど「もっと大きい／小さい」はわかる。7回までにこわそう。「短い」バッジが必要。'
     },
-    /* ---------- 13章 ならべかえ ---------- */
+    /* ---------- 13章 並べかえ ---------- */
     {
-      id: '13-1', ch: 13, name: 'ひとつだけ入れかえる', robot: 'carrier',
+      id: '13-1', ch: 13, name: '一つだけ入れかえる', robot: 'carrier',
       h: ['111111', '222222', '222222', '111111'], start: [0, 2, 1], sortRow: { x: 1, z: 1, n: 4 }, clear: ['sorted'],
       cargos: [[1, 1, 1], [2, 1, 3], [3, 1, 2], [4, 1, 4]],
       tests: [{ cargos: [[1, 1, 1], [2, 1, 3], [3, 1, 2], [4, 1, 4]] }, { cargos: [[1, 1, 2], [2, 1, 1], [3, 1, 3], [4, 1, 4]] }, { cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 4], [4, 1, 3]] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@boxNext', '@x'],
       model: [['fwd', 1], ['while', ['<', '@boxL', '@boxNext'], [['fwd', 1]]], ['swap']],
-      intro: 'はこを左から小さい順にならべよう。「入れかえる」は、左のはこと、その1つ前のはこをとりかえる。1か所だけ順番がちがうところがあるよ。'
+      intro: 'はこを左から小さい順に並べよう。「入れかえる」は、左のはこと、その1つ前のはこをとりかえる。1か所だけ順番がちがうところがあるよ。'
     },
     {
       id: '13-2', ch: 13, name: '大きいのを右へ', robot: 'carrier',
@@ -795,7 +795,7 @@
       tests: [{ cargos: [[1, 1, 3], [2, 1, 1], [3, 1, 2], [4, 1, 4], [5, 1, 5]] }, { cargos: [[1, 1, 1], [2, 1, 4], [3, 1, 2], [4, 1, 3], [5, 1, 5]] }, { cargos: [[1, 1, 5], [2, 1, 1], [3, 1, 2], [4, 1, 3], [5, 1, 4]] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@boxNext', '@x'],
       model: [['rep', 4, [['fwd', 1], ['if', ['>', '@boxL', '@boxNext'], [['swap']]]]]],
-      intro: 'となりどうしをくらべて、左が大きかったら入れかえる。これを左から右へ1回やると、大きい数が右へ運ばれていくよ。'
+      intro: 'となりどうしを比べて、左が大きかったら入れかえる。これを左から右へ1回やると、大きい数が右へ運ばれていくよ。'
     },
     {
       id: '13-3', ch: 13, name: 'バブルソート', robot: 'carrier',
@@ -804,27 +804,27 @@
       tests: [{ cargos: [[1, 1, 4], [2, 1, 3], [3, 1, 2], [4, 1, 1]] }, { cargos: [[1, 1, 2], [2, 1, 4], [3, 1, 1], [4, 1, 3]] }, { cargos: [[1, 1, 3], [2, 1, 1], [3, 1, 4], [4, 1, 2]] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@boxNext', '@x'],
       model: [['rep', 3, [['rep', 3, [['fwd', 1], ['if', ['>', '@boxL', '@boxNext'], [['swap']]]]], ['right'], ['right'], ['fwd', 3], ['right'], ['right']]]],
-      intro: '「左から右へくらべて入れかえる」を何回かくりかえすと、ぜんぶならぶ。もどってくる動きも入れて、くりかえそう（バブルソート）。'
+      intro: '「左から右へ比べて入れかえる」を何回かくり返すと、全部並ぶ。もどってくる動きも入れて、くり返そう（バブルソート）。'
     },
     {
-      id: '13-4', ch: 13, name: '6こならべる', robot: 'carrier',
+      id: '13-4', ch: 13, name: '6個並べる', robot: 'carrier',
       funcs: [{ name: 'P', params: [] }],
       h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1], sortRow: { x: 1, z: 1, n: 6 }, clear: ['sorted'],
       cargos: [[1, 1, 6], [2, 1, 2], [3, 1, 5], [4, 1, 1], [5, 1, 4], [6, 1, 3]],
       tests: [{ cargos: [[1, 1, 6], [2, 1, 2], [3, 1, 5], [4, 1, 1], [5, 1, 4], [6, 1, 3]] }, { cargos: [[1, 1, 1], [2, 1, 6], [3, 1, 2], [4, 1, 5], [5, 1, 3], [6, 1, 4]] }, { cargos: [[1, 1, 6], [2, 1, 5], [3, 1, 4], [4, 1, 3], [5, 1, 2], [6, 1, 1]] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'call'], fpalette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@boxNext', '@x'],
       model: { r0: [['rep', 5, [['call', 'P']]]], P: [['rep', 5, [['fwd', 1], ['if', ['>', '@boxL', '@boxNext'], [['swap']]]]], ['right'], ['right'], ['fwd', 5], ['right'], ['right']] },
-      intro: '6このはこ。1回分の動き（くらべて入れかえながら進み、もどる）をかんすうPにして、何回か使おう。'
+      intro: '6個のはこ。1回分の動き（比べて入れかえながら進み、もどる）を関数Pにして、何回か使おう。'
     },
     {
-      id: '13-5', ch: 13, name: 'ならんだら止める', robot: 'carrier', final: true,
+      id: '13-5', ch: 13, name: '並んだら止める', robot: 'carrier', final: true,
       funcs: [{ name: 'P', params: [] }], required: 'fast', vars: ['apple'],
       h: ['11111111', '22222222', '22222222', '11111111'], start: [0, 2, 1], sortRow: { x: 1, z: 1, n: 6 }, clear: ['sorted'],
       cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 5], [5, 1, 4], [6, 1, 6]],
       tests: [{ cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 5], [5, 1, 4], [6, 1, 6]] }, { cargos: [[1, 1, 2], [2, 1, 1], [3, 1, 3], [4, 1, 4], [5, 1, 5], [6, 1, 6]] }, { cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 6], [6, 1, 5]] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'call'], fpalette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap', 'set'], conds: ['cmp', 'boxLF'], toks: ['apple', '@boxL', '@boxNext', '@x'],
       model: { r0: [['set', 'apple', 1], ['while', ['=', 'apple', 1], [['set', 'apple', 0], ['call', 'P']]]], P: [['rep', 5, [['fwd', 1], ['if', ['>', '@boxL', '@boxNext'], [['swap'], ['set', 'apple', 1]]]]], ['right'], ['right'], ['fwd', 5], ['right'], ['right']] },
-      intro: 'ほとんどならんでいるはこ。このステージは、プログラムが終わったときにならんでいればクリア。1回も入れかえなかったら、もうならんでいる！ 入れかえたら🍎を1にして、🍎が1のあいだだけくりかえそう。「はやい」バッジが必要。'
+      intro: 'ほとんど並んでいるはこ。このステージは、プログラムが終わったときに並んでいればクリア。1回も入れかえなかったら、もう並んでいる！ 入れかえたら🍎を1にして、🍎が1の間だけくり返そう。「速い」バッジが必要。'
     },
     {
       id: '13-6', ch: 13, name: 'チャレンジ：大きい順', robot: 'carrier',
@@ -834,34 +834,34 @@
       tests: [{ cargos: [[1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 5]] }, { cargos: [[1, 1, 3], [2, 1, 5], [3, 1, 1], [4, 1, 4], [5, 1, 2]] }, { cargos: [[1, 1, 2], [2, 1, 1], [3, 1, 5], [4, 1, 3], [5, 1, 4]] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'call'], fpalette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'swap'], conds: ['cmp', 'boxLF'], toks: ['@boxL', '@boxNext', '@x'],
       model: { r0: [['rep', 4, [['call', 'P']]]], P: [['rep', 4, [['fwd', 1], ['if', ['<', '@boxL', '@boxNext'], [['swap']]]]], ['right'], ['right'], ['fwd', 4], ['right'], ['right']] },
-      intro: 'チャレンジ！ こんどは左から大きい順にならべよう。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 今度は左から大きい順に並べよう。「短い」バッジが必要。'
     },
-    /* ---------- 14章 さいき ---------- */
+    /* ---------- 14章 再帰 ---------- */
     {
-      id: '14-1', ch: 14, name: 'じぶんを呼ぶ', robot: 'carrier', stopGoal: true,
+      id: '14-1', ch: 14, name: '自分を呼ぶ', robot: 'carrier', stopGoal: true,
       h: ['2.......', '22222222', '........'], start: [0, 1, 1], cargos: [[0, 0, 3]], goal: [3, 1], clear: ['goal'],
       tests: [{ cargos: [[0, 0, 3]], goal: [3, 1] }, { cargos: [[0, 0, 5]], goal: [5, 1] }, { cargos: [[0, 0, 2]], goal: [2, 1] }],
       funcs: [{ name: 'A', params: ['n'] }],
       palette: ['fwd', 'right', 'left', 'call'], fpalette: ['fwd', 'right', 'left', 'if', 'call'], conds: ['cmp'], toks: ['@boxL'], ops: ['+', '-'],
       model: { r0: [['call', 'A', ['@boxL']]], A: [['if', ['>', 'n', 0], [['fwd', 1], ['call', 'A', [['-', 'n', 1]]]]]] },
-      intro: 'かんすうの中で、そのかんすう自身を呼んでもいい（さいき）。「A(n)：もし n＞0 なら 1歩進んで A(n−1)」。左のはこの数だけ進んで止まろう。'
+      intro: '関数の中で、その関数自身を呼んでもいい（再帰）。「A(n)：もし n＞0 なら 1歩進んで A(n−1)」。左のはこの数だけ進んで止まろう。'
     },
     {
-      id: '14-2', ch: 14, name: 'さいきのうずまき', robot: 'carrier',
+      id: '14-2', ch: 14, name: '再帰のうずまき', robot: 'carrier',
       h: ['.......', '.22222.', '.2...2.', '.2.2.2.', '.2.222.', '.2.....', '.2.....', '.......'], start: [1, 6, 0], goal: [3, 3], clear: ['goal'],
       funcs: [{ name: 'A', params: ['n'] }],
       palette: ['fwd', 'right', 'left', 'call'], fpalette: ['fwd', 'right', 'left', 'if', 'call'], conds: ['cmp'], ops: ['+', '-'],
       model: { r0: [['call', 'A', [5]]], A: [['if', ['>', 'n', 0], [['fwd', 'n'], ['right'], ['call', 'A', [['-', 'n', 1]]]]]] },
-      intro: '5、4、3、2、1とみじかくなるうずまき。A(n) の中で「n マス進んで右を向き、A(n−1)」。くりかえすを使わずに作ってみよう。'
+      intro: '5、4、3、2、1とみじかくなるうずまき。A(n) の中で「n マス進んで右を向き、A(n−1)」。くり返すを使わずに作ってみよう。'
     },
     {
-      id: '14-3', ch: 14, name: 'かいじょうのぶき', robot: 'weapon',
+      id: '14-3', ch: 14, name: 'か以上の武器', robot: 'weapon',
       h: ['1111111', '2222222', '1111111'], start: [0, 1, 1], goal: [6, 1], clear: ['goal'],
       rocks: [[2, 1, 6, 1], [4, 1, 24, 1], [6, 1, 120, 1]],
       funcs: [{ name: 'F', params: ['n'] }], fcalls: ['F'],
       palette: ['fwd', 'right', 'left', 'attack', 'rep', 'set', 'add'], wpalette: ['energy'], fpalette: ['if', 'ret'], vars: ['apple'], conds: ['cmp'], toks: ['apple'], ops: ['+', '-', '×'],
       model: { r0: [['set', 'apple', 2], ['rep', 3, [['add', 'apple', 1], ['attack'], ['fwd', 2]]]], weapon: [['energy', '+', ['call', 'F', ['apple']]]], F: [['if', ['≦', 'n', 1], [['ret', 1]]], ['ret', ['×', 'n', ['call', 'F', [['-', 'n', 1]]]]]] },
-      intro: 'クリスタルは 6（3×2×1）、24（4×3×2×1）、120（5×4×3×2×1）。F(n) は「n × F(n−1)」を答えにして返す（F(1)は1）。ぶきで F(🍎) を使おう。'
+      intro: 'クリスタルは 6（3×2×1）、24（4×3×2×1）、120（5×4×3×2×1）。F(n) は「n × F(n−1)」を答えにして返す（F(1)は1）。武器で F(🍎) を使おう。'
     },
     {
       id: '14-4', ch: 14, name: 'フィボナッチ', robot: 'weapon',
@@ -870,7 +870,7 @@
       funcs: [{ name: 'F', params: ['n'] }], fcalls: ['F'],
       palette: ['fwd', 'right', 'left', 'attack', 'rep', 'set', 'add'], wpalette: ['energy'], fpalette: ['if', 'ret'], vars: ['apple'], conds: ['cmp'], toks: ['apple'], ops: ['+', '-'],
       model: { r0: [['set', 'apple', 4], ['rep', 3, [['add', 'apple', 1], ['attack'], ['fwd', 2]]]], weapon: [['energy', '+', ['call', 'F', ['apple']]]], F: [['if', ['≦', 'n', 2], [['ret', 1]]], ['ret', ['+', ['call', 'F', [['-', 'n', 1]]], ['call', 'F', [['-', 'n', 2]]]]]] },
-      intro: '1、1、2、3、5、8、13…と、前の2つをたしてできる数（フィボナッチ数）。F(n) = F(n−1) + F(n−2)。クリスタルは5番目・6番目・7番目だよ。'
+      intro: '1、1、2、3、5、8、13…と、前の2つを足してできる数（フィボナッチ数）。F(n) = F(n−1) + F(n−2)。クリスタルは5番目・6番目・7番目だよ。'
     },
     {
       id: '14-5', ch: 14, name: 'フラクタルの道', robot: 'carrier',
@@ -881,35 +881,35 @@
       intro: '小さな形の中に、同じ形がまた入っている道（フラクタル）。K(0) は1歩、K(n) は「K(n−1)・左・K(n−1)・右・K(n−1)・右・K(n−1)・左・K(n−1)」。K(2) で進もう。'
     },
     {
-      id: '14-6', ch: 14, name: 'チャレンジ：2ばいのうずまき', robot: 'weapon', challenge: true,
+      id: '14-6', ch: 14, name: 'チャレンジ：2倍のうずまき', robot: 'weapon', challenge: true,
       h: ['.......', '.22222.', '.....2.', '...2.2.', '...222.', '.......'], start: [1, 1, 1], goal: [3, 3], clear: ['goal'],
       rocks: [[5, 1, 16, 1], [5, 4, 8, 1], [3, 4, 4, 1], [3, 3, 2, 1]],
       funcs: [{ name: 'A', params: ['n'] }, { name: 'P', params: ['n'] }], fcalls: ['P'],
       palette: ['fwd', 'right', 'left', 'attack', 'call'], wpalette: ['energy'], fpalette: ['fwd', 'right', 'left', 'attack', 'if', 'ret', 'call'], conds: ['cmp'], toks: ['@dist'], ops: ['+', '-', '×'],
       required: 'short',
       model: { r0: [['call', 'A', [4]]], A: [['if', ['>', 'n', 0], [['attack'], ['fwd', 'n'], ['right'], ['call', 'A', [['-', 'n', 1]]]]]], P: [['if', ['=', 'n', 0], [['ret', 1]]], ['ret', ['×', 2, ['call', 'P', [['-', 'n', 1]]]]]], weapon: [['energy', '+', ['call', 'P', ['@dist']]]] },
-      intro: 'チャレンジ！ うずまきの曲がりかどにクリスタル。数は「2を、クリスタルまでのきょりの数だけかけた数」（きょり3なら 2×2×2）。うずまきも、2ばいの計算も、さいきで作ろう。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ うずまきの曲がり角にクリスタル。数は「2を、クリスタルまでのきょりの数だけかけた数」（きょり3なら 2×2×2）。うずまきも、2倍の計算も、再帰で作ろう。「短い」バッジが必要。'
     },
     /* ---------- おまけ 15 AIラボ ---------- */
     {
-      id: '15-1', ch: 15, name: 'いちばん近いなかま', robot: 'carrier',
+      id: '15-1', ch: 15, name: '一番近い仲間', robot: 'carrier',
       h: ['.........', '.222222..', '2222222..', '222222222'], start: [0, 3, 1], goal: [8, 3], clear: ['goal'],
       cargos: [[0, 2, 3], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 1, tries: 1 }],
       tests: [{ cargos: [[0, 2, 3], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 1, tries: 1 }] }, { cargos: [[0, 2, 11], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 2, tries: 1 }] }, { cargos: [[0, 2, 7], [1, 2, 2], [2, 2, 9], [3, 2, 4], [4, 2, 12], [5, 2, 6], [6, 2, 10], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 1, 2]], doors: [{ at: [7, 3], secret: 1, tries: 1 }] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'say'], vars: ['apple', 'banana', 'grape', 'melon'], conds: ['cmp'], toks: ['apple', 'banana', 'grape', 'melon', '@boxL', '@boxLL'], ops: ['+', '-', '×'],
       ranges: { val: [0, 100] },
       model: [['set', 'apple', '@boxL'], ['set', 'banana', 100], ['rep', 6, [['fwd', 1], ['set', 'grape', ['×', ['-', '@boxL', 'apple'], ['-', '@boxL', 'apple']]], ['if', ['<', 'grape', 'banana'], [['set', 'banana', 'grape'], ['set', 'melon', '@boxLL']]]]], ['say', 'melon'], ['fwd', 2]],
-      intro: 'AI（人工知能）がよく使う「いちばん近いなかま」で分けるやり方（k近傍法）。左のはこが「数」、その向こうが「なかまの番号」。スタートの左のはこの数にいちばん近い数を見つけて、そのなかまの番号をとびらに言おう（1回だけ）。近さは「ひき算した数×ひき算した数」でくらべるとマイナスにならないよ。'
+      intro: 'AI（人工知能）がよく使う「一番近い仲間」で分けるやり方。左のはこが「数」、その向こうが「仲間の番号」。スタートの左のはこの数に一番近い数を見つけて、その仲間の番号をとびらに言おう（1回だけ）。近さは「引き算した数×引き算した数」で比べるとマイナスにならないよ。'
     },
     {
-      id: '15-2', ch: 15, name: 'さかいめを学ぶ', robot: 'carrier',
+      id: '15-2', ch: 15, name: '境目を学ぶ', robot: 'carrier',
       h: ['...........', '.22222.....', '.222222.2..', '22222222222'], start: [0, 3, 1], goal: [10, 3], clear: ['goal'],
       cargos: [[1, 2, 3], [2, 2, 8], [3, 2, 5], [4, 2, 11], [5, 2, 2], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 2, 7], [8, 2, 4]], doors: [{ at: [7, 3], secret: 2, tries: 1 }, { at: [9, 3], secret: 1, tries: 1 }],
       tests: [{ cargos: [[1, 2, 3], [2, 2, 8], [3, 2, 5], [4, 2, 11], [5, 2, 2], [1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 1, 2], [5, 1, 1], [6, 2, 7], [8, 2, 4]], doors: [{ at: [7, 3], secret: 2, tries: 1 }, { at: [9, 3], secret: 1, tries: 1 }] }, { cargos: [[1, 2, 9], [2, 2, 4], [3, 2, 6], [4, 2, 12], [5, 2, 10], [1, 1, 2], [2, 1, 1], [3, 1, 1], [4, 1, 2], [5, 1, 2], [6, 2, 5], [8, 2, 8]], doors: [{ at: [7, 3], secret: 1, tries: 1 }, { at: [9, 3], secret: 2, tries: 1 }] }, { cargos: [[1, 2, 1], [2, 2, 2], [3, 2, 7], [4, 2, 3], [5, 2, 9], [1, 1, 1], [2, 1, 1], [3, 1, 2], [4, 1, 1], [5, 1, 2], [6, 2, 6], [8, 2, 2]], doors: [{ at: [7, 3], secret: 2, tries: 1 }, { at: [9, 3], secret: 1, tries: 1 }] }],
       funcs: [{ name: 'C', params: [] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'say', 'call'], fpalette: ['if', 'say', 'set'], vars: ['apple'], conds: ['cmp'], toks: ['apple', '@boxL', '@boxLL'], ops: ['+', '-'],
       model: { r0: [['rep', 5, [['fwd', 1], ['if', ['=', '@boxLL', 1], [['if', ['>', '@boxL', 'apple'], [['set', 'apple', '@boxL']]]]]]], ['fwd', 1], ['call', 'C'], ['fwd', 2], ['call', 'C'], ['fwd', 2]], C: [['if', ['>', '@boxL', 'apple'], [['say', 2]], [['say', 1]]]] },
-      intro: '「1＝小さいなかま」「2＝大きいなかま」の見本が5つ。見本から、どこから大きいなかまになるか（さかいめ）を学んでから、とびらの前の左のはこが1か2かを当てよう。見本から学ぶのが「機械学習」だよ。'
+      intro: '「1＝小さい仲間」「2＝大きい仲間」の見本が5つ。見本から、どこから大きい仲間になるか（境目）を学んでから、とびらの前の左のはこが1か2かを当てよう。見本から学ぶのが「機械学習」だよ。'
     },
     {
       id: '15-3', ch: 15, name: 'チャレンジ：2つの特ちょう', robot: 'carrier', challenge: true,
@@ -920,16 +920,16 @@
       ranges: { val: [0, 100] },
       required: 'short',
       model: [['set', 'apple', '@boxL'], ['set', 'banana', '@boxLL'], ['set', 'cherry', 100], ['rep', 6, [['fwd', 1], ['set', 'grape', ['+', ['×', ['-', '@boxL', 'apple'], ['-', '@boxL', 'apple']], ['×', ['-', '@boxLL', 'banana'], ['-', '@boxLL', 'banana']]]], ['if', ['<', 'grape', 'cherry'], [['set', 'cherry', 'grape'], ['set', 'melon', '@boxLLL']]]]], ['say', 'melon'], ['fwd', 2]],
-      intro: 'チャレンジ！ こんどは数が2つ（たてと横の場所のようなもの）。2つの「ひき算×ひき算」をたした数がいちばん小さい見本のなかま（1・2・3）を当てよう。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 今度は数が2つ（たてと横の場所のようなもの）。2つの「引き算×引き算」を足した数が一番小さい見本の仲間（1・2・3）を当てよう。「短い」バッジが必要。'
     },
     /* ---------- おまけ 16 4次元 ---------- */
     {
-      id: '16-1', ch: 16, name: 'となりのせかい', robot: 'carrier', layerW: 6,
+      id: '16-1', ch: 16, name: 'となりの世界', robot: 'carrier', layerW: 6,
       h: ['...........', '11111.11111', '22322.22222', '11111.11111', '...........'], m: ['ggggggggggg', 'ggggggggggg', 'ggsgggggggg', 'ggggggggggg', 'ggggggggggg'],
       start: [0, 2, 1], goal: [4, 2], clear: ['goal'],
       palette: ['fwd', 'right', 'left', 'jump', 'wd'],
       model: [['fwd', 1], ['wd', 1], ['fwd', 2], ['wd', -1], ['fwd', 1]],
-      intro: 'たて・横・高さのほかに、もう1つの向き「4次元」があったら？ ここでは、ならんでいる2つのせかい（w=0 と w=1）が4次元のとなりどうし。「4次元へ進む」で、同じ場所のまま、となりのせかいへ行けるよ。'
+      intro: 'たて・横・高さのほかに、もう1つの向き「4次元」があったら？ ここでは、並んでいる2つの世界（w=0 と w=1）が4次元のとなりどうし。「4次元へ進む」で、同じ場所のまま、となりの世界へ行けるよ。'
     },
     {
       id: '16-2', ch: 16, name: 'かべがあったら4次元へ', robot: 'carrier', layerW: 10,
@@ -939,10 +939,10 @@
       palette: ['fwd', 'right', 'left', 'jump', 'wd', 'rep', 'if', 'while'], conds: ['pathF', 'pathW', 'wallF'],
       ranges: { rep: [1, 20] },
       model: [['rep', 12, [['if', '?pathF', [['fwd', 1]], [['if', '?pathW', [['wd', 1]], [['wd', -1]]]]]]]],
-      intro: 'かべの場所はパターンごとにちがう。前に進めればすすみ、だめなら4次元の前（w が大きいほう）へ、それもだめなら4次元のうしろへ。'
+      intro: 'かべの場所はパターンごとにちがう。前に進めればすすみ、だめなら4次元の前（w が大きいほう）へ、それもだめなら4次元の後ろへ。'
     },
     {
-      id: '16-3', ch: 16, name: 'チャレンジ：3つのせかい', robot: 'carrier', layerW: 10, challenge: true,
+      id: '16-3', ch: 16, name: 'チャレンジ：3つの世界', robot: 'carrier', layerW: 10, challenge: true,
       h: ['.............................', '111111111.111111111.111111111', '232322222.223222222.222222223', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'gsgsggggggggsgggggggggggggggs', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'],
       start: [0, 2, 1], goal: [18, 2], clear: ['goal'],
       tests: [{ h: ['.............................', '111111111.111111111.111111111', '232322222.223222222.222222223', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'gsgsggggggggsgggggggggggggggs', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'], goal: [18, 2] }, { h: ['.............................', '111111111.111111111.111111111', '222232222.222223223.222222232', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'ggggsggggggggggsggsggggggggsg', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'], goal: [8, 2] }, { h: ['.............................', '111111111.111111111.111111111', '222322222.222222322.222222223', '111111111.111111111.111111111', '.............................'], m: ['ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg', 'gggsggggggggggggsgggggggggggs', 'ggggggggggggggggggggggggggggg', 'ggggggggggggggggggggggggggggg'], goal: [18, 2] }],
@@ -950,7 +950,7 @@
       ranges: { rep: [1, 20] },
       required: 'short',
       model: [['rep', 12, [['if', '?pathF', [['fwd', 1]], [['if', '?pathW', [['wd', 1]], [['wd', -1]]]]]]]],
-      intro: 'チャレンジ！ せかいが3つ（w=0・1・2）。ゴールがどのせかいにあるかもパターンでちがう。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 世界が3つ（w=0・1・2）。ゴールがどの世界にあるかもパターンでちがう。「短い」バッジが必要。'
     },
     /* ---------- おまけ 17 あんごう ---------- */
     {
@@ -960,7 +960,7 @@
       tests: [{ cargos: [[1, 0, 21], [2, 0, 18], [3, 0, 5], [4, 0, 18], [5, 0, 23]], panels: [{ at: [1, 1], want: 18 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 2 }, { at: [4, 1], want: 15 }, { at: [5, 1], want: 20 }] }, { cargos: [[1, 0, 11], [2, 0, 4], [3, 0, 19], [4, 0, 19], [5, 0, 2]], panels: [{ at: [1, 1], want: 8 }, { at: [2, 1], want: 1 }, { at: [3, 1], want: 16 }, { at: [4, 1], want: 16 }, { at: [5, 1], want: 25 }] }, { cargos: [[1, 0, 23], [2, 0, 18], [3, 0, 14], [4, 0, 2], [5, 0, 18]], panels: [{ at: [1, 1], want: 20 }, { at: [2, 1], want: 15 }, { at: [3, 1], want: 11 }, { at: [4, 1], want: 25 }, { at: [5, 1], want: 15 }] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple'], toks: ['apple', '@boxLL'], ops: ['+', '-'],
       model: [['rep', 5, [['fwd', 1], ['set', 'apple', ['-', '@boxLL', 3]], ['if', ['<', 'apple', 1], [['add', 'apple', 26]]], ['write', 'apple']]]],
-      intro: 'むこうのはこは、文字を3つずつうしろにずらした暗号（A→D、B→E…、X→A）。A=1、B=2…Z=26 という数として読めるよ。3つもどして、左のパネルに本当の文字を書こう。まちがえるとおしまい。'
+      intro: 'むこうのはこは、文字を3つずつ後ろにずらした暗号（A→D、B→E…、X→A）。A=1、B=2…Z=26 という数として読めるよ。3つもどして、左のパネルに本当の文字を書こう。まちがえるとおしまい。'
     },
     {
       id: '17-2', ch: 17, name: 'かぎはいくつ？', robot: 'carrier', letters: true,
@@ -969,16 +969,16 @@
       tests: [{ cargos: [[0, 1, 5], [1, 0, 8], [2, 0, 17], [3, 0, 10], [4, 0, 6], [5, 0, 23]], panels: [{ at: [1, 1], want: 3 }, { at: [2, 1], want: 12 }, { at: [3, 1], want: 5 }, { at: [4, 1], want: 1 }, { at: [5, 1], want: 18 }] }, { cargos: [[0, 1, 10], [1, 0, 23], [2, 0, 11], [3, 0, 17], [4, 0, 19], [5, 0, 13]], panels: [{ at: [1, 1], want: 13 }, { at: [2, 1], want: 1 }, { at: [3, 1], want: 7 }, { at: [4, 1], want: 9 }, { at: [5, 1], want: 3 }] }, { cargos: [[0, 1, 20], [1, 0, 13], [2, 0, 7], [3, 0, 3], [4, 0, 6], [5, 0, 25]], panels: [{ at: [1, 1], want: 19 }, { at: [2, 1], want: 13 }, { at: [3, 1], want: 9 }, { at: [4, 1], want: 12 }, { at: [5, 1], want: 5 }] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple', 'banana'], toks: ['apple', 'banana', '@boxL', '@boxLL'], ops: ['+', '-', '%'],
       model: [['set', 'banana', '@boxL'], ['rep', 5, [['fwd', 1], ['write', ['+', ['%', ['+', ['-', '@boxLL', 'banana'], 25], 26], 1]]]]],
-      intro: 'ずらす数（かぎ）はスタートの左のはこ。パターンごとにちがう。「26でわったあまり」を使うと、Zの先がAにもどるのをうまく計算できるよ。'
+      intro: 'ずらす数（かぎ）はスタートの左のはこ。パターンごとにちがう。「26で割った余り」を使うと、Zの先がAにもどるのをうまく計算できるよ。'
     },
     {
-      id: '17-3', ch: 17, name: 'こうかいかぎ暗号', robot: 'carrier',
+      id: '17-3', ch: 17, name: '公開かぎ暗号', robot: 'carrier',
       h: ['.2222...', '.2222...', '22222222'], start: [0, 2, 1], clear: ['panels'],
       cargos: [[1, 0, 2], [2, 0, 5], [3, 0, 7], [4, 0, 10]], panels: [{ at: [1, 1], want: 8 }, { at: [2, 1], want: 26 }, { at: [3, 1], want: 13 }, { at: [4, 1], want: 10 }],
       tests: [{ cargos: [[1, 0, 2], [2, 0, 5], [3, 0, 7], [4, 0, 10]], panels: [{ at: [1, 1], want: 8 }, { at: [2, 1], want: 26 }, { at: [3, 1], want: 13 }, { at: [4, 1], want: 10 }] }, { cargos: [[1, 0, 4], [2, 0, 6], [3, 0, 8], [4, 0, 3]], panels: [{ at: [1, 1], want: 31 }, { at: [2, 1], want: 18 }, { at: [3, 1], want: 17 }, { at: [4, 1], want: 27 }] }, { cargos: [[1, 0, 11], [2, 0, 13], [3, 0, 2], [4, 0, 9]], panels: [{ at: [1, 1], want: 11 }, { at: [2, 1], want: 19 }, { at: [3, 1], want: 8 }, { at: [4, 1], want: 3 }] }],
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple'], toks: ['apple', '@boxLL'], ops: ['+', '-', '×', '%'],
       model: [['rep', 4, [['fwd', 1], ['set', 'apple', 1], ['rep', 3, [['set', 'apple', ['%', ['×', 'apple', '@boxLL'], 33]]]], ['write', 'apple']]]],
-      intro: 'みんなに見せてよい「かぎ」（3と33）で数をかくす。数を3回かけて、そのたびに33でわったあまりにする。これがインターネットでも使われている「こうかいかぎ暗号」のしくみ（ほんものは、ものすごく大きな数）。'
+      intro: 'みんなに見せてよい「かぎ」（3と33）で数をかくす。数を3回かけて、そのたびに33で割った余りにする。これがインターネットでも使われている「公開かぎ暗号」のしくみ（ほんものは、ものすごく大きな数）。'
     },
     {
       id: '17-4', ch: 17, name: 'チャレンジ：ひみつのかぎ', robot: 'carrier', letters: 'panels', challenge: true,
@@ -988,7 +988,7 @@
       palette: ['fwd', 'right', 'left', 'rep', 'if', 'while', 'set', 'add', 'sub', 'write'], conds: ['cmp'], vars: ['apple'], toks: ['apple', '@boxLL'], ops: ['+', '-', '×', '%'],
       required: 'short',
       model: [['rep', 5, [['fwd', 1], ['set', 'apple', 1], ['rep', 7, [['set', 'apple', ['%', ['×', 'apple', '@boxLL'], 33]]]], ['write', 'apple']]]],
-      intro: 'チャレンジ！ こうかいかぎ（3と33）でかくした文字を、ひみつのかぎ 7 でもどそう。7回かけて、そのたびに33でわったあまり。もどった数は文字（A=1…）になるよ。「みじかい」バッジが必要。'
+      intro: 'チャレンジ！ 公開かぎ（3と33）でかくした文字を、ひみつのかぎ 7 でもどそう。7回かけて、そのたびに33で割った余り。もどった数は文字（A=1…）になるよ。「短い」バッジが必要。'
     }
   ];
 

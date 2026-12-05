@@ -148,6 +148,20 @@ console.log('上限（〜のあいだ） : ' + lim2.status);
 check(lim2.status === 'limit', '終わらない「〜のあいだ」が止まらない');
 
 // 0で割る・式の中の関数（あとの章で使う）
+// 子どもが見る文字は、小学校で習う漢字（1026字）だけ（保護者メニューの文はのぞく）
+(function () {
+  var fs = require('fs');
+  var K = {}; fs.readFileSync(path.join(__dirname, 'kanji1026.txt'), 'utf8').split('').forEach(function (c) { K[c] = 1; });
+  var PARENT = { '端': 1, '貼': 1, '離': 1 };
+  ['stages.js', 'sim.js', 'view.js', 'ui.js', 'head.html'].forEach(function (f) {
+    var s = fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/mg, '').replace(/<style>[\s\S]*?<\/style>/, '').replace(/<!-- OGP[\s\S]*?\/OGP -->/, '');
+    (s.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|>[^<>]+</g) || []).forEach(function (t) {
+      var bad = t.split('').filter(function (c) { return c >= '\u4e00' && c <= '\u9fff' && !K[c] && !PARENT[c]; });
+      check(!bad.length, f + ' 小学校で習わない漢字 ' + bad.join('') + '：' + t.slice(0, 40));
+    });
+  });
+})();
+
 console.log(STAGES.length + 'ステージ');
 console.log(bad ? ('NG ' + bad + '件') : 'すべてOK');
 process.exit(bad ? 1 : 0);

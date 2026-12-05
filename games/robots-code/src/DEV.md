@@ -28,7 +28,7 @@
 ## ルール
 - 1マス・1回の向きかえ・1動作で1ターン。制御と変数は0ターン
 - その場でできなかっただけの命令（MINOR）は飛ばして続ける。落下・マップ外・敵にぶつかる・マグマ などは止める
-- 飛ばした命令があった実行では「みじかい」「はやい」を出さない
+- 飛ばした命令があった実行では「短い」「速い」を出さない
 - 同じターンではロボット全員が動いてから敵が動く
 - tests（いくつかのマップ・HPの組）があるステージは、同じプログラムで全部クリアしたらクリア
 
@@ -36,8 +36,8 @@
 - `h` 高さマップ、`m` 材質（g 草 / s 石 / a 砂 / n 雪）、`extra` 追加ブロック
 - `robot` か `robots:[{t,at:[x,z,d]}]`（t は carrier / builder / weapon）、`shared:true` で全員が1つのプログラム、`mode:'sim'` で同時に動く（ふつうは1台ずつ順番）
 - `goal` / `goals:[[x,z,y,rid]]`、`stopGoal:true` はゴールで止まって終わったときだけクリア
-- `cargos:[[x,z,数]]` `targets` `switches` `rocks:[[x,z,つよさ,ぴったり]]` `enemies:[{t,at,d,path,wait,hp}]`
-- `magma:{pool,max}` `build`（青い見本）`base`（拠点）`defend` `gates` `lasers:[[x,z,わる数,あまり]]`
+- `cargos:[[x,z,数]]` `targets` `switches` `rocks:[[x,z,強さ,ぴったり]]` `enemies:[{t,at,d,path,wait,hp}]`
+- `magma:{pool,max}` `build`（青い見本）`base`（きょてん）`defend` `gates` `lasers:[[x,z,割る数,余り]]`
 - `tests:[{...}]` パターン（ここに書いた項目だけ上書き）
-- 画面で使えるもの：`palette`（ロボットごとにするときは `{carrier:[...]}`）`wpalette`（ぶき）`fpalette`（かんすう）`conds`（条件）`vals` `toks`（ことば）`vars`（へんすう）`ops`（計算）`funcs:[{name,params}]` `fcalls`（式の中で使えるかんすう）`signals` `wheres` `ranges` `emax`
+- 画面で使えるもの：`palette`（ロボットごとにするときは `{carrier:[...]}`）`wpalette`（武器）`fpalette`（関数）`conds`（条件）`vals` `toks`（ことば）`vars`（変数）`ops`（計算）`funcs:[{name,params}]` `fcalls`（式の中で使える関数）`signals` `wheres` `ranges` `emax`
 - `required:'short'|'fast'` そのバッジがないと次に進めない

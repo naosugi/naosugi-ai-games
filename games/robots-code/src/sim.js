@@ -8,53 +8,53 @@
   var REASONS = {
     out: 'マップの外に出てしまった',
     bump: 'かべにぶつかった',
-    bumpCargo: 'にもつにぶつかった',
+    bumpCargo: '荷物にぶつかった',
     void: '下に落ちてしまった',
     tooHigh: '高すぎて上れない',
     head: '頭の上がつかえて、ジャンプできない',
-    noClimbCargo: 'にもつの上には乗れない',
-    already: 'もうにもつを持っている',
-    noCargo: '前ににもつがない',
-    nothing: 'にもつを持っていない',
-    blocked: '前がふさがっていて、おろせない',
-    cargoVoid: 'にもつが下に落ちてしまった',
+    noClimbCargo: '荷物の上には乗れない',
+    already: 'もう荷物を持っている',
+    noCargo: '前に荷物がない',
+    nothing: '荷物を持っていない',
+    blocked: '前がふさがっていて、下ろせない',
+    cargoVoid: '荷物が下に落ちてしまった',
     noBlocks: '置けるブロックがもうない',
     cantPlace: 'そこには置けない',
     occupied: 'もう何かがあって、置けない',
     nothingToDig: '前にこわすものがない',
-    cantDigCargo: 'にもつはこわせない',
-    hard: 'かたくてこわせない',
+    cantDigCargo: '荷物はこわせない',
+    hard: '固くてこわせない',
     noWeapon: 'このロボットは武器を持っていない',
     noTarget: 'こうげきできるものが前にない',
-    noPower: 'ぶきのエネルギーが0だった',
+    noPower: '武器のエネルギーが0だった',
     shielded: 'たてで守られてしまった',
-    notMultiple: 'この敵には、決まった数のばい数の強さでないと効かない',
+    notMultiple: 'この敵には、決まった数の倍数の強さでないと効かない',
     notExact: 'ぴったりの強さでないと、はね返される',
     noSwap: 'ここでは入れかえられない',
-    noDoor: '前に数あてのとびらがない',
+    noDoor: '前に数当てのとびらがない',
     noPanel: '前に暗号のパネルがない',
     noDim: 'ここでは4次元の移動ができない',
     divZero: '0では割れない（答えは0にしたよ）',
     exprMove: '式の中の関数では、ロボットは動けない',
     enemyHit: '敵にぶつかった',
-    enemyReach: '敵に拠点まで来られてしまった',
+    enemyReach: '敵にきょてんまで来られてしまった',
     magma: 'マグマに入ってしまった',
     laser: 'レーザーに当たった',
-    tooMuch: '1回にためられるエネルギーの数をこえた（へらして、ためたよ）',
+    tooMuch: '1回にためられるエネルギーの数をこえた（減らして、ためたよ）',
     crash: 'ロボットどうしがぶつかった',
     deep: '関数の呼び出しが深すぎる',
     noTries: 'ためせる回数をこえてしまった',
     wrongCode: '暗号の答えがちがった',
     incomplete: 'プログラムが終わったけど、まだクリアしていない',
-    leftEnemy: '敵がまだのこっている',
-    leftBuild: '青いところが、まだぜんぶうまっていない',
-    noBase: 'まだ拠点になっていない（かべは高さ2、出入り口はかどではないところに1つ）',
-    leftRock: '岩がまだのこっている',
+    leftEnemy: '敵がまだ残っている',
+    leftBuild: '青いところが、まだ全部うまっていない',
+    noBase: 'まだきょてんになっていない（かべは高さ2、出入り口はかどではないところに1つ）',
+    leftRock: '岩がまだ残っている',
     notStop: 'ゴールでぴったり止まっていない',
-    notSorted: 'まだ小さい順にならんでいない',
+    notSorted: 'まだ小さい順に並んでいない',
     leftPanel: 'まだ答えを書いていないパネルがある',
     leftDoor: 'まだ開いていないとびらがある',
-    limit: 'くりかえしが終わらないかも（ターンが多すぎる）'
+    limit: 'くり返しが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
   var MINOR = { bump: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1 };
@@ -288,7 +288,7 @@
       return null;
     }
     function block(x, y, z) { return w.blocks[K(x, y, z)]; }
-    // とびら：ターンの数を「かず」でわったあまりが open のときだけ開く
+    // とびら：ターンの数を「かず」で割った余りが open のときだけ開く
     function gateClosed(x, y, z) {
       if (!w.gates) return false;
       for (var i = 0; i < w.gates.length; i++) {
@@ -319,7 +319,7 @@
       for (var j = 0; j < (w.panels || []).length; j++) { var q = w.panels[j]; if (q.x === lx && q.z === lz) return q; }
       return null;
     }
-    // 4次元：同じ大きさのせかいが x 方向に layerW ずつならんでいる
+    // 4次元：同じ大きさの世界が x 方向に layerW ずつ並んでいる
     function wdTarget(r, dir) {
       if (!st.layerW) return null;
       var nx = r.x + dir * st.layerW;
@@ -834,7 +834,7 @@
         return false;
       });
     }
-    // まだクリアしていないわけ（いちばん先に足りないもの）
+    // まだクリアしていないわけ（一番先に足りないもの）
     function whyNot() {
       var cl = st.clear || [];
       for (var i = 0; i < cl.length; i++) {
@@ -979,7 +979,7 @@
   // 評価
   function grade(st, res) {
     var cleared = res.status === 'clear';
-    // できなかった命令があると「みじかい」「はやい」はもらえない（飛ばされた命令を近道に使えないように）
+    // できなかった命令があると「短い」「速い」はもらえない（飛ばされた命令を近道に使えないように）
     var clean = cleared && !(res.warnings && res.warnings.length);
     var b = {
       clear: cleared,
