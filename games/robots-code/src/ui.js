@@ -1,6 +1,6 @@
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v0.1';
+  var VERSION = 'v0.2';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES);
   var BY_ID = {};
@@ -71,6 +71,7 @@
     screen = name;
     ['scTitle', 'scSelect', 'scGame'].forEach(function (id) { $(id).classList.toggle('hidden', id !== name); });
     canvas.style.visibility = name === 'scSelect' ? 'hidden' : 'visible';
+    VIEW.setInteractive(name === 'scGame');
     $('ver').classList.toggle('hidden', name === 'scGame');
   }
   function toast(msg, ms) {
@@ -133,8 +134,8 @@
       h += '<div class="chap"><h2>' + c.ch + '章 ' + esc(c.name) + '<small>' + esc(c.sub) + '</small></h2><div class="band" style="background:' + band + '"></div><div class="tiles">';
       STAGES.filter(function (s) { return s.ch === c.ch; }).forEach(function (s) {
         var ss = save.st[s.id] || {}, lock = !unlocked(s);
-        h += '<button class="tile' + (s.boss ? ' boss' : '') + (lock ? ' lock' : '') + (s === cur ? ' cur' : '') + '" data-st="' + s.id + '">' +
-          '<div class="no">' + s.id + '</div><div class="nm">' + esc(s.name.replace('ボス：', '★')) + '</div>' +
+        h += '<button class="tile' + (s.challenge ? ' chal' : '') + (lock ? ' lock' : '') + (s === cur ? ' cur' : '') + '" data-st="' + s.id + '">' +
+          '<div class="no">' + s.id + '</div><div class="nm">' + esc(s.name.replace('チャレンジ：', '🏆')) + '</div>' +
           '<div class="bdg"><i class="c' + (ss.c ? ' on' : '') + '">✓</i><i class="s' + (ss.s ? ' on' : '') + '">◆</i><i class="f' + (ss.f ? ' on' : '') + '">⚡</i></div></button>';
       });
       h += '</div></div>';
@@ -256,7 +257,19 @@
     return '<div class="' + cls + '" data-id="' + n.id + '">' + inner + '</div>';
   }
   var marks = {};
-  function markCls(id) { return marks[id] ? ' ' + marks[id] : ''; }
+  var warnSet = {};
+  function markCls(id) {
+    var c = marks[id] ? ' ' + marks[id] : '';
+    if (warnSet[id]) c += ' warn' + (warnSet[id] === 1 ? ' warn1' : '');
+    return c;
+  }
+  function addWarn(id) {
+    if (warnSet[id]) return;
+    var first = !Object.keys(warnSet).length;
+    warnSet[id] = first ? 1 : 2;
+    var el = gProg.querySelector('.blk[data-id="' + id + '"]');
+    if (el) { el.classList.add('warn'); if (first) el.classList.add('warn1'); }
+  }
   function setMark(id, cls) {
     gProg.querySelectorAll('.blk.' + cls).forEach(function (el) { el.classList.remove(cls); });
     for (var k in marks) if (marks[k] === cls) delete marks[k];
@@ -265,7 +278,7 @@
     var el = gProg.querySelector('.blk[data-id="' + id + '"]');
     if (el) { el.classList.add(cls); el.scrollIntoView({ block: 'nearest' }); }
   }
-  function clearMarks() { marks = {}; gProg.querySelectorAll('.blk.run,.blk.err,.blk.pick1,.blk.inrange').forEach(function (el) { el.classList.remove('run', 'err', 'pick1', 'inrange'); }); }
+  function clearMarks() { marks = {}; warnSet = {}; gProg.querySelectorAll('.blk.run,.blk.err,.blk.pick1,.blk.inrange,.blk.warn').forEach(function (el) { el.classList.remove('run', 'err', 'pick1', 'inrange', 'warn', 'warn1'); }); }
 
   /* ---------- ノードの検索と編集 ---------- */
   function listOf(pid) {
@@ -509,7 +522,8 @@
     var rec = G.records[G.idx++];
     G.busy = true;
     setMark(rec.nodeId, 'run');
-    if (rec.fail && rec.kind !== 'fallVoid') AUDIO.sfx(rec.kind === 'move' || rec.kind === 'jump' ? 'land' : 'nope');
+    if (rec.warn) { addWarn(rec.nodeId); AUDIO.sfx('nope'); }
+    else if (rec.fail && rec.kind !== 'fallVoid') AUDIO.sfx(rec.kind === 'move' || rec.kind === 'jump' ? 'land' : 'nope');
     else AUDIO.sfx(KIND_SFX[rec.kind] || 'tap');
     if (rec.fall > 0) setTimeout(function () { AUDIO.sfx('land'); }, 360 / save.speed);
     if (rec.events.some(function (e) { return e.type === 'switch'; })) setTimeout(function () { AUDIO.sfx('sw'); }, 220 / save.speed);
@@ -535,6 +549,15 @@
     log({ e: 'run', s: G.st.id, r: 'stop', b: SIM.countBlocks(G.prog), tu: G.idx });
     showBubble('止めたよ。', 'info', [{ t: '最初にもどす', act: 'reset' }, { t: 'OK', act: 'close' }]);
   }
+  function warnInfo(ev, res) {
+    if (res.warnings && res.warnings.length) { ev.w = res.warnings.length; ev.wc = res.warnings[0].code; }
+    return ev;
+  }
+  function warnLine(res, top) {
+    var ws = res.warnings || [];
+    if (!ws.length) return '';
+    return (top ? '' : '<br>') + 'うまくできなかった命令が<b>' + ws.length + 'こ</b>あったよ。さいしょは「' + esc(ws[0].reason) + '」（黄色のブロック）。';
+  }
   function finishRun() {
     var res = G.result, st = G.st;
     setRunUI(false);
@@ -546,27 +569,27 @@
       var wasPassed = !!ss.p;
       if (gr.clear) ss.c = 1; if (gr.short) ss.s = 1; if (gr.fast) ss.f = 1;
       if (gr.passed) ss.p = 1;
-      if (ss.bb == null || res.blocks < ss.bb) { ss.bb = res.blocks; ss.best = SIM.toSpec(G.prog); }
-      if (ss.bt == null || res.turns < ss.bt) ss.bt = res.turns;
+      if (gr.clean && (ss.bb == null || res.blocks < ss.bb)) { ss.bb = res.blocks; ss.best = SIM.toSpec(G.prog); }
+      if (gr.clean && (ss.bt == null || res.turns < ss.bt)) ss.bt = res.turns;
       writeSave();
-      log({ e: 'run', s: st.id, r: 'clear', b: res.blocks, tu: res.turns, sh: gr.short ? 1 : 0, fa: gr.fast ? 1 : 0, ps: gr.passed ? 1 : 0, prog: shortText(G.prog) });
+      log(warnInfo({ e: 'run', s: st.id, r: 'clear', b: res.blocks, tu: res.turns, sh: gr.short ? 1 : 0, fa: gr.fast ? 1 : 0, ps: gr.passed ? 1 : 0, prog: shortText(G.prog) }, res));
       if (gr.passed && !wasPassed) log({ e: 'pass', s: st.id, dur: Date.now() - G.t0 });
       AUDIO.sfx('clear');
       VIEW.celebrate().then(function () { setTimeout(function () { showResult(res, gr, newB, wasPassed); }, 250); });
       renderGoals();
     } else {
-      log({ e: 'run', s: st.id, r: res.status, c: res.code, b: b, tu: res.turns, prog: shortText(G.prog) });
+      log(warnInfo({ e: 'run', s: st.id, r: res.status, c: res.code, b: b, tu: res.turns, prog: shortText(G.prog) }, res));
       if (res.status === 'fail') {
         setMark(res.nodeId, 'err');
         AUDIO.sfx('fail');
-        showBubble('⚠ <b>' + esc(res.reason) + '</b><br>赤くなったブロックを見なおそう。', 'warn', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
+        showBubble('⚠ <b>' + esc(res.reason) + '</b><br>赤くなったブロックを見なおそう。' + warnLine(res), 'warn', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
       } else if (res.status === 'limit') {
         setMark(res.nodeId, 'err');
         AUDIO.sfx('fail');
         showBubble('⚠ <b>' + esc(res.reason) + '</b>', 'warn', [{ t: '最初にもどす', act: 'reset' }]);
       } else {
         AUDIO.sfx('nope');
-        showBubble('🤔 <b>' + esc(res.reason) + '</b><br>ブロックをたして、つづきを作ろう。', 'info', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
+        showBubble('🤔 <b>' + esc(res.reason) + '</b><br>' + (res.warnings.length ? warnLine(res, true) : 'ブロックをたして、つづきを作ろう。'), 'info', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
       }
     }
   }
@@ -624,14 +647,16 @@
       return '<div class="rb ' + it.k + (it.on ? ' on' : '') + '" data-k="' + it.k + '"><div class="em">' + it.em + '</div><div class="t">' + it.t + (it.n ? ' NEW' : '') + '</div><div class="v">' + it.v + '</div></div>';
     }).join('') + '</div>';
     var ss = sst(st.id);
+    if (!gr.clean) h += '<p>⚠ うまくできなかった命令が<b>' + res.warnings.length + 'こ</b>あったので、「みじかい」「はやい」バッジはもらえないよ。黄色のブロックを見なおそう（さいしょは「' + esc(res.warnings[0].reason) + '」）。</p>';
     if (!gr.passed) {
-      h += '<p>このステージは<b>「みじかい」バッジ</b>が必要。ブロックを<b>' + st.target.blocks + 'こ以内</b>にしてみよう（今は' + res.blocks + 'こ）。</p>';
+      if (gr.clean) h += '<p>このステージは<b>「みじかい」バッジ</b>が必要。ブロックを<b>' + st.target.blocks + 'こ以内</b>にしてみよう（今は' + res.blocks + 'こ）。</p>';
+      else h += '<p>このステージは<b>「みじかい」バッジ</b>が必要。うまくできなかった命令をなくして、ブロックを<b>' + st.target.blocks + 'こ以内</b>にしよう。</p>';
       var canSkip = !save.skip[st.ch] && G.runs >= 3;
       h += '<div class="mrow"><button class="btn primary" data-act="close">なおす</button><button class="btn" data-act="rHint">💡 ヒント</button></div>';
       if (canSkip) h += '<div class="mrow"><button class="btn ghost" data-act="rSkip">とばして次へ（' + st.ch + '章で1回だけ）</button></div>';
     } else {
-      if (!gr.short) h += '<p class="small">ブロックを' + st.target.blocks + 'こ以内にすると「みじかい」バッジ。</p>';
-      else if (!gr.fast) h += '<p class="small">' + st.target.turns + 'ターン以内で「はやい」バッジ。</p>';
+      if (gr.clean && !gr.short) h += '<p class="small">ブロックを' + st.target.blocks + 'こ以内にすると「みじかい」バッジ。</p>';
+      else if (gr.clean && !gr.fast) h += '<p class="small">' + st.target.turns + 'ターン以内で「はやい」バッジ。</p>';
       var next = STAGES[st.index + 1];
       h += '<div class="mrow">' + (next ? '<button class="btn primary" data-act="rNext">つぎへ ▶</button>' : '<button class="btn primary" data-act="rList">ステージ一覧へ</button>') +
         '<button class="btn" data-act="close">もう一度</button></div>';
@@ -696,7 +721,7 @@
     AUDIO.sfx('tap');
     var skins = [
       { id: 'default', name: 'いつもの', col: ['#3aa0ff', '#ffc93c'], ok: true },
-      { id: 'sakura', name: 'さくら（リボンつき）', col: ['#ff8fc7', '#ff9fd0'], ok: passed('1-6') || save.unlockAll, cond: '1章のボスをクリアすると使える' }
+      { id: 'sakura', name: 'さくら（リボンつき）', col: ['#ff8fc7', '#ff9fd0'], ok: passed('1-6') || save.unlockAll, cond: '1章のチャレンジをクリアすると使える' }
     ];
     var h = '<h3>🎨 きせかえ</h3><div class="mlist">' + skins.map(function (s) {
       return '<button class="btn' + (save.skin === s.id ? ' primary' : '') + '" data-act="skin" data-id="' + s.id + '"' + (s.ok ? '' : ' disabled') + '><span class="skinrow"><span class="sw" style="background:' + s.col[0] + '"></span><span class="sw" style="background:' + s.col[1] + '"></span>' + s.name + (s.ok ? '' : '<span class="small">　🔒 ' + s.cond + '</span>') + '</span></button>';
@@ -770,7 +795,8 @@
     var A = {};
     logArr.forEach(function (e) {
       if (!e.s) return;
-      var a = A[e.s] || (A[e.s] = { runs: 0, clear: 0, fail: 0, inc: 0, stop: 0, reasons: {}, hint: 0, time: 0, opens: 0, lastProg: '', skip: 0 });
+      var a = A[e.s] || (A[e.s] = { runs: 0, clear: 0, fail: 0, inc: 0, stop: 0, reasons: {}, warns: {}, wruns: 0, hint: 0, time: 0, opens: 0, lastProg: '', skip: 0 });
+      if (e.e === 'run' && e.w) { a.wruns++; var wr = SIM.REASONS[e.wc] || e.wc; a.warns[wr] = (a.warns[wr] || 0) + 1; }
       if (e.e === 'start') a.opens++;
       if (e.e === 'run') {
         a.runs++;
@@ -791,6 +817,8 @@
         (ss.bb != null ? ' 最少ブロック' + ss.bb + '（めやす' + st.target.blocks + '）' : ''));
       var rs = Object.keys(a.reasons);
       if (rs.length) L.push('　失敗の理由：' + rs.map(function (k) { return k + '×' + a.reasons[k]; }).join('、'));
+      var ws = Object.keys(a.warns);
+      if (ws.length) L.push('　うまくできなかった命令があった実行：' + a.wruns + '回（さいしょの1つ：' + ws.map(function (k) { return k + '×' + a.warns[k]; }).join('、') + '）');
       if (a.lastProg) L.push('　最後に実行したプログラム：' + a.lastProg);
     });
     var last = null;
@@ -803,7 +831,7 @@
       var s = fmt(e.t) + ' ' + (e.s || '') + ' ';
       if (e.e === 'run') {
         var r = e.r === 'clear' ? 'クリア' + (e.sh ? '◆' : '') + (e.fa ? '⚡' : '') + (e.ps ? '' : '（バッジ不足）') : e.r === 'fail' ? '失敗（' + (SIM.REASONS[e.c] || e.c) + '）' : e.r === 'incomplete' ? 'とちゅうで終わった' : e.r === 'limit' ? '終わらない' : '止めた';
-        s += '実行 ' + r + ' ブロック' + e.b + ' ターン' + e.tu;
+        s += '実行 ' + r + ' ブロック' + e.b + ' ターン' + e.tu + (e.w ? ' できなかった命令' + e.w + '（さいしょ：' + (SIM.REASONS[e.wc] || e.wc) + '）' : '');
       } else {
         s += NAME[e.e] || e.e;
         if (e.lv) s += e.lv;

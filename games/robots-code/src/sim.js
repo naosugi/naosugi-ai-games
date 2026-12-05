@@ -35,6 +35,9 @@
     limit: 'くりかえしが終わらないかも（ターンが多すぎる）'
   };
 
+  // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
+  var MINOR = { bump: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1 };
+
   var uid = 1;
   function newId() { return 'n' + (uid++); }
 
@@ -108,8 +111,8 @@
   // プログラムを最後まで動かして、1ターンごとの記録を返す
   function run(st, program) {
     var w = load(st);
-    var r = w.robot, records = [], turns = 0, ops = 0, result = null;
-    var STOP = {};
+    var r = w.robot, records = [], turns = 0, ops = 0, result = null, warnings = [];
+    var STOP = {}, SKIP = {};
 
     function inMap(x, z) { return x >= 0 && z >= 0 && x < w.W && z < w.D; }
     function cargoAt(x, y, z) {
@@ -144,6 +147,11 @@
     }
 
     function fail(rec, code) {
+      if (MINOR[code]) {
+        rec.warn = code; rec.reason = REASONS[code];
+        warnings.push({ code: code, reason: REASONS[code], nodeId: rec.nodeId, turn: rec.turn });
+        throw SKIP;
+      }
       rec.fail = code; rec.reason = REASONS[code];
       result = { status: 'fail', code: code, reason: REASONS[code], nodeId: rec.nodeId };
       throw STOP;
@@ -158,7 +166,7 @@
       }
       var rec = { turn: turns, nodeId: node.id, op: node.op, from: pos(), events: [] };
       records.push(rec);
-      fn(rec);
+      try { fn(rec); } catch (e) { if (e !== SKIP) throw e; }
       rec.to = pos();
       // スイッチ
       w.switches.forEach(function (s, i) {
@@ -294,6 +302,7 @@
     }
     result.turns = turns;
     result.blocks = countBlocks(program);
+    result.warnings = warnings;
     return { records: records, result: result, world: w };
   }
 
@@ -314,17 +323,20 @@
   // 評価
   function grade(st, res) {
     var cleared = res.status === 'clear';
+    // できなかった命令があると「みじかい」「はやい」はもらえない（飛ばされた命令を近道に使えないように）
+    var clean = cleared && !(res.warnings && res.warnings.length);
     var b = {
       clear: cleared,
-      short: cleared && res.blocks <= st.target.blocks,
-      fast: cleared && res.turns <= st.target.turns
+      clean: clean,
+      short: clean && res.blocks <= st.target.blocks,
+      fast: clean && res.turns <= st.target.turns
     };
     b.passed = cleared && (!st.required || b[st.required]);
     return b;
   }
 
   root.SIM = {
-    DX: DX, DZ: DZ, OPS: OPS, REASONS: REASONS,
+    DX: DX, DZ: DZ, OPS: OPS, REASONS: REASONS, MINOR: MINOR,
     fromSpec: fromSpec, toSpec: toSpec, clone: clone, newId: newId,
     countBlocks: countBlocks, usedOps: usedOps, load: load, run: run, prepare: prepare, grade: grade,
     breakable: breakable, key: K
