@@ -11,7 +11,9 @@ var VIEW = (function () {
   var cargoMeshes = {}, switchMeshes = [], goalObj = null, targetMeshes = [];
   var anims = [], particles = [], raf = 0, aliveUntil = 0, titleMode = false;
   var skinName = 'grass', robotSkin = 'default', cutaway = false;
-  var cam = { az: Math.PI / 4, azGoal: Math.PI / 4, el: 0.74, dist: 12, center: new T.Vector3(), target: new T.Vector3(), follow: 0.35, zoom: 1 };
+  var EL0 = 0.74, AZ0 = Math.PI / 4;
+  var cam = { az: AZ0, azGoal: AZ0, el: EL0, elGoal: EL0, dist: 12, center: new T.Vector3(), target: new T.Vector3(), follow: 0.35, zoom: 1, uz: 1, uzGoal: 1, pan: new T.Vector3(), panGoal: new T.Vector3() };
+  var interactive = false;
   var host = null, lastW = 0, lastH = 0;
 
   /* ---------- テクスチャ ---------- */
@@ -31,6 +33,15 @@ var VIEW = (function () {
     t.colorSpace = T.SRGBColorSpace;
     return t;
   }
+  // ブロックの境目が見えるように、ふちに細い線を引く
+  function edge(g, c, sides) {
+    g.fillStyle = hex(c);
+    sides = sides || 'tblr';
+    if (sides.indexOf('t') >= 0) g.fillRect(0, 0, 16, 1);
+    if (sides.indexOf('b') >= 0) g.fillRect(0, 15, 16, 1);
+    if (sides.indexOf('l') >= 0) g.fillRect(0, 0, 1, 16);
+    if (sides.indexOf('r') >= 0) g.fillRect(15, 0, 1, 16);
+  }
   function noise(g, r, base, amp, from, to) {
     for (var y = from || 0; y < (to || 16); y++) for (var x = 0; x < 16; x++) {
       g.fillStyle = hex(shade(base, 1 + (r() - 0.5) * amp)); g.fillRect(x, y, 1, 1);
@@ -48,6 +59,7 @@ var VIEW = (function () {
       noise(g, r, S.grass, 0.28);
       for (var i = 0; i < 10; i++) { g.fillStyle = hex(shade(S.grass, 1.25)); g.fillRect(Math.floor(r() * 16), Math.floor(r() * 16), 1, 1); }
       if (S.moss) for (var j = 0; j < 8; j++) { g.fillStyle = hex(shade(S.grass, 0.75)); g.fillRect(Math.floor(r() * 16), Math.floor(r() * 16), 2, 1); }
+      edge(g, shade(S.grass, 0.62));
     });
     var side = tex(seed + 2, function (g, r) {
       noise(g, r, S.dirt, 0.3, 0, 16);
@@ -55,16 +67,20 @@ var VIEW = (function () {
         var h = 3 + Math.floor(r() * 3);
         for (var y = 0; y < h; y++) { g.fillStyle = hex(shade(S.grass, 1 + (r() - 0.5) * 0.3)); g.fillRect(x, y, 1, 1); }
       }
+      edge(g, shade(S.dirt, 0.6), 'blr');
+      g.fillStyle = hex(shade(S.grass, 0.62)); g.fillRect(0, 0, 16, 1);
     });
     var dirt = tex(seed + 3, function (g, r) {
       noise(g, r, S.dirt, 0.32);
       for (var i = 0; i < 6; i++) { g.fillStyle = hex(shade(S.dirt, 0.7)); g.fillRect(Math.floor(r() * 15), Math.floor(r() * 15), 2, 1); }
+      edge(g, shade(S.dirt, 0.6));
     });
     var stone = tex(seed + 4, function (g, r) {
       noise(g, r, S.stone, 0.18);
       g.fillStyle = hex(shade(S.stone, 0.72));
       for (var i = 0; i < 5; i++) { var x = Math.floor(r() * 14), y = Math.floor(r() * 14); g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y + 1, 1, 2); }
       if (S.moss) for (var j = 0; j < 7; j++) { g.fillStyle = hex(shade(0x4f8f45, 1 + (r() - 0.5) * 0.3)); g.fillRect(Math.floor(r() * 16), Math.floor(r() * 4), 2, 1); }
+      edge(g, shade(S.stone, 0.62));
     });
     var plank = tex(seed + 5, function (g, r) {
       noise(g, r, 0xe0a24a, 0.16);
@@ -95,6 +111,7 @@ var VIEW = (function () {
     renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'default' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = T.SRGBColorSpace;
+    bindGestures(canvas);
     scene = new T.Scene();
     camera = new T.PerspectiveCamera(30, 1, 0.1, 400);
     hemi = new T.HemisphereLight(0xffffff, 0x8a7a66, 1.25); scene.add(hemi);
@@ -214,7 +231,7 @@ var VIEW = (function () {
     }
     for (var t0 in meshesByType) { blockGroup.remove(meshesByType[t0]); meshesByType[t0].dispose(); }
     meshesByType = {};
-    var dummy = new T.Object3D();
+    var dummy = new T.Object3D(), cA = new T.Color(0xffffff), cB = new T.Color(0xd9d9d9);
     for (var t in byType) {
       var list = byType[t];
       var mat = MATS[t] || MATS.dirt;
@@ -222,8 +239,11 @@ var VIEW = (function () {
       for (var i = 0; i < list.length; i++) {
         dummy.position.set(list[i][0] + 0.5, list[i][1] + 0.5, list[i][2] + 0.5);
         dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix);
+        // マスを数えやすいように、となりのブロックと明るさを少し変える（市松模様）
+        im.setColorAt(i, ((list[i][0] + list[i][1] + list[i][2]) & 1) ? cB : cA);
       }
       im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
       blockGroup.add(im); meshesByType[t] = im;
     }
   }
@@ -370,30 +390,106 @@ var VIEW = (function () {
     cam.follow = rad > 7 ? 0.6 : 0.3;
     cam.zoom = rad > 7 ? 0.72 : (titleMode ? 0.8 : 0.95);
     if (titleMode) cam.center.y += rad * 0.55;
-    if (snap) { cam.target.copy(goalTarget()); cam.az = cam.azGoal; }
+    if (snap) {
+      cam.az = cam.azGoal = AZ0; cam.el = cam.elGoal = EL0; cam.uz = cam.uzGoal = 1;
+      cam.pan.set(0, 0, 0); cam.panGoal.set(0, 0, 0);
+      cam.target.copy(goalTarget());
+    }
     kick(600);
   }
   function goalTarget() {
     var rp = new T.Vector3(robot ? robot.group.position.x : cam.center.x, robot ? robot.group.position.y + 0.5 : cam.center.y, robot ? robot.group.position.z : cam.center.z);
-    return cam.center.clone().lerp(rp, titleMode ? 0 : cam.follow);
+    return cam.center.clone().lerp(rp, titleMode ? 0 : cam.follow).add(cam.pan);
   }
+  function snapAz(a) { return AZ0 + Math.round((a - AZ0) / (Math.PI / 2)) * (Math.PI / 2); }
   function rotate(dir) {
-    cam.azGoal += dir * Math.PI / 2;
+    cam.azGoal = snapAz(cam.azGoal) + dir * Math.PI / 2;
     kick(900);
+  }
+  function resetView() {
+    cam.azGoal = snapAz(cam.az); cam.elGoal = EL0; cam.uzGoal = 1; cam.panGoal.set(0, 0, 0);
+    kick(900);
+  }
+  function setInteractive(on) { interactive = on; }
+
+  /* ---------- スワイプ・ピンチ ---------- */
+  var ptrs = {}, gest = null, lastTap = 0;
+  function nPtr() { return Object.keys(ptrs).length; }
+  function pinchInfo() {
+    var ids = Object.keys(ptrs), a = ptrs[ids[0]], b = ptrs[ids[1]];
+    return { d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+  function startGesture() {
+    var n = nPtr();
+    if (n === 1) { var p = ptrs[Object.keys(ptrs)[0]]; gest = { mode: 'rot', x: p.x, y: p.y, moved: gest && gest.mode === 'pinch' ? 99 : 0, t: performance.now() }; }
+    else if (n >= 2) { var q = pinchInfo(); gest = { mode: 'pinch', d: q.d, x: q.x, y: q.y, moved: 99 }; }
+    else gest = null;
+  }
+  function bindGestures(cv) {
+    cv.addEventListener('pointerdown', function (e) {
+      if (!interactive) return;
+      try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      startGesture();
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!interactive || !ptrs[e.pointerId] || !gest) return;
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (gest.mode === 'rot' && nPtr() === 1) {
+        var dx = e.clientX - gest.x, dy = e.clientY - gest.y;
+        gest.x = e.clientX; gest.y = e.clientY; gest.moved += Math.abs(dx) + Math.abs(dy);
+        cam.az -= dx * 0.009; cam.azGoal = cam.az;
+        cam.el = Math.max(0.3, Math.min(1.35, cam.el + dy * 0.006)); cam.elGoal = cam.el;
+      } else if (gest.mode === 'pinch' && nPtr() >= 2) {
+        var q = pinchInfo();
+        cam.uz = Math.max(0.45, Math.min(2.2, cam.uz * gest.d / q.d)); cam.uzGoal = cam.uz;
+        var k = cam.dist * cam.zoom * cam.uz * 0.0016;
+        var mx = (q.x - gest.x) * k, my = (q.y - gest.y) * k;
+        var rx = Math.cos(cam.az), rz = -Math.sin(cam.az), fx = -Math.sin(cam.az), fz = -Math.cos(cam.az);
+        cam.pan.x += -mx * rx + my * fx; cam.pan.z += -mx * rz + my * fz;
+        cam.panGoal.copy(cam.pan);
+        gest.d = q.d; gest.x = q.x; gest.y = q.y;
+      }
+      kick(400);
+    });
+    function up(e) {
+      if (!ptrs[e.pointerId]) return;
+      delete ptrs[e.pointerId];
+      var g = gest;
+      if (nPtr() === 0) {
+        if (g && g.mode === 'rot' && g.moved < 10) {
+          var now = performance.now();
+          if (now - lastTap < 320) { resetView(); lastTap = 0; } else lastTap = now;
+        } else if (g) { cam.azGoal = snapAz(cam.az); }
+        gest = null;
+        kick(900);
+      } else startGesture();
+    }
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', function (e) {
+      if (!interactive) return;
+      e.preventDefault();
+      cam.uz = cam.uzGoal = Math.max(0.45, Math.min(2.2, cam.uz * (1 + e.deltaY * 0.0012)));
+      kick(400);
+    }, { passive: false });
   }
   function updateCamera(dt) {
     var k = 1 - Math.pow(0.0015, dt);
     if (titleMode) cam.azGoal += dt * 0.12;
     cam.az += (cam.azGoal - cam.az) * k;
+    cam.el += (cam.elGoal - cam.el) * k;
+    cam.uz += (cam.uzGoal - cam.uz) * k;
+    cam.pan.lerp(cam.panGoal, k);
     cam.target.lerp(goalTarget(), k);
-    var d = cam.dist * cam.zoom;
+    var d = cam.dist * cam.zoom * cam.uz;
     camera.position.set(
       cam.target.x + Math.sin(cam.az) * Math.cos(cam.el) * d,
       cam.target.y + Math.sin(cam.el) * d,
       cam.target.z + Math.cos(cam.az) * Math.cos(cam.el) * d
     );
     camera.lookAt(cam.target);
-    return Math.abs(cam.azGoal - cam.az) > 0.002;
+    return Math.abs(cam.azGoal - cam.az) > 0.002 || Math.abs(cam.elGoal - cam.el) > 0.002 || Math.abs(cam.uzGoal - cam.uz) > 0.002 || cam.pan.distanceTo(cam.panGoal) > 0.01;
   }
   function setCutaway(on) { cutaway = on; rebuildBlocks(); kick(300); }
 
@@ -467,6 +563,28 @@ var VIEW = (function () {
       mats.forEach(function (m) { m.emissive.setHex(v); });
     });
   }
+  var qTex = null;
+  function question() {
+    if (!qTex) {
+      var cv = document.createElement('canvas'); cv.width = cv.height = 64;
+      var g = cv.getContext('2d');
+      g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 4; g.strokeStyle = '#7a4a00'; g.stroke();
+      g.fillStyle = '#3a2400'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 32, 35);
+      qTex = new T.CanvasTexture(cv); qTex.colorSpace = T.SRGBColorSpace;
+    }
+    var sp = new T.Sprite(new T.SpriteMaterial({ map: qTex, depthTest: false, transparent: true }));
+    sp.renderOrder = 10;
+    var p = robot.group.position;
+    sp.position.set(p.x, p.y + 1.45, p.z);
+    fxGroup.add(sp);
+    return tween(900, function (q) {
+      var s = q < 0.2 ? q / 0.2 * 0.6 : 0.6;
+      sp.scale.set(s, s, s);
+      sp.position.y = p.y + 1.45 + q * 0.25;
+      sp.material.opacity = q > 0.7 ? 1 - (q - 0.7) / 0.3 : 1;
+    }).then(function () { fxGroup.remove(sp); });
+  }
   function shake() {
     return tween(420, function (q) {
       robot.body.position.x = Math.sin(q * Math.PI * 8) * 0.06 * (1 - q);
@@ -485,7 +603,7 @@ var VIEW = (function () {
       if (dd === 3) dd = -1; if (dd === -3) dd = 1;
       var a1 = a0 - dd * Math.PI / 2;
       promises.push(tween(dur * 0.8, function (p) { g.rotation.y = a0 + (a1 - a0) * ease(p); }));
-    } else if ((k === 'move' || k === 'jump') && !rec.fail) {
+    } else if ((k === 'move' || k === 'jump') && !rec.fail && !rec.warn) {
       var A = wp(from), B = wp({ x: to.x, y: from.y + (rec.up || 0), z: to.z });
       var hop = k === 'jump' ? 0.55 : 0.06;
       promises.push(tween(dur, function (p) {
@@ -504,7 +622,7 @@ var VIEW = (function () {
       promises.push(tween(dur, function (p) { g.position.set(A2.x + (M.x - A2.x) * p, A2.y, A2.z + (M.z - A2.z) * p); })
         .then(function () { var y0 = g.position.y; return tween(700, function (p) { g.position.y = y0 - p * p * 8; }); })
         .then(function () { g.visible = false; }));
-    } else if ((k === 'move' || k === 'jump') && rec.fail) {
+    } else if ((k === 'move' || k === 'jump') && (rec.fail || rec.warn)) {
       // ぶつかる
       var dx = SIM.DX[from.d] * 0.28, dz = SIM.DZ[from.d] * 0.28, A3 = wp(from);
       promises.push(tween(dur * 0.9, function (p) {
@@ -588,6 +706,7 @@ var VIEW = (function () {
         if (cutaway) rebuildBlocks();
       }
       if (rec.fail && k !== 'fallVoid') return Promise.all([shake(), flashRobot()]);
+      if (rec.warn) { question(); return shake(); }
     });
   }
   function swingArm(dur) {
@@ -606,6 +725,6 @@ var VIEW = (function () {
   return {
     init: init, setHost: setHost, resize: resize, build: build, play: play, rotate: rotate,
     setCutaway: setCutaway, isCutaway: isCutaway, celebrate: celebrate, setRobotSkin: setRobotSkin,
-    kick: kick, getRobotPos: getRobotPos, fitCamera: fitCamera, stopTitle: stopTitle
+    kick: kick, getRobotPos: getRobotPos, fitCamera: fitCamera, stopTitle: stopTitle, setInteractive: setInteractive, resetView: resetView
   };
 })();
