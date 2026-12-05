@@ -1515,3 +1515,15 @@ def _(c):
         for y in range(top+4,21,5): c.line(x-1,y,x+2,y,D)
     for (x,y,dx) in ((8,6,4),(13,4,-5),(13,10,4),(18,9,4),(8,13,-5),(18,15,-4)):
         c.line(x+(1 if dx>0 else 0),y,x+dx,y-2,L,1.2); c.line(x+(1 if dx>0 else 0),y+1,x+dx,y+1,D,1.0)
+
+@sprite('nipponites')
+def _(c):
+    S='#C89A5A'; D='#7A5228'; L='#E8C890'
+    # ぐねぐねと まがりくねった まきかた(異常巻き)
+    pts=[(4,18),(4,12),(8,9),(12,12),(12,17),(16,19),(20,16),(20,10),(16,6),(12,5)]
+    for (x0,y0),(x1,y1) in zip(pts,pts[1:]): c.line(x0,y0,x1,y1,D,4.2)
+    for (x0,y0),(x1,y1) in zip(pts,pts[1:]): c.line(x0,y0,x1,y1,S,3.0)
+    for (x0,y0),(x1,y1) in zip(pts,pts[1:]):
+        mx,my=(x0+x1)/2,(y0+y1)/2; c.px(int(mx),int(my),L)
+    c.circ(11,5,2.6,'#C88A7A'); c.px(10,4,K)
+    for dx in (-2,0,2): c.line(10+dx,6,9+dx*1.5,9,'#C88A7A',1)
