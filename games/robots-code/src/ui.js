@@ -1176,5 +1176,9 @@
   $('ver').textContent = 'ROBOTS CODE ' + VERSION;
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   showTitle();
-  window.ROBOCODE = { save: function () { return save; }, report: buildReport, openStage: openStage, G: G };
+  function setProject(spec) {
+    commit(function () { G.proj = SIM.normProject(G.st, spec); G.prog = G.proj[G.tab]; G.sel = { p: null, b: null, i: G.prog.length }; });
+    renderTabs(); renderPalette(); renderProg();
+  }
+  window.ROBOCODE = { save: function () { return save; }, report: buildReport, openStage: openStage, setProject: setProject, switchTab: switchTab, G: G };
 })();
