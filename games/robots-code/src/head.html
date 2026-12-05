@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="作ってみたゲームの発表会">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="ROBOTS CODE（試作中）">
-<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くりかえし・もし・へんすう・かんすうなどをタップで並べ、3Dのブロックの世界で運ぶ・作る・敵をたおす。武器の強さもプログラムで計算する。">
+<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くり返し・もし・変数・関数などをタップで並べ、3Dのブロックの世界で運ぶ・作る・敵をたおす。クリア後はAI・4次元・暗号とステージづくり。">
 <meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/">
 <meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/thumb.jpg">
 <meta property="og:image:width" content="960">
@@ -173,6 +173,28 @@ a{color:var(--cyan)}
 #bRun.pulse{animation:pulse 1.2s infinite}
 @keyframes pulse{0%,100%{box-shadow:0 4px 0 #1d7c44,0 0 0 0 rgba(78,224,138,.7)}50%{box-shadow:0 4px 0 #1d7c44,0 0 0 10px rgba(78,224,138,0)}}
 
+/* ステージづくり */
+#scMake{background:linear-gradient(180deg,#2b3d7a,#15214b);overflow:auto}
+#scMake .topbar{padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px)}
+#scMake .ttl{font-weight:900;font-size:16px}
+#scMake .topbar .btn{padding:8px 10px;font-size:13px}
+.mk-tools{display:flex;gap:6px;overflow-x:auto;padding:4px 10px 8px;-webkit-overflow-scrolling:touch}
+.mk-tools .btn{flex:0 0 auto;padding:8px 10px;font-size:13px;white-space:nowrap}
+.mk-tools .btn.on{background:var(--yellow);color:#3a2400}
+.mk-wrap{padding:0 10px;display:flex;justify-content:center}
+#mkGrid{display:grid;gap:3px;width:min(100%,460px)}
+.mkc{aspect-ratio:1;border-radius:6px;font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;color:#10204a;position:relative;padding:0}
+.mkc .o{font-size:17px}
+.mkc.void{background:repeating-linear-gradient(45deg,#0b1430,#0b1430 4px,#16234f 4px,#16234f 8px);color:#5a6a9a}
+.mk-opts{display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 14px;font-size:13px;align-items:center;justify-content:center}
+.mk-opts select{font:inherit;font-weight:700;border-radius:8px;padding:3px 6px;color:#13204a}
+.mk-foot{display:flex;gap:10px;justify-content:center;padding:4px 10px calc(env(safe-area-inset-bottom) + 16px)}
+.mk-foot .btn{min-width:130px;font-size:16px}
+.zukan{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
+.zukan .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:0 0 auto}
+.zukan b{display:block}
+.zukan.no{opacity:.45}
+
 /* モーダル */
 #modal{position:fixed;inset:0;z-index:20;background:rgba(5,10,28,.6);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px)}
 #modal.center{align-items:center}
@@ -220,7 +242,7 @@ a{color:var(--cyan)}
   <div class="logo">
     <h1>ROBOTS<br><span>CODE</span></h1>
     <div class="kana">ロボッツ・コード</div>
-    <div class="tag">ロボットにめいれいを組んで、ミッションをクリアしよう</div>
+    <div class="tag">ロボットに命令を組んで、ミッションをクリアしよう</div>
   </div>
   <div class="tmenu">
     <button class="btn primary" id="tStart">はじめる</button>
@@ -230,12 +252,30 @@ a{color:var(--cyan)}
 <section id="scSelect" class="screen hidden">
   <div class="topbar">
     <button class="btn icon" id="sBack" aria-label="タイトルへ">🏠</button>
-    <div class="ttl">ステージをえらぶ</div>
+    <div class="ttl">ステージを選ぶ</div>
     <div class="sp"></div>
-    <button class="btn icon" id="sSkin" aria-label="きせかえ">🎨</button>
+    <button class="btn icon" id="sZukan" aria-label="敵ずかん">📖</button>
+    <button class="btn icon" id="sSkin" aria-label="着せかえ">🎨</button>
     <button class="btn icon" id="sSet" aria-label="設定">⚙️</button>
   </div>
   <div class="sel-scroll" id="sList"></div>
+</section>
+
+<section id="scMake" class="screen hidden">
+  <div class="topbar">
+    <button class="btn icon" id="mkBack" aria-label="ステージ一覧へ">◀</button>
+    <div class="ttl">🛠 ステージを作る</div>
+    <div class="sp"></div>
+    <button class="btn" id="mkCopy">📋 コード</button>
+    <button class="btn" id="mkLoad">📥 読みこむ</button>
+  </div>
+  <div class="mk-tools" id="mkTools"></div>
+  <div class="mk-wrap"><div id="mkGrid"></div></div>
+  <div class="mk-opts" id="mkOpts"></div>
+  <div class="mk-foot">
+    <button class="btn green" id="mkPlay">▶ 遊ぶ</button>
+    <button class="btn" id="mkClear">🗑 全部消す</button>
+  </div>
 </section>
 
 <section id="scGame" class="screen hidden">
@@ -258,9 +298,9 @@ a{color:var(--cyan)}
       <span class="lbl" id="gRobotName">プログラム</span>
       <span class="cnt" id="gCount"></span>
       <div class="sp"></div>
-      <button class="btn icon" id="pUndo" aria-label="元に戻す">↶</button>
+      <button class="btn icon" id="pUndo" aria-label="元にもどす">↶</button>
       <button class="btn icon" id="pRedo" aria-label="やり直す">↷</button>
-      <button class="btn icon" id="pRange" aria-label="まとめてえらぶ">⬚</button>
+      <button class="btn icon" id="pRange" aria-label="まとめて選ぶ">⬚</button>
       <button class="btn icon" id="pHint" aria-label="ヒント">💡</button>
     </div>
     <div id="gTabs" class="hidden"></div>

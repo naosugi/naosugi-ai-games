@@ -70,7 +70,8 @@ var VIEW = (function () {
     city: { grass: 0x8c939c, dirt: 0x6b7079, stone: 0x50565f, sky: 0xffb08a, fog: 0xffd6c0, decor: 'lamp', plate: true, seed: 37 },
     space: { grass: 0x5a5f7a, dirt: 0x3c3f55, stone: 0x2c2e40, sky: 0x070a1a, fog: 0x10142a, decor: 'star', seed: 83 },
     lab: { grass: 0xe8eef5, dirt: 0xb8c4d2, stone: 0x8fa0b5, sky: 0xdff3ff, fog: 0xf2f9ff, decor: 'none', plate: true, seed: 13 },
-    hyper: { grass: 0xb48cff, dirt: 0x6a4fb3, stone: 0x40307a, sky: 0x1a1036, fog: 0x2a1c52, decor: 'star', seed: 7 }
+    hyper: { grass: 0xb48cff, dirt: 0x6a4fb3, stone: 0x40307a, sky: 0x1a1036, fog: 0x2a1c52, decor: 'star', seed: 7 },
+    vault: { grass: 0x4a4f5e, dirt: 0x33363f, stone: 0x6b6f7a, sky: 0x15171f, fog: 0x2a2d38, decor: 'gem', plate: true, seed: 47 }
   };
   var MATS = {};
   function buildMaterials(name) {
@@ -344,7 +345,7 @@ var VIEW = (function () {
       for (var bi = 0; bi < 4; bi++) bars.add(box(0.8, 0.07, 0.07, 0xff4d4d, 0, 0.3 + bi * 0.45, 0, true));
       g.add(bars);
       var lamp = box(0.18, 0.18, 0.18, 0x4dff9a, 0, 1.95, 0, true); g.add(lamp);
-      var lb = makeLabel('÷' + gt.p + ' あまり' + gt.open, '#1e2e66', '#ffffff', 0.42); lb.position.set(0, 2.4, 0); g.add(lb);
+      var lb = makeLabel('÷' + gt.p + ' 余り' + gt.open, '#1e2e66', '#ffffff', 0.42); lb.position.set(0, 2.4, 0); g.add(lb);
       g.position.set(gt.x + 0.5, gt.y, gt.z + 0.5);
       var hz = world.blocks[(gt.x - 1) + ',' + (gt.y - 1) + ',' + gt.z] || world.blocks[(gt.x + 1) + ',' + (gt.y - 1) + ',' + gt.z];
       if (!hz) g.rotation.y = Math.PI / 2;
@@ -360,7 +361,7 @@ var VIEW = (function () {
       }
       g.add(bars);
       var lamp = box(0.16, 0.16, 0.16, 0x4dff9a, -0.46, 1.58, 0, true); g.add(lamp);
-      var lb = makeLabel('÷' + gt.p + ' あまり' + gt.open, '#5a1020', '#ffffff', 0.42); lb.position.set(0, 2.1, 0); g.add(lb);
+      var lb = makeLabel('÷' + gt.p + ' 余り' + gt.open, '#5a1020', '#ffffff', 0.42); lb.position.set(0, 2.1, 0); g.add(lb);
       g.position.set(gt.x + 0.5, gt.y, gt.z + 0.5);
       var hz = world.blocks[(gt.x - 1) + ',' + (gt.y - 1) + ',' + gt.z] || world.blocks[(gt.x + 1) + ',' + (gt.y - 1) + ',' + gt.z];
       if (!hz) g.rotation.y = Math.PI / 2;
@@ -368,8 +369,14 @@ var VIEW = (function () {
     });
     setGates(1);
     if (stage && stage.stopGoal) goalObjs.forEach(function (go) {
-      var lb = makeLabel('ここでとまる', '#ff8a3d', '#ffffff', 0.44); lb.position.set(0, 2.9, 0); go.add(lb);
+      var lb = makeLabel('ここで止まる', '#ff8a3d', '#ffffff', 0.44); lb.position.set(0, 2.9, 0); go.add(lb);
     });
+    if (stage && stage.layerW) {
+      var my = 0; world.heights.forEach(function (row) { row.forEach(function (v) { if (v > my) my = v; }); });
+      for (var lw = 0; lw * stage.layerW < W; lw++) {
+        var ll = makeLabel('w=' + lw, '#8a3fd0', '#ffffff', 0.5 + W * 0.04); ll.position.set(lw * stage.layerW + (stage.layerW - 1) / 2, my + 1.6, -0.4); markerGroup.add(ll);
+      }
+    }
     if (stage && stage.coords) {
       var gy = 99; world.heights.forEach(function (row) { row.forEach(function (v) { if (v >= 0 && v < gy) gy = v; }); });
       for (var ax = 0; ax < W; ax++) { var l1 = makeLabel(String(ax), '#3d7bd9', '#ffffff', 0.4); l1.position.set(ax + 0.5, gy + 0.2, -0.6); markerGroup.add(l1); }
@@ -390,7 +397,7 @@ var VIEW = (function () {
     fitCamera(true);
     kick(1500);
   }
-  function numText(v) { return st && st.letters && v >= 1 && v <= 26 ? String.fromCharCode(64 + v) : String(v); }
+  function numText(v, panel) { return st && (st.letters === true || (st.letters === 'panels' && panel)) && v >= 1 && v <= 26 ? String.fromCharCode(64 + v) : String(v); }
   var markCache = {};
   function markTex(ch) {
     if (markCache[ch]) return markCache[ch];
@@ -544,6 +551,21 @@ var VIEW = (function () {
       carrier: { body: 0x2b2f3a, head: 0x3a3f4f, accent: 0xffd34d, eye: 0xffd34d },
       builder: { body: 0x2b2f3a, head: 0x3a3f4f, accent: 0xffd34d, eye: 0xffd34d, hat: 0xffd34d },
       weapon: { body: 0x2b2f3a, head: 0x3a3f4f, accent: 0xffd34d, eye: 0xff4d4d }
+    },
+    danboru: {
+      carrier: { body: 0xc8955a, head: 0xd9a86c, accent: 0x8a5a2b, eye: 0x3a2400 },
+      builder: { body: 0xc8955a, head: 0xd9a86c, accent: 0x8a5a2b, eye: 0x3a2400, hat: 0xb07a40 },
+      weapon: { body: 0xc8955a, head: 0xd9a86c, accent: 0x8a5a2b, eye: 0xff5d73 }
+    },
+    panda: {
+      carrier: { body: 0xffffff, head: 0xffffff, accent: 0x1b1b2a, eye: 0x1b1b2a, ribbon: 0x1b1b2a },
+      builder: { body: 0xffffff, head: 0xffffff, accent: 0x1b1b2a, eye: 0x1b1b2a, hat: 0x1b1b2a, ribbon: 0x1b1b2a },
+      weapon: { body: 0xffffff, head: 0xffffff, accent: 0x1b1b2a, eye: 0x1b1b2a, ribbon: 0x1b1b2a }
+    },
+    sushi: {
+      carrier: { body: 0xff8a5c, head: 0xfdfdf6, accent: 0x1f3d2a, eye: 0x1f3d2a },
+      builder: { body: 0xffd34d, head: 0xfdfdf6, accent: 0x1f3d2a, eye: 0x1f3d2a, hat: 0x1f3d2a },
+      weapon: { body: 0xe8484f, head: 0xfdfdf6, accent: 0x1f3d2a, eye: 0x1f3d2a }
     },
     gold: {
       carrier: { body: 0xffd34d, head: 0xfff3c4, accent: 0xffffff, eye: 0x65f6ff },
@@ -1057,7 +1079,7 @@ var VIEW = (function () {
       promises.push(playAttack(R, a, dur));
     } else if (k === 'say' || k === 'write') {
       var hp2 = R.group.position;
-      if (a.value != null) popText(hp2.x, hp2.y + 1.35, hp2.z, (k === 'say' ? '「' + a.value + '」' : numText(a.value)), '#ffffff', '#1a2240');
+      if (a.value != null) popText(hp2.x, hp2.y + 1.35, hp2.z, (k === 'say' ? '「' + a.value + '」' : numText(a.value, true)), '#ffffff', '#1a2240');
       promises.push(tween(dur, function (p) { R.head.rotation.x = -Math.sin(p * Math.PI) * 0.2; }));
       a.events.forEach(function (ev) {
         if (ev.type === 'say') {
@@ -1072,7 +1094,7 @@ var VIEW = (function () {
           }));
         } else if (ev.type === 'write') {
           var P0 = panelObjs[ev.id];
-          if (P0) setLabel(P0.label, numText(ev.v), ev.ok ? '#2fae6a' : '#c0392b');
+          if (P0) setLabel(P0.label, numText(ev.v, true), ev.ok ? '#2fae6a' : '#c0392b');
           if (ev.ok) { var pp = P0.label.position; burst(pp.x, pp.y - 0.6, pp.z, [0x7dff9a, 0xffffff], 10, { speed: 1, up: 2, life: 0.6, size: 0.08, glow: true }); }
         }
       });
