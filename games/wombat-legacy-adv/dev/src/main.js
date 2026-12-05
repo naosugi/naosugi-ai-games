@@ -1104,7 +1104,7 @@ async function present(id) {
   if (R.ans.some(([l, e]) => l === k && e === id)) {
     await run(R.win);
     await verdictStamp(R.stamp || '訂正');
-    const res = CT.res; CT = null; res(); return;
+    const res = CT.res; CT = null; refreshMid(); res(); return;
   }
   if (R.soft && R.soft[key]) { await run(R.soft[key]); return showStatement(); }
   if (id === 'regret') { await run([['ai', '感情の記録です。論理的な証拠能力はありません。'], ['ai', '無価値です。']]); return showStatement(); }
@@ -1127,7 +1127,7 @@ async function present(id) {
   else await run([['mother', 'その記録は、この記述の内容に触れていません。']]);
   await penalty();
   if (S.gauge <= 0) {
-    await run([['mother', '報告を却下します。'], (S.ep >= 4 || S.flags.goOn) ? ['me', '……もう一回。', 'think'] : ['me', 'C……', 'sleepy']]);
+    await run([['mother', '報告を却下します。'], (S.ep >= 4 || S.flags.goOn) ? ['me', '……もう一回。', 'think'] : ['me', 'かえれない……', 'sleepy']]);
     await gameOver();
     S.gauge = 5; S.fails++; save(); gaugeShow(true);
     await testimonyTitle(R.title); CT.i = 0; CT.lines = R.lines.map((t, k) => ({ t, k })); CT.added = false;
