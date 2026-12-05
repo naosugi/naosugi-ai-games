@@ -8,7 +8,14 @@ var VIEW = (function () {
   var st = null, blocks = {}, W = 1, D = 1;
   var meshesByType = {};
   var robots = [], enemies = {}, rocks = {}, magmaMeshes = {}, ghosts = [], focus = 0;
-  var cargoMeshes = {}, switchMeshes = [], goalObjs = [], defendObj = null;
+  var cargoMeshes = {}, switchMeshes = [], goalObjs = [], defendObj = null, gateObjs = [];
+  function setGates(t) {
+    gateObjs.forEach(function (o) {
+      var open = (t % o.p) === o.open;
+      o.bars.visible = !open;
+      o.lamp.material.color.setHex(open ? 0x4dff9a : 0xff4d4d);
+    });
+  }
   var anims = [], particles = [], raf = 0, aliveUntil = 0, titleMode = false;
   var skinName = '', robotSkin = 'default', cutaway = false;
   var EL0 = 0.74, AZ0 = Math.PI / 4;
@@ -53,7 +60,17 @@ var VIEW = (function () {
     volcano: { grass: 0x5d4f4a, dirt: 0x6e3a28, stone: 0x48434e, sky: 0x3a2234, fog: 0x55303d, decor: 'lava', ash: true, seed: 31 },
     village: { grass: 0x78c94f, dirt: 0x8d5d2e, stone: 0xa5a9b0, sky: 0xa8dcff, fog: 0xe0f4ff, decor: 'house', seed: 53 },
     desert: { grass: 0xe8c878, dirt: 0xd6ad5c, stone: 0xc39662, sky: 0xffd9a0, fog: 0xffefd2, decor: 'cactus', seed: 97 },
-    snow: { grass: 0xf3f7ff, dirt: 0x7b5b3c, stone: 0x8e9bb0, sky: 0xbfd9f0, fog: 0xeaf3fb, decor: 'pine', seed: 63 }
+    snow: { grass: 0xf3f7ff, dirt: 0x7b5b3c, stone: 0x8e9bb0, sky: 0xbfd9f0, fog: 0xeaf3fb, decor: 'pine', seed: 63 },
+    factory: { grass: 0x9aa4b2, dirt: 0x5f6672, stone: 0x434a55, sky: 0x2c3646, fog: 0x4f5d72, decor: 'pipe', plate: true, seed: 41 },
+    sky: { grass: 0x86d95e, dirt: 0x9b6a3c, stone: 0xe3ebf5, sky: 0x76c4ff, fog: 0xcfeaff, decor: 'flower', clouds: true, seed: 23 },
+    ocean: { grass: 0x67cf7a, dirt: 0xdcc78c, stone: 0x6f8ea3, sky: 0x8fe0ff, fog: 0xd4f4ff, decor: 'palm', water: 0x2f9be0, seed: 71 },
+    castle: { grass: 0x5aa64a, dirt: 0x6f6a62, stone: 0x9c968a, sky: 0x8a7cc8, fog: 0xcbbfe8, decor: 'banner', seed: 89 },
+    library: { grass: 0xb5835a, dirt: 0x7a5236, stone: 0x8f7f6e, sky: 0x3b2a20, fog: 0x5a4334, decor: 'book', plank: true, seed: 17 },
+    cave: { grass: 0x6a7a8c, dirt: 0x4a4f5a, stone: 0x3a3f4a, sky: 0x141a26, fog: 0x232c3d, decor: 'gem', seed: 59 },
+    city: { grass: 0x8c939c, dirt: 0x6b7079, stone: 0x50565f, sky: 0xffb08a, fog: 0xffd6c0, decor: 'lamp', plate: true, seed: 37 },
+    space: { grass: 0x5a5f7a, dirt: 0x3c3f55, stone: 0x2c2e40, sky: 0x070a1a, fog: 0x10142a, decor: 'star', seed: 83 },
+    lab: { grass: 0xe8eef5, dirt: 0xb8c4d2, stone: 0x8fa0b5, sky: 0xdff3ff, fog: 0xf2f9ff, decor: 'none', plate: true, seed: 13 },
+    hyper: { grass: 0xb48cff, dirt: 0x6a4fb3, stone: 0x40307a, sky: 0x1a1036, fog: 0x2a1c52, decor: 'star', seed: 7 }
   };
   var MATS = {};
   function buildMaterials(name) {
@@ -63,6 +80,8 @@ var VIEW = (function () {
       for (var i = 0; i < 10; i++) { g.fillStyle = hex(shade(S.grass, name === 'snow' ? 0.93 : 1.25)); g.fillRect(Math.floor(r() * 16), Math.floor(r() * 16), 1, 1); }
       if (S.moss) for (var j = 0; j < 8; j++) { g.fillStyle = hex(shade(S.grass, 0.75)); g.fillRect(Math.floor(r() * 16), Math.floor(r() * 16), 2, 1); }
       if (S.ash) for (var k = 0; k < 4; k++) { g.fillStyle = '#ff7a2a'; g.fillRect(Math.floor(r() * 15), Math.floor(r() * 15), 1, 1); }
+      if (S.plate) { g.fillStyle = hex(shade(S.grass, 1.18)); g.fillRect(1, 1, 14, 1); g.fillRect(1, 1, 1, 14); g.fillStyle = hex(shade(S.grass, 0.7)); [[2, 2], [13, 2], [2, 13], [13, 13]].forEach(function (q) { g.fillRect(q[0], q[1], 1, 1); }); }
+      if (S.plank) { g.fillStyle = hex(shade(S.grass, 0.7)); g.fillRect(0, 5, 16, 1); g.fillRect(0, 10, 16, 1); }
       edge(g, shade(S.grass, name === 'snow' ? 0.8 : 0.62));
     });
     var side = tex(seed + 2, function (g, r) {
@@ -148,7 +167,7 @@ var VIEW = (function () {
     var S = buildMaterials(name);
     scene.background = new T.Color(S.sky);
     scene.fog = new T.Fog(S.fog, 30, 90);
-    hemi.intensity = name === 'volcano' ? 1.0 : 1.25;
+    hemi.intensity = name === 'volcano' || name === 'cave' || name === 'space' || name === 'library' ? 1.0 : 1.25;
   }
   function setHost(el) { host = el; resize(); }
   function resize() {
@@ -171,24 +190,30 @@ var VIEW = (function () {
 
   /* ---------- 文字のふだ ---------- */
   function labelTex(text, bg, fg) {
-    var cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
+    var cv = document.createElement('canvas');
+    var g0 = cv.getContext('2d'); g0.font = 'bold 40px sans-serif';
+    var tw = g0.measureText(text).width;
+    var CW = Math.max(128, Math.ceil((tw + 32) / 32) * 32);
+    cv.width = CW; cv.height = 64;
     var g = cv.getContext('2d');
     g.font = 'bold 40px sans-serif';
-    var w = Math.min(124, Math.max(56, g.measureText(text).width + 24));
+    var w = Math.min(CW - 4, Math.max(56, tw + 24));
     g.fillStyle = bg; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 4;
-    var x = (128 - w) / 2;
+    var x = (CW - w) / 2;
     g.beginPath();
     if (g.roundRect) g.roundRect(x, 6, w, 52, 18); else g.rect(x, 6, w, 52);
     g.fill(); g.stroke();
     g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, 64, 34);
+    g.fillText(text, CW / 2, 34);
     var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace;
+    t.userData = { aspect: CW / 64 };
     return t;
   }
   function makeLabel(text, bg, fg, scale) {
-    var sp = new T.Sprite(new T.SpriteMaterial({ map: labelTex(text, bg, fg), depthTest: false, transparent: true }));
-    sp.renderOrder = 8; sp.scale.set((scale || 0.62) * 2, scale || 0.62, 1);
-    sp.userData.label = { text: text, bg: bg, fg: fg };
+    var tx = labelTex(text, bg, fg);
+    var sp = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: false, transparent: true }));
+    sp.renderOrder = 8; sp.scale.set((scale || 0.62) * tx.userData.aspect, scale || 0.62, 1);
+    sp.userData.label = { text: text, bg: bg, fg: fg, s: scale || 0.62 };
     return sp;
   }
   function setLabel(sp, text, bg) {
@@ -197,6 +222,7 @@ var VIEW = (function () {
     L.text = text; if (bg) L.bg = bg;
     if (sp.material.map) sp.material.map.dispose();
     sp.material.map = labelTex(text, L.bg, L.fg); sp.material.needsUpdate = true;
+    sp.scale.x = L.s * sp.material.map.userData.aspect;
   }
   function popText(x, y, z, text, bg, fg) {
     var sp = makeLabel(text, bg || '#ffd34d', fg || '#3a2400', 0.5);
@@ -293,6 +319,47 @@ var VIEW = (function () {
         markerGroup.add(q);
       }
       var fl = makeFlag(); fl.position.set(b.x0 + b.w / 2, b.y, b.z0 + b.d / 2); markerGroup.add(fl);
+    }
+    gateObjs = [];
+    (world.gates || []).forEach(function (gt) {
+      var g = new T.Group();
+      g.add(box(0.12, 1.9, 0.12, 0x596277, -0.44, 0.95, 0)); g.add(box(0.12, 1.9, 0.12, 0x596277, 0.44, 0.95, 0));
+      var bars = new T.Group();
+      for (var bi = 0; bi < 4; bi++) bars.add(box(0.8, 0.07, 0.07, 0xff4d4d, 0, 0.3 + bi * 0.45, 0, true));
+      g.add(bars);
+      var lamp = box(0.18, 0.18, 0.18, 0x4dff9a, 0, 1.95, 0, true); g.add(lamp);
+      var lb = makeLabel('÷' + gt.p + ' あまり' + gt.open, '#1e2e66', '#ffffff', 0.42); lb.position.set(0, 2.4, 0); g.add(lb);
+      g.position.set(gt.x + 0.5, gt.y, gt.z + 0.5);
+      var hz = world.blocks[(gt.x - 1) + ',' + (gt.y - 1) + ',' + gt.z] || world.blocks[(gt.x + 1) + ',' + (gt.y - 1) + ',' + gt.z];
+      if (!hz) g.rotation.y = Math.PI / 2;
+      markerGroup.add(g); gateObjs.push({ g: g, bars: bars, lamp: lamp, p: gt.p, open: gt.open });
+    });
+    (world.lasers || []).forEach(function (gt) {
+      var g = new T.Group();
+      g.add(box(0.14, 1.5, 0.14, 0x3a3f4a, -0.46, 0.75, 0)); g.add(box(0.14, 1.5, 0.14, 0x3a3f4a, 0.46, 0.75, 0));
+      var bars = new T.Group();
+      for (var bi = 0; bi < 3; bi++) {
+        var bm = new T.Mesh(BOX, new T.MeshBasicMaterial({ color: 0xff2a4a, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }));
+        bm.scale.set(0.8, 0.05, 0.05); bm.position.y = 0.35 + bi * 0.4; bars.add(bm);
+      }
+      g.add(bars);
+      var lamp = box(0.16, 0.16, 0.16, 0x4dff9a, -0.46, 1.58, 0, true); g.add(lamp);
+      var lb = makeLabel('÷' + gt.p + ' あまり' + gt.open, '#5a1020', '#ffffff', 0.42); lb.position.set(0, 2.1, 0); g.add(lb);
+      g.position.set(gt.x + 0.5, gt.y, gt.z + 0.5);
+      var hz = world.blocks[(gt.x - 1) + ',' + (gt.y - 1) + ',' + gt.z] || world.blocks[(gt.x + 1) + ',' + (gt.y - 1) + ',' + gt.z];
+      if (!hz) g.rotation.y = Math.PI / 2;
+      markerGroup.add(g); gateObjs.push({ g: g, bars: bars, lamp: lamp, p: gt.p, open: gt.open });
+    });
+    setGates(1);
+    if (stage && stage.stopGoal) goalObjs.forEach(function (go) {
+      var lb = makeLabel('ここでとまる', '#ff8a3d', '#ffffff', 0.44); lb.position.set(0, 2.9, 0); go.add(lb);
+    });
+    if (stage && stage.coords) {
+      var gy = 99; world.heights.forEach(function (row) { row.forEach(function (v) { if (v >= 0 && v < gy) gy = v; }); });
+      for (var ax = 0; ax < W; ax++) { var l1 = makeLabel(String(ax), '#3d7bd9', '#ffffff', 0.4); l1.position.set(ax + 0.5, gy + 0.2, -0.6); markerGroup.add(l1); }
+      for (var az = 0; az < D; az++) { var l2 = makeLabel(String(az), '#2fae6a', '#ffffff', 0.4); l2.position.set(-0.6, gy + 0.2, az + 0.5); markerGroup.add(l2); }
+      var lx = makeLabel('x →', '#3d7bd9', '#ffffff', 0.46); lx.position.set(W + 0.4, gy + 0.2, -0.6); markerGroup.add(lx);
+      var lz = makeLabel('z ↓', '#2fae6a', '#ffffff', 0.46); lz.position.set(-0.6, gy + 0.2, D + 0.4); markerGroup.add(lz);
     }
     if (world.defend) {
       defendObj = makeFlag(); defendObj.position.set(world.defend.x + 0.5, world.top(world.defend.x, world.defend.z), world.defend.z + 0.5); markerGroup.add(defendObj);
@@ -403,12 +470,40 @@ var VIEW = (function () {
         add(box(0.14, 0.22, 0.02, 0x7a4a20, x + 0.5, h + 0.11, z + 0.21));
       } else if (d === 'lava') {
         add(box(0.6, 0.03, 0.6, 0xff6a1a, x + 0.5, h + 0.015, z + 0.5, true));
+      } else if (d === 'pipe') {
+        add(box(0.18, 0.7, 0.18, 0x8a95a8, x + 0.3, h + 0.35, z + 0.5)); add(box(0.6, 0.18, 0.18, 0x8a95a8, x + 0.55, h + 0.62, z + 0.5));
+        add(box(0.26, 0.08, 0.26, 0xffb020, x + 0.3, h + 0.04, z + 0.5));
+      } else if (d === 'palm') {
+        add(box(0.12, 0.7, 0.12, 0x9b6a3c, x + 0.5, h + 0.35, z + 0.5));
+        add(box(0.7, 0.08, 0.18, 0x3fae4a, x + 0.5, h + 0.72, z + 0.5)); add(box(0.18, 0.08, 0.7, 0x3fae4a, x + 0.5, h + 0.72, z + 0.5));
+      } else if (d === 'banner') {
+        add(box(0.06, 0.9, 0.06, 0x6b4423, x + 0.5, h + 0.45, z + 0.5)); add(box(0.04, 0.4, 0.3, [0xd9534f, 0x3d7bd9, 0xffd34d][Math.floor(r() * 3)], x + 0.5, h + 0.7, z + 0.66));
+      } else if (d === 'book') {
+        for (var bi = 0; bi < 3; bi++) add(box(0.5, 0.08, 0.36, [0xd9534f, 0x3d7bd9, 0x2fae6a, 0xffd34d][Math.floor(r() * 4)], x + 0.5, h + 0.04 + bi * 0.08, z + 0.5));
+      } else if (d === 'gem') {
+        add(box(0.16, 0.3, 0.16, [0x7fe9ff, 0xb48cff, 0xff7ac8][Math.floor(r() * 3)], x + 0.3 + r() * 0.4, h + 0.15, z + 0.3 + r() * 0.4, true));
+      } else if (d === 'lamp') {
+        add(box(0.06, 0.9, 0.06, 0x3a3f4a, x + 0.5, h + 0.45, z + 0.5)); add(box(0.2, 0.12, 0.2, 0xffe680, x + 0.5, h + 0.92, z + 0.5, true));
       }
+    }
+    // 星・海
+    if (S.decor === 'star') {
+      var sr = rng(9);
+      for (var si = 0; si < 60; si++) {
+        var a2 = sr() * Math.PI * 2, e2 = sr() * 1.2 - 0.2, rr2 = 40 + sr() * 15;
+        markerGroup.add(box(0.25, 0.25, 0.25, 0xffffff, W / 2 + Math.cos(a2) * Math.cos(e2) * rr2, Math.sin(e2) * rr2, D / 2 + Math.sin(a2) * Math.cos(e2) * rr2, true));
+      }
+    }
+    if (S.water) {
+      var wm = new T.Mesh(new T.PlaneGeometry(90, 90), new T.MeshLambertMaterial({ color: S.water, transparent: true, opacity: 0.85 }));
+      wm.userData.own = true; wm.rotation.x = -Math.PI / 2; wm.position.set(W / 2, Math.max(0.3, minH - 0.6), D / 2);
+      markerGroup.add(wm);
     }
     // 雲（火山はけむり）
     var cr = rng(5);
-    for (var i = 0; i < 6; i++) {
-      var c = new T.Mesh(BOX, new T.MeshLambertMaterial({ color: skinName === 'volcano' ? 0x6a5560 : 0xffffff, transparent: true, opacity: 0.85 }));
+    for (var i = 0; i < (S.clouds ? 14 : 6); i++) {
+      if (S.decor === 'star' || skinName === 'cave' || skinName === 'library') break;
+      var c = new T.Mesh(BOX, new T.MeshLambertMaterial({ color: skinName === 'volcano' || skinName === 'factory' ? 0x6a5560 : 0xffffff, transparent: true, opacity: 0.85 }));
       c.scale.set(2 + cr() * 3, 0.5, 1.2 + cr() * 1.5);
       var a = cr() * Math.PI * 2, rr = 14 + cr() * 10;
       c.position.set(W / 2 + Math.cos(a) * rr, -3 + cr() * 14, D / 2 + Math.sin(a) * rr);
@@ -838,6 +933,7 @@ var VIEW = (function () {
     var enDelay = rec.acts && rec.acts.length ? dur * 0.3 : 0;
     (rec.en || []).forEach(function (e) { ps.push(playEnemy(e, dur * 0.75, enDelay)); });
     return Promise.all(ps).then(function () {
+      setGates(rec.turn + 1);
       var fx = [];
       (rec.en || []).forEach(function (e) {
         if (e.fail === 'enemyHit') robots.forEach(function (R) { if (R.pos.x === e.to.x && R.pos.z === e.to.z && R.pos.y === e.to.y) fx.push(flashRobot(robots.indexOf(R))); });

@@ -1,6 +1,6 @@
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v0.3';
+  var VERSION = 'v0.4';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES);
   var BY_ID = {};
@@ -43,8 +43,18 @@
     if: { label: 'もし', ico: '❓', cont: true, cond: true },
     ifelse: { label: 'もし／ちがうなら', ico: '❓' },
     while: { label: 'のあいだ くりかえす', ico: '🔄', cont: true, cond: true },
-    until: { label: 'まで待つ', ico: '⏸', cond: true }
+    until: { label: 'まで待つ', ico: '⏸', cond: true },
+    set: { label: 'にする', ico: '📝' },
+    add: { label: 'にたす', ico: '➕' },
+    sub: { label: 'からひく', ico: '➖' },
+    call: { label: 'を使う', ico: '📦' },
+    ret: { label: '答えにしてもどる', ico: '↩' },
+    signal: { label: 'あいずを出す', ico: '🚩' },
+    waitSig: { label: 'あいずまで待つ', ico: '⏱' }
   };
+  var VARS = { apple: '🍎りんご', banana: '🍌バナナ', grape: '🍇ぶどう' };
+  var SIGS = { red: 'あか', blue: 'あお', yellow: 'きいろ' };
+  var OPL = { '+': '＋', '-': '－', '×': '×', '÷': '÷', '%': 'あまり' };
   var WHERE = { front: '前', below: '前の下', above: '前の上' };
   var ROBOT_NAME = { carrier: '運ぶロボ', builder: '工事ロボ', weapon: '武器ロボ' };
   var ROBOT_ICO = { carrier: '📦', builder: '🔨', weapon: '⚔️' };
@@ -64,7 +74,7 @@
     'mark:L': ['足もとが左矢印', '足もとが左矢印じゃない'],
     'mark:J': ['足もとがジャンプ矢印', '足もとがジャンプ矢印じゃない']
   };
-  var VALS = { hp: '前のつよさ', energy: 'エネルギー', x: 'ロボットのx', z: 'ロボットのz', turn: 'ターン', box: '前のはこの数', dist: '前の的までのきょり' };
+  var VALS = { hp: '前のつよさ', energy: 'エネルギー', x: 'ロボットのx', z: 'ロボットのz', turn: 'いまのターン', box: '前のはこの数', boxR: '右ななめ前のはこの数', dist: '前の的までのきょり', ans: 'とびらの答え', letter: '前の文字', armor: '前のかたさ' };
   var CMPS = ['=', '<', '>', '≠', '≦', '≧'];
   var CMPL = { '=': '＝', '<': '＜', '>': '＞', '≠': '≠', '≦': '≦', '≧': '≧' };
 
@@ -72,16 +82,17 @@
     var r = st.ranges || {};
     if (tab === 'weapon' && r['w' + op]) return r['w' + op];
     if (r[op]) return r[op];
-    return op === 'rep' ? [1, 10] : op === 'energy' ? [1, 3] : op === 'cmp' ? [0, 20] : [1, 9];
+    return op === 'rep' ? [1, 10] : op === 'energy' ? [1, 3] : op === 'cmp' || op === 'val' ? [0, 20] : op === 'arg' ? [0, 9] : [1, 9];
   }
   function exprText(e, hide) {
     if (!e) return '0';
     if (hide) return '？';
     if (e.k === 'num') return String(e.v);
     if (e.k === 'sense') return VALS[e.v] || e.v;
-    if (e.k === 'var' || e.k === 'param') return e.v;
-    if (e.k === 'op') return '(' + exprText(e.a) + ' ' + e.o + ' ' + exprText(e.b) + ')';
-    if (e.k === 'call') return e.f + '()';
+    if (e.k === 'var') return VARS[e.v] || e.v;
+    if (e.k === 'param') return e.v;
+    if (e.k === 'op') return '(' + exprText(e.a) + ' ' + OPL[e.o] + ' ' + exprText(e.b) + ')';
+    if (e.k === 'call') return e.f + '(' + (e.args || []).map(function (x) { return exprText(x); }).join(', ') + ')の答え';
     return '?';
   }
   function condKey(c) {
@@ -101,6 +112,13 @@
     if (n.op === 'while') return condText(n.c, hide) + ' のあいだ くりかえす';
     if (n.op === 'until') return condText(n.c, hide) + ' まで待つ';
     if (n.op === 'energy') return 'ためる ' + (n.o === '+' ? '＋' : n.o) + exprText(n.e, hide);
+    if (n.op === 'set') return (VARS[n.v] || n.v) + ' を ' + exprText(n.e, hide) + ' にする';
+    if (n.op === 'add') return (VARS[n.v] || n.v) + ' に ' + exprText(n.e, hide) + ' をたす';
+    if (n.op === 'sub') return (VARS[n.v] || n.v) + ' から ' + exprText(n.e, hide) + ' をひく';
+    if (n.op === 'call') return n.f + ' を使う' + (n.args && n.args.length ? '（' + n.args.map(function (a) { return exprText(a, hide); }).join(', ') + '）' : '');
+    if (n.op === 'ret') return exprText(n.e, hide) + ' を答えにしてもどる';
+    if (n.op === 'signal') return 'あいず「' + (SIGS[n.s] || n.s) + '」を出す';
+    if (n.op === 'waitSig') return 'あいず「' + (SIGS[n.s] || n.s) + '」まで待つ';
     var s = d.label;
     if (d.where) s += '［' + (hide ? '？' : WHERE[n.where]) + '］';
     if (d.num) s += ' ' + exprText(n.n, hide) + (n.op === 'fwd' ? '' : d.unit);
@@ -141,6 +159,7 @@
   var modalOnClose = null;
   function modal(html, opt) {
     opt = opt || {};
+    $('mbox').onclick = null;
     $('mbox').innerHTML = html;
     $('modal').classList.remove('hidden');
     $('modal').classList.toggle('center', !!opt.center);
@@ -231,14 +250,16 @@
   function tabInfo(key) { for (var i = 0; i < G.tabs.length; i++) if (G.tabs[i].key === key) return G.tabs[i]; return G.tabs[0]; }
   function tabLabel(t) {
     if (t.kind === 'weapon') return '⚡ぶき';
-    if (t.kind === 'func') return '📦' + t.key;
+    if (t.kind === 'func') return '📦かんすう' + t.key + (t.params && t.params.length ? '（' + t.params.join(',') + '）' : '');
     if (t.shared) return '🤖' + t.rids.length + '台いっしょ';
     var same = G.tabs.filter(function (x) { return x.kind === 'robot' && x.type === t.type; });
     return ROBOT_ICO[t.type] + ROBOT_NAME[t.type] + (same.length > 1 ? (same.indexOf(t) + 1) : '');
   }
+  function funcDef(name) { return (G.st.funcs || []).filter(function (f) { return f.name === name; })[0]; }
   function paletteFor(t) {
     var st = G.st;
     if (t.kind === 'weapon') return st.wpalette || [];
+    if (t.kind === 'func') { var fd = funcDef(t.key); if (fd && fd.palette) return fd.palette; if (st.fpalette) return st.fpalette; }
     if (Array.isArray(st.palette)) return st.palette;
     return st.palette[t.type] || st.palette[t.key] || [];
   }
@@ -326,7 +347,7 @@
     var st = G.st, ss = sst(st.id);
     $('gGoals').innerHTML =
       '<div class="goal' + (ss.s ? ' on' : '') + (st.required === 'short' ? ' req' : '') + '">◆みじかい<b>' + st.target.blocks + 'こ</b></div>' +
-      '<div class="goal' + (ss.f ? ' on' : '') + '">⚡はやい<b>' + st.target.turns + 'ターン</b></div>';
+      '<div class="goal' + (ss.f ? ' on' : '') + (st.required === 'fast' ? ' req' : '') + '">⚡はやい' + (st.tests ? '（合計）' : '') + '<b>' + st.target.turns + 'ターン</b></div>';
   }
   function renderTabs() {
     var multi = G.tabs.length > 1;
@@ -362,6 +383,9 @@
       h += '<button class="blk op-' + op + '" data-op="' + op + '"><span class="ico">' + d.ico + '</span>' + d.label + extra + '</button>';
       if (op === 'if') h += '<button class="blk op-if" data-op="ifelse"><span class="ico">' + OPDEF.ifelse.ico + '</span>' + OPDEF.ifelse.label + '</button>';
     });
+    if (pal.indexOf('call') >= 0) h = h.replace(/<button class="blk op-call"[^]*?<\/button>/, (G.st.funcs || []).map(function (f) {
+      return '<button class="blk op-call" data-op="call:' + f.name + '"><span class="ico">📦</span>' + f.name + (f.params && f.params.length ? '（' + f.params.join(',') + '）' : '') + ' を使う</button>';
+    }).join(''));
     $('gPalette').innerHTML = h;
     $('pRange').classList.toggle('hidden', !pal.some(function (o) { return OPDEF[o] && OPDEF[o].cont; }));
   }
@@ -402,11 +426,31 @@
     if (k === 'p') return { k: 'param', v: v };
     return { k: 'num', v: 0 };
   }
+  // ことば（へんすう・センサー・引数）の短い書き方 → 選択肢の値と名前
+  function tokOpt(t) {
+    if (t[0] === '@') return ['s:' + t.slice(1), VALS[t.slice(1)] || t];
+    if (VARS[t]) return ['v:' + t, VARS[t]];
+    if (t === 'n' || t === 'm') return ['p:' + t, t];
+    return ['s:' + t, VALS[t] || t];
+  }
+  function toks(kind) {
+    var st = G.st, out = (st.toks || []).slice();
+    if (kind === 'c' && st.vals) st.vals.forEach(function (v) { if (out.indexOf(v) < 0 && out.indexOf('@' + v) < 0) out.push(v); });
+    var t = tabInfo(G.tab);
+    if (t && t.kind === 'func') (t.params || []).forEach(function (p) { if (out.indexOf(p) < 0) out.unshift(p); });
+    return out;
+  }
+  function exprField(id, key, e, r, kind) {
+    if ((G.st.ops && G.st.ops.length) || (e && (e.k === 'op' || e.k === 'call'))) {
+      return '<button class="expr" data-id="' + id + '" data-k="' + key + '">' + esc(exprText(e)) + ' ✎</button>';
+    }
+    return valSelect(id, key, e, r, toks(kind));
+  }
   function valSelect(id, key, e, r, tokens) {
     var cur = valOpt(e), h = '<select data-id="' + id + '" data-k="' + key + '" aria-label="数">', found = false;
     (tokens || []).forEach(function (t) {
-      var o = 's:' + t; if (o === cur) found = true;
-      h += '<option value="' + o + '"' + (o === cur ? ' selected' : '') + '>' + esc(VALS[t] || t) + '</option>';
+      var oo = tokOpt(t), o = oo[0]; if (o === cur) found = true;
+      h += '<option value="' + o + '"' + (o === cur ? ' selected' : '') + '>' + esc(oo[1]) + '</option>';
     });
     var hi = r[1];
     if (e && e.k === 'num' && e.v > hi) hi = e.v;
@@ -442,9 +486,9 @@
     h += '</select>';
     if (k.key === 'cmp') {
       var c2 = n.c.k === 'not' ? n.c.a : n.c, r = range(st, 'cmp');
-      h += valSelect(n.id, 'ca', c2.a, r, st.vals) +
+      h += exprField(n.id, 'ca', c2.a, r, 'c') +
         '<select data-id="' + n.id + '" data-k="co" aria-label="くらべかた">' + CMPS.map(function (o) { return '<option value="' + o + '"' + (c2.o === o ? ' selected' : '') + '>' + CMPL[o] + '</option>'; }).join('') + '</select>' +
-        valSelect(n.id, 'cb', c2.b, r, st.vals);
+        exprField(n.id, 'cb', c2.b, r, 'c');
     }
     return h;
   }
@@ -454,11 +498,22 @@
     if (n.op === 'if') inner += '<span>もし</span>' + condHtml(n) + '<span>なら</span>';
     else if (n.op === 'while') inner += condHtml(n) + '<span>のあいだ くりかえす</span>';
     else if (n.op === 'until') inner += condHtml(n) + '<span>まで待つ</span>';
-    else if (n.op === 'energy') inner += '<span>ためる ＋</span>' + valSelect(n.id, 'e', n.e, range(G.st, 'energy', tab), G.st.evals);
-    else {
+    else if (n.op === 'energy') inner += '<span>ためる ＋</span>' + exprField(n.id, 'e', n.e, range(G.st, 'energy', tab), 'e');
+    else if (n.op === 'set' || n.op === 'add' || n.op === 'sub') {
+      var vs = '<select data-id="' + n.id + '" data-k="v" aria-label="へんすう">' + (G.st.vars || ['apple']).map(function (v) { return '<option value="' + v + '"' + (n.v === v ? ' selected' : '') + '>' + VARS[v] + '</option>'; }).join('') + '</select>';
+      var ef = exprField(n.id, 'e', n.e, range(G.st, 'val', tab), 'e');
+      inner += n.op === 'set' ? vs + '<span>を</span>' + ef + '<span>にする</span>' : n.op === 'add' ? vs + '<span>に</span>' + ef + '<span>をたす</span>' : vs + '<span>から</span>' + ef + '<span>をひく</span>';
+    } else if (n.op === 'call') {
+      var fd = funcDef(n.f);
+      inner += '<span>' + esc(n.f) + ' を使う</span>';
+      (fd && fd.params || []).forEach(function (pn, i) { inner += '<span class="num">' + pn + '=</span>' + exprField(n.id, 'a' + i, (n.args || [])[i], range(G.st, 'arg', tab), 'e'); });
+    } else if (n.op === 'ret') inner += exprField(n.id, 'e', n.e, range(G.st, 'val', tab), 'e') + '<span>を答えにしてもどる</span>';
+    else if (n.op === 'signal' || n.op === 'waitSig') {
+      inner += '<span>あいず</span><select data-id="' + n.id + '" data-k="s" aria-label="あいず">' + (G.st.signals || ['red']).map(function (v) { return '<option value="' + v + '"' + (n.s === v ? ' selected' : '') + '>' + SIGS[v] + '</option>'; }).join('') + '</select><span>' + (n.op === 'signal' ? 'を出す' : 'まで待つ') + '</span>';
+    } else {
       inner += '<span>' + d.label + '</span>';
       if (d.where) inner += whereSelect(n);
-      if (d.num) inner += valSelect(n.id, 'n', n.n, range(G.st, n.op, tab), G.st.nvals) + (n.op === 'fwd' ? '' : '<span class="num">' + d.unit + '</span>');
+      if (d.num) inner += exprField(n.id, 'n', n.n, range(G.st, n.op, tab), 'n') + (n.op === 'fwd' ? '' : '<span class="num">' + d.unit + '</span>');
     }
     var cls = 'blk op-' + n.op + markCls(n.id);
     if (d.cont) {
@@ -554,6 +609,10 @@
     if (op === 'if' || op === 'ifelse') { n.c = firstCond(); n.body = []; n.els = op === 'ifelse' ? [] : null; }
     if (op === 'while') { n.c = firstCond(); n.body = []; }
     if (op === 'until') n.c = firstCond();
+    if (op === 'set' || op === 'add' || op === 'sub') { n.v = (G.st.vars || ['apple'])[0]; n.e = { k: 'num', v: op === 'set' ? 0 : 1 }; }
+    if (op.indexOf('call:') === 0) { n.op = 'call'; n.f = op.slice(5); n.args = ((funcDef(n.f) || {}).params || []).map(function () { return { k: 'num', v: 1 }; }); }
+    if (op === 'ret') n.e = { k: 'num', v: 0 };
+    if (op === 'signal' || op === 'waitSig') n.s = (G.st.signals || ['red'])[0];
     return n;
   }
   function insertOp(op) {
@@ -577,6 +636,8 @@
   gProg.addEventListener('click', function (e) {
     if (G.running) return;
     if (e.target.closest('select')) return;
+    var ex = e.target.closest('.expr');
+    if (ex) { openExpr(ex.dataset.id, ex.dataset.k); return; }
     var slot = e.target.closest('.slot');
     if (slot) {
       G.sel = { p: slot.dataset.p || null, b: slot.dataset.b || null, i: +slot.dataset.i };
@@ -595,6 +656,8 @@
     var k = s.dataset.k, v = s.value, n = f.node;
     commit(function () {
       if (k === 'where') n.where = v;
+      else if (k === 'v' || k === 's') n[k] = v;
+      else if (/^a\d$/.test(k)) { n.args = n.args || []; n.args[+k.slice(1)] = parseVal(v); }
       else if (k === 'n' || k === 'e') n[k] = parseVal(v);
       else if (k === 'c') {
         if (v === 'cmp') n.c = { k: 'cmp', o: '=', a: { k: 'sense', v: (G.st.vals || ['hp'])[0] }, b: { k: 'num', v: range(G.st, 'cmp')[0] } };
@@ -609,6 +672,85 @@
       }
     }, 'select');
   });
+
+  /* ---------- 式をつくる ---------- */
+  function getField(n, k) {
+    if (k === 'ca' || k === 'cb') { var c = n.c.k === 'not' ? n.c.a : n.c; return c[k === 'ca' ? 'a' : 'b']; }
+    if (/^a\d$/.test(k)) return (n.args || [])[+k.slice(1)];
+    return n[k];
+  }
+  function setField(n, k, v) {
+    if (k === 'ca' || k === 'cb') { var c = n.c.k === 'not' ? n.c.a : n.c; c[k === 'ca' ? 'a' : 'b'] = v; return; }
+    if (/^a\d$/.test(k)) { n.args = n.args || []; n.args[+k.slice(1)] = v; return; }
+    n[k] = v;
+  }
+  function exAt(e, path) {
+    if (!path) return e;
+    var parts = path.split('.'), cur = e;
+    parts.forEach(function (p) { cur = /^\d+$/.test(p) ? cur.args[+p] : cur[p]; });
+    return cur;
+  }
+  function exSet(root, path, v) {
+    if (!path) return v;
+    var parts = path.split('.'), last = parts.pop(), cur = exAt(root, parts.join('.'));
+    if (/^\d+$/.test(last)) cur.args[+last] = v; else cur[last] = v;
+    return root;
+  }
+  function exHtml(e, path, sel) {
+    var on = path === sel ? ' on' : '';
+    if (e.k === 'op') return '<span class="exop' + on + '" data-path="' + path + '">( ' + exHtml(e.a, (path ? path + '.' : '') + 'a', sel) + ' <b data-path="' + path + '">' + OPL[e.o] + '</b> ' + exHtml(e.b, (path ? path + '.' : '') + 'b', sel) + ' )</span>';
+    if (e.k === 'call') return '<span class="exop' + on + '" data-path="' + path + '"><b data-path="' + path + '">' + esc(e.f) + '(</b> ' + (e.args || []).map(function (a, i) { return exHtml(a, (path ? path + '.' : '') + i, sel); }).join(' , ') + ' <b data-path="' + path + '">)</b></span>';
+    return '<span class="exat' + on + '" data-path="' + path + '">' + esc(exprText(e)) + '</span>';
+  }
+  function openExpr(id, key) {
+    var f = find(id); if (!f) return;
+    var n = f.node, tab = tabInfo(G.tab).kind;
+    var draft = JSON.parse(JSON.stringify(getField(n, key) || { k: 'num', v: 0 })), sel = '';
+    var kind = key === 'ca' || key === 'cb' ? 'c' : key === 'n' ? 'n' : 'e';
+    var r = kind === 'c' ? range(G.st, 'cmp') : key === 'n' ? range(G.st, n.op, tab) : key === 'e' && n.op === 'energy' ? range(G.st, 'energy', tab) : range(G.st, 'val', tab);
+    var rr = [Math.min(0, r[0]), Math.max(r[1], 12)];
+    function body() {
+      var cur = exAt(draft, sel);
+      var h = '<h3>✎ 数をつくる</h3><div class="exview">' + exHtml(draft, '', sel) + '</div><p class="small">黄色のところを、下のボタンでかえるよ。（ほかのところはタップでえらぶ）</p>';
+      h += '<div class="exgrid">';
+      for (var v = rr[0]; v <= rr[1]; v++) h += '<button class="btn" data-act="exNum" data-v="' + v + '">' + v + '</button>';
+      h += '</div><div class="exrow">';
+      toks(kind).forEach(function (t) { var oo = tokOpt(t); h += '<button class="btn" data-act="exTok" data-v="' + oo[0] + '">' + esc(oo[1]) + '</button>'; });
+      (G.st.fcalls || []).forEach(function (fn) { h += '<button class="btn" data-act="exCall" data-v="' + fn + '">📦' + fn + '( )の答え</button>'; });
+      h += '</div><div class="exrow">';
+      (G.st.ops || []).forEach(function (o) { h += '<button class="btn op" data-act="exOp" data-v="' + o + '">' + OPL[o] + '</button>'; });
+      if (cur.k === 'op' || cur.k === 'call') h += '<button class="btn" data-act="exUn">計算をはずす</button>';
+      h += '</div><div class="mrow"><button class="btn primary" data-act="exOk">OK</button><button class="btn ghost" data-act="close">やめる</button></div>';
+      return h;
+    }
+    function redraw() { $('mbox').innerHTML = body(); }
+    modalActs.exNum = function (b) { draft = exSet(draft, sel, { k: 'num', v: +b.dataset.v }); redraw(); };
+    modalActs.exTok = function (b) { draft = exSet(draft, sel, parseVal(b.dataset.v)); redraw(); };
+    modalActs.exCall = function (b) {
+      var fd = funcDef(b.dataset.v) || { params: [] };
+      draft = exSet(draft, sel, { k: 'call', f: b.dataset.v, args: (fd.params || []).map(function () { return { k: 'num', v: 1 }; }) });
+      if ((fd.params || []).length) sel = (sel ? sel + '.' : '') + '0';
+      redraw();
+    };
+    modalActs.exOp = function (b) {
+      var cur = exAt(draft, sel);
+      draft = exSet(draft, sel, { k: 'op', o: b.dataset.v, a: cur, b: { k: 'num', v: b.dataset.v === '×' || b.dataset.v === '÷' || b.dataset.v === '%' ? 2 : 1 } });
+      sel = (sel ? sel + '.' : '') + 'b';
+      redraw();
+    };
+    modalActs.exUn = function () {
+      var cur = exAt(draft, sel);
+      draft = exSet(draft, sel, cur.k === 'op' ? cur.a : (cur.args && cur.args[0]) || { k: 'num', v: 0 });
+      redraw();
+    };
+    modalActs.exOk = function () { closeModal(); commit(function () { var g = find(id); setField(g.node, key, draft); }, 'select'); };
+    modalActs.close = closeModal;
+    modal(body());
+    $('mbox').onclick = function (ev) {
+      var pth = ev.target.closest('[data-path]');
+      if (pth && !ev.target.closest('[data-act]')) { sel = pth.dataset.path; AUDIO.sfx('select'); redraw(); }
+    };
+  }
 
   function canWrap() {
     var pal = paletteFor(tabInfo(G.tab)), out = [];
@@ -954,7 +1096,7 @@
     var items = [
       { k: 'c', on: gr.clear, n: newB.c, em: '✓', t: 'クリア', v: res.blocks + 'こ・' + res.turns + 'ターン' },
       { k: 's', on: gr.short, n: newB.s, em: '◆', t: 'みじかい', v: 'ブロック' + st.target.blocks + 'こ以内' },
-      { k: 'f', on: gr.fast, n: newB.f, em: '⚡', t: 'はやい', v: st.target.turns + 'ターン以内' }
+      { k: 'f', on: gr.fast, n: newB.f, em: '⚡', t: 'はやい', v: (st.tests ? '合計' : '') + st.target.turns + 'ターン以内' }
     ];
     var h = '<h3>' + (gr.passed ? '🎉 クリア！' : 'クリア！ でも…') + '</h3>';
     if (st.tests) h += '<p class="small" style="text-align:center">' + st.tests.length + 'つのパターン、ぜんぶクリアできたよ。</p>';
@@ -963,9 +1105,13 @@
     }).join('') + '</div>';
     var ss = sst(st.id);
     if (!gr.clean) h += '<p>⚠ うまくできなかった命令が<b>' + res.warnings.length + 'こ</b>あったので、「みじかい」「はやい」バッジはもらえないよ。黄色のブロックを見なおそう（さいしょは「' + esc(res.warnings[0].reason) + '」）。</p>';
-    if (!gr.passed) {
+    if (!gr.passed && st.required === 'fast') {
+      h += '<p>このステージは<b>「はやい」バッジ</b>が必要。' + (st.tests ? 'パターンの合計で' : '') + '<b>' + st.target.turns + 'ターン以内</b>にしよう（今は' + res.turns + 'ターン）。' + (gr.clean ? '' : 'うまくできなかった命令もなくそう。') + '</p>';
+    } else if (!gr.passed) {
       if (gr.clean) h += '<p>このステージは<b>「みじかい」バッジ</b>が必要。ブロックを<b>' + st.target.blocks + 'こ以内</b>にしてみよう（今は' + res.blocks + 'こ）。</p>';
       else h += '<p>このステージは<b>「みじかい」バッジ</b>が必要。うまくできなかった命令をなくして、ブロックを<b>' + st.target.blocks + 'こ以内</b>にしよう。</p>';
+    }
+    if (!gr.passed) {
       var canSkip = !save.skip[st.ch] && G.runs >= 3;
       h += '<div class="mrow"><button class="btn primary" data-act="close">なおす</button><button class="btn" data-act="rHint">💡 ヒント</button></div>';
       if (canSkip) h += '<div class="mrow"><button class="btn ghost" data-act="rSkip">とばして次へ（' + st.ch + '章で1回だけ）</button></div>';

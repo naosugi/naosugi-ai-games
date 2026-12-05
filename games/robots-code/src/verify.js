@@ -24,7 +24,9 @@ function vals(e, out) {
 function checkBuildable(st) {
   var proj = SIM.normProject(st, st.model);
   SIM.tabsFor(st).forEach(function (t) {
-    var pal = t.kind === 'weapon' ? st.wpalette : (Array.isArray(st.palette) ? st.palette : (st.palette[t.type] || st.palette[t.key]));
+    var fd = (st.funcs || []).filter(function (f) { return f.name === t.key; })[0];
+    var pal = t.kind === 'weapon' ? st.wpalette : t.kind === 'func' ? ((fd && fd.palette) || st.fpalette) : (Array.isArray(st.palette) ? st.palette : (st.palette[t.type] || st.palette[t.key]));
+    var allowed = (st.vals || []).concat((st.toks || []).map(function (x) { return x.replace('@', ''); }));
     (function walk(list) {
       list.forEach(function (n) {
         check(pal && pal.indexOf(n.op) >= 0, st.id + ' ' + t.key + ' のパレットに ' + n.op + ' がない');
@@ -34,9 +36,20 @@ function checkBuildable(st) {
           if (n.c.k === 'cmp' || (n.c.k === 'not' && n.c.a.k === 'cmp')) {
             var c = n.c.k === 'not' ? n.c.a : n.c, vs = [];
             vals(c.a, vs); vals(c.b, vs);
-            vs.forEach(function (v) { check((st.vals || []).indexOf(v) >= 0, st.id + ' くらべる値 ' + v + ' がえらべない'); });
+            vs.forEach(function (v) { check(allowed.indexOf(v) >= 0, st.id + ' くらべる値 ' + v + ' がえらべない'); });
           }
         }
+        ['n', 'e'].concat((n.args || []).map(function (x, i) { return 'a' + i; })).forEach(function (k) {
+          var e = k[0] === 'a' && k.length > 1 ? n.args[+k.slice(1)] : n[k];
+          (function walkE(x) {
+            if (!x || typeof x !== 'object') return;
+            if (x.k === 'op') { check((st.ops || []).indexOf(x.o) >= 0, st.id + ' 計算 ' + x.o + ' が使えない'); walkE(x.a); walkE(x.b); }
+            if (x.k === 'sense') check(allowed.indexOf(x.v) >= 0, st.id + ' ' + x.v + ' がえらべない');
+            if (x.k === 'var') check((st.vars || []).indexOf(x.v) >= 0 && allowed.indexOf(x.v) >= 0, st.id + ' へんすう ' + x.v + ' がえらべない');
+            if (x.k === 'call') { check((st.fcalls || []).indexOf(x.f) >= 0, st.id + ' 式の中で ' + x.f + ' が使えない'); (x.args || []).forEach(walkE); }
+          })(e);
+        });
+        if (n.v) check((st.vars || []).indexOf(n.v) >= 0, st.id + ' へんすう ' + n.v + ' がない');
         if (n.where) check((st.wheres || ['front', 'below']).indexOf(n.where) >= 0, st.id + ' 場所 ' + n.where + ' がえらべない');
         if (n.body) walk(n.body);
         if (n.els) walk(n.els);
@@ -79,13 +92,30 @@ var NG = [
   ['6-2', [['fwd', 2], ['left'], ['fwd', 2], ['right'], ['fwd', 3], ['left'], ['fwd', 1]], 'パターン1だけの道'],
   ['6-3', { r0: [['attack'], ['fwd', 6]], weapon: [['rep', 3, [['energy', '+', 3]]]] }, '9だけ'],
   ['6-4', [['fwd', 1], ['wait', 2], ['fwd', 2], ['wait', 2], ['fwd', 3]], '3-4の答え'],
-  ['6-6', { r0: [['attack'], ['right'], ['attack'], ['right'], ['attack'], ['right'], ['attack']], weapon: [['rep', 2, [['energy', '+', 3]]]] }, 'じゅんばんを決めうち']
+  ['6-6', { r0: [['attack'], ['right'], ['attack'], ['right'], ['attack'], ['right'], ['attack']], weapon: [['rep', 2, [['energy', '+', 3]]]] }, 'じゅんばんを決めうち'],
+  ['7-1', [['right'], ['fwd', '@box']], '曲がってからはこの数'],
+  ['7-2', [['fwd', 2], ['right'], ['fwd', 2]], 'パターン1だけ'],
+  ['7-4', { r0: [['rep', 3, [['attack'], ['fwd', 2]]]], weapon: [['energy', '+', 3]] }, 'へんすうなし'],
+  ['8-1', [['fwd', 4]], '決めうち'],
+  ['8-3', [['fwd', 2]], 'みんな2マス'],
+  ['9-1', [['fwd', 6], ['right'], ['right'], ['fwd', 3]], '決めうち'],
+  ['9-3', [['fwd', 2], ['wait', 1], ['fwd', 6]], '決めうちで待つ'],
+  ['9-4', { r0: [['attack'], ['fwd', 6]], weapon: [['energy', '+', '@hp']] }, '1回で全部ためる'],
+  ['9-4', { r0: [['attack'], ['fwd', 6]], weapon: [['rep', 3, [['energy', '+', 3]]], ['energy', '+', 1]] }, '10だけ'],
+  ['10-6', { r0: [['while', ['not', '?atGoal'], [['right'], ['while', ['not', '?pathF'], [['left']]], ['fwd', 1]]]], weapon: [] }, '岩をこわさない']
 ];
 NG.forEach(function (t) {
   var r = runSpec(S[t[0]], t[1]);
   console.log('抜け道 ' + t[0] + ' ' + t[2] + ' : ' + r.status + (r.reason ? '（' + r.reason + '）' : '') + (r.warnings.length ? ' できなかった命令' + r.warnings.length + '（' + r.warnings[0].reason + '）' : ''));
   var gg = SIM.grade(S[t[0]], r);
   check(!gg.short && !gg.fast && !(r.status === 'clear' && !r.warnings.length), t[0] + ' 抜け道でバッジが取れてしまう: ' + t[2]);
+});
+
+// 「はやい」が必要なステージは、決めうちの「待つ」ではクリアにならない
+[['9-5', { r0: S['9-5'].model.r0, r1: [['wait', 18], ['fwd', 10]] }], ['10-5', { r0: S['10-5'].model.r0, r1: [['wait', 9], ['while', '?pathF', [['fwd', 1]]], ['rep', 2, [['place', 'below'], ['fwd', 1]]], ['fwd', 1], ['right'], ['fwd', 1]], r2: [['wait', 24], ['fwd', 12]], weapon: S['10-5'].model.weapon }]].forEach(function (t) {
+  var r = runSpec(S[t[0]], t[1]), gg = SIM.grade(S[t[0]], r);
+  console.log('待つで決めうち ' + t[0] + ' : ' + r.status + (r.reason ? '（' + r.reason + '）' : '') + ' ターン' + r.turns + '（めやす' + S[t[0]].target.turns + '） 合格=' + gg.passed);
+  check(!gg.passed, t[0] + ' 決めうちの「待つ」で合格してしまう');
 });
 
 // 軽いエラーは続け、落ちたら止まる
