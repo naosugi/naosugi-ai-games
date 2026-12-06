@@ -268,7 +268,7 @@
           '<div class="no">' + esc(sname(s)) + '</div><div class="nm">' + esc(s.name.replace('チャレンジ：', '🏆').replace('バグ直し：', '')) + '</div>' +
           '<div class="bdg"><i class="c' + (ss.c ? ' on' : '') + '">✓</i><i class="s' + (ss.s ? ' on' : '') + '">◆</i><i class="f' + (ss.f ? ' on' : '') + '">⚡</i></div></button>';
       });
-      h += '</div></div>';
+      h += '</div>' + arenaStrip(c) + '</div>';
       if (c.ch === 3) h += arenaCardHtml();
     });
     h += '<div class="chap" style="text-align:center;font-size:13px;color:#4a5a86">✓クリア　◆短い（ブロックが少ない）　⚡速い（ターンが少ない）<br>ステージは、遊んだようすを見ながら直していきます。</div>';
@@ -1669,7 +1669,7 @@
   var arRank = (function () { try { var o = JSON.parse(localStorage.getItem(LS_AR) || '{}'); if (o && typeof o === 'object' && !Array.isArray(o)) return o; } catch (e) {} return {}; })();
   function writeRank() { try { localStorage.setItem(LS_AR, JSON.stringify(arRank)); } catch (e) {} }
   function rankOf(id) { return Array.isArray(arRank[id]) ? arRank[id] : []; }
-  function arenaOpen(a) { return save.unlockAll || passed(a.unlock); }
+  function arenaOpen(a) { return save.unlockAll || passed(a.unlock) || !!(save.st[a.id] && save.st[a.id].c); } // 一度クリアしたステージは開いたまま
   function arenaModeOpen() { return arenaOpen(ARENAS[0]); }
   function unlockText(a) { var s = BY_ID[a.unlock]; return s ? s.ch + '章のチャレンジをクリアすると開く' : ''; }
   var MISSION = { goal: 'ゴールへ行く', coins: 'コインを全部集める', enemies: '敵を全部たおす' };
@@ -1681,6 +1681,14 @@
     return G.st.points - arCost();
   }
   function nick() { return save.nick || 'ななし'; }
+  // 章ごとに、チャレンジをクリアすると開くじっせんステージを1つ見せる（いつ開くかわかるように）
+  function arenaStrip(c) {
+    if (c.extra) return '';
+    var a = ARENAS.filter(function (x) { return BY_ID[x.unlock] && BY_ID[x.unlock].ch === c.ch; })[0];
+    if (!a) return '';
+    var open = arenaOpen(a), nm = 'じっせん' + (a.aindex + 1) + '「' + esc(a.name) + '」';
+    return '<button class="ar-strip' + (open ? ' open' : '') + '" data-arena="1">⚔️ ' + (open ? nm + 'が開いた' : 'この章のチャレンジをクリアすると、' + nm + 'が開く') + '</button>';
+  }
   function arenaCardHtml() {
     var open = arenaModeOpen(), best = 0, n = 0;
     ARENAS.forEach(function (a) { if (arenaOpen(a)) n++; var r = rankOf(a.id)[0]; if (r) best++; });
@@ -1880,7 +1888,7 @@
       ['💡 動いているときに光るもの', ['白：今動いた命令', '✓（緑）：合った条件　✗（灰色）：合わなかった条件', '「3/16回目」：くり返しの何回目か', '黄色の？：できなかった命令（とばして続ける）', '赤：そこで止まった命令']],
       ['🏅 バッジ', ['✓クリア：ゴールなどの目的をはたす', '◆短い：ブロックの数がめやす以下', '⚡速い：ターンの数がめやす以下', 'できなかった命令があると、◆と⚡はもらえない']],
       ['💡 こまったら', ['ヒントは5つ：しらべ方 → 使うブロック → 形 → 並べかえ → 答えの動き', 'まず「しらべ方」で、まちがえたところの少し前から1ターンずつ見よう']],
-      ['⚔️ じっせんモード', ['3章のチャレンジをクリアすると開く。先の章をクリアすると、ステージがふえる', '広いマップで、答えはいくつもある', 'ブロックにはコストがある。コインを拾ったり敵をたおしたりするとポイントがふえる', 'ミッションをクリアしたときに、のこったポイントがスコア。ランキングはこの端末の中だけ']],
+      ['⚔️ じっせんモード', ['3章のチャレンジをクリアすると開く。そのあとも、章のチャレンジをクリアするたびに1つずつふえる（14章まで）', '広いマップで、答えはいくつもある', 'ブロックにはコストがある。コインを拾ったり敵をたおしたりするとポイントがふえる', 'ミッションをクリアしたときに、のこったポイントがスコア。ランキングはこの端末の中だけ']],
       ['🎒 そのほか', ['上のタブ：ロボットごとのプログラム、⚡ビーム、関数', '📖 ずかん、🎨 着せかえ', '🛠 ステージを作る：2章のチャレンジをクリアすると開く']]
     ];
     var h = '<h3>❓ あそびかた</h3>' + S.map(function (s) { return '<div class="hsec"><b>' + s[0] + '</b><ul class="help">' + s[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'; }).join('') +
