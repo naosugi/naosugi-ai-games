@@ -29,12 +29,21 @@ addEventListener('resize', fit); fit();
 // ================= 保存 =================
 let S = null;
 function newState(ep = 1) {
-  const s = { v: 2, ep, si: 0, ev: [], digs: {}, seen: {}, flags: {}, gauge: 5, fails: 0, whView: {}, where: 'dig', round: null, log: [] };
+  const s = { v: 3, ep, si: 0, ev: [], digs: {}, seen: {}, flags: {}, gauge: 5, fails: 0, whView: {}, where: 'dig', round: null, log: [] };
   for (const [id, e] of Object.entries(EVID)) if (e.ep < ep) s.ev.push(id);  // 話を選んで始めるときは、前の話の証拠を持っている
   return s;
 }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
-function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 2 ? s : null; } catch (e) { return null; } }
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!s) return null;
+    if (s.v === 2) { // 第4話の流れを組み直した版：途中の位置を新しい流れに合わせる
+      if (s.ep === 4 && s.si >= 8) s.si = { 8: 9, 9: 10, 10: 15, 11: 16, 12: 17, 13: 18 }[s.si] ?? 7;
+      s.v = 3;
+    }
+    return s.v === 3 ? s : null;
+  } catch (e) { return null; }
+}
 function cleared() { try { return JSON.parse(localStorage.getItem(CLEAR_KEY)) || []; } catch (e) { return []; } }
 function markCleared(ep) { const c = cleared(); if (!c.includes(ep)) c.push(ep); try { localStorage.setItem(CLEAR_KEY, JSON.stringify(c)); } catch (e) { } }
 
@@ -256,13 +265,16 @@ function motherGlitch(sec = .8) { glitchUntil = now() + sec; SE.glitch(); }
 function drawMother(cx, cy, t) {
   if (motherForm === 'true') {
     const cv = trueEmblem();
-    for (let y = 0; y < 80; y += 8) { const off = SET.calm ? 0 : (Math.random() > .8 ? Math.round((Math.random() - .5) * 8) : 0); ctx.drawImage(cv, 0, y, 80, 8, cx - 40 + off, cy - 40 + y, 80, 8); }
+    const tq = Math.floor(t * 6); // 揺れは毎フレームではなく、1秒に6回だけ変える
+    for (let y = 0; y < 80; y += 8) { const h = hash(y, tq), off = SET.calm ? 0 : (h > .85 ? Math.round((hash(y + 1, tq) - .5) * 8) : 0); ctx.drawImage(cv, 0, y, 80, 8, cx - 40 + off, cy - 40 + y, 80, 8); }
     for (let k = 0; k < 6; k++) { const a = -t * 2.4 + k * Math.PI / 3; ctx.fillStyle = '#ff6a8a'; ctx.fillRect(cx + Math.round(Math.cos(a) * 44), cy + Math.round(Math.sin(a) * 44), 2, 2); }
-    if (!SET.calm && Math.random() > .6) { ctx.fillStyle = 'rgba(255,60,90,.3)'; ctx.fillRect(0, Math.floor(Math.random() * PH), PW, 2); }
+    if (!SET.calm && hash(7, tq) > .55) { ctx.fillStyle = 'rgba(255,60,90,.3)'; ctx.fillRect(cx - 48, cy - 40 + Math.floor(hash(9, tq) * 80), 96, 2); }
     return;
   }
   if (motherForm === 'crumbling' || motherForm === 'broken') {
-    for (const p of crumbs) { p.vy += 140 / 30; p.x += p.vx / 30; p.y += p.vy / 30; if (p.y > PH) p.y = PH + 9; ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
+    let col = null;
+    for (const p of crumbs) { p.vy += 140 / 30; p.x += p.vx / 30; p.y += p.vy / 30; if (p.col !== col) { col = p.col; ctx.fillStyle = col; } ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
+    if (crumbs.length && crumbs.some(p => p.y > PH)) crumbs = crumbs.filter(p => p.y <= PH);
     if (motherForm === 'broken' && Math.floor(t * 3) % 4) { ctx.globalAlpha = .35; ctx.drawImage(motherCv[0] || trueEmblem(), cx - 28, cy - 28, 56, 56); ctx.globalAlpha = 1; }
     return;
   }
@@ -363,7 +375,18 @@ function drawSpeaker(t) {
   const cx = mode === 'space' ? 54 : 96;
   if (speaker === 'me') { WB.talk = typing; blit(ctx, frontSprite(frontOpts(WB.face)), cx - 40, 66, 2); }
   else if (speaker === 'ai') drawLocalAI(cx, 82, t);
+  else if (speaker === 'hq') drawHQ(cx, 78, t);
   else drawMother(cx, 76, t);
+}
+function drawHQ(cx, cy, t) { // 母星報告局：金色の印章（審査が締まったときだけ回線がつながる）
+  const r0 = 22;
+  for (let k = 0; k < 3; k++) {
+    const r = r0 - k * 6; ctx.fillStyle = ['#f0d890', '#b89448', '#6a5228'][k];
+    for (let a = 0; a < 64; a++) { const th = a / 64 * Math.PI * 2; ctx.fillRect(cx + Math.round(Math.cos(th) * r), cy + Math.round(Math.sin(th) * r), 2, 2); }
+  }
+  ctx.fillStyle = '#fff4c8'; ctx.fillRect(cx - 3, cy - 3, 6, 6);
+  const k = Math.floor(t * 3) % 8; ctx.fillStyle = '#ffffff';
+  ctx.fillRect(cx + Math.round(Math.cos(k / 8 * Math.PI * 2) * (r0 + 5)), cy + Math.round(Math.sin(k / 8 * Math.PI * 2) * (r0 + 5)), 2, 2);
 }
 
 // ================= 掘る（データの地層） =================
@@ -706,12 +729,12 @@ function speedlines(el, dur) {
   };
   draw(); if (!SET.calm) { const id = setInterval(draw, 70); setTimeout(() => clearInterval(id), dur); }
 }
-async function cutin(text) {
-  const el = document.createElement('div'); el.className = 'cutin';
+async function cutin(text, face) { // 調査官のカットイン（決め台詞）
+  const el = document.createElement('div'); el.className = 'cutin' + (face ? ' say' : '');
   el.innerHTML = `<div class="band"><canvas width="40" height="32"></canvas><span>${text}</span></div>`;
   fx.appendChild(el);
   const cv = el.querySelector('.band canvas');
-  drawImg(cv.getContext('2d'), frontImg({ eye: 'happy', blush: 1, ear: 1 }), 0, 0, 1);
+  drawImg(cv.getContext('2d'), frontImg(face || { eye: 'happy', blush: 1, ear: 1 }), 0, 0, 1);
   speedlines(el, 1300); SE.present(); vibrate([40, 40, 80]); flash('#ffffff', .9); shake();
   await anime.timeline()
     .add({ targets: el.querySelector('.band'), translateX: ['-110%', '0%'], duration: 240, easing: 'easeOutQuad' })
@@ -801,7 +824,8 @@ async function morph() { // 最終話：母星AIの豹変
 async function crumble() { // 最終話：母星AIの紋章が崩れる
   const cv = trueEmblem(), d = cv.getContext('2d').getImageData(0, 0, 80, 80).data;
   crumbs = [];
-  for (let y = 0; y < 80; y++) for (let x = 0; x < 80; x++) { const i = (y * 80 + x) * 4; if (d[i + 3] > 0 && Math.random() > .35) crumbs.push({ x: 100 - 40 + x, y: 66 - 40 + y, vx: (Math.random() - .5) * 40, vy: -Math.random() * 40, col: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})` }); }
+  for (let y = 0; y < 80; y += 2) for (let x = 0; x < 80; x += 2) { const i = (y * 80 + x) * 4; if (d[i + 3] > 0) crumbs.push({ x: 100 - 40 + x, y: 66 - 40 + y, vx: (Math.random() - .5) * 40, vy: -Math.random() * 40, col: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})` }); }
+  crumbs.sort((a, b) => a.col < b.col ? -1 : a.col > b.col ? 1 : 0); // 色の切り替えを減らす
   speaker = 'mother'; motherForm = 'crumbling'; music(null);
   tone(420, 1.8, { type: 'sawtooth', to: 50, vol: .07 }); hiss(1.8, { f: 2000, to: 120, vol: .1 }); vibrate([30, 30, 30, 30, 200]);
   flash('#ffffff', .5); shake();
@@ -925,7 +949,7 @@ $('logbtn').addEventListener('click', e => { e.stopPropagation(); SE.tick(); ope
 $('logclose').addEventListener('click', () => $('logmodal').classList.remove('on'));
 
 // ================= 文章の箱 =================
-const LABEL = { me: '調査官', ai: 'ローカルAI', mother: '母星AI', report: '証言' };
+const LABEL = { me: '調査官', ai: 'ローカルAI', mother: '母星AI', report: '証言', hq: '局' };
 let typing = false, dlg = false, skipType = null, advance = null, quiet = false;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function parseMarks(text) {
@@ -990,6 +1014,7 @@ async function run(lines) {
       case '@earth': await earthReveal(); break;
       case '@bgm': music(l[1]); break;
       case '@mcut': await mcut(l[1], l[2]); break;
+      case '@cutin': await cutin(esc(l[1]).replace(/\n/g, '<br>'), l[2]); break;
       case '@ask': await ask(l[1]); break;
       case '@show': await showEv(l[1]); break;
       case '@morph': await morph(); break;
@@ -1156,22 +1181,49 @@ async function penalty() { S.gauge--; save(); SE.bad(); vibrate(120); shake(); g
 // ================= 選択 =================
 function choose(options, plain) { return new Promise(res => setCmd(options.map((label, k) => ({ label, cls: plain ? 'opt' : k ? 'go' : '', fn: () => { setCmd([]); res(k); } })))); }
 async function choiceStage(st) {
-  if (mode !== 'court') await fadeTo(() => { mode = 'court'; setStageMode(); });
+  const want = st.mode || 'court';
+  if (mode !== want) await fadeTo(() => { mode = want; setStageMode(); });
   music(null);
-  await run(st.lines);
+  await run(st.lines || []);
   for (; ;) {
     hint('ai', 'どうしますか。');
     const k = await choose(st.options);
     logPush('sys', '選んだ：' + st.options[k]);
     if (k !== st.bad) { S.flags.goOn = 1; save(); await run(st.after); return; }
-    const el = document.createElement('div'); el.className = 'card bad';
-    el.innerHTML = `<div class="c1">報告を締めた</div><div class="c3">${esc(st.badText)}</div>`;
-    fx.appendChild(el); anime({ targets: el, opacity: [0, 1], duration: 600, easing: 'linear' });
-    setBox('ai', '報告は締められました。', false);
-    await new Promise(res => setCmd([{ label: '選び直す', fn: () => { setCmd([]); res(); } }]));
-    el.remove();
-    await say('ai', '調査は、完了していません。');
+    const r = await badEnd(st.badEnding, want);
+    if (r === 'title') { save(); location.reload(); return new Promise(() => { }); }
+    await say('ai', '選んだ所に、戻ります。');
   }
+}
+async function reportStage(st) { // 審査が締まると、局との回線が開く。ローカルAIが総括を送る
+  if (mode !== 'space') await fadeTo(() => { mode = 'space'; setStageMode(); });
+  music(st.bgm || 'calm');
+  const el = document.createElement('div'); el.className = 'uplink'; el.innerHTML = '<span>局との回線　接続中</span>';
+  fx.appendChild(el); tone(1320, .08, { vol: .05 }); tone(1760, .12, { vol: .05, at: .1 });
+  anime({ targets: el, opacity: [0, 1], duration: 300, easing: 'linear' });
+  try { await run(st.lines); } finally { el.remove(); }
+}
+
+async function badEnd(e, back) { // 帰還エンド：受理の判子 → 帰り道 → エンディングのカード
+  const keep = motherForm;
+  music(null);
+  if (e.stamp !== false) await verdictStamp('受理');
+  await fadeTo(() => { mode = 'space'; setStageMode(); });
+  music('calm');
+  await run(e.lines || []);
+  music(null);
+  stage.classList.add('gray');
+  [392, 349, 311, 262].forEach((f, i) => tone(f, .55, { at: i * .32, type: 'triangle', vol: .05 }));
+  const el = document.createElement('div'); el.className = 'card bad';
+  el.innerHTML = `<div class="c1">${esc(e.title || '帰還エンド')}</div><div class="c3">${esc(e.text)}</div>`;
+  fx.appendChild(el); anime({ targets: el, opacity: [0, 1], duration: 900, easing: 'linear' });
+  setBox('ai', e.note || '調査は、ここで終わりました。', false);
+  const r = await new Promise(res => setCmd([{ label: '選んだ所に戻る', cls: 'go', fn: () => res('back') }, { label: 'タイトルへ', fn: () => res('title') }]));
+  setCmd([]); el.remove(); stage.classList.remove('gray');
+  if (r === 'title') return r;
+  motherForm = keep;
+  await fadeTo(() => { mode = back || 'court'; setStageMode(); });
+  return r;
 }
 
 // ================= 中央の情報欄 =================
@@ -1515,6 +1567,7 @@ async function begin() {
   }
 }
 async function runStage(st) {
+  if (st.form) motherForm = st.form; // 途中から再開したときも、母星AIの姿を合わせる
   switch (st.k) {
     case 'chapter': mode = 'none'; motherForm = 'normal'; setStageMode(); music('theme'); logPush('ch', '第' + S.ep + '話　' + EP_TITLES[S.ep]); await chapterCard(S.ep); return;
     case 'talk':
@@ -1524,6 +1577,7 @@ async function runStage(st) {
     case 'dig': music('dig'); await investigate(st); return;
     case 'court': await court(st); return;
     case 'choice': await choiceStage(st); return;
+    case 'report': await reportStage(st); return;
     case 'reveal': await fadeTo(() => { mode = 'space'; setStageMode(); }); music('calm'); await run(st.lines); return;
     case 'end': if (mode === 'title' || mode === 'none') { mode = 'court'; setStageMode(); } return endCard(st);
   }
