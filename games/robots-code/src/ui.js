@@ -617,8 +617,13 @@
     if (t && t.kind === 'func') (t.params || []).forEach(function (p) { if (out.indexOf(p) < 0) out.unshift(p); });
     return out;
   }
+  // そのタブで使える計算（fops は関数のタブだけで使える）
+  function tabOps() {
+    var t = tabInfo(G.tab);
+    return (t && t.kind === 'func' && G.st.fops) ? G.st.fops : (G.st.ops || []);
+  }
   function exprField(id, key, e, r, kind) {
-    if ((G.st.ops && G.st.ops.length) || (e && (e.k === 'op' || e.k === 'call'))) {
+    if (tabOps().length || (G.st.fcalls && G.st.fcalls.length) || (e && (e.k === 'op' || e.k === 'call'))) {
       return '<button class="expr" data-id="' + id + '" data-k="' + key + '">' + esc(exprText(e)) + ' ✎</button>';
     }
     return valSelect(id, key, e, r, toks(kind));
@@ -1111,7 +1116,7 @@
       toks(kind).forEach(function (t) { var oo = tokOpt(t); h += '<button class="btn" data-act="exTok" data-v="' + oo[0] + '">' + esc(oo[1]) + '</button>'; });
       (G.st.fcalls || []).forEach(function (fn) { h += '<button class="btn" data-act="exCall" data-v="' + fn + '">📦' + fn + '( )の答え</button>'; });
       h += '</div><div class="exrow">';
-      (G.st.ops || []).forEach(function (o) { h += '<button class="btn op" data-act="exOp" data-v="' + o + '">' + OPL[o] + '</button>'; });
+      tabOps().forEach(function (o) { h += '<button class="btn op" data-act="exOp" data-v="' + o + '">' + OPL[o] + '</button>'; });
       if (cur.k === 'op' || cur.k === 'call') h += '<button class="btn" data-act="exUn">計算をはずす</button>';
       h += '</div><div class="mrow"><button class="btn primary" data-act="exOk">OK</button><button class="btn ghost" data-act="close">やめる</button></div>';
       return h;

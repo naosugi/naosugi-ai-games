@@ -43,7 +43,7 @@ function checkBuildable(st) {
           var e = k[0] === 'a' && k.length > 1 ? n.args[+k.slice(1)] : n[k];
           (function walkE(x) {
             if (!x || typeof x !== 'object') return;
-            if (x.k === 'op') { check((st.ops || []).indexOf(x.o) >= 0, st.id + ' 計算 ' + x.o + ' が使えない'); walkE(x.a); walkE(x.b); }
+            if (x.k === 'op') { var tops = t.kind === 'func' && st.fops ? st.fops : (st.ops || []); check(tops.indexOf(x.o) >= 0, st.id + ' ' + t.key + ' で計算 ' + x.o + ' が使えない'); walkE(x.a); walkE(x.b); }
             if (x.k === 'sense') check(allowed.indexOf(x.v) >= 0, st.id + ' ' + x.v + ' がえらべない');
             if (x.k === 'var') check((st.vars || []).indexOf(x.v) >= 0 && allowed.indexOf(x.v) >= 0, st.id + ' へんすう ' + x.v + ' がえらべない');
             if (x.k === 'call') { check((st.fcalls || []).indexOf(x.f) >= 0, st.id + ' 式の中で ' + x.f + ' が使えない'); (x.args || []).forEach(walkE); }
@@ -115,6 +115,8 @@ var NG = [
   ['13-3', [['rep', 3, [['fwd', 1], ['if', ['>', '@boxL', '@boxNext'], [['swap']]]]]], '1回だけ'],
   ['14-1', { r0: [['fwd', 3]], A: [] }, '決めうち'],
   ['15-1', [['fwd', 6], ['say', 1], ['fwd', 2]], 'いつも1と言う'],
+  ['n14a', { r0: [['rep', 3, [['add', 'apple', 1], ['attack'], ['fwd', 2]]]], weapon: [['energy', '+', 'apple'], ['energy', '+', 'apple']], F: [] }, '関数を使わず🍎を2回ためる'],
+  ['n10a', { r0: [['attack'], ['fwd', 3], ['left'], ['fwd', 1], ['signal', 'red']], r1: [['fwd', 7], ['fwd', 1]], weapon: [['rep', 2, [['energy', '+', 3]]]] }, '合図を待たずにぶつかりながら進む'],
   ['16-2', [['fwd', 1], ['wd', 1], ['fwd', 7]], 'パターン1だけ'],
   ['17-1', [['rep', 5, [['fwd', 1], ['write', '@boxLL']]]], 'ずらさずに書く']
 ];

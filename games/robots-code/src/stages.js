@@ -738,15 +738,15 @@
       intro: 'この敵はロボットを追いかけてくる。「見つけるまで向きをかえて、こうげき」を関数Aにして、敵が残っている間使おう。敵の来かたは3パターン。'
     },
     {
-      id: 'n10a', ch: 10, name: '合図のバトン', mode: 'sim', practice: true,
+      id: 'n10a', ch: 10, name: '合図のバトン', mode: 'sim', practice: true, required: 'fast',
       robots: [{ t: 'weapon', at: [2, 2, 1] }, { t: 'carrier', at: [0, 2, 1] }],
       h: ['........', '.....2..', '22222222', '........'],
       start: [0, 2, 1], goals: [[7, 2, null, 1]], rocks: [[4, 2, 6, 1]], clear: ['goal'],
-      palette: { weapon: ['fwd', 'right', 'left', 'attack', 'rep', 'signal'], carrier: ['fwd', 'right', 'left', 'rep', 'waitSig'] },
+      palette: { weapon: ['fwd', 'right', 'left', 'attack', 'rep', 'signal'], carrier: ['fwd', 'rep', 'waitSig'] },
       wpalette: ['energy', 'rep'], signals: ['red', 'blue'],
       ranges: { energy: [1, 3], wrep: [1, 5], fwd: [1, 8] },
       model: { r0: [['attack'], ['fwd', 3], ['left'], ['fwd', 1], ['signal', 'red']], r1: [['waitSig', 'red'], ['fwd', 7]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
-      intro: '2台が同時に動く。武器ロボがクリスタルをこわして、わきによけたら合図「赤」を出そう。運ぶロボは「合図まで待つ」で赤を待ってから進む。'
+      intro: '2台が同時に動く。武器ロボがクリスタルをこわして、わきによけたら合図「赤」を出そう。運ぶロボは「合図まで待つ」で赤を待ってから進む。ぶつかりながら進むと「速い」バッジが取れないよ。「速い」バッジが必要。'
     },
     {
       id: '10-5', ch: 10, name: '合図のリレー', mode: 'sim', required: 'fast',
@@ -986,11 +986,12 @@
     {
       id: 'n14a', ch: 14, name: '答えを返す関数', robot: 'weapon', practice: true,
       h: ['1111111', '2222222', '1111111'], start: [0, 1, 1], goal: [6, 1], clear: ['goal'],
-      rocks: [[2, 1, 2, 1], [4, 1, 4, 1], [6, 1, 6, 1]],
+      rocks: [[2, 1, 1, 1], [4, 1, 4, 1], [6, 1, 9, 1]],
       funcs: [{ name: 'F', params: ['n'] }], fcalls: ['F'],
-      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'set', 'add'], wpalette: ['energy'], fpalette: ['ret'], vars: ['apple'], toks: ['apple'], ops: ['×'],
-      model: { r0: [['rep', 3, [['add', 'apple', 1], ['attack'], ['fwd', 2]]]], weapon: [['energy', '+', ['call', 'F', ['apple']]]], F: [['ret', ['×', 'n', 2]]] },
-      intro: '関数は、計算した答えを「答えにしてもどる」で返せる。関数F(n)を「n×2 を答えにしてもどる」にして、「⚡ビーム」タブで F(🍎) をためよう。🍎は1、2、3と増やすよ。'
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'add'], wpalette: ['energy'], fpalette: ['ret'], vars: ['apple'], toks: ['apple'], ops: [], fops: ['×'],
+      ranges: { add: [1, 1] },
+      model: { r0: [['rep', 3, [['add', 'apple', 1], ['attack'], ['fwd', 2]]]], weapon: [['energy', '+', ['call', 'F', ['apple']]]], F: [['ret', ['×', 'n', 'n']]] },
+      intro: '関数は、計算した答えを「答えにしてもどる」で返せる。クリスタルは1、4、9（1×1、2×2、3×3）。関数F(n)を「n×n を答えにしてもどる」にして、「⚡ビーム」タブで F(🍎) をためよう。🍎は1、2、3と増やすよ。かけ算は関数の中でだけ使える。'
     },
     {
       id: '14-3', ch: 14, name: '階乗の武器', robot: 'weapon',
