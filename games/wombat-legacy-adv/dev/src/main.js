@@ -6,10 +6,11 @@ import { PAL, renderWombat, renderFront, hash } from './sprites.js';
 import { buildScene, GLW, GLH } from './scenes3d.js';
 import { EVID, MAPS, ITEMS, HOTS, ROUNDS, EPISODES, EP_TITLES, FILES, AICOM, ROOMS } from './story.js';
 import { makeBgm } from './music.js';
+import { makeAnims } from './anims.js';
 
 // ================= 基本 =================
 const PW = 192, PH = 144;
-const SAVE_KEY = 'wlegacy_save_v2', CLEAR_KEY = 'wlegacy_clear_v1', SET_KEY = 'wlegacy_settings_v1';
+const SAVE_KEY = 'wlegacy_save_v2', CLEAR_KEY = 'wlegacy_clear_v1', SET_KEY = 'wlegacy_settings_v1', GAL_KEY = 'wlegacy_gallery_v1';
 const $ = id => document.getElementById(id);
 const stage = $('stage'), px = $('px'), glc = $('gl'), fx = $('fx');
 const ctx = px.getContext('2d');
@@ -1015,6 +1016,7 @@ async function run(lines) {
       case '@bgm': music(l[1]); break;
       case '@mcut': await mcut(l[1], l[2]); break;
       case '@cutin': await cutin(esc(l[1]).replace(/\n/g, '<br>'), l[2]); break;
+      case '@shots': await playShots(l[1] || REPORT_ANIM); break;
       case '@ask': await ask(l[1]); break;
       case '@show': await showEv(l[1]); break;
       case '@morph': await morph(); break;
@@ -1195,7 +1197,9 @@ async function choiceStage(st) {
     await say('ai', '選んだ所に、戻ります。');
   }
 }
+let REPORT_ANIM = null;
 async function reportStage(st) { // 審査が締まると、局との回線が開く。ローカルAIが総括を送る
+  REPORT_ANIM = st.anim || null;
   if (mode !== 'space') await fadeTo(() => { mode = 'space'; setStageMode(); });
   music(st.bgm || 'calm');
   const el = document.createElement('div'); el.className = 'uplink'; el.innerHTML = '<span>局との回線　接続中</span>';
@@ -1211,6 +1215,7 @@ async function badEnd(e, back) { // 帰還エンド：受理の判子 → 帰り
   await fadeTo(() => { mode = 'space'; setStageMode(); });
   music('calm');
   await run(e.lines || []);
+  await playEnding('end_return', e.title || '帰還エンド');
   music(null);
   stage.classList.add('gray');
   [392, 349, 311, 262].forEach((f, i) => tone(f, .55, { at: i * .32, type: 'triangle', vol: .05 }));
@@ -1312,6 +1317,96 @@ function setStageMode() {
   refreshMid();
 }
 
+// ================= 総括とエンディングのアニメーション =================
+function earthAt(cx, cy, s) { // 明かされたあとの星の姿を、中心と倍率を指定して描く
+  if (!earthCv) earthCv = baked(PW, PH, g => drawPlanet(g, true));
+  const r = PR + 1;
+  ctx.drawImage(earthCv, PCX - r, PCY - r, r * 2, r * 2, Math.round(cx - r * s), Math.round(cy - r * s), Math.round(r * 2 * s), Math.round(r * 2 * s));
+}
+const ANIMS = makeAnims({
+  get ctx() { return ctx; }, PW, PH, hash, drawStars, planetAt, earthAt, blit, frontSprite, faceOpts: f => frontOpts(f),
+  drawLocalAI, wombatInHole, bgCourt,
+});
+let ANIM = null; // { id, shot, t0 }
+function drawAnim() {
+  const A = ANIM && ANIMS[ANIM.id]; if (!A) { ctx.fillStyle = '#0b0f18'; ctx.fillRect(0, 0, PW, PH); return; }
+  const sh = A.shots[Math.min(ANIM.shot, A.shots.length - 1)];
+  ctx.save(); sh.draw(now() - ANIM.t0); ctx.restore();
+}
+function galleryList() { try { return JSON.parse(localStorage.getItem(GAL_KEY)) || []; } catch (e) { return []; } }
+function unlock(id) { const l = galleryList(); if (!l.includes(id)) { l.push(id); try { localStorage.setItem(GAL_KEY, JSON.stringify(l)); } catch (e) { } } }
+const GAL_ORDER = ['ep1', 'ep2', 'ep3', 'fall', 'recap', 'end_return', 'end_true'];
+async function playShots(id) { // 局への総括：場面ごとに、ローカルAIが字幕を読む
+  const A = ANIMS[id]; if (!A) return;
+  unlock(id);
+  const back = mode;
+  await fadeTo(() => { mode = 'anim'; ANIM = { id, shot: 0, t0: now() }; setStageMode(); });
+  for (let k = 0; k < A.shots.length; k++) {
+    ANIM.shot = k; ANIM.t0 = now();
+    if (A.shots[k].cap) await say('ai', A.shots[k].cap);
+  }
+  await fadeTo(() => { mode = back; ANIM = null; setStageMode(); });
+}
+function staffRoll(title, sec) { // エンディングのスタッフロール
+  const el = document.createElement('div'); el.className = 'roll';
+  el.innerHTML = `<div class="rin"><b>${esc(title)}</b><p class="big">ウォンバット☆レガシーアドベンチャー</p>` +
+    `<h4>企画・監修</h4><p>naosugi</p><h4>シナリオ・プログラム・ドット絵・音楽</h4><p>Claude</p>` +
+    `<h4>登場</h4><p>調査官</p><p>ローカルAI</p><p>母星AI</p><p>母星報告局</p><p>作業ロボット</p>` +
+    `<p class="big" style="margin-top:2em">遊んでくれて、ありがとうございました。</p></div>`;
+  fx.appendChild(el);
+  const inn = el.querySelector('.rin');
+  const a = anime({ targets: inn, translateY: ['60%', '-105%'], duration: sec * 1000, easing: 'linear' });
+  return { el, done: a.finished, stop: () => { a.pause(); el.remove(); } };
+}
+async function playEnding(id, title) { // エンディング：アニメーション＋スタッフロール。タップで先へ
+  const A = ANIMS[id]; if (!A) return;
+  unlock(id);
+  const total = A.shots.reduce((s, x) => s + x.dur, 0);
+  await fadeTo(() => { mode = 'anim'; ANIM = { id, shot: 0, t0: now() }; setStageMode(); });
+  music(id === 'end_true' ? 'theme' : 'calm');
+  setBox('ai', '', false);
+  const roll = staffRoll(title, total);
+  let skip = false; const onTap = e => { if (!e.target.closest('#top, .modal, button')) skip = true; };
+  setTimeout(() => document.addEventListener('pointerup', onTap, true), 600);
+  for (let k = 0; k < A.shots.length && !skip; k++) {
+    ANIM.shot = k; ANIM.t0 = now();
+    const end = now() + A.shots[k].dur;
+    while (now() < end && !skip) await sleep(100);
+  }
+  document.removeEventListener('pointerup', onTap, true);
+  roll.stop();
+}
+async function playGallery(id) { // ギャラリー：字幕つきで自動再生。タップで次の場面へ
+  const A = ANIMS[id]; if (!A) return;
+  document.body.classList.remove('titlemode'); document.body.classList.add('galmode'); $('titlecard').style.display = 'none';
+  await fadeTo(() => { mode = 'anim'; ANIM = { id, shot: 0, t0: now() }; setStageMode(); });
+  music('calm');
+  let tapped = false; const onTap = e => { if (!e.target.closest('#top, .modal, button')) tapped = true; };
+  document.addEventListener('pointerup', onTap, true);
+  const roll = id.startsWith('end') ? staffRoll(A.title, A.shots.reduce((s, x) => s + x.dur, 0)) : null;
+  for (let k = 0; k < A.shots.length; k++) {
+    ANIM.shot = k; ANIM.t0 = now(); tapped = false;
+    setBox('ai', A.shots[k].cap || A.title, false);
+    const end = now() + A.shots[k].dur + (A.shots[k].cap ? 1.5 : 0);
+    while (now() < end && !tapped) await sleep(100);
+  }
+  document.removeEventListener('pointerup', onTap, true);
+  if (roll) roll.stop();
+  document.body.classList.remove('galmode');
+  ANIM = null; title();
+}
+async function fanfare() { // 区切りの演出：調査完了
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, { at: i * .11, type: 'square', vol: .05 }));
+  tone(1047, .5, { at: .48, type: 'triangle', vol: .06 }); tone(1319, .5, { at: .48, type: 'triangle', vol: .04 });
+  flash('#ffe8a0', .7); shake(true); vibrate([30, 30, 60]);
+  const el = document.createElement('div'); el.className = 'done';
+  el.innerHTML = '<span>調査完了</span>'; fx.appendChild(el);
+  for (let i = 0; i < 26; i++) { const s = document.createElement('i'); s.style.left = (Math.random() * 100) + '%'; s.style.background = ['#ffd76a', '#7fe8ff', '#7cd884', '#ff8aa0'][i % 4]; s.style.animationDelay = (Math.random() * .4) + 's'; el.appendChild(s); }
+  await anime({ targets: el.querySelector('span'), scale: SET.calm ? [1.1, 1] : [2.4, 1], opacity: [0, 1], duration: 300, easing: 'easeOutBack' }).finished;
+  await sleep(1300);
+  await anime({ targets: el, opacity: 0, duration: 300, easing: 'linear' }).finished; el.remove();
+}
+
 // ================= ループ（描画は1秒30回まで。3Dのカメラが動く間だけ60回） =================
 const FRAME = 1000 / 30, perf = { sum: 0, n: 0, max: 0 };
 let last = performance.now();
@@ -1325,6 +1420,7 @@ function loop(tm) {
   else if (mode === 'title' || mode === 'splash') drawTitleBg(t, dt);
   else if (mode === 'opening') drawOpening(t, dt);
   else if (mode === 'space') { bgSpace(t); drawSpeaker(t); }
+  else if (mode === 'anim') drawAnim();
   else if (mode === 'court') drawCourt(t);
   else if (mode === 'dig') drawDig(t, dt);
   else { ctx.fillStyle = '#0b0f18'; ctx.fillRect(0, 0, PW, PH); }
@@ -1436,7 +1532,11 @@ function titleMenuHTML() {
     const max = Math.min(4, Math.max(...cl) + 1);
     return `<div class="tmenu">${Array.from({ length: max }, (_, k) => `<button data-a="ep${k + 1}" class="ep"><small>第${k + 1}話</small>${esc(EP_TITLES[k + 1])}</button>`).join('')}<button data-a="back" class="back">もどる</button></div><p class="tnote">前の話の証拠を持った状態で始まります。</p>`;
   }
-  const items = [['new', 'はじめから'], ...(has ? [['cont', 'つづきから']] : []), ...(cl.length ? [['eps', '話を選ぶ']] : []), ['how', 'あそびかた'], ['op', 'オープニング'], ['set', '設定']];
+  if (menuView === 'gal') {
+    const gl = galleryList();
+    return `<div class="tmenu">${GAL_ORDER.filter(id => gl.includes(id)).map(id => `<button data-a="g:${id}" class="ep">${esc(ANIMS[id].title)}</button>`).join('')}<button data-a="back">もどる</button></div>`;
+  }
+  const items = [['new', 'はじめから'], ...(has ? [['cont', 'つづきから']] : []), ...(cl.length ? [['eps', '話を選ぶ']] : []), ...(galleryList().length ? [['gal', 'ギャラリー']] : []), ['how', 'あそびかた'], ['op', 'オープニング'], ['set', '設定']];
   return `<div class="tmenu">${items.map(([a, l], i) => `<button data-a="${a}" class="${i === 0 ? 'sel' : ''}">${l}</button>`).join('')}</div>`;
 }
 $('mid').addEventListener('click', e => {
@@ -1448,6 +1548,8 @@ $('mid').addEventListener('click', e => {
     if (a === 'new') { S = newState(1); save(); begin(); }
     else if (a === 'cont') { S = load(); begin(); }
     else if (a === 'eps') { menuView = 'eps'; refreshMid(); }
+    else if (a === 'gal') { menuView = 'gal'; refreshMid(); }
+    else if (a.startsWith('g:')) playGallery(a.slice(2));
     else if (a === 'back') { menuView = 'main'; refreshMid(); }
     else if (a.startsWith('ep')) { S = newState(+a.slice(2)); save(); begin(); }
     else if (a === 'how') $('howmodal').classList.add('on');
@@ -1582,8 +1684,11 @@ async function runStage(st) {
     case 'end': if (mode === 'title' || mode === 'none') { mode = 'court'; setStageMode(); } return endCard(st);
   }
 }
-function endCard(st) {
-  markCleared(S.ep); save(); music('calm');
+async function endCard(st) {
+  markCleared(S.ep); save();
+  if (st.final) await playEnding('end_true', 'はじまり');
+  else await fanfare();
+  music('calm');
   gaugeShow(false); $('mid').innerHTML = '';
   const el = document.createElement('div'); el.className = st.final ? 'card fin' : 'card';
   if (st.final) {
@@ -1614,4 +1719,5 @@ window.__wl = {
   au: () => AU.c ? AU.c.state : null,
   prompt: () => PROMPT,
   evname: id => EVID[id].name,
+  animFrame: (id, k, dt) => { $('titlecard').style.display = 'none'; document.body.classList.remove('titlemode'); mode = 'anim'; ANIM = { id, shot: k, t0: now() - dt }; setStageMode(); return ANIMS[id].shots.length; },
 };
