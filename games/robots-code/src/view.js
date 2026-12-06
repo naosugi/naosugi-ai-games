@@ -9,6 +9,7 @@ var VIEW = (function () {
   var meshesByType = {};
   var robots = [], enemies = {}, rocks = {}, magmaMeshes = {}, ghosts = [], focus = 0;
   var cargoMeshes = {}, switchMeshes = [], goalObjs = [], defendObj = null, gateObjs = [], doorObjs = {}, panelObjs = {};
+  var coinObjs = {}, depotObjs = [], turretObjs = {};
   function setGates(t) {
     gateObjs.forEach(function (o) {
       var open = (t % o.p) === o.open;
@@ -257,7 +258,7 @@ var VIEW = (function () {
     robots.forEach(function (r) { root.remove(r.group); });
     clearGroup(blockGroup); clearGroup(markerGroup); clearGroup(fxGroup);
     meshesByType = {}; cargoMeshes = {}; switchMeshes = []; goalObjs = []; particles = []; anims = [];
-    robots = []; enemies = {}; rocks = {}; magmaMeshes = {}; ghosts = []; defendObj = null;
+    robots = []; enemies = {}; rocks = {}; magmaMeshes = {}; ghosts = []; defendObj = null; coinObjs = {}; depotObjs = []; turretObjs = {};
     focus = Math.min(focus, (world.robots || [1]).length - 1);
     rebuildBlocks();
     buildDecor(world, opt.busy || {});
@@ -387,6 +388,27 @@ var VIEW = (function () {
     if (world.defend) {
       defendObj = makeFlag(); defendObj.position.set(world.defend.x + 0.5, world.top(world.defend.x, world.defend.z), world.defend.z + 0.5); markerGroup.add(defendObj);
     }
+    // 実践モード：コイン・タレット置き場・敵の出口
+    (world.coins || []).forEach(function (k) { if (!k.got) coinObjs[k.id] = makeCoin(k); });
+    (world.depots || []).forEach(function (dp) {
+      var g = new T.Group();
+      g.add(box(0.9, 0.9, 0.9, 0x4a5a7a, 0, 0.45, 0));
+      g.add(box(0.94, 0.08, 0.94, 0xffd34d, 0, 0.9, 0));
+      var t = makeTurret(); t.position.y = 0.94; t.scale.set(0.7, 0.7, 0.7); g.add(t);
+      var lb = makeLabel('タレット ' + (world.tcfg ? world.tcfg.cost : 5) + 'pt', '#2b3a5a', '#ffd34d', 0.42); lb.position.set(0, 2.15, 0); g.add(lb);
+      g.position.set(dp.x + 0.5, dp.y, dp.z + 0.5);
+      markerGroup.add(g); depotObjs.push(g);
+    });
+    (world.turrets || []).forEach(function (tu) { var m = makeTurret(); m.position.set(tu.x + 0.5, tu.y, tu.z + 0.5); markerGroup.add(m); turretObjs[tu.id] = m; });
+    (world.gatesE || []).forEach(function (gt) {
+      var g = new T.Group();
+      g.add(box(0.14, 1.5, 0.14, 0x3a2050, -0.44, 0.75, 0)); g.add(box(0.14, 1.5, 0.14, 0x3a2050, 0.44, 0.75, 0)); g.add(box(1.02, 0.14, 0.14, 0x3a2050, 0, 1.5, 0));
+      var pm = new T.Mesh(new T.PlaneGeometry(0.76, 1.4), new T.MeshBasicMaterial({ color: 0xb04dff, transparent: true, opacity: 0.45, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }));
+      pm.userData.own = true; pm.position.y = 0.72; g.add(pm);
+      g.position.set(gt.x + 0.5, gt.y, gt.z + 0.5);
+      if (gt.x === 0 || gt.x === W - 1) g.rotation.y = Math.PI / 2;
+      markerGroup.add(g);
+    });
     (world.enemies || []).forEach(function (e) { if (e.alive) enemies[e.id] = makeEnemy(e); });
     // ロボット
     (world.robots || []).forEach(function (r) {
@@ -415,6 +437,31 @@ var VIEW = (function () {
     var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace;
     markCache[ch] = t;
     return t;
+  }
+  function makeCoin(k) {
+    var g = new T.Group();
+    var big = k.val > 3;
+    var c = new T.Mesh(new T.CylinderGeometry(big ? 0.34 : 0.28, big ? 0.34 : 0.28, 0.08, 20), new T.MeshLambertMaterial({ color: big ? 0xffb020 : 0xffd34d, emissive: 0x6a4a00 }));
+    c.userData.own = true; c.rotation.x = Math.PI / 2; c.position.y = 0.5; g.add(c);
+    var dot = box(0.1, 0.2, 0.1, 0xfff2a8, 0, 0.5, 0, true); g.add(dot);
+    var sh = new T.Mesh(new T.CircleGeometry(0.2, 14), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }));
+    sh.userData.own = true; sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; g.add(sh);
+    if (k.val !== 3) { var lb = makeLabel('+' + k.val, '#6a4a00', '#ffffff', 0.38); lb.position.set(0, 0.95, 0); g.add(lb); }
+    g.position.set(k.x + 0.5, k.y, k.z + 0.5);
+    g.rotation.y = (k.x + k.z) % 2 ? Math.PI / 4 : -Math.PI / 4;
+    markerGroup.add(g);
+    return g;
+  }
+  function makeTurret() {
+    var g = new T.Group();
+    g.add(box(0.7, 0.3, 0.7, 0x3d4a66, 0, 0.15, 0));
+    g.add(box(0.5, 0.36, 0.5, 0x5f7399, 0, 0.48, 0));
+    var head = new T.Group(); head.position.y = 0.78;
+    head.add(box(0.44, 0.26, 0.44, 0x8aa0c8, 0, 0, 0));
+    head.add(box(0.12, 0.12, 0.42, 0x2b3346, 0, 0.02, -0.38));
+    head.add(box(0.1, 0.1, 0.06, 0xff5d5d, 0, 0.16, 0.0, true));
+    g.add(head); g.userData.head = head;
+    return g;
   }
   function makeFlag() {
     var g = new T.Group();
@@ -464,8 +511,8 @@ var VIEW = (function () {
       var h = hs[z][x];
       if (h < 1 || h !== minH || blocks[x + ',' + (h - 1) + ',' + z] !== 'grass') continue;
       if (blocks[x + ',' + h + ',' + z]) continue;
-      if (busy[x + ',' + z] || r() > 0.28) continue;
-      var d = S.decor;
+      if (busy[x + ',' + z] || r() > (st && st.arena ? 0.16 : 0.28)) continue;
+      var d = st && st.arena ? 'flower' : S.decor; // じっせんモードはどこでも歩くので、じゃまに見えるかざりは置かない
       if (d === 'flower') {
         var f = box(0.12, 0.12, 0.12, cols[Math.floor(r() * cols.length)], x + 0.2 + r() * 0.6, h + 0.12, z + 0.2 + r() * 0.6);
         add(f); add(box(0.04, 0.12, 0.04, 0x2f8f3a, f.position.x, h + 0.05, f.position.z));
@@ -665,7 +712,7 @@ var VIEW = (function () {
   var ENEMY_LOOK = {
     normal: { c: 0x9b59ff }, swarm: { c: 0x63d35a, s: 0.62 }, armor: { c: 0x8a95a8, plate: 0x4a5366 },
     shield: { c: 0x4a7dff, shield: true }, heat: { c: 0xff6a2a, flame: true }, fly: { c: 0x6a3fa0, wing: true },
-    mult: { c: 0x1fb5a8 }, split: { c: 0xa6e34a }, healer: { c: 0xffe1ef, cross: true }, chaser: { c: 0x2b2b38, eye: 0xff3b3b }
+    mult: { c: 0x1fb5a8 }, split: { c: 0xa6e34a }, healer: { c: 0xffe1ef, cross: true }, chaser: { c: 0x2b2b38, eye: 0xff3b3b }, sapper: { c: 0xc07a2a, helmet: true }
   };
   function makeEnemy(e) {
     var L = ENEMY_LOOK[e.t] || ENEMY_LOOK.normal, s = (L.s || 0.85) * (e.small ? 0.7 : 1);
@@ -686,6 +733,11 @@ var VIEW = (function () {
     if (L.shield) b.add(box(0.7, 0.56, 0.06, 0xffd34d, 0, 0.36, -0.36));
     if (L.flame) { b.add(box(0.22, 0.22, 0.22, 0xffd34d, 0, 0.72, 0, true)); b.add(box(0.12, 0.16, 0.12, 0xff3b1a, 0, 0.86, 0, true)); }
     if (L.wing) { b.add(box(0.36, 0.06, 0.3, shade(L.c, 0.8), -0.44, 0.44, 0.04)); b.add(box(0.36, 0.06, 0.3, shade(L.c, 0.8), 0.44, 0.44, 0.04)); body.position.y = 0.4; }
+    if (L.helmet) {
+      b.add(box(0.5, 0.12, 0.5, 0xffd34d, 0, 0.64, 0)); b.add(box(0.12, 0.08, 0.12, 0xfff2a8, 0, 0.66, -0.26, true));
+      var pk = new T.Group(); pk.add(box(0.05, 0.5, 0.05, 0x7a4a20, 0, 0, 0)); pk.add(box(0.36, 0.07, 0.07, 0x9aa0aa, 0, 0.24, 0));
+      pk.position.set(0.38, 0.4, -0.05); pk.rotation.z = -0.5; b.add(pk);
+    }
     if (L.cross) { b.add(box(0.26, 0.08, 0.02, 0x2fc26a, 0, 0.22, -0.285, true)); b.add(box(0.08, 0.26, 0.02, 0x2fc26a, 0, 0.22, -0.285, true)); }
     var lb = makeLabel(hpText(e), '#3a1030', '#ffffff', 0.46);
     lb.position.set(0, 1.12, 0); g.add(lb);
@@ -740,6 +792,7 @@ var VIEW = (function () {
     cam.dist = rad / Math.sin(f);
     cam.follow = rad > 7 ? 0.6 : 0.3;
     cam.zoom = rad > 7 ? 0.72 : (titleMode ? 0.8 : 0.95);
+    if (st.arena) { cam.zoom = 0.98; cam.follow = 0.2; } // じっせんモード：はじめは全体が見えるように
     if (titleMode) cam.center.y += rad * 0.55;
     if (snap) {
       cam.az = cam.azGoal = AZ0; cam.el = cam.elGoal = EL0; cam.uz = cam.uzGoal = 1;
@@ -961,14 +1014,23 @@ var VIEW = (function () {
   function play(rec, speed) {
     var dur = 360 / (speed || 1), ps = [];
     (rec.acts || []).forEach(function (a) { var R = robots[a.rid]; if (R) ps.push(playAct(R, a, dur)); });
+    var tDelay = rec.acts && rec.acts.length ? dur * 0.25 : 0;
     (rec.ev || []).forEach(function (ev) {
-      if (ev.type === 'magma') {
+      if (ev.type === 'spawn') {
+        var E0 = makeEnemy(ev.e); enemies[ev.e.id] = E0; E0.group.scale.set(0.01, 0.01, 0.01);
+        ps.push(tween(dur * 0.5, function (q) { var s = Math.max(0.01, q); E0.group.scale.set(s, s, s); }).then(function () {
+          burst(ev.e.x + 0.5, ev.e.y + 0.5, ev.e.z + 0.5, [0xb04dff, 0xffffff], 8, { speed: 1, up: 1.6, life: 0.5, size: 0.08, glow: true });
+        }));
+      } else if (ev.type === 'tshot') {
+        ps.push(tween(dur * 0.3, function () {}, tDelay).then(function () { return playTurretShot(ev, dur); }));
+      } else if (ev.type === 'magma') {
         ps.push(tween(dur * 0.5, function () {}, dur * 0.3).then(function () {
           var m = addMagmaMesh(ev.x, ev.y, ev.z), s0 = 0.2;
           return tween(dur * 0.4, function (q) { var s = s0 + (1 - s0) * q; m.scale.set(s, 0.86 * s, s); });
         }));
       }
     });
+    (rec.tacts || []).forEach(function (ta) { ps.push(tween(dur * 0.25, function () {}, tDelay).then(function () { return playTurretAct(ta, dur); })); });
     var enDelay = rec.acts && rec.acts.length ? dur * 0.3 : 0;
     (rec.en || []).forEach(function (e) { ps.push(playEnemy(e, dur * 0.75, enDelay)); });
     return Promise.all(ps).then(function () {
@@ -1014,6 +1076,41 @@ var VIEW = (function () {
         var s = Math.sin(p * Math.PI);
         g.position.set(A3.x + dx * s, A3.y + (k === 'jump' ? s * 0.4 : 0), A3.z + dz * s);
       }));
+    } else if (k === 'pick' && a.events.some(function (ev) { return ev.type === 'pickTurret'; })) {
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'pickTurret') return;
+        var m = makeTurret(); m.scale.set(0.6, 0.6, 0.6);
+        var start = new T.Vector3(ev.from.x + 0.5, ev.from.y + 0.94, ev.from.z + 0.5);
+        m.position.copy(start); markerGroup.add(m);
+        var dp = R.group.position; popText(start.x, start.y + 1, start.z, '-' + ev.cost + 'pt', '#5a2a2a', '#ffffff');
+        promises.push(tween(dur, function (p) {
+          var t = R.slot.getWorldPosition(new T.Vector3());
+          m.position.lerpVectors(start, t, ease(p)); m.position.y += Math.sin(p * Math.PI) * 0.3;
+        }).then(function () {
+          markerGroup.remove(m); R.slot.add(m); m.position.set(0, -0.2, 0); m.rotation.y = 0; R.carry = m;
+        }));
+      });
+    } else if (k === 'drop' && a.events.some(function (ev) { return ev.type === 'dropTurret' || ev.type === 'turretVoid'; })) {
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'dropTurret' && ev.type !== 'turretVoid') return;
+        var m = R.carry; if (!m) return;
+        var wpos = R.slot.getWorldPosition(new T.Vector3());
+        R.slot.remove(m); markerGroup.add(m); m.position.copy(wpos); R.carry = null;
+        var mid = new T.Vector3(ev.to.x + 0.5, from.y, ev.to.z + 0.5), start = wpos.clone();
+        promises.push(tween(dur * 0.7, function (p) {
+          m.position.lerpVectors(start, mid, ease(p)); var s = 0.6 + 0.4 * p; m.scale.set(s, s, s);
+        }).then(function () {
+          var y0 = m.position.y, y1 = ev.type === 'dropTurret' ? ev.to.y : y0 - 8;
+          var after = function () {
+            if (ev.type === 'turretVoid') { m.visible = false; return; }
+            turretObjs[ev.id] = m; m.userData.head.rotation.y = -(ev.d || 0) * Math.PI / 2;
+            if (ev.prog) { var lp = box(0.16, 0.16, 0.16, 0x65f6ff, 0, 1.0, 0, true); m.add(lp); }
+            burst(ev.to.x + 0.5, ev.to.y + 0.3, ev.to.z + 0.5, [0x8aa0c8, 0xffd34d], 8, { speed: 1, up: 1.6, life: 0.5, size: 0.08 });
+          };
+          if (Math.abs(y1 - y0) < 0.01) { after(); return; }
+          return tween(ev.type === 'dropTurret' ? Math.max(100, dur * 0.4 * Math.sqrt(y0 - y1)) : 700, function (p) { m.position.y = y0 + (y1 - y0) * p * p; }).then(after);
+        }));
+      });
     } else if (k === 'pick') {
       a.events.forEach(function (ev) {
         if (ev.type !== 'pick') return;
@@ -1126,6 +1223,21 @@ var VIEW = (function () {
     } else {
       promises.push(tween(dur * 0.6, function (p) { R.head.rotation.y = Math.sin(p * Math.PI * 2) * 0.3; }));
     }
+    // 実践モード：コイン・ブロックを買う
+    a.events.forEach(function (ev) {
+      if (ev.type === 'coin') {
+        var C0 = coinObjs[ev.id]; if (!C0) return;
+        promises.push(tween(dur * 0.4, function () {}, dur * 0.6).then(function () {
+          delete coinObjs[ev.id];
+          var cp = C0.position;
+          burst(cp.x, cp.y + 0.5, cp.z, [0xffd34d, 0xffffff], 10, { speed: 1.2, up: 2.4, life: 0.6, size: 0.08, glow: true });
+          popText(cp.x, cp.y + 1.2, cp.z, '+' + ev.val, '#ffd34d', '#3a2400');
+          return tween(dur * 0.5, function (q) { C0.position.y = cp.y + q * 0.8; var s = 1 - q; C0.scale.set(s, s, s); }).then(function () { markerGroup.remove(C0); });
+        }));
+      } else if (ev.type === 'buy') {
+        var bp = R.group.position; popText(bp.x, bp.y + 1.5, bp.z, '-' + ev.cost + 'pt', '#5a2a2a', '#ffffff');
+      }
+    });
     // スイッチ
     a.events.forEach(function (ev) {
       if (ev.type !== 'switch') return;
@@ -1195,15 +1307,55 @@ var VIEW = (function () {
         if (ev.killed) {
           burst(op.x, op.y + 0.45, op.z, obj.exact ? [0x7fe9ff, 0xffffff, 0xb48cff] : [0x6d6874, 0x9a94a2, 0x3c3842], 22, { speed: 2.2, up: 3, life: 0.9, size: 0.13, glow: obj.exact });
           markerGroup.remove(obj.group); delete rocks[ev.id];
+          if (ev.pts) popText(op.x, op.y + 1.3, op.z, '+' + ev.pts, '#ffd34d', '#3a2400');
         }
       } else {
         obj.hp = ev.hp; setLabel(obj.label, hpText({ hp: ev.hp, armor: obj.armor, mult: obj.mult }));
         flash(obj.body);
         if (ev.killed) killEnemyMesh(ev.id, dur);
+        if (ev.pts) { var kp = obj.group.position; popText(kp.x, kp.y + 1.3, kp.z, '+' + ev.pts, '#ffd34d', '#3a2400'); }
         (ev.spawn || []).forEach(function (s) { enemies[s.id] = makeEnemy({ t: 'split', x: s.x, y: s.y, z: s.z, d: s.d, hp: s.hp, small: true }); burst(s.x + 0.5, s.y + 0.4, s.z + 0.5, 0xa6e34a, 6, { speed: 1, up: 1.5, life: 0.4, size: 0.08 }); });
       }
     });
     return Promise.all([recoil, shot, hit]);
+  }
+  function playTurretAct(a, dur) {
+    var T0 = turretObjs[a.tid]; if (!T0) return Promise.resolve();
+    var hd = T0.userData.head;
+    if (a.kind === 'turn') {
+      var a0 = -a.from.d * Math.PI / 2, dd = a.to.d - a.from.d;
+      if (dd === 3) dd = -1; if (dd === -3) dd = 1;
+      var a1 = a0 - dd * Math.PI / 2;
+      return tween(dur * 0.7, function (p) { hd.rotation.y = a0 + (a1 - a0) * ease(p); });
+    }
+    if (a.kind !== 'attack') return tween(dur * 0.5, function (p) { hd.position.y = 0.78 + Math.sin(p * Math.PI) * 0.04; });
+    var ev = a.events[0] || { dist: 5 };
+    var dx = SIM.DX[a.from.d], dz = SIM.DZ[a.from.d];
+    var E = ev.kind === 'enemy' ? enemies[ev.id] : ev.kind === 'rock' ? rocks[ev.id] : null;
+    var to = { x: a.from.x + dx * ev.dist, y: a.from.y, z: a.from.z + dz * ev.dist };
+    return playTurretShot({ tid: a.tid, eid: ev.kind === 'enemy' ? ev.id : -1, rid: ev.kind === 'rock' ? ev.id : -1, from: a.from, to: to, hp: ev.hp, pts: ev.pts, killed: ev.killed, miss: !ev.kind, bounce: ev.bounce || ev.blocked, kind: ev.kind, obj: E }, dur);
+  }
+  function playTurretShot(ev, dur) {
+    var T0 = turretObjs[ev.tid], E = ev.obj !== undefined ? ev.obj : enemies[ev.eid];
+    if (T0) T0.userData.head.rotation.y = Math.atan2(-(ev.to.x - ev.from.x), -(ev.to.z - ev.from.z));
+    var A = new T.Vector3(ev.from.x + 0.5, ev.from.y + 0.8, ev.from.z + 0.5);
+    var B = E ? E.group.position.clone().add(new T.Vector3(0, 0.4, 0)) : new T.Vector3(ev.to.x + 0.5, ev.to.y + 0.4, ev.to.z + 0.5);
+    var len = A.distanceTo(B);
+    var m = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 1, 6), new T.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }));
+    m.position.copy(A).lerp(B, 0.5); m.scale.set(1, len, 1);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+    fxGroup.add(m);
+    return tween(dur * 0.35, function (q) { m.material.opacity = 0.9 * (1 - q); }).then(function () {
+      fxGroup.remove(m);
+      burst(B.x, B.y, B.z, [0xffe066, 0xffffff], 5, { speed: 1, up: 1.2, life: 0.35, size: 0.06, glow: true });
+      if (ev.miss || ev.bounce) return;
+      if (ev.kind === 'rock') {
+        if (E) setLabel(E.label, String(ev.hp));
+        if (ev.killed && E) { burst(B.x, B.y, B.z, [0x6d6874, 0x9a94a2, 0xffffff], 18, { speed: 2, up: 3, life: 0.8, size: 0.12 }); markerGroup.remove(E.group); delete rocks[ev.rid]; }
+      } else if (E) { E.hp = ev.hp; setLabel(E.label, hpText({ hp: ev.hp, armor: E.armor, mult: E.mult })); flash(E.body); }
+      if (ev.pts) popText(B.x, B.y + 0.8, B.z, '+' + ev.pts, '#ffd34d', '#3a2400');
+      if (ev.killed && ev.kind !== 'rock') killEnemyMesh(ev.eid, dur);
+    });
   }
   function killEnemyMesh(id, dur) {
     var E = enemies[id]; if (!E) return;
@@ -1240,7 +1392,13 @@ var VIEW = (function () {
           return flash(E.body);
         }));
       } else if (ev.type === 'die') {
-        ps.push(tween(dur * 0.3, function () {}, delay + dur).then(function () { killEnemyMesh(e.id, dur); }));
+        ps.push(tween(dur * 0.3, function () {}, delay + dur).then(function () { if (ev.pts) { var dp = g.position; popText(dp.x, dp.y + 1.3, dp.z, '+' + ev.pts, '#ffd34d', '#3a2400'); } killEnemyMesh(e.id, dur); }));
+      } else if (ev.type === 'ebreak') {
+        // 工兵がかべをこわす
+        ps.push(tween(dur * 0.5, function (p) { E.body.rotation.x = -Math.sin(p * Math.PI) * 0.5; }, delay).then(function () {
+          delete blocks[ev.x + ',' + ev.y + ',' + ev.z]; rebuildBlocks();
+          burst(ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, MATS.colors[ev.block] || 0x8b5a2b, 14, { speed: 1.8, up: 2.6, life: 0.7, size: 0.13 });
+        }));
       } else if (ev.type === 'heal') {
         var O = enemies[ev.id];
         if (O) { var op = O.group.position; popText(op.x, op.y + 1.4, op.z, '+' , '#2fc26a', '#ffffff'); setLabel(O.label, hpText({ hp: ev.hp, armor: O.armor, mult: O.mult })); }

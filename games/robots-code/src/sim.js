@@ -41,6 +41,10 @@
     exprMove: '式の中の関数では、ロボットは動けない',
     enemyHit: '敵にぶつかった',
     enemyReach: '敵にきょてんまで来られてしまった',
+    noPoints: 'ポイントが足りない',
+    noPointsStart: 'プログラムのコストが、持っているポイントより多い',
+    noTurret: 'もうタレットを受け取れない',
+    leftCoin: 'まだコインが残っている',
     magma: 'マグマに入ってしまった',
     laser: 'レーザーに当たった',
     tooMuch: '1回にためられるエネルギーの数をこえた（減らして、ためたよ）',
@@ -60,7 +64,24 @@
     limit: 'くり返しが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
-  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1 };
+  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1, noPoints: 1, noTurret: 1 };
+
+  /* ---------- 実践モード：コスト・ポイント・タレット ---------- */
+  // ブロックのコスト（作るときに払う）。「前に進む 5」も1つ分。くり返しや関数でまとめると安くなる
+  var COST = { fwd: 1, right: 1, left: 1, jump: 1, pick: 1, drop: 1, place: 1, dig: 1, attack: 1, wait: 1, energy: 1, say: 1, swap: 1, write: 1, wd: 1, signal: 1, waitSig: 1, call: 1, ret: 1,
+    rep: 3, if: 3, while: 3, until: 3, set: 2, add: 2, sub: 2 };
+  var TURRET = { cost: 5, dmg: 2, range: 2, pdmg: 3 }; // pdmg：プログラムで動かすタレットが「うつ」ときの強さ（前の5マス先まで）
+  var REWARD = { normal: 5, swarm: 2, chaser: 6, armor: 8, shield: 8, heat: 6, fly: 6, split: 2, sapper: 6, crystal: 3, hidden: 8 };
+  function listCost(list) {
+    var c = 0;
+    (list || []).forEach(function (n) { c += COST[n.op] != null ? COST[n.op] : 1; if (n.body) c += listCost(n.body); if (n.els) c += listCost(n.els); });
+    return c;
+  }
+  function progCost(st, proj) {
+    var p = normProject(st, proj), c = 0, seen = {};
+    tabsFor(st).forEach(function (t) { if (seen[t.key]) return; seen[t.key] = 1; c += listCost(p[t.key]); });
+    return c;
+  }
   var ACTIONS = { fwd: 1, right: 1, left: 1, jump: 1, pick: 1, drop: 1, place: 1, dig: 1, wait: 1, attack: 1, swap: 1, say: 1, write: 1, wd: 1 };
   var OPS2 = { '+': 1, '-': 1, '×': 1, '÷': 1, '%': 1 };
   var CMP = { '=': 1, '<': 1, '>': 1, '≠': 1, '≦': 1, '≧': 1 };
@@ -155,6 +176,7 @@
     else rs.forEach(function (r, i) { tabs.push({ key: 'r' + i, kind: 'robot', rids: [i], type: r.t }); });
     if (st.wpalette && rs.some(function (r) { return r.t === 'weapon'; })) tabs.push({ key: 'weapon', kind: 'weapon' });
     (st.funcs || []).forEach(function (f) { tabs.push({ key: f.name, kind: 'func', params: f.params || [] }); });
+    if (st.tprog) tabs.push({ key: 'T', kind: 'turret' });
     return tabs;
   }
   // ノードの並び（id あり）はそのまま、短い書き方や保存した形はノードにする
@@ -194,7 +216,7 @@
   var ENEMY = {
     normal: { hp: 6 }, swarm: { hp: 2 }, armor: { hp: 6, armor: 3, heavy: true }, shield: { hp: 6, shield: true },
     heat: { hp: 6, heat: true }, fly: { hp: 4, fly: true }, mult: { hp: 6, mult: 3 }, split: { hp: 8, split: true },
-    healer: { hp: 5, heal: 2 }, chaser: { hp: 6, chase: true }
+    healer: { hp: 5, heal: 2 }, chaser: { hp: 6, chase: true }, sapper: { hp: 6, dig: true }
   };
 
   // ステージから最初の世界を作る
@@ -248,9 +270,19 @@
     (st.lasers || []).forEach(function (g) { w.lasers = w.lasers || []; w.lasers.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
     (st.gates || []).forEach(function (g) { w.gates = w.gates || []; w.gates.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
     if (st.defend) w.defend = { x: st.defend[0], z: st.defend[1], turns: st.defend[2] };
+    if (st.arena) {
+      w.arena = true;
+      w.coins = (st.coins || []).map(function (c, i) { return { id: i, x: c[0], z: c[1], y: top(c[0], c[1]), val: c[2] || 3, got: false }; });
+      w.depots = (st.depots || []).map(function (c, i) { return { id: i, x: c[0], z: c[1], y: top(c[0], c[1]) }; });
+      w.turrets = [];
+      w.bcost = st.blockCost || 0;
+      w.tcfg = { cost: (st.turret && st.turret.cost) || TURRET.cost, dmg: (st.turret && st.turret.dmg) || TURRET.dmg, range: (st.turret && st.turret.range) || TURRET.range, max: (st.turret && st.turret.max) || 99, pdmg: (st.turret && st.turret.pdmg) || TURRET.pdmg };
+      w.spawns = (st.spawns || []).map(function (sp) { return { turn: sp[0], x: sp[1], z: sp[2], t: sp[3] || 'normal', hp: sp[4] || 0, done: false }; });
+      w.gatesE = (st.spawns || []).reduce(function (a, sp) { var k = sp[1] + ',' + sp[2]; if (a.indexOf(k) < 0) a.push(k); return a; }, []).map(function (k) { var q = k.split(',').map(Number); return { x: q[0], z: q[1], y: top(q[0], q[1]) }; });
+    }
     (st.enemies || []).forEach(function (e, i) {
       var def = ENEMY[e.t] || ENEMY.normal;
-      var en = { id: i, t: e.t, x: e.at[0], z: e.at[1], y: e.y != null ? e.y : top(e.at[0], e.at[1]), d: e.d || 0, hp: e.hp || def.hp, armor: e.armor != null ? e.armor : (def.armor || 0), shield: !!def.shield, heat: !!def.heat, fly: !!def.fly, mult: e.mult || def.mult || 0, split: !!def.split, heal: def.heal || 0, chase: !!def.chase, heavy: !!def.heavy, path: e.path || null, pi: 0, pd: 1, alive: true, stuck: false, wait: e.wait || 0 };
+      var en = { id: i, t: e.t, x: e.at[0], z: e.at[1], y: e.y != null ? e.y : top(e.at[0], e.at[1]), d: e.d || 0, hp: e.hp || def.hp, armor: e.armor != null ? e.armor : (def.armor || 0), shield: !!def.shield, heat: !!def.heat, fly: !!def.fly, mult: e.mult || def.mult || 0, split: !!def.split, heal: def.heal || 0, chase: !!def.chase, heavy: !!def.heavy, dig: !!def.dig, path: e.path || null, pi: 0, pd: 1, alive: true, stuck: false, wait: e.wait || 0 };
       en.max = en.hp;
       w.enemies.push(en);
     });
@@ -300,7 +332,17 @@
       }
       return false;
     }
-    function solid(x, y, z) { return !!block(x, y, z) || !!cargoAt(x, y, z) || !!rockAt(x, y, z) || gateClosed(x, y, z); }
+    function turretAt(x, y, z) {
+      if (!w.turrets) return null;
+      for (var i = 0; i < w.turrets.length; i++) { var t = w.turrets[i]; if (t.x === x && t.z === z && (y === t.y || y === t.y + 1)) return t; }
+      return null;
+    }
+    function depotAt(x, y, z) {
+      if (!w.depots) return null;
+      for (var i = 0; i < w.depots.length; i++) { var d = w.depots[i]; if (d.x === x && d.z === z && (y === d.y || y === d.y + 1)) return d; }
+      return null;
+    }
+    function solid(x, y, z) { return !!block(x, y, z) || !!cargoAt(x, y, z) || !!rockAt(x, y, z) || gateClosed(x, y, z) || !!turretAt(x, y, z) || !!depotAt(x, y, z); }
     function landY(x, y, z) {
       while (true) {
         if (y - 1 < 0) return null;
@@ -554,6 +596,16 @@
         act.kind = 'pick';
         var f = front(r);
         if (r.carry !== null) fail(act, 'already');
+        var dp = w.arena && inMap(f.x, f.z) ? depotAt(f.x, r.y, f.z) : null;
+        if (dp) {
+          // タレット置き場：ポイントを払ってタレットを受け取る
+          var placed = w.turrets.length + w.robots.filter(function (q) { return q.carry === 'T'; }).length;
+          if (placed >= w.tcfg.max) fail(act, 'noTurret');
+          if (w.points < w.tcfg.cost) fail(act, 'noPoints');
+          w.points -= w.tcfg.cost; w.spent += w.tcfg.cost; r.carry = 'T';
+          act.events.push({ type: 'pickTurret', from: { x: dp.x, y: dp.y, z: dp.z }, cost: w.tcfg.cost, pts: w.points });
+          return;
+        }
         var c = inMap(f.x, f.z) ? cargoAt(f.x, r.y, f.z) : null;
         if (!c) fail(act, 'noCargo');
         c.held = true; r.carry = c.id;
@@ -564,6 +616,19 @@
         var f = front(r);
         if (r.carry === null) fail(act, 'nothing');
         if (!inMap(f.x, f.z) || solid(f.x, r.y, f.z) || robotAt(f.x, r.y, f.z, r) || enemyAt(f.x, r.y, f.z)) fail(act, 'blocked');
+        if (r.carry === 'T') {
+          var ty = landY(f.x, r.y, f.z);
+          if (ty === null || w.magma[K(f.x, ty, f.z)]) { r.carry = null; act.events.push({ type: 'turretVoid', to: { x: f.x, y: r.y, z: f.z } }); fail(act, 'cargoVoid'); }
+          var tu = { id: w.turrets.length, x: f.x, y: ty, z: f.z, d: r.d, t: 'turret', carry: null, alive: true, born: w.turn };
+          // 🗼タレットのプログラムがあれば、置いたタレットはそれぞれそのプログラムで動く（向きは運ぶロボと同じ）
+          if (st.tprog && proj.T && proj.T.length) {
+            tu.ctx = { r: tu, vars: { apple: 0, banana: 0, grape: 0, melon: 0, cherry: 0 }, frames: [], tab: 'T', done: false, it: {}, turret: true };
+            tu.ctx.gen = gList(tu.ctx, proj.T);
+          }
+          w.turrets.push(tu); r.carry = null;
+          act.events.push({ type: 'dropTurret', id: tu.id, to: { x: tu.x, y: tu.y, z: tu.z }, d: tu.d, prog: !!tu.ctx, fall: r.y - ty });
+          return;
+        }
         var c = w.cargos[r.carry];
         var ly = landY(f.x, r.y, f.z);
         if (ly === null || w.magma[K(f.x, ly, f.z)]) { act.events.push({ type: 'dropVoid', id: c.id, to: { x: f.x, y: r.y, z: f.z } }); fail(act, 'cargoVoid'); }
@@ -573,9 +638,16 @@
       place: function (act, r, n) {
         act.kind = 'place';
         var f = front(r), y = n.where === 'below' ? r.y - 1 : n.where === 'above' ? r.y + 1 : r.y;
-        if (w.inv <= 0) fail(act, 'noBlocks');
+        var buy = w.arena && w.inv <= 0 && w.bcost;
+        if (w.inv <= 0 && !buy) fail(act, 'noBlocks');
         if (!inMap(f.x, f.z) || y < 0 || y > MAX_Y) fail(act, 'cantPlace');
         if (solid(f.x, y, f.z) || enemyAt(f.x, y, f.z) || robotAt(f.x, y, f.z)) fail(act, 'occupied');
+        if (buy) {
+          // 実践モード：ブロックがなくなったら、ポイントで買って置く
+          if (w.points < w.bcost) fail(act, 'noPoints');
+          w.points -= w.bcost; w.spent += w.bcost; w.bought++; w.inv++;
+          act.events.push({ type: 'buy', cost: w.bcost, pts: w.points });
+        }
         w.blocks[K(f.x, y, f.z)] = 'placed';
         if (w.magma[K(f.x, y, f.z)]) { delete w.magma[K(f.x, y, f.z)]; act.events.push({ type: 'unmagma', x: f.x, y: y, z: f.z }); }
         w.inv--;
@@ -622,7 +694,7 @@
           if (o.hidden) { w.answer = 0; ev.ans = 0; }
           var dmg = Math.max(0, wres.E);
           o.hp -= dmg; ev.dmg = dmg;
-          if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; }
+          if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; reward(ev, o.hidden ? REWARD.hidden : REWARD.crystal, true); }
           ev.hp = o.hp;
         } else {
           if (o.shield && (o.d + 2) % 4 === r.d) { ev.blocked = 1; fail(act, 'shielded'); }
@@ -674,8 +746,10 @@
         if (enemyAt(r.x, r.y, r.z)) fail(act, 'enemyHit');
       }
     };
+    function reward(ev, v, rock) { if (!w.arena || !v) return; w.points += v; w.earned += v; if (rock) w.broke++; else w.kills++; ev.pts = v; ev.total = w.points; }
     function killEnemy(o, ev) {
       o.alive = false; o.hp = 0; ev.killed = 1;
+      reward(ev, REWARD[o.t] || 2);
       if (o.split && !o.child) {
         var hp = Math.max(1, Math.floor(o.max / 2)), kids = [];
         [(o.d + 1) % 4, (o.d + 3) % 4].forEach(function (d) {
@@ -719,7 +793,47 @@
       }
       return null;
     }
+    // 工兵：こわせるかべ（土・草・置いたブロック）は、こわして進む道も考える（こわすのに1ターン多くかかる）
+    function digWall(x, y, z) { var t = block(x, y, z); return t && breakable(t) && !cargoAt(x, y, z) ? { x: x, y: y, z: z } : null; }
+    function digStep(e, goal) {
+      var best = {}, q = [{ x: e.x, z: e.z, y: e.y, c: 0, first: null }];
+      best[e.x + ',' + e.z] = 0;
+      while (q.length) {
+        var mi = 0; for (var i = 1; i < q.length; i++) if (q[i].c < q[mi].c) mi = i;
+        var c = q.splice(mi, 1)[0];
+        if (c.x === goal.x && c.z === goal.z) return c.first;
+        if (c.c > 120) continue;
+        for (var d = 0; d < 4; d++) {
+          var nx = c.x + DX[d], nz = c.z + DZ[d], kk = nx + ',' + nz;
+          if (!inMap(nx, nz)) continue;
+          var ny = canEnemyEnter({ x: c.x, y: c.y, z: c.z, heavy: e.heavy, fly: e.fly }, nx, nz), cost = 1, brk = null;
+          if (ny === null) {
+            // 前のかべの上のブロックをこわせば、1だんのぼれる
+            brk = solid(nx, c.y, nz) ? digWall(nx, c.y + 1, nz) : null;
+            if (!brk || solid(c.x, c.y + 1, c.z) || solid(nx, c.y + 2, nz)) continue;
+            ny = c.y + 1; cost = 2;
+          }
+          if (ny < 0) continue;
+          if (w.magma[K(nx, ny, nz)] && !e.heat) continue;
+          var nc = c.c + cost;
+          if (best[kk] != null && best[kk] <= nc) continue;
+          best[kk] = nc;
+          q.push({ x: nx, z: nz, y: ny, c: nc, first: c.first || { x: nx, z: nz, brk: brk } });
+        }
+      }
+      return null;
+    }
     function enemyNext(e) {
+      if (e.dig && (e.toBase || e.chase)) {
+        if (e.toBase && w.defend) return digStep(e, { x: w.defend.x, z: w.defend.z });
+        var bd = null;
+        w.robots.forEach(function (r) { if (!r.alive) return; var p = digStep(e, r); if (p && !bd) bd = p; });
+        return bd;
+      }
+      if (e.toBase && w.defend) {
+        var pb = bfsStep(e, { x: w.defend.x, z: w.defend.z });
+        return pb ? { x: pb.x, z: pb.z } : null;
+      }
       if (e.chase) {
         var best = null;
         w.robots.forEach(function (r) {
@@ -747,12 +861,20 @@
         }
         if (e.wait > 0) { e.wait--; rec.to = rec.from; return; }
         var nx = e.stuck ? null : enemyNext(e);
+        if (nx && nx.brk && block(nx.brk.x, nx.brk.y, nx.brk.z)) {
+          // 工兵：かべをこわす（このターンは動かない）
+          var bt = block(nx.brk.x, nx.brk.y, nx.brk.z);
+          delete w.blocks[K(nx.brk.x, nx.brk.y, nx.brk.z)];
+          e.d = nx.x > e.x ? 1 : nx.x < e.x ? 3 : nx.z > e.z ? 2 : 0; rec.kind = 'turn';
+          rec.events.push({ type: 'ebreak', x: nx.brk.x, y: nx.brk.y, z: nx.brk.z, block: bt });
+          nx = null;
+        }
         if (nx) {
           var d = nx.x > e.x ? 1 : nx.x < e.x ? 3 : nx.z > e.z ? 2 : 0;
           var ny = canEnemyEnter(e, nx.x, nx.z);
           var other = ny !== null && ny >= 0 && enemyAt(nx.x, ny, nx.z);
           if (ny === null || other) {
-            if (!e.chase) e.pd = -e.pd;
+            if (!e.chase && !e.toBase) e.pd = -e.pd;
             e.d = d; rec.kind = 'turn';
           } else if (ny < 0) {
             e.d = d; e.x = nx.x; e.z = nx.z; e.alive = false; rec.kind = 'fallVoid';
@@ -778,8 +900,78 @@
           var rec = null; cur.en.forEach(function (x) { if (x.id === e.id) rec = x; });
           if (!rec) { rec = { id: e.id, from: { x: e.x, y: e.y, z: e.z, d: e.d }, to: { x: e.x, y: e.y, z: e.z, d: e.d }, kind: 'stay', events: [] }; cur.en.push(rec); }
           rec.events.push({ type: 'burn', hp: Math.max(0, e.hp) });
-          if (e.hp <= 0) { e.alive = false; e.hp = 0; rec.events.push({ type: 'die' }); }
+          if (e.hp <= 0) { e.alive = false; e.hp = 0; var dv = { type: 'die' }; reward(dv, REWARD[e.t] || 2); rec.events.push(dv); }
         }
+      });
+    }
+    // タレット：まわり（ななめもふくむ）の一番近い敵を毎ターンうつ
+    // プログラムで動くタレット：向きをかえる・うつ・待つ（うつのは前の5マス先までの最初の敵か岩）
+    function turretAct(t, node) {
+      var ctx = t.ctx, act = { tid: t.id, tab: 'T', nodeId: node.id, op: node.op, from: { x: t.x, y: t.y, z: t.z, d: t.d }, events: [] };
+      if (ctx.pend && hasKey(ctx.pend)) act.conds = ctx.pend;
+      if (hasKey(ctx.it)) { act.iters = {}; for (var ik in ctx.it) act.iters[ik] = ctx.it[ik].slice(); }
+      ctx.pend = null; ctx.lastAct = act;
+      cur.tacts.push(act);
+      EVM = {};
+      if (node.op === 'right') { act.kind = 'turn'; t.d = (t.d + 1) % 4; }
+      else if (node.op === 'left') { act.kind = 'turn'; t.d = (t.d + 3) % 4; }
+      else if (node.op === 'attack') {
+        act.kind = 'attack';
+        var tg = target(t), dm0 = w.tcfg.pdmg;
+        if (!tg) act.events.push({ type: 'tbeam', dist: RANGE });
+        else {
+          var o = tg.o, ev = { type: 'tbeam', dist: tg.dist, kind: tg.kind, id: o.id, E: dm0 };
+          act.events.push(ev);
+          if (tg.kind === 'rock') {
+            if (o.exact && dm0 !== o.hp) ev.bounce = 1;
+            else { o.hp -= dm0; ev.dmg = dm0; if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; reward(ev, REWARD.crystal, true); } }
+            ev.hp = o.hp;
+          } else if (o.shield && (o.d + 2) % 4 === t.d) ev.blocked = 1;
+          else {
+            var dm = Math.max(0, dm0 - (o.armor || 0));
+            o.hp -= dm; ev.dmg = dm;
+            if (o.hp <= 0) killEnemy(o, ev);
+            ev.hp = Math.max(0, o.hp);
+          }
+        }
+      } else act.kind = 'wait';
+      if (hasKey(EVM)) act.wconds = EVM;
+      act.to = { x: t.x, y: t.y, z: t.z, d: t.d };
+    }
+    function stepTurrets() {
+      if (!w.turrets || !w.turrets.length) return;
+      w.turrets.forEach(function (t) {
+        if (t.born === w.turn) return; // 置いたターンはまだ動かない
+        if (t.ctx) { var tn = nextAction(t.ctx); if (tn) turretAct(t, tn); return; }
+        var best = null, bd = 1e9;
+        w.enemies.forEach(function (e) {
+          if (!e.alive) return;
+          var d = Math.max(Math.abs(e.x - t.x), Math.abs(e.z - t.z));
+          if (d > w.tcfg.range || Math.abs(e.y - t.y) > 1) return;
+          var sc = d * 100 + e.hp;
+          if (sc < bd) { bd = sc; best = e; }
+        });
+        if (!best) return;
+        var ev = { type: 'tshot', tid: t.id, eid: best.id, from: { x: t.x, y: t.y, z: t.z }, to: { x: best.x, y: best.y, z: best.z } };
+        var dm = Math.max(0, w.tcfg.dmg - (best.armor || 0));
+        best.hp -= dm; ev.dmg = dm;
+        if (best.hp <= 0) killEnemy(best, ev);
+        ev.hp = Math.max(0, best.hp);
+        cur.ev.push(ev);
+      });
+    }
+    // 出てくる敵：決まったターンに出口から出て、きょてんに向かう
+    function stepSpawns() {
+      if (!w.spawns) return;
+      w.spawns.forEach(function (sp) {
+        if (sp.done || sp.turn > w.turn) return;
+        var y = w.top(sp.x, sp.z);
+        if (enemyAt(sp.x, y, sp.z) || robotAt(sp.x, y, sp.z)) return; // ふさがっていたら次のターン
+        var def = ENEMY[sp.t] || ENEMY.normal;
+        var en = { id: w.enemies.length, t: sp.t, x: sp.x, z: sp.z, y: y, d: 0, hp: sp.hp || def.hp, armor: def.armor || 0, shield: !!def.shield, heat: !!def.heat, fly: !!def.fly, mult: def.mult || 0, split: !!def.split, heal: def.heal || 0, chase: !w.defend && !!def.chase, heavy: !!def.heavy, dig: !!def.dig, path: null, pi: 0, pd: 1, alive: true, stuck: false, wait: 0, toBase: !!w.defend, spawned: true };
+        en.max = en.hp;
+        w.enemies.push(en); sp.done = true;
+        cur.ev.push({ type: 'spawn', e: { id: en.id, t: en.t, x: en.x, y: en.y, z: en.z, d: en.d, hp: en.hp } });
       });
     }
     function stepMagma() {
@@ -839,7 +1031,8 @@
         if (c === 'goal') return w.goals.length && w.goals.every(function (g) { return w.robots.some(function (r) { return r.alive && (g.rid == null || g.rid === r.id) && r.x === g.x && r.y === g.y && r.z === g.z; }); });
         if (c === 'cargo') return w.targets.every(function (t) { return !!cargoAt(t.x, t.y, t.z); });
         if (c === 'switch') return w.switches.every(function (s) { return s.on; });
-        if (c === 'enemies') return w.enemies.every(function (e) { return !e.alive; });
+        if (c === 'enemies') return w.enemies.every(function (e) { return !e.alive; }) && !(w.spawns || []).some(function (sp) { return !sp.done; });
+        if (c === 'coins') return (w.coins || []).every(function (k) { return k.got; });
         if (c === 'rocks') return w.rocks.every(function (e) { return !e.alive; });
         if (c === 'build') return w.ghosts.every(function (g) { return solid(g.x, g.y, g.z); });
         if (c === 'base') return baseOk();
@@ -856,7 +1049,8 @@
       var cl = st.clear || [];
       for (var i = 0; i < cl.length; i++) {
         var c = cl[i];
-        if (c === 'enemies' && w.enemies.some(function (e) { return e.alive; })) return 'leftEnemy';
+        if (c === 'enemies' && (w.enemies.some(function (e) { return e.alive; }) || (w.spawns || []).some(function (sp) { return !sp.done; }))) return 'leftEnemy';
+        if (c === 'coins' && (w.coins || []).some(function (k) { return !k.got; })) return 'leftCoin';
         if (c === 'build' && !w.ghosts.every(function (g) { return solid(g.x, g.y, g.z); })) return 'leftBuild';
         if (c === 'base' && !baseOk()) return 'noBase';
         if (c === 'rocks' && w.rocks.some(function (e) { return e.alive; })) return 'leftRock';
@@ -869,6 +1063,8 @@
     }
     function dynamic() {
       if (w.defend) return true;
+      if ((w.spawns || []).some(function (sp) { return !sp.done; })) return true;
+      if (w.turrets && w.turrets.length && w.enemies.some(function (e) { return e.alive; })) return true;
       if (w.enemies.some(function (e) { return e.alive && !e.stuck && (e.path || e.chase); })) return true;
       if (w.magmaCfg && w.magmaCount < w.magmaCfg.max) return true;
       return false;
@@ -909,11 +1105,20 @@
       w.switches.forEach(function (s, i) {
         if (!s.on && s.x === r.x && s.y === r.y && s.z === r.z) { s.on = true; act.events.push({ type: 'switch', i: i }); }
       });
+      (w.coins || []).forEach(function (k) {
+        if (!k.got && k.x === r.x && k.z === r.z && k.y === r.y) { k.got = true; w.points += k.val; w.earned += k.val; w.coinN = (w.coinN || 0) + 1; act.events.push({ type: 'coin', id: k.id, val: k.val, pts: w.points }); }
+      });
       if (w.onAct) w.onAct(act, r, H);
     }
 
+    if (w.arena) {
+      w.start = st.points || 0; w.cost = progCost(st, proj);
+      w.points = w.start - w.cost; w.spent = w.cost; w.earned = 0; w.kills = 0; w.broke = 0; w.coinN = 0; w.bought = 0;
+      if (w.points < 0) result = { status: 'fail', code: 'noPointsStart', reason: REASONS.noPointsStart };
+    }
+    var idleMax = w.defend ? Math.max(IDLE_TURNS, w.defend.turns) : (w.spawns && w.spawns.length ? Math.max(IDLE_TURNS, w.spawns.reduce(function (m, sp) { return Math.max(m, sp.turn); }, 0) + 40) : IDLE_TURNS);
     try {
-      if (checkClear()) result = { status: 'clear' };
+      if (!result && checkClear()) result = { status: 'clear' };
       while (!result) {
         var pending = [];
         if (simMode) {
@@ -927,13 +1132,14 @@
         }
         if (!pending.length && (st.stopGoal || st.final) && ctxs.every(function (c) { return c.done; }) && checkClear(true)) { if (cur) cur.clear = true; result = { status: 'clear' }; break; }
         if (!pending.length) {
-          if (!dynamic() || idle >= IDLE_TURNS) { result = { status: 'incomplete', code: whyNot(), reason: '' }; result.reason = REASONS[result.code]; break; }
+          if (!dynamic() || idle >= idleMax) { result = { status: 'incomplete', code: whyNot(), reason: '' }; result.reason = REASONS[result.code]; break; }
           idle++;
         }
         w.turn++;
         if (w.turn > MAX_TURNS) { w.turn--; result = { status: 'limit', code: 'limit', reason: REASONS.limit }; break; }
-        cur = { turn: w.turn, acts: [], en: [], ev: [], idle: !pending.length };
+        cur = { turn: w.turn, acts: [], en: [], ev: [], tacts: [], idle: !pending.length };
         records.push(cur);
+        stepSpawns();
         if (simMode && pending.length > 1) {
           var tgs = {};
           pending.forEach(function (p) {
@@ -954,15 +1160,19 @@
           var r = robotAt(L.x, L.y, L.z);
           if (r) { result = { status: 'fail', code: 'laser', reason: REASONS.laser, rid: r.id }; cur.ev.push({ type: 'laserHit', rid: r.id }); throw STOP; }
         });
+        stepTurrets();
         stepMagma();
         stepEnemies();
         if (w.onTurn) w.onTurn(cur, H);
+        if (w.arena) cur.pts = w.points;
         if (checkClear()) { cur.clear = true; result = { status: 'clear' }; }
       }
     } catch (e) {
       if (e !== STOP) throw e;
       if (cur && result && result.status !== 'clear') cur.fail = result.code;
+      if (cur && w.arena) cur.pts = w.points;
     }
+    if (w.arena) result.arena = { start: w.start, cost: w.cost, spent: w.spent, earned: w.earned, final: w.points, coins: w.coinN, kills: w.kills, broke: w.broke, turrets: w.turrets.length, bought: w.bought };
     result.turns = w.turn;
     result.blocks = projectBlocks(st, proj);
     result.warnings = warnings;
@@ -983,6 +1193,7 @@
         res.status = r.status; res.code = r.code; res.reason = r.reason; res.nodeId = r.nodeId; res.tab = r.tab; res.failedTest = j;
       }
     }
+    if (outs.length === 1 && outs[0].result.arena) res.arena = outs[0].result.arena;
     return { outs: outs, result: res };
   }
 
@@ -995,6 +1206,7 @@
       var proj = normProject(st, st.model);
       var res = runAll(st, proj).result;
       st.target = { blocks: projectBlocks(st, proj), turns: res.turns, ok: res.status === 'clear' && !res.warnings.length };
+      if (res.arena) st.target.score = res.arena.final;
       var ops = {};
       for (var k in proj) usedOps(proj[k], ops);
       st.hintOps = Object.keys(ops);
@@ -1021,6 +1233,7 @@
     fromSpec: fromSpec, toSpec: toSpec, clone: clone, newId: newId, E: E, C: C, nodeFrom: nodeFrom,
     countBlocks: countBlocks, usedOps: usedOps, load: load, run: run, runAll: runAll, prepare: prepare, grade: grade,
     tabsFor: tabsFor, normProject: normProject, projectSpec: projectSpec, projectBlocks: projectBlocks, robotsOf: robotsOf,
-    breakable: breakable, key: K, variant: variant
+    breakable: breakable, key: K, variant: variant,
+    COST: COST, TURRET: TURRET, REWARD: REWARD, progCost: progCost, listCost: listCost
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,8 +3,8 @@
 var path = require('path');
 require(path.join(__dirname, 'stages.js'));
 require(path.join(__dirname, 'sim.js'));
-var SIM = globalThis.SIM, STAGES = globalThis.STAGES;
-SIM.prepare(STAGES);
+var SIM = globalThis.SIM, STAGES = globalThis.STAGES, ARENAS = globalThis.ARENAS;
+SIM.prepare(STAGES.concat(ARENAS));
 
 var bad = 0;
 function check(cond, msg) { if (!cond) { bad++; console.log('  NG: ' + msg); } }
@@ -25,7 +25,7 @@ function checkBuildable(st) {
   var proj = SIM.normProject(st, st.model);
   SIM.tabsFor(st).forEach(function (t) {
     var fd = (st.funcs || []).filter(function (f) { return f.name === t.key; })[0];
-    var pal = t.kind === 'weapon' ? st.wpalette : t.kind === 'func' ? ((fd && fd.palette) || st.fpalette) : (Array.isArray(st.palette) ? st.palette : (st.palette[t.type] || st.palette[t.key]));
+    var pal = t.kind === 'weapon' ? st.wpalette : t.kind === 'turret' ? st.tpalette : t.kind === 'func' ? ((fd && fd.palette) || st.fpalette) : (Array.isArray(st.palette) ? st.palette : (st.palette[t.type] || st.palette[t.key]));
     var allowed = (st.vals || []).concat((st.toks || []).map(function (x) { return x.replace('@', ''); }));
     (function walk(list) {
       list.forEach(function (n) {
@@ -76,6 +76,35 @@ STAGES.forEach(function (st) {
   }
   if (st.bug) check(!!st.initial && !!st.label, st.id + ' バグ直し：initial と label が必要');
 });
+
+// 実践モード：模範解答でクリアでき、持ち点が足りる。ほかの答え（alt）もクリア、ng はクリアできない
+// パレットは、開く時点で習ったブロックだけ
+(function () {
+  var BYID = {}; STAGES.forEach(function (s) { BYID[s.id] = s; });
+  ARENAS.forEach(function (st) {
+    var r = runSpec(st, st.model), a = r.arena || {};
+    console.log(st.id + ' ' + st.name + ' : ' + r.status + ' コスト' + a.cost + ' かせぎ' + a.earned + ' のこり' + a.final + ' ターン' + r.turns);
+    check(r.status === 'clear' && !r.warnings.length, st.id + ' 実践の模範解答でクリアできない ' + (r.reason || '') + (r.warnings[0] ? r.warnings[0].code : ''));
+    check(BYID[st.unlock], st.id + ' unlock のステージがない');
+    checkBuildable(st);
+    var learned = {};
+    STAGES.slice(0, STAGES.indexOf(BYID[st.unlock]) + 1).forEach(function (s) {
+      var p = s.palette; (Array.isArray(p) ? p : Object.keys(p || {}).reduce(function (x, k) { return x.concat(p[k]); }, [])).concat(s.wpalette || [], s.fpalette || []).forEach(function (o) { learned[o] = 1; });
+      (s.conds || []).forEach(function (c) { learned['c:' + c] = 1; });
+      if (s.mode === 'sim') learned.sim = 1;
+    });
+    var pal = (Array.isArray(st.palette) ? st.palette : Object.keys(st.palette || {}).reduce(function (x, k) { return x.concat(st.palette[k]); }, [])).concat(st.wpalette || [], st.fpalette || [], st.tpalette || []);
+    pal.forEach(function (o) { check(learned[o], st.id + ' まだ習っていないブロック ' + o); });
+    (st.conds || []).forEach(function (c) { check(learned['c:' + c], st.id + ' まだ習っていない条件 ' + c); });
+    if (st.mode === 'sim') check(learned.sim, st.id + ' まだ「同時に動く」を習っていない');
+    (st.alt || []).forEach(function (p, i) { var ra = runSpec(st, p); console.log('   ほかの答え' + (i + 1) + ': ' + ra.status + ' のこり' + (ra.arena && ra.arena.final)); check(ra.status === 'clear', st.id + ' ほかの答え' + (i + 1) + 'でクリアできない'); });
+    (st.ng || []).forEach(function (t) { var rn = runSpec(st, t[0]); console.log('   抜け道 ' + t[1] + ': ' + rn.status + '（' + rn.reason + '）'); check(rn.status !== 'clear', st.id + ' クリアできてはいけない: ' + t[1]); });
+    // プログラムが持ち点より高いと、動く前に止まる
+    var big = []; for (var i = 0; i < st.points + 1; i++) big.push(['wait', 1]);
+    var rb = runSpec(st, Array.isArray(st.model) ? big : { r0: big });
+    check(rb.status === 'fail' && rb.code === 'noPointsStart', st.id + ' 持ち点より高いプログラムが止まらない');
+  });
+})();
 
 // 抜け道のテスト（バッジが取れてはいけない／クリアできてはいけない）
 var S = {}; STAGES.forEach(function (s) { S[s.id] = s; });
