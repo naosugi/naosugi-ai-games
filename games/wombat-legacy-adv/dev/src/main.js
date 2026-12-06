@@ -1,7 +1,7 @@
 // ウォンバット☆レガシーアドベンチャー（試作中）エンジン
 // 物語のデータは story.js、3Dの場所は scenes3d.js、ウォンバットのドット絵は sprites.js（kami-wombat から）。
 import anime from 'animejs/lib/anime.es.js';
-import { WebGLRenderer, Raycaster, Vector2 } from 'three';
+import { WebGLRenderer, Raycaster, Vector2, Vector3 } from 'three';
 import { PAL, renderWombat, renderFront, hash } from './sprites.js';
 import { buildScene, GLW, GLH } from './scenes3d.js';
 import { EVID, MAPS, ITEMS, HOTS, ROUNDS, EPISODES, EP_TITLES, FILES, AICOM, ROOMS } from './story.js';
@@ -662,17 +662,43 @@ function drawWH(t) {
 }
 async function whTap(nx, ny) {
   if (!R3 || R3.moving || R3.scanning || DG.busy) return;
-  ray.setFromCamera(new Vector2(nx, ny), R3.cam);
-  const hit = ray.intersectObjects(R3.hot.filter(h => h.view === R3.view).map(h => h.mesh))[0];
-  if (!hit) return;
+  const id = pickHot(nx, ny); if (!id) return;
   DG.busy = true;
   try {
-    const id = hit.object.userData.id, h = HOTS[R3.id][id], seenBefore = S.seen['wh_' + R3.id + '_' + id];
+    const h = HOTS[R3.id][id], seenBefore = S.seen['wh_' + R3.id + '_' + id];
     S.seen['wh_' + R3.id + '_' + id] = 1; save();
     if (seenBefore && h.again) await run(h.again);  // 二度目は別の一言
     else { await run(h.lines); if (h.ev) await addEv(h.ev); if (h.after) await run(h.after); }
     refreshMid();
   } finally { DG.busy = false; if (mode === 'wh' && INV) invReady(); }
+}
+const HOT_TOL = 24; // 指で押しやすい大きさ（約44px）になるよう、外側にこれだけ（px）ゆるめる
+function pickHot(nx, ny) {
+  const vis = R3.hot.filter(h => h.view === R3.view); if (!vis.length) return null;
+  const r = stage.getBoundingClientRect(), W = r.width / 2, H = r.height / 2, tx = (nx + 1) * W, ty = (1 - ny) * H;
+  const toPx = v => { const p = v.clone().project(R3.cam); return [(p.x + 1) * W, (1 - p.y) * H]; };
+  // 1) 光る目印を押したら、その所（目印が別の所の箱に重なっていても、目印を優先）
+  let best = null, bd = 12; // 目印そのもの（画面で十数px）の上を押したときだけ
+  for (const h of vis) { const [mx, my] = toPx(h.mark.position), d = Math.hypot(mx - tx, my - ty); if (d <= bd) { bd = d; best = h.id; } }
+  if (best) return best;
+  // 2) 箱に当たれば、その所
+  ray.setFromCamera(new Vector2(nx, ny), R3.cam);
+  const hit = ray.intersectObjects(vis.map(h => h.mesh))[0];
+  if (hit) return hit.object.userData.id;
+  // 3) 少し外れていたら、箱の外形か目印から、いちばん近い所
+  bd = HOT_TOL;
+  for (const h of vis) {
+    const g = h.mesh.geometry; if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const X of [bb.min.x, bb.max.x]) for (const Y of [bb.min.y, bb.max.y]) for (const Z of [bb.min.z, bb.max.z]) {
+      const [px2, py2] = toPx(h.mesh.localToWorld(new Vector3(X, Y, Z))); x0 = Math.min(x0, px2); x1 = Math.max(x1, px2); y0 = Math.min(y0, py2); y1 = Math.max(y1, py2);
+    }
+    const dBox = Math.hypot(Math.max(x0 - tx, 0, tx - x1), Math.max(y0 - ty, 0, ty - y1));
+    const [mx, my] = toPx(h.mark.position), dMark = Math.max(0, Math.hypot(mx - tx, my - ty) - 10);
+    const d = Math.min(dBox, dMark);
+    if (d <= bd) { bd = d; best = h.id; }
+  }
+  return best;
 }
 async function changeView(d) { if (R3) await jumpView((R3.view + d + 3) % 3); }
 async function jumpView(i) {
@@ -974,7 +1000,13 @@ function setBox(who, text, arrow, label) {
   $('next').style.visibility = arrow ? 'visible' : 'hidden';
 }
 function hint(who, text) { if (dlg) return; setBox(who, text, false); $('text').classList.add('hint'); }
-function waitTap() { dlg = true; return new Promise(res => { advance = () => { advance = null; dlg = false; res(); }; }); }
+// ---------- 連続タップの誤タップよけ ----------
+// 文字を出しきった直後・ボタンが出た直後・会話が終わった直後・タイトルの画面が変わった直後は、少しだけタップを受け付けない
+const GUARD = { text: 250, cmd: 300, stage: 300, menu: 400, modal: 300 };
+const GUARD0 = { ...GUARD };
+const tnow = () => performance.now();
+let advanceAt = 0, cmdAt = 0, stageAt = 0, menuAt = 0, modalAt = 0;
+function waitTap() { dlg = true; advanceAt = tnow() + GUARD.text; return new Promise(res => { advance = () => { advance = null; dlg = false; stageAt = tnow() + GUARD.stage; res(); }; }); }
 async function say(who, text, face = 'normal') {
   dlg = true; speaker = who; if (who === 'me') WB.face = face;
   logPush(who, text);
@@ -993,15 +1025,15 @@ async function say(who, text, face = 'normal') {
     };
     step();
   });
-  typing = false; skipType = null;
+  typing = false; skipType = null; advanceAt = tnow() + GUARD.text;
   $('next').style.visibility = 'visible';
   let timer = null;
   await new Promise(res => { advance = res; if (SET.auto) timer = setTimeout(res, 1200 + seg.length * 45); });
-  clearTimeout(timer); advance = null; dlg = false;
+  clearTimeout(timer); advance = null; dlg = false; stageAt = tnow() + GUARD.stage;
 }
 function tapAdvance() {
   if (skipType) { skipType(); return true; }
-  if (advance) { SE.tick(); advance(); return true; }
+  if (advance) { if (tnow() < advanceAt) return true; SE.tick(); advance(); return true; }
   return false;
 }
 $('box').addEventListener('click', tapAdvance);
@@ -1046,8 +1078,9 @@ async function addEv(id) {
   await anime({ targets: el, opacity: 0, duration: 180, easing: 'linear' }).finished; el.remove();
 }
 function setCmd(list) {
-  const c = $('cmd'); c.innerHTML = '';
-  for (const b of list) { const el = document.createElement('button'); el.textContent = b.label; el.className = 'btn ' + (b.cls || ''); el.addEventListener('click', e => { e.stopPropagation(); b.fn(); }); c.appendChild(el); }
+  const c = $('cmd'), fresh = !c.children.length && list.length; c.innerHTML = '';
+  if (fresh) cmdAt = tnow() + GUARD.cmd; // 何もない所に新しく出たボタンだけ（証言の◀▶で並べ直すときは待たない）
+  for (const b of list) { const el = document.createElement('button'); el.textContent = b.label; el.className = 'btn ' + (b.cls || ''); el.addEventListener('click', e => { e.stopPropagation(); if (tnow() < cmdAt) return; b.fn(); }); c.appendChild(el); }
 }
 let evCb = null;
 function openEvidence(kind = 'view', cb = null) { // kind: view / court / show
@@ -1063,13 +1096,14 @@ function openEvidence(kind = 'view', cb = null) { // kind: view / court / show
     if (e.ep !== lastEp) { lastEp = e.ep; const h = document.createElement('div'); h.className = 'evh'; h.textContent = '第' + e.ep + '話'; list.appendChild(h); }
     const row = document.createElement('div'); row.className = 'ev';
     row.innerHTML = `<div class="mk">${e.mark}</div><div class="bd"><b>${esc(e.name)}</b><p>${esc(e.desc)}</p></div>`;
-    const addBtn = (label, fn) => { const b = document.createElement('button'); b.className = 'btn go'; b.textContent = label; b.addEventListener('click', fn); row.querySelector('.bd').appendChild(b); };
+    const addBtn = (label, fn) => { const b = document.createElement('button'); b.className = 'btn go'; b.textContent = label; b.addEventListener('click', e => { if (tnow() < modalAt) return; fn(e); }); row.querySelector('.bd').appendChild(b); };
     if (kind === 'court') addBtn('これを提出する', () => present(id));
     else if (kind === 'show') addBtn('これを示す', () => { closeEvidence(); const f = evCb; evCb = null; f && f(id); });
     else if (canShowAI) addBtn('相棒AIに見せる', () => { closeEvidence(); showToAI(id); });
     list.appendChild(row);
   }
   if (!S.ev.length) list.innerHTML = '<p class="empty">まだ何もありません。</p>';
+  modalAt = tnow() + GUARD.modal;
   $('modal').classList.add('on');
 }
 function closeEvidence() { $('modal').classList.remove('on'); }
@@ -1267,7 +1301,7 @@ function refreshMid() {
   m.innerHTML = h;
 }
 $('mid').addEventListener('click', e => {
-  const n = e.target.closest('.node'); if (n) { jumpView(+n.dataset.v); return; }
+  const n = e.target.closest('.node'); if (n) { if (tnow() >= stageAt) jumpView(+n.dataset.v); return; }
   const li = e.target.closest('.testi li');
   if (li && CT && !dlg && $('cmd').querySelector('.btn.sm')) { SE.tick(); CT.i = +li.dataset.i; showStatement(); }
 });
@@ -1306,8 +1340,9 @@ stage.addEventListener('pointerup', e => {
   const dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
   if (e.target.closest('button')) return;
   if (dlg || typing) { tapAdvance(); return; }
+  if (tnow() < stageAt) return;
   if (mode === 'wh' && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { changeView(dx < 0 ? 1 : -1); return; }
-  if (Math.hypot(dx, dy) > 12) return;
+  if (Math.hypot(dx, dy) > 16) return;
   const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
   if (mode === 'dig' && INV) onDigTap(x * PW, y * PH);
   else if (mode === 'wh' && INV) whTap(x * 2 - 1, -(y * 2 - 1));
@@ -1546,7 +1581,8 @@ function titleMenuHTML() {
   return `<div class="tmenu">${items.map(([a, l], i) => `<button data-a="${a}" class="${i === 0 ? 'sel' : ''}">${l}</button>`).join('')}</div>`;
 }
 $('mid').addEventListener('click', e => {
-  const b = e.target.closest('.tmenu button'); if (!b || mode !== 'title') return;
+  const b = e.target.closest('.tmenu button'); if (!b || mode !== 'title' || tnow() < menuAt) return;
+  menuAt = tnow() + 140 + GUARD.menu; // 押したあと、次の画面に切り替わるまでと、切り替わった直後
   document.querySelectorAll('.tmenu button').forEach(x => x.classList.toggle('sel', x === b));
   tone(988, .05, { type: 'square', vol: .04 }); tone(1319, .08, { type: 'square', vol: .04, at: .05 });
   const a = b.dataset.a;
@@ -1565,7 +1601,7 @@ $('mid').addEventListener('click', e => {
 });
 $('howclose').addEventListener('click', () => $('howmodal').classList.remove('on'));
 function title() {
-  mode = 'title'; menuView = 'main'; document.body.classList.add('titlemode');
+  mode = 'title'; menuView = 'main'; document.body.classList.add('titlemode'); menuAt = tnow() + GUARD.menu;
   fx.innerHTML = ''; earthA = 0; CT = null; INV = null; motherForm = 'normal'; crumbs = [];
   setStageMode(); music('theme'); showLogo(false);
 }
@@ -1721,10 +1757,20 @@ window.__wl = {
   dig: () => DG.map && ({ map: DG.mapId, tiles: DG.tiles.map(t => ({ t: t.t, dug: t.dug, item: t.item || null })), pos: { ...dgPos() }, camY: DG.camY, need: INV && INV.st.need, auto: INV && INV.st.auto, room: DG.map.room }),
   room: () => R3 && ({ id: R3.id, view: R3.view, hot: R3.hot.map(h => ({ id: h.id, view: h.view, seen: !!hotSeen(h), ev: HOTS[R3.id][h.id].ev || null })) }),
   hot: id => { const h = R3.hot.find(h => h.id === id); const v = h.mesh.position.clone().project(R3.cam); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 }; },
+  markHit: id => { // 印（光る目印）の真ん中を押したとき、当たるか。箱の画面上の大きさ（px）も返す
+    const h = R3.hot.find(h => h.id === id), r = stage.getBoundingClientRect();
+    const v = h.mark.position.clone().project(R3.cam); ray.setFromCamera(new Vector2(v.x, v.y), R3.cam);
+    const exact = !!ray.intersectObjects([h.mesh])[0], hit = pickHot(v.x, v.y) === id;
+    const c = h.mesh.position.clone().project(R3.cam), body = pickHot(c.x, c.y) === id; // 箱の真ん中を押したとき
+    h.mesh.geometry.computeBoundingBox(); const bb = h.mesh.geometry.boundingBox; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const X of [bb.min.x, bb.max.x]) for (const Y of [bb.min.y, bb.max.y]) for (const Z of [bb.min.z, bb.max.z]) { const p = h.mesh.localToWorld(new Vector3(X, Y, Z)).project(R3.cam); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    return { hit, exact, body, w: Math.round((x1 - x0) / 2 * r.width), h: Math.round((y1 - y0) / 2 * r.height), mx: Math.round((v.x + 1) / 2 * r.width), my: Math.round((1 - v.y) / 2 * r.height), boxTop: Math.round((1 - y1) / 2 * r.height) };
+  },
   ans: () => CT && { i: CT.i, ans: CT.R.ans, title: CT.R.title, keys: CT.lines.map(l => l.k), add: CT.R.add ? CT.R.add.at : null, added: CT.added },
   bgm: () => bgm.name,
   au: () => AU.c ? AU.c.state : null,
   prompt: () => PROMPT,
+  guard: k => { for (const key in GUARD) GUARD[key] = Math.round(GUARD0[key] * k); return GUARD; }, // 自動テストを速くするとき用
   evname: id => EVID[id].name,
   animFrame: (id, k, dt) => { $('titlecard').style.display = 'none'; document.body.classList.remove('titlemode'); mode = 'anim'; ANIM = { id, shot: k, t0: now() - dt }; setStageMode(); return ANIMS[id].shots.length; },
 };
