@@ -68,7 +68,13 @@ STAGES.forEach(function (st) {
     var ri = runSpec(st, st.initial);
     console.log('   最初のプログラム: ' + ri.status + (ri.reason ? '（' + ri.reason + '）' : ''));
     check(ri.status !== 'clear', st.id + ' 最初のプログラムでクリアできてしまう');
+    // バグ直しステージ：最初のプログラムは目に見えて失敗し、ブロックの数は答えと同じ（1か所直せばよい）
+    if (st.bug) {
+      check(ri.status === 'fail', st.id + ' バグ直し：最初のプログラムが「失敗」で止まらない');
+      check(ri.blocks === r.blocks, st.id + ' バグ直し：最初のプログラムと答えのブロック数がちがう');
+    }
   }
+  if (st.bug) check(!!st.initial && !!st.label, st.id + ' バグ直し：initial と label が必要');
 });
 
 // 抜け道のテスト（バッジが取れてはいけない／クリアできてはいけない）

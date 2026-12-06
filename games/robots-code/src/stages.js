@@ -97,6 +97,15 @@
       intro: '同じ動きのくり返しを見つけて、「くり返す」でまとめよう。'
     },
     {
+      id: 'b2', label: '2-🔧', bug: true, ch: 2, name: 'バグ直し：ギザギザ', robot: 'carrier',
+      h: ['11...', '.11..', '..11.', '...11', '....1'],
+      start: [4, 4, 0], goal: [0, 0], clear: ['goal'],
+      palette: ['fwd', 'right', 'left', 'jump', 'rep'],
+      initial: [['rep', 4, [['fwd', 1], ['left'], ['fwd', 1], ['left']]]],
+      model: [['rep', 4, [['fwd', 1], ['left'], ['fwd', 1], ['right']]]],
+      intro: '🔧 バグ直し！ このプログラムには、まちがい（バグ）が1か所ある。「1ターン」で1つずつ動かして、どこでおかしくなるか見つけて直そう。'
+    },
+    {
       id: '2-3', ch: 2, name: '橋', robot: 'builder',
       h: ['222', '222', '222', '...', '...', '...', '222', '222'],
       start: [1, 6, 0], goal: [1, 2], clear: ['goal'], inventory: 5,
@@ -307,6 +316,18 @@
       intro: '見はりの敵（強さ2）がいる。いる場所は3パターン。「もし 前に敵がいる なら こうげき、ちがうなら進む」を使おう。'
     },
     {
+      id: 'b5', label: '5-🔧', bug: true, ch: 5, name: 'バグ直し：角のクリスタル', robot: 'weapon',
+      h: ['1111111', '1222221', '1211121', '1211121', '1222221', '1211111', '1211111'],
+      start: [1, 6, 0], goal: [5, 4], clear: ['goal'],
+      marks: [[1, 1, 'R'], [5, 1, 'R']],
+      rocks: [[1, 4, 6, 1], [2, 1, 6, 1], [5, 2, 6, 1]],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if'], wpalette: ['energy', 'rep'], conds: ['rockF', 'mark:R'],
+      ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5] },
+      initial: { r0: [['rep', 16, [['if', '?rockF', [['attack']]], ['if', ['?', 'mark', 'R'], [['right']]], ['fwd', 1]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
+      model: { r0: [['rep', 16, [['if', '?rockF', [['attack']]], ['fwd', 1], ['if', ['?', 'mark', 'R'], [['right']]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
+      intro: '🔧 バグ直し！ 角を曲がったところで、ロボットがおかしな動きをする。「1ターン」で動かして、「もし」が ✓ になるか ✗ になるかを見ながら、どこがおかしいか見つけよう。1か所直せばいいよ。'
+    },
+    {
       id: '5-6', ch: 5, name: 'チャレンジ：さばくのいせき', robot: 'weapon', challenge: true,
       h: ['1111111', '1222221', '1211121', '1211121', '1222221', '1211111', '1211111'],
       start: [1, 6, 0], goal: [5, 4], clear: ['goal'],
@@ -345,6 +366,20 @@
       palette: ['fwd', 'right', 'left', 'jump', 'rep', 'if', 'while'], conds: ['pathF', 'holeF'],
       model: [['rep', 2, [['while', '?pathF', [['fwd', 1]]], ['left'], ['while', '?pathF', [['fwd', 1]]], ['right']]]],
       intro: '曲がるまでの長さがパターンごとにちがう。「前に道がある」の間「前に進む」をくり返して、曲がり角まで進もう。'
+    },
+    {
+      id: 'b6', label: '6-🔧', bug: true, ch: 6, name: 'バグ直し：落ちるロボット', robot: 'carrier',
+      h: ['........', '22222...', '....2...', '....2...'],
+      start: [0, 1, 1], goal: [4, 3], clear: ['goal'],
+      tests: [
+        { h: ['........', '22222...', '....2...', '....2...'], goal: [4, 3] },
+        { h: ['........', '222.....', '..2.....', '..2.....'], goal: [2, 3] },
+        { h: ['........', '2222222.', '......2.', '......2.'], goal: [6, 3] }
+      ],
+      palette: ['fwd', 'right', 'left', 'jump', 'rep', 'if', 'while'], conds: ['wallF', 'holeF', 'pathF'],
+      initial: [['while', ['not', '?wallF'], [['fwd', 1]]], ['right'], ['fwd', 2]],
+      model: [['while', ['not', '?holeF'], [['fwd', 1]]], ['right'], ['fwd', 2]],
+      intro: '🔧 バグ直し！ がけの手前で止まって右へ曲がるはずが、落ちてしまう。「1ターン」で動かして、「〜の間」の ✓ ✗ を見てみよう。条件を1つ直せばいいよ。'
     },
     {
       id: '6-3', ch: 6, name: 'ためつづける武器', robot: 'weapon',

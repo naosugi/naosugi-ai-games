@@ -72,7 +72,10 @@ var AUDIO = (function () {
     bounce: function (t) { tone('square', 900, t, 0.06, 0.08); tone('square', 560, t + 0.06, 0.12, 0.08); },
     magma: function (t) { noise(t, 0.35, 0.12, null, 260, 0.6, 'lowpass'); tone('sine', 70, t, 0.3, 0.12, null, 50); }
   };
+  var muted = false; // 「○ターン目まで進める」のあいだは効果音を出さない
+  function mute(v) { muted = !!v; }
   function sfx(name) {
+    if (muted) return;
     if (!on.se || !ensure() || !SFX[name]) return;
     try { SFX[name](ctx.currentTime + 0.01); } catch (e) {}
   }
@@ -190,5 +193,5 @@ var AUDIO = (function () {
     if (document.hidden) { try { ctx.suspend(); } catch (e) {} }
     else { try { ctx.resume(); } catch (e) {} }
   });
-  return { sfx: sfx, playBgm: playBgm, stopBgm: stopBgm, setOn: setOn, unlock: unlock, isOn: function (k) { return on[k]; } };
+  return { sfx: sfx, mute: mute, playBgm: playBgm, stopBgm: stopBgm, setOn: setOn, unlock: unlock, isOn: function (k) { return on[k]; } };
 })();

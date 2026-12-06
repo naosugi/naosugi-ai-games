@@ -8,6 +8,9 @@
   var REASONS = {
     out: 'マップの外に出てしまった',
     bump: 'かべにぶつかった',
+    bumpRock: '岩にぶつかった',
+    bumpCrystal: 'クリスタルにぶつかった',
+    bumpRobot: 'ほかのロボットにぶつかった',
     bumpCargo: '荷物にぶつかった',
     void: '下に落ちてしまった',
     tooHigh: '高すぎて上れない',
@@ -57,7 +60,7 @@
     limit: 'くり返しが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
-  var MINOR = { bump: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1 };
+  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1 };
   var ACTIONS = { fwd: 1, right: 1, left: 1, jump: 1, pick: 1, drop: 1, place: 1, dig: 1, wait: 1, attack: 1, swap: 1, say: 1, write: 1, wd: 1 };
   var OPS2 = { '+': 1, '-': 1, '×': 1, '÷': 1, '%': 1 };
   var CMP = { '=': 1, '<': 1, '>': 1, '≠': 1, '≦': 1, '≧': 1 };
@@ -445,9 +448,20 @@
       switch (n.op) {
         case 'fwd': k = num(ctx, n.n, n); for (i = 0; i < k; i++) yield n; break;
         case 'wait': k = num(ctx, n.n, n); for (i = 0; i < k; i++) yield n; break;
-        case 'rep': k = num(ctx, n.n, n); for (i = 0; i < k; i++) { tick(n); yield* gList(ctx, n.body); } break;
+        case 'rep': {
+          k = num(ctx, n.n, n);
+          var pv = ctx.it[n.id];
+          for (i = 0; i < k; i++) { tick(n); ctx.it[n.id] = [i + 1, k]; yield* gList(ctx, n.body); }
+          if (pv) ctx.it[n.id] = pv; else delete ctx.it[n.id];
+          break;
+        }
         case 'if': if (test(ctx, n)) yield* gList(ctx, n.body); else if (n.els) yield* gList(ctx, n.els); break;
-        case 'while': while (test(ctx, n)) { tick(n); yield* gList(ctx, n.body); } break;
+        case 'while': {
+          var pw = ctx.it[n.id], c = 0;
+          while (test(ctx, n)) { tick(n); ctx.it[n.id] = [++c, 0]; yield* gList(ctx, n.body); }
+          if (pw) ctx.it[n.id] = pw; else delete ctx.it[n.id];
+          break;
+        }
         case 'until': while (!test(ctx, n)) { tick(n); yield n; } break;
         case 'set': ctx.vars[n.v] = num(ctx, n.e, n); break;
         case 'add': ctx.vars[n.v] = (ctx.vars[n.v] || 0) + num(ctx, n.e, n); break;
@@ -517,8 +531,8 @@
         var f = front(r);
         if (!inMap(f.x, f.z)) fail(act, 'out');
         if (enemyAt(f.x, r.y, f.z)) fail(act, 'enemyHit');
-        if (solid(f.x, r.y, f.z)) fail(act, cargoAt(f.x, r.y, f.z) ? 'bumpCargo' : 'bump');
-        if (robotAt(f.x, r.y, f.z, r)) fail(act, 'bump');
+        if (solid(f.x, r.y, f.z)) { var rk = rockAt(f.x, r.y, f.z); fail(act, cargoAt(f.x, r.y, f.z) ? 'bumpCargo' : rk ? (rk.exact ? 'bumpCrystal' : 'bumpRock') : 'bump'); }
+        if (robotAt(f.x, r.y, f.z, r)) fail(act, 'bumpRobot');
         stepInto(act, r, f);
       },
       jump: function (act, r) {
@@ -863,7 +877,7 @@
     /* ---- ターンを進める ---- */
     var ctxs = w.robots.map(function (r, i) {
       var tab = st.shared ? 'r0' : 'r' + i;
-      var ctx = { r: r, vars: { apple: 0, banana: 0, grape: 0, melon: 0, cherry: 0 }, frames: [], tab: tab, done: false };
+      var ctx = { r: r, vars: { apple: 0, banana: 0, grape: 0, melon: 0, cherry: 0 }, frames: [], tab: tab, done: false, it: {} };
       ctx.gen = gList(ctx, proj[tab] || []);
       return ctx;
     });
@@ -884,6 +898,7 @@
       var r = ctx.r;
       var act = { rid: r.id, tab: ctx.tab, nodeId: node.id, op: node.op, from: pos(r), events: [] };
       if (ctx.pend && hasKey(ctx.pend)) act.conds = ctx.pend;
+      if (hasKey(ctx.it)) { act.iters = {}; for (var ik in ctx.it) act.iters[ik] = ctx.it[ik].slice(); }
       ctx.pend = null; ctx.lastAct = act;
       cur.acts.push(act);
       EVM = {};
