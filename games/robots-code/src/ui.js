@@ -16,6 +16,12 @@
   }
   var save = loadSave();
   function writeSave() { try { localStorage.setItem(LS_SAVE, JSON.stringify(save)); } catch (e) {} }
+  // v0.8：「短い」が必要でなくなったチャレンジは、前にクリアしていれば合格にする（先へ進めるように）
+  (function () {
+    var ch = false;
+    for (var id in save.st) { var s0 = save.st[id], st0 = BY_ID[id]; if (st0 && s0.c && !s0.p && !st0.required) { s0.p = 1; ch = true; } }
+    if (ch) writeSave();
+  })();
   function sst(id) { return save.st[id] || (save.st[id] = {}); }
 
   /* ---------- 遊んだ記録 ---------- */
