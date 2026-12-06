@@ -77,6 +77,23 @@
     (list || []).forEach(function (n) { c += COST[n.op] != null ? COST[n.op] : 1; if (n.body) c += listCost(n.body); if (n.els) c += listCost(n.els); });
     return c;
   }
+  // 持ち物式：ブロックは一度買うと手元に残る。ラウンドごとに、持っている数より多く使う分だけ払う
+  function opCounts(st, proj) {
+    var p = normProject(st, proj), o = {}, seen = {};
+    function walk(list) { (list || []).forEach(function (n) { o[n.op] = (o[n.op] || 0) + 1; if (n.body) walk(n.body); if (n.els) walk(n.els); }); }
+    tabsFor(st).forEach(function (t) { if (seen[t.key]) return; seen[t.key] = 1; walk(p[t.key]); });
+    return o;
+  }
+  function ownedOps(st, projs) {
+    var own = {};
+    (projs || []).forEach(function (pj) { var c = opCounts(st, pj); for (var k in c) if (c[k] > (own[k] || 0)) own[k] = c[k]; });
+    return own;
+  }
+  function extraCost(st, own, proj) {
+    var c = opCounts(st, proj), x = 0;
+    for (var k in c) if (c[k] > (own[k] || 0)) x += (c[k] - (own[k] || 0)) * (COST[k] != null ? COST[k] : 1);
+    return x;
+  }
   function progCost(st, proj) {
     var p = normProject(st, proj), c = 0, seen = {};
     tabsFor(st).forEach(function (t) { if (seen[t.key]) return; seen[t.key] = 1; c += listCost(p[t.key]); });
@@ -278,7 +295,7 @@
       w.bcost = st.blockCost || 0;
       w.tcfg = { cost: (st.turret && st.turret.cost) || TURRET.cost, dmg: (st.turret && st.turret.dmg) || TURRET.dmg, range: (st.turret && st.turret.range) || TURRET.range, max: (st.turret && st.turret.max) || 99, pdmg: (st.turret && st.turret.pdmg) || TURRET.pdmg };
       w.spawns = (st.spawns || []).map(function (sp) { return { turn: sp[0], x: sp[1], z: sp[2], t: sp[3] || 'normal', hp: sp[4] || 0, done: false }; });
-      w.gatesE = (st.spawns || []).reduce(function (a, sp) { var k = sp[1] + ',' + sp[2]; if (a.indexOf(k) < 0) a.push(k); return a; }, []).map(function (k) { var q = k.split(',').map(Number); return { x: q[0], z: q[1], y: top(q[0], q[1]) }; });
+      w.gatesE = (st.spawns || []).concat.apply((st.spawns || []).slice(0, 0), (st.waves || []).map(function (wv) { return wv.spawns; })).concat(st.spawns || []).reduce(function (a, sp) { var k = sp[1] + ',' + sp[2]; if (a.indexOf(k) < 0) a.push(k); return a; }, []).map(function (k) { var q = k.split(',').map(Number); return { x: q[0], z: q[1], y: top(q[0], q[1]) }; });
     }
     (st.enemies || []).forEach(function (e, i) {
       var def = ENEMY[e.t] || ENEMY.normal;
@@ -297,9 +314,12 @@
   function breakable(t) { if (t === 'door' || t === 'panel') return false; return t === 'grass' || t === 'dirt' || t === 'placed' || t === 'wood' || t === 'sand' || t === 'snow'; }
 
   /* ---------- 実行 ---------- */
-  function run(st0, project, vi) {
+  function run(st0, project, vi, prior) {
     var st = variant(st0, vi);
     var proj = normProject(st, project);
+    // ラウンド（作戦→実行のくり返し）：prior は、もうのりきったラウンドのプログラム
+    var rounds = (prior || []).map(function (p) { return normProject(st, p); }).concat([proj]);
+    var nR = st.rounds || (st.waves ? st.waves.length : 1), R = 0;
     var w = load(st0, vi);
     var records = [], ops = 0, result = null, warnings = [];
     var STOP = {}, SKIP = {};
@@ -621,10 +641,7 @@
           if (ty === null || w.magma[K(f.x, ty, f.z)]) { r.carry = null; act.events.push({ type: 'turretVoid', to: { x: f.x, y: r.y, z: f.z } }); fail(act, 'cargoVoid'); }
           var tu = { id: w.turrets.length, x: f.x, y: ty, z: f.z, d: r.d, t: 'turret', carry: null, alive: true, born: w.turn };
           // 🗼タレットのプログラムがあれば、置いたタレットはそれぞれそのプログラムで動く（向きは運ぶロボと同じ）
-          if (st.tprog && proj.T && proj.T.length) {
-            tu.ctx = { r: tu, vars: { apple: 0, banana: 0, grape: 0, melon: 0, cherry: 0 }, frames: [], tab: 'T', done: false, it: {}, turret: true };
-            tu.ctx.gen = gList(tu.ctx, proj.T);
-          }
+          turretCtx(tu);
           w.turrets.push(tu); r.carry = null;
           act.events.push({ type: 'dropTurret', id: tu.id, to: { x: tu.x, y: tu.y, z: tu.z }, d: tu.d, prog: !!tu.ctx, fall: r.y - ty });
           return;
@@ -1031,12 +1048,12 @@
         if (c === 'goal') return w.goals.length && w.goals.every(function (g) { return w.robots.some(function (r) { return r.alive && (g.rid == null || g.rid === r.id) && r.x === g.x && r.y === g.y && r.z === g.z; }); });
         if (c === 'cargo') return w.targets.every(function (t) { return !!cargoAt(t.x, t.y, t.z); });
         if (c === 'switch') return w.switches.every(function (s) { return s.on; });
-        if (c === 'enemies') return w.enemies.every(function (e) { return !e.alive; }) && !(w.spawns || []).some(function (sp) { return !sp.done; });
+        if (c === 'enemies') return w.enemies.every(function (e) { return !e.alive; }) && !(w.spawns || []).some(function (sp) { return !sp.done; }) && (!st.waves || w.waveDone >= st.waves.length);
         if (c === 'coins') return (w.coins || []).every(function (k) { return k.got; });
         if (c === 'rocks') return w.rocks.every(function (e) { return !e.alive; });
         if (c === 'build') return w.ghosts.every(function (g) { return solid(g.x, g.y, g.z); });
         if (c === 'base') return baseOk();
-        if (c === 'defend') return w.defend && w.turn >= w.defend.turns;
+        if (c === 'defend') return w.defend && (st.waves ? w.waveDone >= st.waves.length : w.turn >= w.defend.turns);
         if (c === 'sorted') return sortedOk();
         if (c === 'panels') return (w.panels || []).every(function (p) { return p.got === p.want; });
         if (c === 'doors') return (w.doors || []).every(function (d) { return d.open; });
@@ -1071,14 +1088,46 @@
     }
 
     /* ---- ターンを進める ---- */
-    var ctxs = w.robots.map(function (r, i) {
-      var tab = st.shared ? 'r0' : 'r' + i;
-      var ctx = { r: r, vars: { apple: 0, banana: 0, grape: 0, melon: 0, cherry: 0 }, frames: [], tab: tab, done: false, it: {} };
-      ctx.gen = gList(ctx, proj[tab] || []);
-      return ctx;
-    });
+    var ctxs = [];
     var simMode = st.mode === 'sim' || !!st.shared;
     var seqIdx = 0, idle = 0, deciding = false;
+    function turretCtx(tu) {
+      tu.ctx = null;
+      if (st.tprog && proj.T && proj.T.length) {
+        tu.ctx = { r: tu, vars: { apple: 0, banana: 0, grape: 0, melon: 0, cherry: 0 }, frames: [], tab: 'T', done: false, it: {}, turret: true };
+        tu.ctx.gen = gList(tu.ctx, proj.T);
+      }
+    }
+    function startRound(i) {
+      R = i; proj = rounds[i];
+      ctxs = w.robots.map(function (r, k) {
+        var tab = st.shared ? 'r0' : 'r' + k;
+        var ctx = { r: r, vars: { apple: 0, banana: 0, grape: 0, melon: 0, cherry: 0 }, frames: [], tab: tab, done: false, it: {} };
+        ctx.gen = gList(ctx, proj[tab] || []);
+        return ctx;
+      });
+      seqIdx = 0; idle = 0;
+      (w.turrets || []).forEach(turretCtx);
+      if (st.waves) {
+        var wv = st.waves[i], last = 0;
+        w.spawns = wv.spawns.map(function (sp) { last = Math.max(last, sp[0]); return { turn: w.turn + sp[0], x: sp[1], z: sp[2], t: sp[3] || 'normal', hp: sp[4] || 0, done: false }; });
+        w.waveEnd = w.turn + (wv.turns || last + 40);
+      }
+      if (w.arena) {
+        // 持ち物式：持っている数より多く使うブロックの分だけ払う
+        var x = extraCost(st, w.owned, proj), c = opCounts(st, proj);
+        for (var k2 in c) if (c[k2] > (w.owned[k2] || 0)) w.owned[k2] = c[k2];
+        w.points -= x; w.cost += x; w.spent += x;
+        w.roundCost.push(x);
+        if (w.points < 0) { result = { status: 'fail', code: 'noPointsStart', reason: REASONS.noPointsStart, round: i }; return false; }
+      }
+      return true;
+    }
+    function waveOver() {
+      if (!st.waves) return false;
+      var spDone = !(w.spawns || []).some(function (sp) { return !sp.done; });
+      return (spDone && !w.enemies.some(function (e) { return e.alive; })) || w.turn >= w.waveEnd;
+    }
     function nextAction(ctx) {
       if (ctx.done) return null;
       deciding = true; w.turn++;
@@ -1112,11 +1161,12 @@
     }
 
     if (w.arena) {
-      w.start = st.points || 0; w.cost = progCost(st, proj);
-      w.points = w.start - w.cost; w.spent = w.cost; w.earned = 0; w.kills = 0; w.broke = 0; w.coinN = 0; w.bought = 0;
-      if (w.points < 0) result = { status: 'fail', code: 'noPointsStart', reason: REASONS.noPointsStart };
+      w.start = st.points || 0; w.cost = 0;
+      w.points = w.start; w.spent = 0; w.earned = 0; w.kills = 0; w.broke = 0; w.coinN = 0; w.bought = 0; w.owned = {}; w.roundCost = [];
     }
-    var idleMax = w.defend ? Math.max(IDLE_TURNS, w.defend.turns) : (w.spawns && w.spawns.length ? Math.max(IDLE_TURNS, w.spawns.reduce(function (m, sp) { return Math.max(m, sp.turn); }, 0) + 40) : IDLE_TURNS);
+    w.waveDone = 0;
+    startRound(0);
+    var idleMax = w.defend && w.defend.turns ? Math.max(IDLE_TURNS, w.defend.turns) : (w.spawns && w.spawns.length ? Math.max(IDLE_TURNS, w.spawns.reduce(function (m, sp) { return Math.max(m, sp.turn); }, 0) + 40) : IDLE_TURNS);
     try {
       if (!result && checkClear()) result = { status: 'clear' };
       while (!result) {
@@ -1131,13 +1181,19 @@
           }
         }
         if (!pending.length && (st.stopGoal || st.final) && ctxs.every(function (c) { return c.done; }) && checkClear(true)) { if (cur) cur.clear = true; result = { status: 'clear' }; break; }
-        if (!pending.length) {
+        if (!pending.length && !st.waves && R < nR - 1) {
+          // ウェーブのないラウンド：プログラムが終わったら、そのラウンドはおしまい
+          if (R === rounds.length - 1) { result = { status: 'roundEnd', round: R + 1 }; break; }
+          if (!startRound(R + 1)) break;
+          continue;
+        }
+        if (!pending.length && !st.waves) {
           if (!dynamic() || idle >= idleMax) { result = { status: 'incomplete', code: whyNot(), reason: '' }; result.reason = REASONS[result.code]; break; }
           idle++;
         }
         w.turn++;
         if (w.turn > MAX_TURNS) { w.turn--; result = { status: 'limit', code: 'limit', reason: REASONS.limit }; break; }
-        cur = { turn: w.turn, acts: [], en: [], ev: [], tacts: [], idle: !pending.length };
+        cur = { turn: w.turn, acts: [], en: [], ev: [], tacts: [], idle: !pending.length, round: R };
         records.push(cur);
         stepSpawns();
         if (simMode && pending.length > 1) {
@@ -1165,6 +1221,15 @@
         stepEnemies();
         if (w.onTurn) w.onTurn(cur, H);
         if (w.arena) cur.pts = w.points;
+        if (st.waves && waveOver()) {
+          // ウェーブをのりきった
+          w.waveDone = R + 1; cur.waveEnd = R + 1;
+          if (R < nR - 1 && !checkClear()) {
+            if (R === rounds.length - 1) { result = { status: 'roundEnd', round: R + 1 }; break; }
+            if (!startRound(R + 1)) break;
+            continue;
+          }
+        }
         if (checkClear()) { cur.clear = true; result = { status: 'clear' }; }
       }
     } catch (e) {
@@ -1172,7 +1237,8 @@
       if (cur && result && result.status !== 'clear') cur.fail = result.code;
       if (cur && w.arena) cur.pts = w.points;
     }
-    if (w.arena) result.arena = { start: w.start, cost: w.cost, spent: w.spent, earned: w.earned, final: w.points, coins: w.coinN, kills: w.kills, broke: w.broke, turrets: w.turrets.length, bought: w.bought };
+    if (w.arena) result.arena = { start: w.start, cost: w.cost, spent: w.spent, earned: w.earned, final: w.points, coins: w.coinN, kills: w.kills, broke: w.broke, turrets: w.turrets.length, bought: w.bought, roundCost: w.roundCost, owned: w.owned };
+    result.round = result.round != null ? result.round : R;
     result.turns = w.turn;
     result.blocks = projectBlocks(st, proj);
     result.warnings = warnings;
@@ -1180,10 +1246,10 @@
   }
 
   // tests があるステージは全部まとめて動かす
-  function runAll(st, project) {
+  function runAll(st, project, prior) {
     var proj = normProject(st, project);
     var n = st.tests ? st.tests.length : 1, outs = [];
-    for (var i = 0; i < n; i++) outs.push(run(st, proj, st.tests ? i : null));
+    for (var i = 0; i < n; i++) outs.push(run(st, proj, st.tests ? i : null, prior));
     var res = { status: 'clear', turns: 0, blocks: projectBlocks(st, proj), warnings: [], parts: outs.map(function (o) { return o.result; }) };
     for (var j = 0; j < outs.length; j++) {
       var r = outs[j].result;
@@ -1194,17 +1260,26 @@
       }
     }
     if (outs.length === 1 && outs[0].result.arena) res.arena = outs[0].result.arena;
+    if (outs.length === 1) res.round = outs[0].result.round;
     return { outs: outs, result: res };
   }
 
+  // ラウンドのあるステージの模範解答は、ラウンドごとのプログラムの配列
+  function modelRounds(st, m) {
+    m = m || st.model;
+    var multi = (st.rounds || st.waves) && Array.isArray(m) && m.length && !Array.isArray(m[0]) && typeof m[0] === 'object' && !m[0].id;
+    if (!multi && (st.rounds || st.waves) && Array.isArray(m) && Array.isArray(m[0]) && Array.isArray(m[0][0])) multi = true;
+    if (!multi) return { prior: null, cur: m, all: [m] };
+    return { prior: m.slice(0, -1), cur: m[m.length - 1], all: m };
+  }
   // 模範解答から目標値を作る
   var prepared = false;
   function prepare(stages) {
     if (prepared) return;
     prepared = true;
     stages.forEach(function (st) {
-      var proj = normProject(st, st.model);
-      var res = runAll(st, proj).result;
+      var mr = modelRounds(st), proj = normProject(st, mr.cur);
+      var res = runAll(st, proj, mr.prior).result;
       st.target = { blocks: projectBlocks(st, proj), turns: res.turns, ok: res.status === 'clear' && !res.warnings.length };
       if (res.arena) st.target.score = res.arena.final;
       var ops = {};
@@ -1234,6 +1309,6 @@
     countBlocks: countBlocks, usedOps: usedOps, load: load, run: run, runAll: runAll, prepare: prepare, grade: grade,
     tabsFor: tabsFor, normProject: normProject, projectSpec: projectSpec, projectBlocks: projectBlocks, robotsOf: robotsOf,
     breakable: breakable, key: K, variant: variant,
-    COST: COST, TURRET: TURRET, REWARD: REWARD, progCost: progCost, listCost: listCost
+    COST: COST, TURRET: TURRET, REWARD: REWARD, progCost: progCost, listCost: listCost, opCounts: opCounts, ownedOps: ownedOps, extraCost: extraCost, modelRounds: modelRounds
   };
 })(typeof window !== 'undefined' ? window : globalThis);

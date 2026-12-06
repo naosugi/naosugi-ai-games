@@ -49,4 +49,6 @@
 - `tprog:true` と `tpalette` で「🗼タレット」のタブ（キー `T`）が出る。置いたタレットごとに `T` のプログラムを動かす（`turretAct`）。記録は1ターンごとの `tacts`
 - `clear` に `coins` が使える。`enemies` は出てくる敵が全部出て、全部たおしたとき
 - コストは `SIM.COST`（書いていないブロックは1）、ごほうびは `SIM.REWARD`。`SIM.progCost(st, proj)` でプログラムのコスト。結果は `result.arena`（start・cost・spent・earned・final・coins・kills・broke・turrets・bought）、1ターンごとのポイントは記録の `pts`
+- `waves:[{spawns:[[ウェーブの始めからのターン,x,z,種類,強さ]], turns}]` ウェーブ。`rounds` はウェーブのないステージで出発できる回数。`model` `alt` `ng` はラウンドごとのプログラムの配列にできる（`SIM.modelRounds`）。`SIM.run(st, 今のプログラム, null, のりきったラウンドのプログラムの配列)`。ラウンドが終わると `result.status` は `roundEnd`、記録には `round`
+- コストは持ち物式（`SIM.opCounts` `SIM.ownedOps` `SIM.extraCost`）
 - `alt`（ほかの答え。クリアできること）`ng`（`[プログラム, 説明]`。クリアできてはいけない）を `verify.js` が確かめる。模範解答のスコアが画面の「めやす」になる
