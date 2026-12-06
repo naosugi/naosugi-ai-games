@@ -135,8 +135,8 @@ export const SCENES = {
       chair: { view: 1, pos: [-1.0, .5, -13.3], size: [.7, 1.0, .7], mark: [-1.0, 1.3, -13.3] },
       window: { view: 2, pos: [-0.6, 1.7, -31.3], size: [2.6, 2.0, .4], mark: [-0.6, 2.85, -31.2] }, census: 'D' },
   },
-  relay: { // 中継局
-    names: ['入口', '通信室', '予備の保存棚'], bg: '#14141e', fog: [5, 27], floor: '#22222e', wall: '#1a1a26', line: '#c080ff',
+  relay: { // 通信塔
+    names: ['入口', '通信室', '保管庫'], bg: '#14141e', fog: [5, 27], floor: '#22222e', wall: '#1a1a26', line: '#c080ff',
     hemi: ['#e0d8ff', '#22222e', 2.2], dir: .8, unit: 'rack', parts: { color: '#d0b0ff', vy: 0.004, n: 130 },
     props: [
       { s: [.4, .22, .4], p: [0.95, .11, 1.2], c: '#8a8aa0' }, { s: [.12, .04, .12], p: [0.95, .24, 1.2], c: '#5aff8a', basic: 1 },
