@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="作ってみたゲームの発表会">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="ROBOTS CODE（試作中）">
-<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くり返し・もし・変数・関数などをタップで並べ、3Dのブロックの世界で運ぶ・作る・敵をたおす。クリア後はAI・4次元・暗号とステージづくり。">
+<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くり返し・もし・変数・関数などをタップで並べ、3Dのブロックの世界で運ぶ・作る・敵をたおす。2章からステージづくり、クリア後はAI・4次元・暗号。">
 <meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/">
 <meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/thumb.jpg">
 <meta property="og:image:width" content="960">
@@ -204,6 +204,19 @@ a{color:var(--cyan)}
 #gCtrl .btn{padding:12px 10px;font-size:15px}
 #bRun{flex:1;font-size:18px!important}
 #bRun.pulse{animation:pulse 1.2s infinite}
+#pHint.pulse{animation:hpulse 1.2s infinite}
+@keyframes hpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,211,77,.8)}50%{box-shadow:0 0 0 9px rgba(255,211,77,0)}}
+#coach{position:fixed;inset:0;z-index:70}
+#coach .ring{position:fixed;border:3px solid var(--yellow);border-radius:14px;box-shadow:0 0 0 3000px rgba(5,10,30,.62);animation:cring 1.2s infinite;pointer-events:none}
+@keyframes cring{0%,100%{border-color:var(--yellow)}50%{border-color:#fff}}
+#coach .cbox{position:fixed;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 32px));background:#fff;color:#13204a;border-radius:16px;padding:12px 14px;font-weight:700;line-height:1.55;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#coach .cok{margin-top:8px;text-align:right;font-size:13px;color:#2f6fe4}
+ul.help{margin:4px 0 0;padding-left:18px;line-height:1.6}
+ul.help li{margin:2px 0}
+.mk-tools .btn.locked{opacity:.45}
+.mkhelp{width:100%;margin:0 0 4px}
+#scMake .topbar .ttl{font-size:17px;white-space:nowrap}
+#scMake .topbar .btn:not(.icon){padding:8px 10px;font-size:13px;white-space:nowrap}
 @keyframes pulse{0%,100%{box-shadow:0 4px 0 #1d7c44,0 0 0 0 rgba(78,224,138,.7)}50%{box-shadow:0 4px 0 #1d7c44,0 0 0 10px rgba(78,224,138,0)}}
 
 /* ステージづくり */
@@ -302,6 +315,7 @@ a{color:var(--cyan)}
   </div>
   <div class="tmenu">
     <button class="btn primary" id="tStart">はじめる</button>
+    <button class="btn" id="tHelp">❓ あそびかた</button>
   </div>
 </section>
 
@@ -310,6 +324,8 @@ a{color:var(--cyan)}
     <button class="btn icon" id="sBack" aria-label="タイトルへ">🏠</button>
     <div class="ttl">ステージを選ぶ</div>
     <div class="sp"></div>
+    <button class="btn icon hidden" id="sMk" aria-label="ステージを作る">🛠</button>
+    <button class="btn icon" id="sHelp" aria-label="あそびかた">❓</button>
     <button class="btn icon" id="sZukan" aria-label="ずかん">📖</button>
     <button class="btn icon" id="sSkin" aria-label="着せかえ">🎨</button>
     <button class="btn icon" id="sSet" aria-label="設定">⚙️</button>
@@ -372,6 +388,7 @@ a{color:var(--cyan)}
   </div>
 </section>
 
+<div id="coach" class="hidden"><div class="ring"></div><div class="cbox"><div class="ct"></div><div class="cok">タップしてつぎへ ▶</div></div></div>
 <div id="modal" class="hidden"><div id="mbox"></div></div>
 <div id="toast" class="hidden"></div>
 <div class="ver" id="ver"></div>
@@ -8254,7 +8271,7 @@ var VIEW = (function () {
 })();
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v0.8';
+  var VERSION = 'v0.9';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES);
   var BY_ID = {};
@@ -8508,10 +8525,11 @@ var VIEW = (function () {
     VIEW.stopTitle();
     AUDIO.playBgm('title');
     var cur = currentStage(), h = '', mainDone = save.unlockAll || passed(lastMain().id);
+    $('sMk').classList.toggle('hidden', !makerOpen());
     CHAPTERS.forEach(function (c) {
       if (c.extra && !CHAPTERS.some(function (x) { return x.extra && x.ch < c.ch; })) {
         h += '<div class="chap" style="text-align:center;background:linear-gradient(180deg,#fff4d6,#ffe39a)"><h2>🎁 クリア後のおまけ</h2><div class="small" style="color:#6a4a00">' + (mainDone ? 'AI・4次元・暗号のステージと、自分でステージを作るモード' : '14章のチャレンジをクリアすると開くよ') + '</div>' +
-          (mainDone ? '<div class="selfoot"><button class="btn primary" id="sMake">🛠 ステージを作る</button></div>' : '') + '</div>';
+          '</div>';
       }
       h += '<div class="chap"><h2>' + (c.extra ? 'おまけ ' : c.ch + '章 ') + esc(c.name) + '<small>' + esc(c.sub) + '</small></h2><div class="band" style="background:' + (BANDS[c.skin] || BANDS.grass) + '"></div><div class="tiles">';
       STAGES.filter(function (s) { return s.ch === c.ch; }).forEach(function (s) {
@@ -8524,7 +8542,7 @@ var VIEW = (function () {
     });
     h += '<div class="chap" style="text-align:center;font-size:13px;color:#4a5a86">✓クリア　◆短い（ブロックが少ない）　⚡速い（ターンが少ない）<br>ステージは、遊んだようすを見ながら直していきます。</div>';
     $('sList').innerHTML = h;
-    var mk = $('sMake'); if (mk) mk.addEventListener('click', function () { AUDIO.sfx('tap'); openMaker(); });
+
     var curEl = $('sList').querySelector('.tile.cur');
     if (curEl) setTimeout(function () { curEl.scrollIntoView({ block: 'center' }); }, 30);
   }
@@ -8538,6 +8556,9 @@ var VIEW = (function () {
   $('sSet').addEventListener('click', openSettings);
   $('sSkin').addEventListener('click', openSkins);
   $('sZukan').addEventListener('click', openZukan);
+  $('sHelp').addEventListener('click', openHelp);
+  $('sMk').addEventListener('click', function () { AUDIO.sfx('tap'); openMaker(); });
+  $('tHelp').addEventListener('click', openHelp);
 
   /* ---------- ゲーム ---------- */
   var G = { st: null, proj: {}, tab: 'r0', tabs: [], prog: [], sel: { p: null, b: null, i: 0 }, selBy: {}, undo: [], redo: [], cur: '', running: false, step: false, stopReq: false, busy: false, outs: null, pat: 0, viewPat: 0, records: null, idx: 0, result: null, dirty: false, range: false, ra: null, t0: 0, runs: 0 };
@@ -8593,7 +8614,7 @@ var VIEW = (function () {
     $('vCut').classList.toggle('on', VIEW.isCutaway());
     $('pRange').classList.remove('on');
     $('bRun').classList.toggle('pulse', !save.seen.ran);
-    showBubble('<b>' + esc(sname(st) + ' ' + st.name) + '</b><br>' + esc(st.intro), 'info', [{ t: 'OK', act: 'close' }]);
+    showBubble('<b>' + esc(sname(st) + ' ' + st.name) + '</b><br>' + esc(st.intro), 'info', [{ t: 'OK', act: 'introOk' }]);
     log({ e: 'start', s: id });
     AUDIO.playBgm(chapterOf(st).skin);
   }
@@ -9537,6 +9558,7 @@ var VIEW = (function () {
     close: hideBubble,
     rangeOff: exitRange,
     moveOff: function () { exitMove(); },
+    introOk: function () { hideBubble(); coachFor(G.st); },
     watchOff: function () { if (G.mode === 'watch' && !G.busy) endWatch(false); },
     qGo: function () { hideBubble(); playNext(); },
     hint: function () { openHint(); },
@@ -9741,6 +9763,7 @@ var VIEW = (function () {
         if (res.rid != null && (res.code === 'magma' || res.code === 'enemyHit')) VIEW.flashRobot(res.rid);
         AUDIO.sfx('fail');
         showBubble('⚠ ' + patTxt + '<b>' + esc(res.reason) + '</b><br>' + (res.nodeId ? '赤くなったブロックを見直そう。' : 'タイミングや順番を見直そう。') + warnLine(res) + condTip(), 'warn', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
+        if (!save.seen.hint && !st.custom) $('pHint').classList.add('pulse');
       } else if (res.status === 'limit') {
         if (res.nodeId) setMark(res.nodeId, 'err');
         AUDIO.sfx('fail');
@@ -9854,6 +9877,7 @@ var VIEW = (function () {
       save.seen['skin_' + sk.id] = 1; if (sk.id === 'sakura') save.seen.sakura = 1; writeSave();
       unlockMsg += '<p style="text-align:center;background:#3a1d33;border-radius:12px;padding:8px">🎀 着せかえ「' + esc(sk.name) + '」が使えるようになった！<br><span class="small">ステージ一覧の 🎨 から変えられるよ</span></p>';
     });
+    if (gr.passed && !wasPassed && st.id === MAKER_AT && !save.unlockAll) unlockMsg += '<p style="text-align:center;background:#1d2f4a;border-radius:12px;padding:8px">🛠 「ステージを作る」が開いた！<br><span class="small">ステージ一覧の上の 🛠 から、自分のステージを作って遊べるよ</span></p>';
     if (gr.passed && !wasPassed && st.id === lastMain().id) unlockMsg += '<p style="text-align:center;background:#1d3a2a;border-radius:12px;padding:8px">🏆 本編全部クリア！ ステージ一覧に「🎁 クリア後のおまけ」が開いたよ。</p>';
     if (gr.passed && !wasPassed && !STAGES[st.index + 1]) unlockMsg += '<p style="text-align:center">おまけのステージも全部クリア！ 遊んでくれてありがとう。</p>';
     h += unlockMsg;
@@ -9901,6 +9925,65 @@ var VIEW = (function () {
     G.tabs.forEach(function (t) { walk(proj[t.key] || []); });
     return out;
   }
+  /* ---------- 使い方を1つずつ教える（そのボタンを光らせて説明する。1回だけ） ---------- */
+  var TEACH = {
+    '1-1': [['#gProg select', '数のところをタップすると、数を選べるよ。', 'num'], ['#bRun', '「▶ 実行」でロボットが動く。', 'run']],
+    '1-2': [['#gPalette', '下のブロックをタップすると、プログラムの「▶ ここに入る」に入るよ。', 'pal']],
+    '1-3': [['#bStep', '「1ターン」をおすと、1つずつ動く。どこでまちがえたか見つけるときに使おう。', 'step'], ['#bReset', '⟲ で最初の場所にもどる。', 'reset']],
+    '1-4': [['#gProg .blk', 'ブロックをタップすると、「消す」「動かす」などのメニューが出るよ。', 'menu'], ['#vRotL', 'このボタンか、マップを指でなぞるとカメラが回る。2本の指で広げると大きく見えるよ。', 'cam']],
+    '1-5': [['#gProg', 'ブロックは、横に少し引くか長おしするとつかめる。好きな場所へ動かそう。下の置き場から上へ引き出しても入れられるよ。', 'drag']],
+    '1-6': [['#gGoals', '◆短い はブロックの数、⚡速い はターンの数が、めやす以下のときにもらえるバッジ。', 'badge']],
+    '2-1': [['#pUndo', 'まちがえたら ↶ で元にもどせる。↷ でやりなおし。', 'undo'], ['#bSpeed', 'ここをおすと、動く速さをかえられる。', 'speed']],
+    '2-2': [['#pRange', '⬚ で最初と最後のブロックをえらぶと、まとめて「くり返す」で囲めるよ。', 'range']],
+    '2-4': [['#gSplit', 'このつまみを上下に動かすと、マップとプログラムの大きさをかえられる。タップでも切りかわるよ。', 'split']],
+    '3-1': [['#gTabs', '上のタブで、ロボットのプログラムと「⚡ビーム」のプログラムを切りかえる。', 'tabs']],
+    'n3a': [['#gTabs', 'ロボットが2台。タブをタップして、それぞれのプログラムを作ろう。', 'tabs2']],
+    'n5a': [['#gInfo .pats', 'パターンの番号をタップすると、ちがうパターンの地図を見られるよ。', 'pats']]
+  };
+  function coachFor(st) {
+    var list = (TEACH[st.id] || []).filter(function (c) { return !save.seen['t_' + c[2]]; });
+    coach(list);
+  }
+  function coach(list) {
+    var ov = $('coach');
+    function shown(sel) { var e = document.querySelector(sel); if (!e) return false; var q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0; }
+    while (list.length && !shown(list[0][0])) list.shift();
+    if (!list.length) { ov.classList.add('hidden'); return; }
+    var c = list.shift(), el = document.querySelector(c[0]);
+    save.seen['t_' + c[2]] = 1; writeSave();
+    if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    var r = el.getBoundingClientRect(), pad = 6, ring = ov.querySelector('.ring'), box = ov.querySelector('.cbox');
+    ring.style.left = (r.left - pad) + 'px'; ring.style.top = (r.top - pad) + 'px';
+    ring.style.width = (r.width + pad * 2) + 'px'; ring.style.height = (r.height + pad * 2) + 'px';
+    box.querySelector('.ct').textContent = c[1];
+    ov.classList.remove('hidden');
+    var below = r.top + r.height / 2 < window.innerHeight / 2;
+    var half = Math.min(340, window.innerWidth - 32) / 2;
+    box.style.left = Math.max(half + 16, Math.min(window.innerWidth - half - 16, r.left + r.width / 2)) + 'px';
+    box.style.top = below ? Math.min(window.innerHeight - 160, r.bottom + 14) + 'px' : '';
+    box.style.bottom = below ? '' : Math.min(window.innerHeight - 160, window.innerHeight - r.top + 14) + 'px';
+    AUDIO.sfx('select');
+    ov.onclick = function (e) { e.stopPropagation(); coach(list); };
+  }
+
+  /* ---------- あそびかた ---------- */
+  function openHelp() {
+    AUDIO.sfx('tap');
+    var S = [
+      ['🧩 プログラムを作る', ['下のブロックをタップすると「▶ ここに入る」に入る', 'ブロックは横に少し引くか長おしでつかんで、好きな場所へ動かせる。下の置き場から上へ引き出しても入れられる', 'つかんだブロックを下の置き場へ持っていくと消える', 'ブロックをタップするとメニュー：動かす・消す・上へ下へ・くり返しで囲む など', '数や条件のところをタップして選ぶ', '⬚ で何個かまとめてえらび、囲む・消す', '↶ 元にもどす　↷ やりなおす']],
+      ['▶ 動かす', ['▶ 実行：最後まで動かす', '1ターン：1つずつ動かす（まちがいを見つけるとき）', '×1〜×4：動く速さ', '⟲：最初の場所にもどす']],
+      ['👀 見る', ['マップを指でなぞると回る。2本の指で広げると大きくなる', '↻ でカメラを回す。✂ でブロックを切って中を見る', 'マップとプログラムの間のつまみを上下に動かすと、大きさがかわる', 'パターンがあるステージは、左上の番号で地図を見くらべられる']],
+      ['💡 動いているときに光るもの', ['白：今動いた命令', '✓（緑）：合った条件　✗（灰色）：合わなかった条件', '「3/16回目」：くり返しの何回目か', '黄色の？：できなかった命令（とばして続ける）', '赤：そこで止まった命令']],
+      ['🏅 バッジ', ['✓クリア：ゴールなどの目的をはたす', '◆短い：ブロックの数がめやす以下', '⚡速い：ターンの数がめやす以下', 'できなかった命令があると、◆と⚡はもらえない']],
+      ['💡 こまったら', ['ヒントは5つ：しらべ方 → 使うブロック → 形 → 並べかえ → 答えの動き', 'まず「しらべ方」で、まちがえたところの少し前から1ターンずつ見よう']],
+      ['🎒 そのほか', ['上のタブ：ロボットごとのプログラム、⚡ビーム、関数', '📖 ずかん、🎨 着せかえ', '🛠 ステージを作る：2章のチャレンジをクリアすると開く']]
+    ];
+    var h = '<h3>❓ あそびかた</h3>' + S.map(function (s) { return '<div class="hsec"><b>' + s[0] + '</b><ul class="help">' + s[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'; }).join('') +
+      '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
+    modalActs.close = closeModal;
+    modal(h);
+  }
+
   /* ---------- ヒント（しらべ方 → 使うブロック → 形 → 並べかえ → 答えの動き） ---------- */
   var HNAME = ['', 'しらべ方', '使うブロック', '形', '並べかえ', '答えの動き'];
   function hintLevel(ss) { return ss.hl != null ? ss.hl : ({ 1: 2, 2: 3, 3: 5 })[ss.h] || 0; } // v0.7までの3段のヒントを読みかえる
@@ -10050,6 +10133,7 @@ var VIEW = (function () {
   }
   function openHint() {
     if (G.running) return;
+    if (!save.seen.hint) { save.seen.hint = 1; writeSave(); $('pHint').classList.remove('pulse'); }
     if (G.st.custom) { toast('自分で作ったステージには、ヒントはないよ'); return; }
     var st = G.st, ss = sst(st.id), lv = hintLevel(ss);
     var an = analyze();
@@ -10142,6 +10226,32 @@ var VIEW = (function () {
   var mkTool = 'up';
   function saveMaker() { try { localStorage.setItem(LS_MAKER, JSON.stringify(MK)); } catch (e) {} }
   var MK_TOOLS = [['up', '⬆ 高く'], ['down', '⬇ 低く'], ['void', '⬛ あな'], ['robot', '🤖 ロボット'], ['goal', '🏁 ゴール'], ['cargo', '📦 荷物'], ['target', '🎯 置き場'], ['rock', '💎 クリスタル'], ['enemy', '👾 敵'], ['erase', '🧽 消す']];
+  // ステージを作るは2章のチャレンジをクリアすると開く。使えるもの（ロボット・ブロック・置ける物）は、そこまでに習ったものだけ
+  var MAKER_AT = '2-6';
+  function makerOpen() { return save.unlockAll || passed(MAKER_AT); }
+  function learned() {
+    var all = save.unlockAll || passed(lastMain().id), L = { ops: {}, conds: {}, vals: {}, vars: {}, toks: {}, xops: {}, enemies: {}, all: all };
+    var last = -1;
+    STAGES.forEach(function (s, i) { if (passed(s.id)) last = i; });
+    STAGES.forEach(function (s, i) {
+      if (!all && i > last) return;
+      allPal(s).forEach(function (o) { L.ops[o] = 1; });
+      (s.conds || []).forEach(function (c) { L.conds[c] = 1; });
+      (s.vals || []).forEach(function (c) { L.vals[c] = 1; });
+      (s.vars || []).forEach(function (c) { L.vars[c] = 1; });
+      (s.toks || []).forEach(function (c) { L.toks[c] = 1; });
+      (s.ops || []).concat(s.fops || []).forEach(function (c) { L.xops[c] = 1; });
+      [s].concat(s.tests || []).forEach(function (v) { (v.enemies || []).forEach(function (e) { L.enemies[e.t] = 1; }); });
+    });
+    if (all) ZUKAN.forEach(function (z) { L.enemies[z.t] = 1; });
+    return L;
+  }
+  function mkAllowed(L) {
+    return {
+      builder: !!L.ops.place, weapon: !!L.ops.attack,
+      tools: { rock: !!L.ops.attack, enemy: Object.keys(L.enemies).length > 0 }
+    };
+  }
   function mkFind(list, x, z) { for (var i = 0; i < list.length; i++) if (list[i][0] === x && list[i][1] === z) return i; return -1; }
   function openMaker() {
     show('scMake');
@@ -10149,7 +10259,13 @@ var VIEW = (function () {
     renderMaker();
   }
   function renderMaker() {
-    $('mkTools').innerHTML = MK_TOOLS.map(function (t) { return '<button class="btn' + (mkTool === t[0] ? ' on' : '') + '" data-tool="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+    var L = learned(), A = mkAllowed(L);
+    if ((MK.robot === 'builder' && !A.builder) || (MK.robot === 'weapon' && !A.weapon)) MK.robot = 'carrier';
+    if (A.tools[mkTool] === false) mkTool = 'up';
+    $('mkTools').innerHTML = MK_TOOLS.map(function (t) {
+      var lock = A.tools[t[0]] === false;
+      return '<button class="btn' + (mkTool === t[0] ? ' on' : '') + (lock ? ' locked' : '') + '" data-tool="' + t[0] + '"' + (lock ? ' data-lock="1"' : '') + '>' + t[1] + (lock ? ' 🔒' : '') + '</button>';
+    }).join('');
     var g = $('mkGrid'); g.style.gridTemplateColumns = 'repeat(' + MK.w + ',1fr)';
     var arrows = ['⬆', '➡', '⬇', '⬅'], h = '';
     for (var z = 0; z < MK.d; z++) for (var x = 0; x < MK.w; x++) {
@@ -10168,13 +10284,18 @@ var VIEW = (function () {
     var sizes = [5, 6, 7, 8, 9, 10].map(function (n) { return [n, n]; });
     $('mkOpts').innerHTML =
       '<label>横 ' + sel('mkW', MK.w, sizes) + '</label><label>縦 ' + sel('mkD', MK.d, sizes) + '</label>' +
-      '<label>ロボット ' + sel('mkR', MK.robot, [['carrier', '運ぶロボ'], ['builder', '工事ロボ'], ['weapon', '武器ロボ']]) + '</label>' +
+      '<label>ロボット ' + sel('mkR', MK.robot, [['carrier', '運ぶロボ']].concat(A.builder ? [['builder', '工事ロボ']] : []).concat(A.weapon ? [['weapon', '武器ロボ']] : [])) + '</label>' +
       '<label>置けるブロック ' + sel('mkI', MK.inv, [0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map(function (n) { return [n, n]; })) + '</label>' +
-      '<label>クリスタルの数 ' + sel('mkH', MK.hp, [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 20].map(function (n) { return [n, n]; })) + '</label>' +
-      '<label>敵 ' + sel('mkE', MK.et, ZUKAN.filter(function (q) { return q.t !== 'chaser' || true; }).map(function (q) { return [q.t, q.ic + q.name]; })) + '</label>' +
+      (A.tools.rock ? '<label>クリスタルの数 ' + sel('mkH', MK.hp, [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 20].map(function (n) { return [n, n]; })) + '</label>' : '') +
+      (A.tools.enemy ? '<label>敵 ' + sel('mkE', MK.et, ZUKAN.filter(function (q) { return L.enemies[q.t]; }).map(function (q) { return [q.t, q.ic + q.name]; })) + '</label>' : '') +
+      '<p class="small mkhelp">どうぐをえらんで、マスをタップ。「▶ 遊ぶ」で自分のステージをためせるよ。使えるブロックは、ここまでに習ったものだけ。' + (A.weapon ? '' : '武器ロボ・クリスタル・敵は3章で使えるようになる。') + '</p>' +
       '<label>景色 ' + sel('mkS', MK.skin, [['grass', '草原'], ['forest', '森'], ['volcano', '火山'], ['village', '村'], ['desert', 'さばく'], ['snow', '雪山'], ['factory', '工場'], ['sky', '空の島'], ['ocean', '海'], ['castle', '城'], ['space', '宇宙']]) + '</label>';
   }
-  $('mkTools').addEventListener('click', function (e) { var b = e.target.closest('[data-tool]'); if (!b) return; mkTool = b.dataset.tool; AUDIO.sfx('select'); renderMaker(); });
+  $('mkTools').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tool]'); if (!b) return;
+    if (b.dataset.lock) { AUDIO.sfx('nope'); toast('3章で使えるようになるよ'); return; }
+    mkTool = b.dataset.tool; AUDIO.sfx('select'); renderMaker();
+  });
   $('mkGrid').addEventListener('click', function (e) {
     var b = e.target.closest('.mkc'); if (!b) return;
     var x = +b.dataset.x, z = +b.dataset.z, v = MK.h[z][x];
@@ -10213,6 +10334,9 @@ var VIEW = (function () {
     saveMaker(); renderMaker();
   });
   function makerStage() {
+    var L = learned();
+    function has(o) { return L.all || L.ops[o]; }
+    function only(list, set) { return L.all ? list : list.filter(function (x) { return set[x] || set[x.replace('@', '')] || set['@' + x]; }); }
     var clear = [];
     if (MK.goal) clear.push('goal');
     if (MK.targets.length) clear.push('cargo');
@@ -10235,6 +10359,13 @@ var VIEW = (function () {
       wheres: ['front', 'below', 'above'], ranges: { energy: [1, 9], wrep: [1, 9], rep: [1, 20] },
       model: [], intro: '自分で作ったステージ。どんなプログラムでクリアできるかな？'
     };
+    // ここまでに習ったものだけにする
+    st.palette = st.palette.filter(has);
+    st.fpalette = st.fpalette.filter(has);
+    if (st.wpalette) st.wpalette = st.wpalette.filter(has);
+    if (!has('call')) { delete st.funcs; delete st.fpalette; }
+    st.conds = only(st.conds, L.conds); st.vals = only(st.vals, L.vals); st.vars = only(st.vars, L.vars); st.toks = only(st.toks, L.toks); st.ops = only(st.ops, L.xops);
+    if (!st.conds.length) delete st.conds;
     if (!st.goal) delete st.goal;
     if (!weapon) delete st.wpalette;
     st.target = { blocks: 0, turns: 0, ok: false }; st.hintOps = [];
@@ -10276,11 +10407,12 @@ var VIEW = (function () {
       '<div class="toggle"><span>BGM</span><button class="btn' + (save.bgm ? ' green' : '') + '" data-act="tBgm">' + (save.bgm ? 'ON' : 'OFF') + '</button></div>' +
       '<div class="toggle"><span>効果音</span><button class="btn' + (save.se ? ' green' : '') + '" data-act="tSe">' + (save.se ? 'ON' : 'OFF') + '</button></div>' +
       '<p class="small">iPhoneはマナーモードだと音が出ないことがあります。</p>' +
-      '<div class="mrow"><button class="btn" data-act="parent">👪 保護者メニュー</button><button class="btn" data-act="close">とじる</button></div>' +
+      '<div class="mrow"><button class="btn" data-act="help">❓ あそびかた</button><button class="btn" data-act="parent">👪 保護者メニュー</button><button class="btn" data-act="close">とじる</button></div>' +
       '<p class="small">ROBOTS CODE ' + VERSION + '（試作中）。3D表示に three.js（MIT License）を使っています。</p>';
     modalActs.tBgm = function () { save.bgm = !save.bgm; writeSave(); AUDIO.setOn('bgm', save.bgm); openSettings(); };
     modalActs.tSe = function () { save.se = !save.se; writeSave(); AUDIO.setOn('se', save.se); openSettings(); };
     modalActs.parent = openParent;
+    modalActs.help = openHelp;
     modalActs.close = closeModal;
     modal(h);
   }

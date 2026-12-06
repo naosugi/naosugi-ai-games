@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="作ってみたゲームの発表会">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="ROBOTS CODE（試作中）">
-<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くり返し・もし・変数・関数などをタップで並べ、3Dのブロックの世界で運ぶ・作る・敵をたおす。クリア後はAI・4次元・暗号とステージづくり。">
+<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くり返し・もし・変数・関数などをタップで並べ、3Dのブロックの世界で運ぶ・作る・敵をたおす。2章からステージづくり、クリア後はAI・4次元・暗号。">
 <meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/">
 <meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/thumb.jpg">
 <meta property="og:image:width" content="960">
@@ -204,6 +204,19 @@ a{color:var(--cyan)}
 #gCtrl .btn{padding:12px 10px;font-size:15px}
 #bRun{flex:1;font-size:18px!important}
 #bRun.pulse{animation:pulse 1.2s infinite}
+#pHint.pulse{animation:hpulse 1.2s infinite}
+@keyframes hpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,211,77,.8)}50%{box-shadow:0 0 0 9px rgba(255,211,77,0)}}
+#coach{position:fixed;inset:0;z-index:70}
+#coach .ring{position:fixed;border:3px solid var(--yellow);border-radius:14px;box-shadow:0 0 0 3000px rgba(5,10,30,.62);animation:cring 1.2s infinite;pointer-events:none}
+@keyframes cring{0%,100%{border-color:var(--yellow)}50%{border-color:#fff}}
+#coach .cbox{position:fixed;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 32px));background:#fff;color:#13204a;border-radius:16px;padding:12px 14px;font-weight:700;line-height:1.55;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#coach .cok{margin-top:8px;text-align:right;font-size:13px;color:#2f6fe4}
+ul.help{margin:4px 0 0;padding-left:18px;line-height:1.6}
+ul.help li{margin:2px 0}
+.mk-tools .btn.locked{opacity:.45}
+.mkhelp{width:100%;margin:0 0 4px}
+#scMake .topbar .ttl{font-size:17px;white-space:nowrap}
+#scMake .topbar .btn:not(.icon){padding:8px 10px;font-size:13px;white-space:nowrap}
 @keyframes pulse{0%,100%{box-shadow:0 4px 0 #1d7c44,0 0 0 0 rgba(78,224,138,.7)}50%{box-shadow:0 4px 0 #1d7c44,0 0 0 10px rgba(78,224,138,0)}}
 
 /* ステージづくり */
@@ -302,6 +315,7 @@ a{color:var(--cyan)}
   </div>
   <div class="tmenu">
     <button class="btn primary" id="tStart">はじめる</button>
+    <button class="btn" id="tHelp">❓ あそびかた</button>
   </div>
 </section>
 
@@ -310,6 +324,8 @@ a{color:var(--cyan)}
     <button class="btn icon" id="sBack" aria-label="タイトルへ">🏠</button>
     <div class="ttl">ステージを選ぶ</div>
     <div class="sp"></div>
+    <button class="btn icon hidden" id="sMk" aria-label="ステージを作る">🛠</button>
+    <button class="btn icon" id="sHelp" aria-label="あそびかた">❓</button>
     <button class="btn icon" id="sZukan" aria-label="ずかん">📖</button>
     <button class="btn icon" id="sSkin" aria-label="着せかえ">🎨</button>
     <button class="btn icon" id="sSet" aria-label="設定">⚙️</button>
@@ -372,6 +388,7 @@ a{color:var(--cyan)}
   </div>
 </section>
 
+<div id="coach" class="hidden"><div class="ring"></div><div class="cbox"><div class="ct"></div><div class="cok">タップしてつぎへ ▶</div></div></div>
 <div id="modal" class="hidden"><div id="mbox"></div></div>
 <div id="toast" class="hidden"></div>
 <div class="ver" id="ver"></div>
