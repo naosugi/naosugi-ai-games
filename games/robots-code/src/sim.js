@@ -429,6 +429,9 @@
       }
       return false;
     }
+    // 「もし」「〜の間」「〜まで待つ」の条件を調べた結果を覚えておく（画面で ✓ ✗ を光らせるため）
+    var EVM = {};
+    function test(ctx, n) { var v = cond(ctx, n.c, n); EVM[n.id] = v ? 1 : 0; return v; }
     function tick(node) {
       ops++;
       if (ops > MAX_OPS) { result = { status: 'limit', code: 'limit', reason: REASONS.limit, nodeId: node.id }; throw STOP; }
@@ -443,9 +446,9 @@
         case 'fwd': k = num(ctx, n.n, n); for (i = 0; i < k; i++) yield n; break;
         case 'wait': k = num(ctx, n.n, n); for (i = 0; i < k; i++) yield n; break;
         case 'rep': k = num(ctx, n.n, n); for (i = 0; i < k; i++) { tick(n); yield* gList(ctx, n.body); } break;
-        case 'if': if (cond(ctx, n.c, n)) yield* gList(ctx, n.body); else if (n.els) yield* gList(ctx, n.els); break;
-        case 'while': while (cond(ctx, n.c, n)) { tick(n); yield* gList(ctx, n.body); } break;
-        case 'until': while (!cond(ctx, n.c, n)) { tick(n); yield n; } break;
+        case 'if': if (test(ctx, n)) yield* gList(ctx, n.body); else if (n.els) yield* gList(ctx, n.els); break;
+        case 'while': while (test(ctx, n)) { tick(n); yield* gList(ctx, n.body); } break;
+        case 'until': while (!test(ctx, n)) { tick(n); yield n; } break;
         case 'set': ctx.vars[n.v] = num(ctx, n.e, n); break;
         case 'add': ctx.vars[n.v] = (ctx.vars[n.v] || 0) + num(ctx, n.e, n); break;
         case 'sub': ctx.vars[n.v] = (ctx.vars[n.v] || 0) - num(ctx, n.e, n); break;
@@ -870,16 +873,23 @@
       if (ctx.done) return null;
       deciding = true; w.turn++;
       var r;
+      EVM = {};
       try { r = ctx.gen.next(); } finally { deciding = false; w.turn--; }
-      if (r.done) { ctx.done = true; return null; }
+      if (r.done) { ctx.done = true; if (ctx.lastAct && hasKey(EVM)) ctx.lastAct.tail = EVM; return null; }
+      ctx.pend = EVM;
       return r.value;
     }
+    function hasKey(o) { for (var k in o) return true; return false; }
     function doAction(ctx, node) {
       var r = ctx.r;
       var act = { rid: r.id, tab: ctx.tab, nodeId: node.id, op: node.op, from: pos(r), events: [] };
+      if (ctx.pend && hasKey(ctx.pend)) act.conds = ctx.pend;
+      ctx.pend = null; ctx.lastAct = act;
       cur.acts.push(act);
+      EVM = {};
       try { (DO[node.op] || DO.wait)(act, r, node, ctx); }
-      catch (e) { if (e !== SKIP) { act.to = pos(r); throw e; } }
+      catch (e) { if (hasKey(EVM)) act.wconds = EVM; if (e !== SKIP) { act.to = pos(r); throw e; } }
+      if (hasKey(EVM)) act.wconds = EVM;
       act.to = pos(r);
       w.switches.forEach(function (s, i) {
         if (!s.on && s.x === r.x && s.y === r.y && s.z === r.z) { s.on = true; act.events.push({ type: 'switch', i: i }); }

@@ -1,6 +1,6 @@
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v0.7';
+  var VERSION = 'v0.8';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES);
   var BY_ID = {};
@@ -410,6 +410,7 @@
     var t = tabInfo(key);
     if (t.kind === 'robot') VIEW.setFocus(t.rids[0]);
     if (!quiet) {
+      if (G.running) G.manualTab = true;
       AUDIO.sfx('select');
       // はじめて見るタブでは、そのロボット（またはビーム）の役わりを出す
       if (!G.told[key]) {
@@ -687,17 +688,19 @@
     if (d.cont) {
       var save0 = MV_IN; if (G.moving === n.id) MV_IN = true;
       var h = '<div class="cont c-' + n.op + (G.moving === n.id ? ' moving' : '') + '"><div class="' + cls + '" data-id="' + n.id + '">' + inner + '</div><div class="body">' + renderList(n.body, n.id, 'body') + '</div>';
-      if (n.op === 'if' && n.els) h += '<div class="els" data-id="' + n.id + '">ちがうなら</div><div class="body">' + renderList(n.els, n.id, 'els') + '</div>';
+      if (n.op === 'if' && n.els) h += '<div class="els' + (condMarks[n.id] === 0 ? ' on' : '') + '" data-id="' + n.id + '">ちがうなら</div><div class="body">' + renderList(n.els, n.id, 'els') + '</div>';
       MV_IN = save0;
       return h + '<div class="foot"></div></div>';
     }
     return '<div class="' + cls + '" data-id="' + n.id + '">' + inner + '</div>';
   }
   var MV_IN = false;
+  var condMarks = {};
   var marks = {};
   var warnSet = {};
   function markCls(id) {
     var c = marks[id] ? ' ' + marks[id] : '';
+    if (condMarks[id] != null) c += condMarks[id] ? ' ctrue' : ' cfalse';
     if (warnSet[id]) c += ' warn' + (warnSet[id] === 1 ? ' warn1' : '');
     return c;
   }
@@ -718,7 +721,31 @@
     });
   }
   function setMark(id, cls) { setMarks(id ? [id] : [], cls); }
-  function clearMarks() { marks = {}; warnSet = {}; gProg.querySelectorAll('.blk.run,.blk.err,.blk.pick1,.blk.inrange,.blk.warn').forEach(function (el) { el.classList.remove('run', 'err', 'pick1', 'inrange', 'warn', 'warn1'); }); }
+  function clearMarks() { marks = {}; warnSet = {}; setConds({}); gProg.querySelectorAll('.blk.run,.blk.err,.blk.pick1,.blk.inrange,.blk.warn').forEach(function (el) { el.classList.remove('run', 'err', 'pick1', 'inrange', 'warn', 'warn1'); }); }
+  // そのターンの前に調べた条件を ✓（合った）✗（合わなかった）で光らせる
+  function setConds(m) {
+    gProg.querySelectorAll('.ctrue,.cfalse,.els.on').forEach(function (el) { el.classList.remove('ctrue', 'cfalse', 'on'); });
+    condMarks = m;
+    for (var id in m) {
+      var el = gProg.querySelector('.blk[data-id="' + id + '"]'); if (el) el.classList.add(m[id] ? 'ctrue' : 'cfalse');
+      if (!m[id]) { var e2 = gProg.querySelector('.els[data-id="' + id + '"]'); if (e2) e2.classList.add('on'); }
+    }
+  }
+  // 光っているブロック（動いた命令と、調べた条件）がなるべく全部見えるようにスクロールする
+  function showMarked() {
+    var els = gProg.querySelectorAll('.blk.run,.blk.ctrue,.blk.cfalse');
+    if (!els.length) return;
+    var r = gProg.getBoundingClientRect(), top = 1e9, bot = -1e9, runEl = gProg.querySelector('.blk.run');
+    els.forEach(function (el) { var q = el.getBoundingClientRect(); top = Math.min(top, q.top); bot = Math.max(bot, q.bottom); });
+    if (top >= r.top && bot <= r.bottom) return;
+    if (bot - top <= r.height - 16) gProg.scrollTop += (top - r.top) - Math.max(8, (r.height - (bot - top)) / 2);
+    else if (runEl) { var q = runEl.getBoundingClientRect(); gProg.scrollTop += q.bottom - r.bottom + 10; } // 条件はふつう命令より上にあるので、動いた命令を下のはしに
+  }
+  function recConds(rec) {
+    var m = {};
+    rec.acts.forEach(function (a) { [a.conds, a.wconds, a.tail].forEach(function (o) { if (o) for (var k in o) m[k] = o[k]; }); });
+    return m;
+  }
 
   /* ---------- ノードの検索と編集 ---------- */
   function listOf(pid, br) {
@@ -1253,7 +1280,7 @@
     if (!on) { $('pUndo').disabled = !G.undo.length; $('pRedo').disabled = !G.redo.length; }
     $('bRun').innerHTML = on && !G.step ? '■ 止める' : '▶ 実行';
     $('bRun').className = 'btn ' + (on && !G.step ? 'red' : 'green');
-    gView.classList.toggle('big', on);
+    gView.classList.toggle('big', on && !G.step); // 1ターンずつのときは、プログラムが見えるように大きくしない
   }
   function startRun(stepMode) {
     if (!SIM.projectBlocks(G.st, G.proj)) { AUDIO.sfx('nope'); toast('下のブロックをタップして、プログラムを作ろう'); return false; }
@@ -1262,7 +1289,7 @@
     dndCancel();
     clearMarks(); hideBubble();
     var all = SIM.runAll(G.st, G.proj);
-    G.outs = all.outs; G.result = all.result; G.pat = 0; G.beams = []; updateBeams();
+    G.outs = all.outs; G.result = all.result; G.pat = 0; G.beams = []; G.manualTab = false; updateBeams();
     G.records = G.outs[0].records; G.idx = 0;
     G.step = stepMode; G.stopReq = false; G.busy = false;
     if (G.dirty || (G.st.tests && G.viewPat !== 0)) { G.viewPat = 0; resetWorld(); }
@@ -1281,10 +1308,17 @@
     if (G.idx >= G.records.length) { patternDone(); return; }
     var rec = G.records[G.idx++];
     G.busy = true;
-    // ひとりだけ動いたときは、そのロボットのタブを見せる
-    if (rec.acts.length === 1 && rec.acts[0].tab !== G.tab && !(G.st.mode === 'sim')) switchTab(rec.acts[0].tab, true);
+    // ひとりだけ動いたときは、そのロボットのタブを見せる（いま見ているタブ（関数など）にその命令や条件があるとき、自分でタブを選んだときはそのまま）
+    var cm = recConds(rec);
+    if (rec.acts.length === 1 && rec.acts[0].tab !== G.tab && !(G.st.mode === 'sim') && !G.manualTab) {
+      var here = find(rec.acts[0].nodeId) || Object.keys(cm).some(function (k) { return find(k); });
+      if (!here) switchTab(rec.acts[0].tab, true);
+    }
     if (rec.acts.length) VIEW.setFocus(rec.acts[0].rid);
-    setMarks(rec.acts.filter(function (a) { return a.tab === G.tab; }).map(function (a) { return a.nodeId; }), 'run');
+    setMarks(rec.acts.map(function (a) { return a.nodeId; }), 'run');
+    setConds(cm);
+    showMarked();
+    if (!save.seen.cond && Object.keys(cm).length) { save.seen.cond = 1; writeSave(); toast('「もし」などの条件は、合ったら ✓、合わなかったら ✗ で光るよ', 3200); }
     var snd = null, delay = 0;
     rec.acts.forEach(function (a) {
       if (a.kind === 'attack') { G.beams.push(beamResult(a)); updateBeams(); }
@@ -1366,6 +1400,13 @@
     if (!ws.length) return '';
     return (top ? '' : '<br>') + 'うまくできなかった命令が<b>' + ws.length + '個</b>あったよ。最初は「' + esc(ws[0].reason) + '」（黄色のブロック）。';
   }
+  // 条件のブロックを使っているときの、しらべ方のひとこと
+  function condTip() {
+    var has = false;
+    function walk(l) { l.forEach(function (n) { if (n.op === 'if' || n.op === 'while' || n.op === 'until') has = true; if (n.body) walk(n.body); if (n.els) walk(n.els); }); }
+    for (var k in G.proj) walk(G.proj[k]);
+    return has ? '<br><small>「1ターン」で進めると、条件が ✓（合った）✗（合わなかった）で光るよ。</small>' : '';
+  }
   function projText() {
     return G.tabs.filter(function (t) { return G.proj[t.key].length; }).map(function (t) { return (G.tabs.length > 1 ? '[' + tabLabel(t) + '] ' : '') + shortText(G.proj[t.key]); }).join(' ');
   }
@@ -1397,14 +1438,14 @@
         if (res.nodeId) setMark(res.nodeId, 'err');
         if (res.rid != null && (res.code === 'magma' || res.code === 'enemyHit')) VIEW.flashRobot(res.rid);
         AUDIO.sfx('fail');
-        showBubble('⚠ ' + patTxt + '<b>' + esc(res.reason) + '</b><br>' + (res.nodeId ? '赤くなったブロックを見直そう。' : 'タイミングや順番を見直そう。') + warnLine(res), 'warn', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
+        showBubble('⚠ ' + patTxt + '<b>' + esc(res.reason) + '</b><br>' + (res.nodeId ? '赤くなったブロックを見直そう。' : 'タイミングや順番を見直そう。') + warnLine(res) + condTip(), 'warn', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
       } else if (res.status === 'limit') {
         if (res.nodeId) setMark(res.nodeId, 'err');
         AUDIO.sfx('fail');
         showBubble('⚠ ' + patTxt + '<b>' + esc(res.reason) + '</b>', 'warn', [{ t: '最初にもどす', act: 'reset' }]);
       } else {
         AUDIO.sfx('nope');
-        showBubble('🤔 ' + patTxt + '<b>' + esc(res.reason) + '</b><br>' + (res.warnings.length ? warnLine(res, true) : 'ブロックを足したり、なおしたりしてみよう。'), 'info', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
+        showBubble('🤔 ' + patTxt + '<b>' + esc(res.reason) + '</b><br>' + (res.warnings.length ? warnLine(res, true) : 'ブロックを足したり、なおしたりしてみよう。') + condTip(), 'info', [{ t: '最初にもどす', act: 'reset' }, { t: '💡 ヒント', act: 'hint' }]);
       }
     }
   }
