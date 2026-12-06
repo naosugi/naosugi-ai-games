@@ -41,3 +41,11 @@
 - `tests:[{...}]` パターン（ここに書いた項目だけ上書き）
 - 画面で使えるもの：`palette`（ロボットごとにするときは `{carrier:[...]}`）`wpalette`（武器）`fpalette`（関数）`conds`（条件）`vals` `toks`（ことば）`vars`（変数）`ops`（計算）`fops`（関数のタブだけで使える計算。あるとき関数のタブは ops のかわりにこれを使う）`funcs:[{name,params}]` `fcalls`（式の中で使える関数）`signals` `wheres` `ranges` `emax`
 - `required:'short'|'fast'` そのバッジがないと次に進めない
+
+## じっせんモードのステージ（`ARENAS`）
+- `arena:true` `unlock`（このステージに合格すると開く）`points`（はじめの持ち点）。`ch` は景色とBGMにだけ使う
+- `coins:[[x,z,値]]`（値を書かないと3）`depots:[[x,z]]`（タレット置き場）`turret:{cost,dmg,range,max}`（書かないと 5・2・2・上限なし）`blockCost`（置けるブロックがなくなったら、この値で買って置く）
+- `spawns:[[ターン,x,z,種類,強さ]]` 出てくる敵。`defend` があればきょてんへ一番短い道で向かう
+- `clear` に `coins` が使える。`enemies` は出てくる敵が全部出て、全部たおしたとき
+- コストは `SIM.COST`（書いていないブロックは1）、ごほうびは `SIM.REWARD`。`SIM.progCost(st, proj)` でプログラムのコスト。結果は `result.arena`（start・cost・spent・earned・final・coins・kills・broke・turrets・bought）、1ターンごとのポイントは記録の `pts`
+- `alt`（ほかの答え。クリアできること）`ng`（`[プログラム, 説明]`。クリアできてはいけない）を `verify.js` が確かめる。模範解答のスコアが画面の「めやす」になる
