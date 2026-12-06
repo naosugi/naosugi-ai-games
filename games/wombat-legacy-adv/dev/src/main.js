@@ -1540,7 +1540,7 @@ function titleMenuHTML() {
   }
   if (menuView === 'gal') {
     const gl = galleryList();
-    return `<div class="tmenu">${GAL_ORDER.filter(id => gl.includes(id)).map(id => `<button data-a="g:${id}" class="ep">${esc(ANIMS[id].title)}</button>`).join('')}<button data-a="back">もどる</button></div>`;
+    return `<div class="tmenu gal">${GAL_ORDER.filter(id => gl.includes(id)).map(id => `<button data-a="g:${id}" class="ep">${esc(ANIMS[id].title)}</button>`).join('')}<button data-a="back" class="back">もどる</button></div>`;
   }
   const items = [['new', 'はじめから'], ...(has ? [['cont', 'つづきから']] : []), ...(cl.length ? [['eps', '話を選ぶ']] : []), ...(galleryList().length ? [['gal', 'ギャラリー']] : []), ['how', 'あそびかた'], ['op', 'オープニング'], ['set', '設定']];
   return `<div class="tmenu">${items.map(([a, l], i) => `<button data-a="${a}" class="${i === 0 ? 'sel' : ''}">${l}</button>`).join('')}</div>`;
