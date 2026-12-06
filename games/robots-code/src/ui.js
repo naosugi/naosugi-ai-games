@@ -306,6 +306,7 @@
   function tabInfo(key) { for (var i = 0; i < G.tabs.length; i++) if (G.tabs[i].key === key) return G.tabs[i]; return G.tabs[0]; }
   function tabLabel(t) {
     if (t.kind === 'weapon') return '⚡ビーム';
+    if (t.kind === 'turret') return '🗼タレット';
     if (t.kind === 'func') return '📦関数' + t.key + (t.params && t.params.length ? '（' + t.params.join(',') + '）' : '');
     if (t.shared) return '🤖' + t.rids.length + '台いっしょ';
     var same = G.tabs.filter(function (x) { return x.kind === 'robot' && x.type === t.type; });
@@ -315,6 +316,7 @@
   function paletteFor(t) {
     var st = G.st;
     if (t.kind === 'weapon') return st.wpalette || [];
+    if (t.kind === 'turret') return st.tpalette || [];
     if (t.kind === 'func') { var fd = funcDef(t.key); if (fd && fd.palette) return fd.palette; if (st.fpalette) return st.fpalette; }
     if (Array.isArray(st.palette)) return st.palette;
     return st.palette[t.type] || st.palette[t.key] || [];
@@ -580,6 +582,11 @@
     if (rs.length) h += '<ul class="wrule">' + rs.map(function (x) { return '<li>' + RULES[x] + '</li>'; }).join('') + '</ul>';
     return h + '</div>';
   }
+  function turretCard() {
+    var c = (G.st.turret && G.st.turret.pdmg) || SIM.TURRET.pdmg;
+    return '<div class="winfo"><div class="wexp">🗼 置いたタレットは、それぞれこのプログラムを1ターンに1つずつ動かす。はじめの向きは、置いたときの運ぶロボの向き。</div>' +
+      '<ul class="wrule"><li>「こうげき」：前の5マス先までの、最初の敵か岩に ' + c + ' ダメージ</li><li>プログラムがからっぽのときは、まわり2マスの敵を自動でうつ（2ダメージ）</li><li>コストは、タレットがいくつあっても1回分</li></ul></div>';
+  }
   function updateBeams() {
     var el = gProg.querySelector('.winfo .wlast'); if (el) el.innerHTML = beamsHtml();
   }
@@ -589,7 +596,8 @@
     return '下のブロックをタップして入れよう';
   }
   function renderProg() {
-    gProg.innerHTML = (tabInfo(G.tab).kind === 'weapon' ? weaponCard() : '') + renderList(G.prog, null, null);
+    var tk0 = tabInfo(G.tab).kind;
+    gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : '') + renderList(G.prog, null, null);
     var total = SIM.projectBlocks(G.st, G.proj);
     if (G.st.arena) { $('gCount').textContent = 'コスト' + arCost(); renderGoals(); }
     else $('gCount').textContent = 'ブロック' + total + '個・めやす' + G.st.target.blocks + 'こ';
@@ -793,7 +801,7 @@
   }
   function recConds(rec) {
     var m = {};
-    rec.acts.forEach(function (a) { [a.conds, a.wconds, a.tail].forEach(function (o) { if (o) for (var k in o) m[k] = o[k]; }); });
+    rec.acts.concat(rec.tacts || []).forEach(function (a) { [a.conds, a.wconds, a.tail].forEach(function (o) { if (o) for (var k in o) m[k] = o[k]; }); });
     return m;
   }
 
@@ -1376,9 +1384,9 @@
       if (!here) switchTab(rec.acts[0].tab, true);
     }
     if (rec.acts.length) VIEW.setFocus(rec.acts[0].rid);
-    setMarks(rec.acts.map(function (a) { return a.nodeId; }), 'run');
+    setMarks(rec.acts.concat(rec.tacts || []).map(function (a) { return a.nodeId; }), 'run');
     setConds(cm);
-    var im = {}; rec.acts.slice().reverse().forEach(function (a) { if (a.iters) for (var k in a.iters) im[k] = a.iters[k]; });
+    var im = {}; rec.acts.concat(rec.tacts || []).reverse().forEach(function (a) { if (a.iters) for (var k in a.iters) im[k] = a.iters[k]; });
     setIters(im);
     showMarked();
     if (!save.seen.cond && Object.keys(cm).length) { save.seen.cond = 1; writeSave(); toast('「もし」などの条件は、合ったら ✓、合わなかったら ✗ で光るよ', 3200); }
@@ -1749,7 +1757,7 @@
     }
     h += '<div class="hsec"><b>🪙 ポイント</b><ul class="help"><li>はじめに持ち点がある。動かす前に、プログラムのコストを引く</li><li>ブロック1こごとにコストがある。「くり返す」や「もし」は、中に何こ入れても同じ</li>' + (inGame ? '<li>このステージ：' + esc(costLine(st)) + '</li>' : '') + '<li>「前に進む 5」のように数を大きくしても、コストは同じ</li></ul></div>' +
       '<div class="hsec"><b>✨ ふえる</b><ul class="help"><li>コイン：3（大きいコインは数がかいてある）</li><li>敵をたおす：ふつう 5、小さい敵 2、工兵 6</li><li>岩・クリスタルをこわす：3</li></ul></div>' +
-      '<div class="hsec"><b>🗼 タレット・ブロック</b><ul class="help"><li>運ぶロボがタレット置き場の前で「持つ」と、タレットを受け取る（5ポイント）。「下ろす」で置く</li><li>タレットは、まわり2マス（ななめも）の一番近い敵を毎ターンうつ（2ダメージ）</li><li>ブロックを買えるステージでは、置けるブロックがなくなると1こ1ポイントで買って置く</li><li>ポイントが足りないと受け取れない（とばして続ける）</li></ul></div>' +
+      '<div class="hsec"><b>🗼 タレット・ブロック</b><ul class="help"><li>運ぶロボがタレット置き場の前で「持つ」と、タレットを受け取る（5ポイント）。「下ろす」で置く</li><li>タレットは、まわり2マス（ななめも）の一番近い敵を毎ターンうつ（2ダメージ）</li><li>「🗼タレット」のタブがあるステージでは、タレットの動きをプログラムできる。向きをかえて、前の5マス先までうてる（3ダメージ）</li><li>ブロックを買えるステージでは、置けるブロックがなくなると1こ1ポイントで買って置く</li><li>ポイントが足りないと受け取れない（とばして続ける）</li></ul></div>' +
       '<div class="hsec"><b>⛏ 工兵</b><ul class="help"><li>土や草のかべ、置いたブロックをこわして近道してくる。石とタレットはこわせない</li></ul></div>' +
       '<div class="hsec"><b>🏆 スコア</b><ul class="help"><li>ミッションをクリアしたときに、のこったポイントがスコア</li><li>ステージごとにベスト5がランキングにのる（この端末の中だけ）</li></ul></div>' +
       '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
@@ -1834,7 +1842,7 @@
     '3-1': [['#gTabs', '上のタブで、ロボットのプログラムと「⚡ビーム」のプログラムを切りかえる。', 'tabs']],
     'n3a': [['#gTabs', 'ロボットが2台。タブをタップして、それぞれのプログラムを作ろう。', 'tabs2']],
     'n5a': [['#gInfo .pats', 'パターンの番号をタップすると、ちがうパターンの地図を見られるよ。', 'pats']],
-    arena: [['#gGoals', '「のこり」は、持ち点からプログラムのコストを引いた数。ブロックを入れるとへる。', 'ar_pts'], ['#gPalette .costb', 'ブロックの右上の数がコスト。「くり返す」は中に何こ入れても3だよ。', 'ar_cost'], ['#gInfo .pts', '動いているあいだのポイント。コインや敵でふえる。最後にのこったポイントがスコア。', 'ar_run']]
+    arena: [['#gGoals', '「のこり」は、持ち点からプログラムのコストを引いた数。ブロックを入れるとへる。', 'ar_pts'], ['#gPalette .costb', 'ブロックの右上の数がコスト。「くり返す」は中に何こ入れても3だよ。', 'ar_cost'], ['#gInfo .pts', '動いているあいだのポイント。コインや敵でふえる。最後にのこったポイントがスコア。', 'ar_run'], ['#gTabs .k-turret', '🗼タレットのタブ：置いたタレットが、それぞれこのプログラムで動く。向きをかえて、前の敵をうてる。', 'ar_tp']]
   };
   function coachFor(st) {
     var list = (TEACH[st.arena ? 'arena' : st.id] || []).filter(function (c) { return !save.seen['t_' + c[2]]; });

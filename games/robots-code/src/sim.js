@@ -70,8 +70,8 @@
   // ブロックのコスト（作るときに払う）。「前に進む 5」も1つ分。くり返しや関数でまとめると安くなる
   var COST = { fwd: 1, right: 1, left: 1, jump: 1, pick: 1, drop: 1, place: 1, dig: 1, attack: 1, wait: 1, energy: 1, say: 1, swap: 1, write: 1, wd: 1, signal: 1, waitSig: 1, call: 1, ret: 1,
     rep: 3, if: 3, while: 3, until: 3, set: 2, add: 2, sub: 2 };
-  var TURRET = { cost: 5, dmg: 2, range: 2 };
-  var REWARD = { normal: 5, swarm: 2, chaser: 6, armor: 8, shield: 8, heat: 6, fly: 6, split: 2, sapper: 6, crystal: 3 };
+  var TURRET = { cost: 5, dmg: 2, range: 2, pdmg: 3 }; // pdmg：プログラムで動かすタレットが「うつ」ときの強さ（前の5マス先まで）
+  var REWARD = { normal: 5, swarm: 2, chaser: 6, armor: 8, shield: 8, heat: 6, fly: 6, split: 2, sapper: 6, crystal: 3, hidden: 8 };
   function listCost(list) {
     var c = 0;
     (list || []).forEach(function (n) { c += COST[n.op] != null ? COST[n.op] : 1; if (n.body) c += listCost(n.body); if (n.els) c += listCost(n.els); });
@@ -176,6 +176,7 @@
     else rs.forEach(function (r, i) { tabs.push({ key: 'r' + i, kind: 'robot', rids: [i], type: r.t }); });
     if (st.wpalette && rs.some(function (r) { return r.t === 'weapon'; })) tabs.push({ key: 'weapon', kind: 'weapon' });
     (st.funcs || []).forEach(function (f) { tabs.push({ key: f.name, kind: 'func', params: f.params || [] }); });
+    if (st.tprog) tabs.push({ key: 'T', kind: 'turret' });
     return tabs;
   }
   // ノードの並び（id あり）はそのまま、短い書き方や保存した形はノードにする
@@ -275,7 +276,7 @@
       w.depots = (st.depots || []).map(function (c, i) { return { id: i, x: c[0], z: c[1], y: top(c[0], c[1]) }; });
       w.turrets = [];
       w.bcost = st.blockCost || 0;
-      w.tcfg = { cost: (st.turret && st.turret.cost) || TURRET.cost, dmg: (st.turret && st.turret.dmg) || TURRET.dmg, range: (st.turret && st.turret.range) || TURRET.range, max: (st.turret && st.turret.max) || 99 };
+      w.tcfg = { cost: (st.turret && st.turret.cost) || TURRET.cost, dmg: (st.turret && st.turret.dmg) || TURRET.dmg, range: (st.turret && st.turret.range) || TURRET.range, max: (st.turret && st.turret.max) || 99, pdmg: (st.turret && st.turret.pdmg) || TURRET.pdmg };
       w.spawns = (st.spawns || []).map(function (sp) { return { turn: sp[0], x: sp[1], z: sp[2], t: sp[3] || 'normal', hp: sp[4] || 0, done: false }; });
       w.gatesE = (st.spawns || []).reduce(function (a, sp) { var k = sp[1] + ',' + sp[2]; if (a.indexOf(k) < 0) a.push(k); return a; }, []).map(function (k) { var q = k.split(',').map(Number); return { x: q[0], z: q[1], y: top(q[0], q[1]) }; });
     }
@@ -618,9 +619,14 @@
         if (r.carry === 'T') {
           var ty = landY(f.x, r.y, f.z);
           if (ty === null || w.magma[K(f.x, ty, f.z)]) { r.carry = null; act.events.push({ type: 'turretVoid', to: { x: f.x, y: r.y, z: f.z } }); fail(act, 'cargoVoid'); }
-          var tu = { id: w.turrets.length, x: f.x, y: ty, z: f.z };
+          var tu = { id: w.turrets.length, x: f.x, y: ty, z: f.z, d: r.d, t: 'turret', carry: null, alive: true, born: w.turn };
+          // 🗼タレットのプログラムがあれば、置いたタレットはそれぞれそのプログラムで動く（向きは運ぶロボと同じ）
+          if (st.tprog && proj.T && proj.T.length) {
+            tu.ctx = { r: tu, vars: { apple: 0, banana: 0, grape: 0, melon: 0, cherry: 0 }, frames: [], tab: 'T', done: false, it: {}, turret: true };
+            tu.ctx.gen = gList(tu.ctx, proj.T);
+          }
           w.turrets.push(tu); r.carry = null;
-          act.events.push({ type: 'dropTurret', id: tu.id, to: { x: tu.x, y: tu.y, z: tu.z }, fall: r.y - ty });
+          act.events.push({ type: 'dropTurret', id: tu.id, to: { x: tu.x, y: tu.y, z: tu.z }, d: tu.d, prog: !!tu.ctx, fall: r.y - ty });
           return;
         }
         var c = w.cargos[r.carry];
@@ -688,7 +694,7 @@
           if (o.hidden) { w.answer = 0; ev.ans = 0; }
           var dmg = Math.max(0, wres.E);
           o.hp -= dmg; ev.dmg = dmg;
-          if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; reward(ev, REWARD.crystal, true); }
+          if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; reward(ev, o.hidden ? REWARD.hidden : REWARD.crystal, true); }
           ev.hp = o.hp;
         } else {
           if (o.shield && (o.d + 2) % 4 === r.d) { ev.blocked = 1; fail(act, 'shielded'); }
@@ -899,9 +905,44 @@
       });
     }
     // タレット：まわり（ななめもふくむ）の一番近い敵を毎ターンうつ
+    // プログラムで動くタレット：向きをかえる・うつ・待つ（うつのは前の5マス先までの最初の敵か岩）
+    function turretAct(t, node) {
+      var ctx = t.ctx, act = { tid: t.id, tab: 'T', nodeId: node.id, op: node.op, from: { x: t.x, y: t.y, z: t.z, d: t.d }, events: [] };
+      if (ctx.pend && hasKey(ctx.pend)) act.conds = ctx.pend;
+      if (hasKey(ctx.it)) { act.iters = {}; for (var ik in ctx.it) act.iters[ik] = ctx.it[ik].slice(); }
+      ctx.pend = null; ctx.lastAct = act;
+      cur.tacts.push(act);
+      EVM = {};
+      if (node.op === 'right') { act.kind = 'turn'; t.d = (t.d + 1) % 4; }
+      else if (node.op === 'left') { act.kind = 'turn'; t.d = (t.d + 3) % 4; }
+      else if (node.op === 'attack') {
+        act.kind = 'attack';
+        var tg = target(t), dm0 = w.tcfg.pdmg;
+        if (!tg) act.events.push({ type: 'tbeam', dist: RANGE });
+        else {
+          var o = tg.o, ev = { type: 'tbeam', dist: tg.dist, kind: tg.kind, id: o.id, E: dm0 };
+          act.events.push(ev);
+          if (tg.kind === 'rock') {
+            if (o.exact && dm0 !== o.hp) ev.bounce = 1;
+            else { o.hp -= dm0; ev.dmg = dm0; if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; reward(ev, REWARD.crystal, true); } }
+            ev.hp = o.hp;
+          } else if (o.shield && (o.d + 2) % 4 === t.d) ev.blocked = 1;
+          else {
+            var dm = Math.max(0, dm0 - (o.armor || 0));
+            o.hp -= dm; ev.dmg = dm;
+            if (o.hp <= 0) killEnemy(o, ev);
+            ev.hp = Math.max(0, o.hp);
+          }
+        }
+      } else act.kind = 'wait';
+      if (hasKey(EVM)) act.wconds = EVM;
+      act.to = { x: t.x, y: t.y, z: t.z, d: t.d };
+    }
     function stepTurrets() {
       if (!w.turrets || !w.turrets.length) return;
       w.turrets.forEach(function (t) {
+        if (t.born === w.turn) return; // 置いたターンはまだ動かない
+        if (t.ctx) { var tn = nextAction(t.ctx); if (tn) turretAct(t, tn); return; }
         var best = null, bd = 1e9;
         w.enemies.forEach(function (e) {
           if (!e.alive) return;
@@ -1096,7 +1137,7 @@
         }
         w.turn++;
         if (w.turn > MAX_TURNS) { w.turn--; result = { status: 'limit', code: 'limit', reason: REASONS.limit }; break; }
-        cur = { turn: w.turn, acts: [], en: [], ev: [], idle: !pending.length };
+        cur = { turn: w.turn, acts: [], en: [], ev: [], tacts: [], idle: !pending.length };
         records.push(cur);
         stepSpawns();
         if (simMode && pending.length > 1) {

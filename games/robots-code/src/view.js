@@ -1030,6 +1030,7 @@ var VIEW = (function () {
         }));
       }
     });
+    (rec.tacts || []).forEach(function (ta) { ps.push(tween(dur * 0.25, function () {}, tDelay).then(function () { return playTurretAct(ta, dur); })); });
     var enDelay = rec.acts && rec.acts.length ? dur * 0.3 : 0;
     (rec.en || []).forEach(function (e) { ps.push(playEnemy(e, dur * 0.75, enDelay)); });
     return Promise.all(ps).then(function () {
@@ -1102,7 +1103,8 @@ var VIEW = (function () {
           var y0 = m.position.y, y1 = ev.type === 'dropTurret' ? ev.to.y : y0 - 8;
           var after = function () {
             if (ev.type === 'turretVoid') { m.visible = false; return; }
-            turretObjs[ev.id] = m;
+            turretObjs[ev.id] = m; m.userData.head.rotation.y = -(ev.d || 0) * Math.PI / 2;
+            if (ev.prog) { var lp = box(0.16, 0.16, 0.16, 0x65f6ff, 0, 1.0, 0, true); m.add(lp); }
             burst(ev.to.x + 0.5, ev.to.y + 0.3, ev.to.z + 0.5, [0x8aa0c8, 0xffd34d], 8, { speed: 1, up: 1.6, life: 0.5, size: 0.08 });
           };
           if (Math.abs(y1 - y0) < 0.01) { after(); return; }
@@ -1317,8 +1319,24 @@ var VIEW = (function () {
     });
     return Promise.all([recoil, shot, hit]);
   }
+  function playTurretAct(a, dur) {
+    var T0 = turretObjs[a.tid]; if (!T0) return Promise.resolve();
+    var hd = T0.userData.head;
+    if (a.kind === 'turn') {
+      var a0 = -a.from.d * Math.PI / 2, dd = a.to.d - a.from.d;
+      if (dd === 3) dd = -1; if (dd === -3) dd = 1;
+      var a1 = a0 - dd * Math.PI / 2;
+      return tween(dur * 0.7, function (p) { hd.rotation.y = a0 + (a1 - a0) * ease(p); });
+    }
+    if (a.kind !== 'attack') return tween(dur * 0.5, function (p) { hd.position.y = 0.78 + Math.sin(p * Math.PI) * 0.04; });
+    var ev = a.events[0] || { dist: 5 };
+    var dx = SIM.DX[a.from.d], dz = SIM.DZ[a.from.d];
+    var E = ev.kind === 'enemy' ? enemies[ev.id] : ev.kind === 'rock' ? rocks[ev.id] : null;
+    var to = { x: a.from.x + dx * ev.dist, y: a.from.y, z: a.from.z + dz * ev.dist };
+    return playTurretShot({ tid: a.tid, eid: ev.kind === 'enemy' ? ev.id : -1, rid: ev.kind === 'rock' ? ev.id : -1, from: a.from, to: to, hp: ev.hp, pts: ev.pts, killed: ev.killed, miss: !ev.kind, bounce: ev.bounce || ev.blocked, kind: ev.kind, obj: E }, dur);
+  }
   function playTurretShot(ev, dur) {
-    var T0 = turretObjs[ev.tid], E = enemies[ev.eid];
+    var T0 = turretObjs[ev.tid], E = ev.obj !== undefined ? ev.obj : enemies[ev.eid];
     if (T0) T0.userData.head.rotation.y = Math.atan2(-(ev.to.x - ev.from.x), -(ev.to.z - ev.from.z));
     var A = new T.Vector3(ev.from.x + 0.5, ev.from.y + 0.8, ev.from.z + 0.5);
     var B = E ? E.group.position.clone().add(new T.Vector3(0, 0.4, 0)) : new T.Vector3(ev.to.x + 0.5, ev.to.y + 0.4, ev.to.z + 0.5);
@@ -1330,9 +1348,13 @@ var VIEW = (function () {
     return tween(dur * 0.35, function (q) { m.material.opacity = 0.9 * (1 - q); }).then(function () {
       fxGroup.remove(m);
       burst(B.x, B.y, B.z, [0xffe066, 0xffffff], 5, { speed: 1, up: 1.2, life: 0.35, size: 0.06, glow: true });
-      if (E) { E.hp = ev.hp; setLabel(E.label, hpText({ hp: ev.hp, armor: E.armor, mult: E.mult })); flash(E.body); }
+      if (ev.miss || ev.bounce) return;
+      if (ev.kind === 'rock') {
+        if (E) setLabel(E.label, String(ev.hp));
+        if (ev.killed && E) { burst(B.x, B.y, B.z, [0x6d6874, 0x9a94a2, 0xffffff], 18, { speed: 2, up: 3, life: 0.8, size: 0.12 }); markerGroup.remove(E.group); delete rocks[ev.rid]; }
+      } else if (E) { E.hp = ev.hp; setLabel(E.label, hpText({ hp: ev.hp, armor: E.armor, mult: E.mult })); flash(E.body); }
       if (ev.pts) popText(B.x, B.y + 0.8, B.z, '+' + ev.pts, '#ffd34d', '#3a2400');
-      if (ev.killed) killEnemyMesh(ev.eid, dur);
+      if (ev.killed && ev.kind !== 'rock') killEnemyMesh(ev.eid, dur);
     });
   }
   function killEnemyMesh(id, dur) {

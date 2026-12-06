@@ -25,7 +25,7 @@ function checkBuildable(st) {
   var proj = SIM.normProject(st, st.model);
   SIM.tabsFor(st).forEach(function (t) {
     var fd = (st.funcs || []).filter(function (f) { return f.name === t.key; })[0];
-    var pal = t.kind === 'weapon' ? st.wpalette : t.kind === 'func' ? ((fd && fd.palette) || st.fpalette) : (Array.isArray(st.palette) ? st.palette : (st.palette[t.type] || st.palette[t.key]));
+    var pal = t.kind === 'weapon' ? st.wpalette : t.kind === 'turret' ? st.tpalette : t.kind === 'func' ? ((fd && fd.palette) || st.fpalette) : (Array.isArray(st.palette) ? st.palette : (st.palette[t.type] || st.palette[t.key]));
     var allowed = (st.vals || []).concat((st.toks || []).map(function (x) { return x.replace('@', ''); }));
     (function walk(list) {
       list.forEach(function (n) {
@@ -93,7 +93,7 @@ STAGES.forEach(function (st) {
       (s.conds || []).forEach(function (c) { learned['c:' + c] = 1; });
       if (s.mode === 'sim') learned.sim = 1;
     });
-    var pal = (Array.isArray(st.palette) ? st.palette : Object.keys(st.palette || {}).reduce(function (x, k) { return x.concat(st.palette[k]); }, [])).concat(st.wpalette || [], st.fpalette || []);
+    var pal = (Array.isArray(st.palette) ? st.palette : Object.keys(st.palette || {}).reduce(function (x, k) { return x.concat(st.palette[k]); }, [])).concat(st.wpalette || [], st.fpalette || [], st.tpalette || []);
     pal.forEach(function (o) { check(learned[o], st.id + ' まだ習っていないブロック ' + o); });
     (st.conds || []).forEach(function (c) { check(learned['c:' + c], st.id + ' まだ習っていない条件 ' + c); });
     if (st.mode === 'sim') check(learned.sim, st.id + ' まだ「同時に動く」を習っていない');

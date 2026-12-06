@@ -199,6 +199,7 @@ table.ar-calc tr.sum td{border-top:2px solid var(--line);font-size:15px}
 #gTabs .tab.on{background:var(--yellow);color:#3a2400;border-color:var(--yellow)}
 #gTabs .tab.on small{background:#fff3c4;color:#6a4a00}
 #gTabs .tab.k-weapon{border-color:var(--c-energy)}
+#gTabs .tab.k-turret{border-color:#8aa0c8}
 .op-set,.op-add,.op-sub{background:var(--c-var)}.op-call,.op-ret{background:var(--c-func)}.op-signal,.op-waitSig{background:var(--c-sig)}.op-say,.op-write{background:#2a8fb8}.op-swap{background:#b8622a}.op-wd{background:#8a3fd0}
 .blk .expr{font:inherit;font-weight:800;font-size:14px;color:#13204a;background:#fff;border-radius:8px;padding:3px 8px;min-width:44px}
 .exview{background:#0b1430;border-radius:12px;padding:12px;font-size:18px;font-weight:800;line-height:2;text-align:center}
@@ -5880,6 +5881,23 @@ void main() {
       intro: '敵が上下左右から、きょてん（旗）に向かってくる。全部たおそう。「もし 前に敵がいる なら」を使うと、どこから来ても見つけられる。'
     },
     {
+      id: 'a8', arena: true, ch: 3, unlock: '5-6', name: 'タレットをプログラム', robot: 'carrier', points: 50, tprog: true,
+      h: ['3313333333333', '3313333333333', '3313333333333', '3313333333333',
+        '3313333111111', '3313333313333', '3313333313333', '3313333313333',
+        '3311111111113', '3313333311113', '3333333311113', '3333333311113'],
+      m: ['ssgssssssssss', 'ssgssssssssss', 'ssgssssssssss', 'ssgssssssssss',
+        'ssgssssgggggg', 'ssgsssssgssss', 'ssgsssssgssss', 'ssgsssssgssss',
+        'ssggggggggggs', 'ssgsssssggggs', 'ssssssssggggs', 'ssssssssggggs'],
+      start: [9, 10, 3], defend: [10, 10, 80], clear: ['defend'],
+      depots: [[9, 11]], turret: { max: 2 },
+      spawns: [[16, 2, 0], [19, 2, 0], [22, 2, 0], [25, 2, 0, 'swarm'], [30, 2, 0], [44, 12, 4], [46, 2, 0], [47, 12, 4], [50, 12, 4], [52, 2, 0], [53, 12, 4], [56, 12, 4, 'swarm'], [58, 2, 0], [60, 12, 4], [62, 2, 0], [64, 12, 4]],
+      palette: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep', 'if'], tpalette: ['right', 'left', 'attack', 'wait', 'rep', 'if'],
+      conds: ['enemyF', 'wallF'], ranges: { rep: [1, 20] },
+      model: { r0: [['left'], ['pick'], ['right'], ['fwd', 1], ['right'], ['fwd', 2], ['left'], ['fwd', 6], ['left'], ['drop'], ['left'], ['fwd', 6], ['right'], ['fwd', 2], ['left'], ['fwd', 1], ['right'], ['pick'], ['right'], ['fwd', 1], ['right'], ['fwd', 6], ['left'], ['drop']], T: [['rep', 2, [['right']]], ['rep', 20, [['rep', 3, [['attack']]]]]] },
+      ng: [[{ r0: [['left'], ['pick'], ['right'], ['fwd', 1], ['right'], ['fwd', 2], ['left'], ['fwd', 6], ['left'], ['drop'], ['left'], ['fwd', 6], ['right'], ['fwd', 2], ['left'], ['fwd', 1], ['right'], ['pick'], ['right'], ['fwd', 1], ['right'], ['fwd', 6], ['left'], ['drop']], T: [] }, 'タレットのプログラムなし（自動でうつだけ）']],
+      intro: 'タレットにプログラムを入れられる！「🗼タレット」のタブのプログラムで、置いたタレットがそれぞれ動く。はじめの向きは、置いたときの運ぶロボの向き。前の5マス先までうてるので、道の先をねらおう。'
+    },
+    {
       id: 'a5', arena: true, ch: 6, unlock: '6-6', name: '雪の大迷路', robot: 'weapon', points: 25,
       h: ['333333333333333', '313111111111113', '313131333333333', '311131113111113', '313333313133313',
         '311111311111313', '313333333333313', '313111111111313', '313133333331313', '313111311131313',
@@ -5894,7 +5912,7 @@ void main() {
       intro: '大きな迷路。道を全部ブロックで書くと、ポイントが足りなくなる。6章の「右手のほうそく」のように、どんな道でも進めるプログラムを考えよう。行き止まりにはコイン、とちゅうには見はりの敵がいる。'
     },
     {
-      id: 'a6', arena: true, ch: 4, unlock: '7-6', name: '工兵のとりで', points: 50,
+      id: 'a6', arena: true, ch: 4, unlock: '7-6', name: '工兵のとりで', points: 50, tprog: true,
       robots: [{ t: 'carrier', at: [1, 8, 1] }, { t: 'weapon', at: [2, 6, 1] }],
       h: ['111111111111111', '111111111111111', '333333111111111', '111113111111111', '111113111111111',
         '111113111111111', '111113111111111', '111113111111111', '111113111111111', '111113111111111',
@@ -5903,14 +5921,33 @@ void main() {
       depots: [[1, 9]], coins: [[9, 6], [12, 1], [12, 11]],
       spawns: [[6, 14, 6], [12, 14, 2, 'sapper'], [16, 14, 10], [20, 14, 6, 'swarm'], [24, 14, 6, 'sapper'], [28, 14, 2], [30, 14, 10, 'swarm'], [34, 14, 6, 'sapper'], [38, 14, 2], [40, 14, 10], [44, 14, 6, 'sapper'], [46, 14, 2, 'swarm']],
       palette: { carrier: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep', 'if', 'while', 'until'], weapon: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until'] },
-      wpalette: ['energy', 'rep', 'if'], conds: ['enemyF', 'pathF', 'wallF', 'enemyLeft', 'cmp'], vals: ['hp'],
+      wpalette: ['energy', 'rep', 'if'], tpalette: ['right', 'left', 'attack', 'wait', 'rep', 'if', 'while'], conds: ['enemyF', 'pathF', 'wallF', 'enemyLeft', 'cmp'], vals: ['hp'],
       ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5], cmp: [0, 20] },
       model: { r0: [['right'], ['pick'], ['left'], ['fwd', 2], ['drop'], ['right'], ['right'], ['fwd', 2], ['left'], ['pick'], ['left'], ['left'], ['fwd', 3], ['right'], ['fwd', 2], ['drop']], r1: [['rep', 3, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
       ng: [[{ r0: [], r1: [['rep', 3, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] }, 'タレットなし']],
       intro: '新しい敵「工兵」が出る。工兵は土のかべをこわして、近道をしてくる。運ぶロボでタレットを置いて、武器ロボといっしょに、きょてんを60ターン守ろう。運ぶロボが先に動き、終わったら武器ロボが動くよ。'
     },
     {
-      id: 'a7', arena: true, ch: 10, unlock: '10-6', name: '川をはさんだ大決戦', points: 60, mode: 'sim',
+      id: 'a9', arena: true, ch: 8, unlock: '8-6', name: '3つの道', points: 25, shared: true,
+      robots: [{ t: 'weapon', at: [2, 2, 1] }, { t: 'weapon', at: [2, 6, 1] }, { t: 'weapon', at: [2, 10, 1] }],
+      h: ['333333333333333', '333333333333333', '111111111111111', '133333333333333', '133333333333333',
+        '133333333333333', '111111111111111', '133333333333333', '133333333333333', '133333333333333',
+        '111111111111111', '333333333333333', '333333333333333'],
+      m: ['sssssssssssssss', 'sssssssssssssss', 'ggggggggggggggg', 'gssssssssssssss', 'gssssssssssssss',
+        'gssssssssssssss', 'ggggggggggggggg', 'gssssssssssssss', 'gssssssssssssss', 'gssssssssssssss',
+        'ggggggggggggggg', 'sssssssssssssss', 'sssssssssssssss'],
+      start: [2, 2, 1], defend: [0, 6, 60], clear: ['defend'],
+      coins: [[9, 2], [12, 2], [11, 6], [13, 6], [8, 10], [12, 10]],
+      spawns: [[6, 14, 6, 'swarm'], [8, 14, 2], [12, 14, 6, 'swarm'], [14, 14, 10], [18, 14, 6, 'swarm'], [20, 14, 2], [24, 14, 6, 'swarm'], [26, 14, 10], [30, 14, 6, 'swarm'], [32, 14, 2], [38, 14, 10]],
+      palette: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until', 'set', 'add'], wpalette: ['energy', 'rep', 'if', 'set', 'add'],
+      conds: ['enemyF', 'pathF', 'wallF', 'cmp'], vals: ['x', 'z', 'hp'], vars: ['apple'], toks: ['apple', '@x', '@z', '@hp'],
+      ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5], cmp: [0, 20] },
+      model: { r0: [['rep', 3, [['rep', 15, [['if', '?enemyF', [['attack']], [['wait', 1]]]]]]], ['while', '?pathF', [['fwd', 1]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
+      alt: [{ r0: [['rep', 3, [['rep', 15, [['if', '?enemyF', [['attack']], [['wait', 1]]]]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] }],
+      intro: '3台の武器ロボが、1つのプログラムで同時に動く。3つの道から敵が来る。コストは1台分だけ。敵がいなくなったら、道の先のコインも取りに行こう。'
+    },
+    {
+      id: 'a7', arena: true, ch: 10, unlock: '10-6', name: '川をはさんだ大決戦', points: 60, mode: 'sim', tprog: true,
       robots: [{ t: 'carrier', at: [1, 7, 1] }, { t: 'weapon', at: [2, 8, 1] }],
       h: ['111111111..111111111', '111111111..111111111', '111111111..111111111', '11111111111111111111',
         '111111111..111111111', '111113111..111111111', '111113111..111111111', '111113111..111221111',
@@ -5924,11 +5961,58 @@ void main() {
       funcs: [{ name: 'A', params: ['n'] }],
       palette: { carrier: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep', 'if', 'while', 'until', 'call'], weapon: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until', 'call'] },
       fpalette: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'attack', 'wait', 'rep', 'if', 'while'],
-      wpalette: ['energy', 'rep', 'if', 'while'], conds: ['enemyF', 'rockF', 'pathF', 'wallF', 'enemyLeft', 'cmp'], vals: ['hp', 'energy'],
+      wpalette: ['energy', 'rep', 'if', 'while'], tpalette: ['right', 'left', 'attack', 'wait', 'rep', 'if', 'while'], conds: ['enemyF', 'rockF', 'pathF', 'wallF', 'enemyLeft', 'cmp'], vals: ['hp', 'energy'],
       ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5], cmp: [0, 20] },
       model: { r0: [['left'], ['fwd', 1], ['left'], ['call', 'A', [1]], ['left'], ['fwd', 4], ['right'], ['call', 'A', [1]]], r1: [['rep', 4, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['while', ['<', '@energy', 6], [['energy', '+', 3]]]], A: [['pick'], ['right'], ['right'], ['fwd', 'n'], ['drop'], ['right'], ['right'], ['fwd', 'n']] },
       ng: [[{ r0: [], r1: [['rep', 4, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['while', ['<', '@energy', 6], [['energy', '+', 3]]]], A: [] }, 'タレットなし']],
       intro: 'とても広いマップ。この2台は同時に動く。敵は川の橋をわたって、きょてんに向かってくる（工兵もいる）。80ターン守ろう。同じ動きは関数Aにまとめて、数をわたして使うとコストが下がるよ。'
+    },
+    {
+      id: 'a10', arena: true, ch: 12, unlock: '12-6', name: 'ナゾのクリスタル通り', robot: 'weapon', points: 30,
+      h: ['333333333333333', '333313333333333', '333313313333333', '333313313333333', '111111111111111',
+        '333333333313313', '333333333313313', '333333333313333', '333333333333333'],
+      m: ['sssssssssssssss', 'ssssgssssssssss', 'ssssgssgsssssss', 'ssssgssgsssssss', 'ggggggggggggggg',
+        'ssssssssssgssgs', 'ssssssssssgssgs', 'ssssssssssgssss', 'sssssssssssssss'],
+      start: [0, 4, 1], goal: [14, 4], clear: ['goal'],
+      rocks: [[2, 4, 37, 1, 6], [5, 4, 12, 1, 6], [8, 4, 45, 1, 6], [11, 4, 3, 1, 6]],
+      coins: [[4, 1, 4], [7, 2, 4], [10, 7, 4], [13, 6, 4]],
+      funcs: [{ name: 'S', params: [] }],
+      palette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'set', 'add', 'sub', 'call'], fpalette: ['fwd', 'right', 'left', 'attack', 'rep', 'if', 'while', 'set', 'add', 'sub'],
+      wpalette: ['energy', 'set'], vars: ['apple', 'banana', 'grape'], conds: ['rockF', 'targetF', 'big', 'small', 'pathF'], toks: ['apple', 'banana', 'grape'], ops: ['+', '-', '÷'],
+      ranges: { val: [0, 50], rep: [1, 20] },
+      model: { r0: [['fwd', 1], ['rep', 4, [['call', 'S'], ['fwd', 3]]], ['fwd', 1]], S: [['set', 'apple', 1], ['set', 'banana', 50], ['while', '?rockF', [['set', 'grape', ['÷', ['+', 'apple', 'banana'], 2]], ['attack'], ['if', '?big', [['set', 'apple', ['+', 'grape', 1]]], [['set', 'banana', ['-', 'grape', 1]]]]]]], weapon: [['energy', '+', 'grape']] },
+      intro: 'ナゾのクリスタル（1〜50、6回まで）が道をふさいでいる。こわすと8ポイント。12章の「半分ずつ」のやり方を関数Sにまとめよう。わき道にはコインもある。'
+    },
+    {
+      id: 'a11', arena: true, ch: 14, unlock: '14-6', name: '最後のとりで', points: 80, mode: 'sim', tprog: true,
+      robots: [{ t: 'carrier', at: [2, 7, 1] }, { t: 'weapon', at: [4, 9, 1] }, { t: 'builder', at: [6, 7, 1] }],
+      h: ['1111111111111111111111', '1111111111111111111111', '1111111111111111111111',
+        '1111111111111111111111', '3333133331111111111111', '1111111131111111111111',
+        '1111111131111133111111', '1111111131111133111111', '11111111311111331..111',
+        '11111111111111331..111', '1111111131111133111111', '1111111131111133111111',
+        '1111111131111111111111', '1111111131111111111111', '3333133331111111111111',
+        '1111111111111111111111', '1111111111111111111111', '1111111111111111111111'],
+      m: ['gggggggggggggggggggggg', 'gggggggggggggggggggggg', 'gggggggggggggggggggggg',
+        'gggggggggggggggggggggg', 'gggggggggggggggggggggg', 'gggggggggggggggggggggg',
+        'ggggggggggggggssgggggg', 'ggggggggggggggssgggggg', 'ggggggggggggggssgggggg',
+        'ggggggggggggggssgggggg', 'ggggggggggggggssgggggg', 'ggggggggggggggssgggggg',
+        'gggggggggggggggggggggg', 'gggggggggggggggggggggg', 'gggggggggggggggggggggg',
+        'gggggggggggggggggggggg', 'gggggggggggggggggggggg', 'gggggggggggggggggggggg'],
+      start: [2, 7, 1], defend: [4, 9, 110], clear: ['defend'], inventory: 6, blockCost: 1,
+      depots: [[1, 6], [1, 12]],
+      coins: [[12, 1, 4], [20, 4], [20, 13], [12, 16, 4], [11, 9], [18, 1], [18, 16]],
+      rocks: [[3, 2, 9, 1], [3, 16, 9, 1], [16, 3, 6], [16, 14, 6]],
+      spawns: [[20, 21, 2], [22, 21, 15, 'swarm'], [24, 4, 0, 'sapper'], [25, 4, 17], [27, 21, 2, 'swarm'], [29, 21, 15, 'sapper'], [30, 4, 0], [32, 4, 17], [34, 21, 2], [35, 21, 15, 'swarm'], [37, 4, 0, 'sapper'], [39, 4, 17], [40, 21, 2, 'swarm'], [42, 21, 15, 'sapper'], [44, 4, 0], [45, 4, 17], [47, 21, 2], [49, 21, 15, 'swarm'], [50, 4, 0, 'sapper'], [52, 4, 17], [54, 21, 2, 'swarm'], [55, 21, 15, 'sapper'], [57, 4, 0], [59, 4, 17], [60, 21, 2], [62, 21, 15, 'swarm'], [64, 4, 0, 'sapper'], [65, 4, 17], [67, 21, 2, 'swarm'], [69, 21, 15, 'sapper'], [70, 4, 0], [72, 4, 17], [74, 21, 2], [75, 21, 15, 'swarm'], [77, 4, 0, 'sapper'], [79, 4, 17], [80, 21, 2, 'swarm'], [82, 21, 15, 'sapper'], [84, 4, 0], [85, 4, 17], [87, 21, 2], [89, 21, 15, 'swarm'], [90, 4, 0, 'sapper'], [92, 4, 17], [94, 21, 2, 'swarm'], [95, 21, 15, 'sapper']],
+      funcs: [{ name: 'A', params: ['n'] }],
+      palette: { carrier: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep', 'if', 'while', 'until', 'call'], weapon: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until', 'call'], builder: ['fwd', 'right', 'left', 'jump', 'place', 'dig', 'wait', 'rep', 'if', 'while', 'until', 'call'] },
+      fpalette: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'place', 'dig', 'attack', 'wait', 'rep', 'if', 'while'],
+      wpalette: ['energy', 'rep', 'if', 'while'], tpalette: ['right', 'left', 'attack', 'wait', 'rep', 'if', 'while'],
+      conds: ['enemyF', 'rockF', 'pathF', 'wallF', 'enemyLeft', 'cmp'], vals: ['hp', 'energy'], wheres: ['front', 'below', 'above'],
+      ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5], cmp: [0, 20] },
+      model: { r0: [['left'], ['fwd', 1], ['left'], ['pick'], ['left'], ['fwd', 1], ['left'], ['drop'], ['right'], ['fwd', 5], ['right'], ['pick'], ['right'], ['right'], ['fwd', 3], ['left'], ['drop']], r1: [['rep', 6, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], r2: [], weapon: [['while', ['<', '@energy', 6], [['energy', '+', 3]]]], A: [], T: [] },
+      ng: [[{ r0: [], r1: [['rep', 6, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], r2: [], weapon: [['while', ['<', '@energy', 6], [['energy', '+', 3]]]], A: [], T: [] }, '武器ロボだけ'],
+        [{ r0: [['left'], ['fwd', 1], ['left'], ['pick'], ['left'], ['fwd', 1], ['left'], ['drop']], r1: [['rep', 6, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], r2: [], weapon: [['while', ['<', '@energy', 6], [['energy', '+', 3]]]], A: [], T: [] }, 'タレット1つ']],
+      intro: '最後のとりで。3台は同時に動く。敵は上・下・右から、工兵もまじって次々に来る。110ターン守ろう。タレット・かべ・武器ロボを、どう組み合わせてもいい。'
     }
   ];
   ARENAS.forEach(function (a, i) { a.label = 'じっせん' + (i + 1); });
@@ -6008,8 +6092,8 @@ void main() {
   // ブロックのコスト（作るときに払う）。「前に進む 5」も1つ分。くり返しや関数でまとめると安くなる
   var COST = { fwd: 1, right: 1, left: 1, jump: 1, pick: 1, drop: 1, place: 1, dig: 1, attack: 1, wait: 1, energy: 1, say: 1, swap: 1, write: 1, wd: 1, signal: 1, waitSig: 1, call: 1, ret: 1,
     rep: 3, if: 3, while: 3, until: 3, set: 2, add: 2, sub: 2 };
-  var TURRET = { cost: 5, dmg: 2, range: 2 };
-  var REWARD = { normal: 5, swarm: 2, chaser: 6, armor: 8, shield: 8, heat: 6, fly: 6, split: 2, sapper: 6, crystal: 3 };
+  var TURRET = { cost: 5, dmg: 2, range: 2, pdmg: 3 }; // pdmg：プログラムで動かすタレットが「うつ」ときの強さ（前の5マス先まで）
+  var REWARD = { normal: 5, swarm: 2, chaser: 6, armor: 8, shield: 8, heat: 6, fly: 6, split: 2, sapper: 6, crystal: 3, hidden: 8 };
   function listCost(list) {
     var c = 0;
     (list || []).forEach(function (n) { c += COST[n.op] != null ? COST[n.op] : 1; if (n.body) c += listCost(n.body); if (n.els) c += listCost(n.els); });
@@ -6114,6 +6198,7 @@ void main() {
     else rs.forEach(function (r, i) { tabs.push({ key: 'r' + i, kind: 'robot', rids: [i], type: r.t }); });
     if (st.wpalette && rs.some(function (r) { return r.t === 'weapon'; })) tabs.push({ key: 'weapon', kind: 'weapon' });
     (st.funcs || []).forEach(function (f) { tabs.push({ key: f.name, kind: 'func', params: f.params || [] }); });
+    if (st.tprog) tabs.push({ key: 'T', kind: 'turret' });
     return tabs;
   }
   // ノードの並び（id あり）はそのまま、短い書き方や保存した形はノードにする
@@ -6213,7 +6298,7 @@ void main() {
       w.depots = (st.depots || []).map(function (c, i) { return { id: i, x: c[0], z: c[1], y: top(c[0], c[1]) }; });
       w.turrets = [];
       w.bcost = st.blockCost || 0;
-      w.tcfg = { cost: (st.turret && st.turret.cost) || TURRET.cost, dmg: (st.turret && st.turret.dmg) || TURRET.dmg, range: (st.turret && st.turret.range) || TURRET.range, max: (st.turret && st.turret.max) || 99 };
+      w.tcfg = { cost: (st.turret && st.turret.cost) || TURRET.cost, dmg: (st.turret && st.turret.dmg) || TURRET.dmg, range: (st.turret && st.turret.range) || TURRET.range, max: (st.turret && st.turret.max) || 99, pdmg: (st.turret && st.turret.pdmg) || TURRET.pdmg };
       w.spawns = (st.spawns || []).map(function (sp) { return { turn: sp[0], x: sp[1], z: sp[2], t: sp[3] || 'normal', hp: sp[4] || 0, done: false }; });
       w.gatesE = (st.spawns || []).reduce(function (a, sp) { var k = sp[1] + ',' + sp[2]; if (a.indexOf(k) < 0) a.push(k); return a; }, []).map(function (k) { var q = k.split(',').map(Number); return { x: q[0], z: q[1], y: top(q[0], q[1]) }; });
     }
@@ -6556,9 +6641,14 @@ void main() {
         if (r.carry === 'T') {
           var ty = landY(f.x, r.y, f.z);
           if (ty === null || w.magma[K(f.x, ty, f.z)]) { r.carry = null; act.events.push({ type: 'turretVoid', to: { x: f.x, y: r.y, z: f.z } }); fail(act, 'cargoVoid'); }
-          var tu = { id: w.turrets.length, x: f.x, y: ty, z: f.z };
+          var tu = { id: w.turrets.length, x: f.x, y: ty, z: f.z, d: r.d, t: 'turret', carry: null, alive: true, born: w.turn };
+          // 🗼タレットのプログラムがあれば、置いたタレットはそれぞれそのプログラムで動く（向きは運ぶロボと同じ）
+          if (st.tprog && proj.T && proj.T.length) {
+            tu.ctx = { r: tu, vars: { apple: 0, banana: 0, grape: 0, melon: 0, cherry: 0 }, frames: [], tab: 'T', done: false, it: {}, turret: true };
+            tu.ctx.gen = gList(tu.ctx, proj.T);
+          }
           w.turrets.push(tu); r.carry = null;
-          act.events.push({ type: 'dropTurret', id: tu.id, to: { x: tu.x, y: tu.y, z: tu.z }, fall: r.y - ty });
+          act.events.push({ type: 'dropTurret', id: tu.id, to: { x: tu.x, y: tu.y, z: tu.z }, d: tu.d, prog: !!tu.ctx, fall: r.y - ty });
           return;
         }
         var c = w.cargos[r.carry];
@@ -6626,7 +6716,7 @@ void main() {
           if (o.hidden) { w.answer = 0; ev.ans = 0; }
           var dmg = Math.max(0, wres.E);
           o.hp -= dmg; ev.dmg = dmg;
-          if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; reward(ev, REWARD.crystal, true); }
+          if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; reward(ev, o.hidden ? REWARD.hidden : REWARD.crystal, true); }
           ev.hp = o.hp;
         } else {
           if (o.shield && (o.d + 2) % 4 === r.d) { ev.blocked = 1; fail(act, 'shielded'); }
@@ -6837,9 +6927,44 @@ void main() {
       });
     }
     // タレット：まわり（ななめもふくむ）の一番近い敵を毎ターンうつ
+    // プログラムで動くタレット：向きをかえる・うつ・待つ（うつのは前の5マス先までの最初の敵か岩）
+    function turretAct(t, node) {
+      var ctx = t.ctx, act = { tid: t.id, tab: 'T', nodeId: node.id, op: node.op, from: { x: t.x, y: t.y, z: t.z, d: t.d }, events: [] };
+      if (ctx.pend && hasKey(ctx.pend)) act.conds = ctx.pend;
+      if (hasKey(ctx.it)) { act.iters = {}; for (var ik in ctx.it) act.iters[ik] = ctx.it[ik].slice(); }
+      ctx.pend = null; ctx.lastAct = act;
+      cur.tacts.push(act);
+      EVM = {};
+      if (node.op === 'right') { act.kind = 'turn'; t.d = (t.d + 1) % 4; }
+      else if (node.op === 'left') { act.kind = 'turn'; t.d = (t.d + 3) % 4; }
+      else if (node.op === 'attack') {
+        act.kind = 'attack';
+        var tg = target(t), dm0 = w.tcfg.pdmg;
+        if (!tg) act.events.push({ type: 'tbeam', dist: RANGE });
+        else {
+          var o = tg.o, ev = { type: 'tbeam', dist: tg.dist, kind: tg.kind, id: o.id, E: dm0 };
+          act.events.push(ev);
+          if (tg.kind === 'rock') {
+            if (o.exact && dm0 !== o.hp) ev.bounce = 1;
+            else { o.hp -= dm0; ev.dmg = dm0; if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; reward(ev, REWARD.crystal, true); } }
+            ev.hp = o.hp;
+          } else if (o.shield && (o.d + 2) % 4 === t.d) ev.blocked = 1;
+          else {
+            var dm = Math.max(0, dm0 - (o.armor || 0));
+            o.hp -= dm; ev.dmg = dm;
+            if (o.hp <= 0) killEnemy(o, ev);
+            ev.hp = Math.max(0, o.hp);
+          }
+        }
+      } else act.kind = 'wait';
+      if (hasKey(EVM)) act.wconds = EVM;
+      act.to = { x: t.x, y: t.y, z: t.z, d: t.d };
+    }
     function stepTurrets() {
       if (!w.turrets || !w.turrets.length) return;
       w.turrets.forEach(function (t) {
+        if (t.born === w.turn) return; // 置いたターンはまだ動かない
+        if (t.ctx) { var tn = nextAction(t.ctx); if (tn) turretAct(t, tn); return; }
         var best = null, bd = 1e9;
         w.enemies.forEach(function (e) {
           if (!e.alive) return;
@@ -7034,7 +7159,7 @@ void main() {
         }
         w.turn++;
         if (w.turn > MAX_TURNS) { w.turn--; result = { status: 'limit', code: 'limit', reason: REASONS.limit }; break; }
-        cur = { turn: w.turn, acts: [], en: [], ev: [], idle: !pending.length };
+        cur = { turn: w.turn, acts: [], en: [], ev: [], tacts: [], idle: !pending.length };
         records.push(cur);
         stepSpawns();
         if (simMode && pending.length > 1) {
@@ -8363,6 +8488,7 @@ var VIEW = (function () {
         }));
       }
     });
+    (rec.tacts || []).forEach(function (ta) { ps.push(tween(dur * 0.25, function () {}, tDelay).then(function () { return playTurretAct(ta, dur); })); });
     var enDelay = rec.acts && rec.acts.length ? dur * 0.3 : 0;
     (rec.en || []).forEach(function (e) { ps.push(playEnemy(e, dur * 0.75, enDelay)); });
     return Promise.all(ps).then(function () {
@@ -8435,7 +8561,8 @@ var VIEW = (function () {
           var y0 = m.position.y, y1 = ev.type === 'dropTurret' ? ev.to.y : y0 - 8;
           var after = function () {
             if (ev.type === 'turretVoid') { m.visible = false; return; }
-            turretObjs[ev.id] = m;
+            turretObjs[ev.id] = m; m.userData.head.rotation.y = -(ev.d || 0) * Math.PI / 2;
+            if (ev.prog) { var lp = box(0.16, 0.16, 0.16, 0x65f6ff, 0, 1.0, 0, true); m.add(lp); }
             burst(ev.to.x + 0.5, ev.to.y + 0.3, ev.to.z + 0.5, [0x8aa0c8, 0xffd34d], 8, { speed: 1, up: 1.6, life: 0.5, size: 0.08 });
           };
           if (Math.abs(y1 - y0) < 0.01) { after(); return; }
@@ -8650,8 +8777,24 @@ var VIEW = (function () {
     });
     return Promise.all([recoil, shot, hit]);
   }
+  function playTurretAct(a, dur) {
+    var T0 = turretObjs[a.tid]; if (!T0) return Promise.resolve();
+    var hd = T0.userData.head;
+    if (a.kind === 'turn') {
+      var a0 = -a.from.d * Math.PI / 2, dd = a.to.d - a.from.d;
+      if (dd === 3) dd = -1; if (dd === -3) dd = 1;
+      var a1 = a0 - dd * Math.PI / 2;
+      return tween(dur * 0.7, function (p) { hd.rotation.y = a0 + (a1 - a0) * ease(p); });
+    }
+    if (a.kind !== 'attack') return tween(dur * 0.5, function (p) { hd.position.y = 0.78 + Math.sin(p * Math.PI) * 0.04; });
+    var ev = a.events[0] || { dist: 5 };
+    var dx = SIM.DX[a.from.d], dz = SIM.DZ[a.from.d];
+    var E = ev.kind === 'enemy' ? enemies[ev.id] : ev.kind === 'rock' ? rocks[ev.id] : null;
+    var to = { x: a.from.x + dx * ev.dist, y: a.from.y, z: a.from.z + dz * ev.dist };
+    return playTurretShot({ tid: a.tid, eid: ev.kind === 'enemy' ? ev.id : -1, rid: ev.kind === 'rock' ? ev.id : -1, from: a.from, to: to, hp: ev.hp, pts: ev.pts, killed: ev.killed, miss: !ev.kind, bounce: ev.bounce || ev.blocked, kind: ev.kind, obj: E }, dur);
+  }
   function playTurretShot(ev, dur) {
-    var T0 = turretObjs[ev.tid], E = enemies[ev.eid];
+    var T0 = turretObjs[ev.tid], E = ev.obj !== undefined ? ev.obj : enemies[ev.eid];
     if (T0) T0.userData.head.rotation.y = Math.atan2(-(ev.to.x - ev.from.x), -(ev.to.z - ev.from.z));
     var A = new T.Vector3(ev.from.x + 0.5, ev.from.y + 0.8, ev.from.z + 0.5);
     var B = E ? E.group.position.clone().add(new T.Vector3(0, 0.4, 0)) : new T.Vector3(ev.to.x + 0.5, ev.to.y + 0.4, ev.to.z + 0.5);
@@ -8663,9 +8806,13 @@ var VIEW = (function () {
     return tween(dur * 0.35, function (q) { m.material.opacity = 0.9 * (1 - q); }).then(function () {
       fxGroup.remove(m);
       burst(B.x, B.y, B.z, [0xffe066, 0xffffff], 5, { speed: 1, up: 1.2, life: 0.35, size: 0.06, glow: true });
-      if (E) { E.hp = ev.hp; setLabel(E.label, hpText({ hp: ev.hp, armor: E.armor, mult: E.mult })); flash(E.body); }
+      if (ev.miss || ev.bounce) return;
+      if (ev.kind === 'rock') {
+        if (E) setLabel(E.label, String(ev.hp));
+        if (ev.killed && E) { burst(B.x, B.y, B.z, [0x6d6874, 0x9a94a2, 0xffffff], 18, { speed: 2, up: 3, life: 0.8, size: 0.12 }); markerGroup.remove(E.group); delete rocks[ev.rid]; }
+      } else if (E) { E.hp = ev.hp; setLabel(E.label, hpText({ hp: ev.hp, armor: E.armor, mult: E.mult })); flash(E.body); }
       if (ev.pts) popText(B.x, B.y + 0.8, B.z, '+' + ev.pts, '#ffd34d', '#3a2400');
-      if (ev.killed) killEnemyMesh(ev.eid, dur);
+      if (ev.killed && ev.kind !== 'rock') killEnemyMesh(ev.eid, dur);
     });
   }
   function killEnemyMesh(id, dur) {
@@ -9041,6 +9188,7 @@ var VIEW = (function () {
   function tabInfo(key) { for (var i = 0; i < G.tabs.length; i++) if (G.tabs[i].key === key) return G.tabs[i]; return G.tabs[0]; }
   function tabLabel(t) {
     if (t.kind === 'weapon') return '⚡ビーム';
+    if (t.kind === 'turret') return '🗼タレット';
     if (t.kind === 'func') return '📦関数' + t.key + (t.params && t.params.length ? '（' + t.params.join(',') + '）' : '');
     if (t.shared) return '🤖' + t.rids.length + '台いっしょ';
     var same = G.tabs.filter(function (x) { return x.kind === 'robot' && x.type === t.type; });
@@ -9050,6 +9198,7 @@ var VIEW = (function () {
   function paletteFor(t) {
     var st = G.st;
     if (t.kind === 'weapon') return st.wpalette || [];
+    if (t.kind === 'turret') return st.tpalette || [];
     if (t.kind === 'func') { var fd = funcDef(t.key); if (fd && fd.palette) return fd.palette; if (st.fpalette) return st.fpalette; }
     if (Array.isArray(st.palette)) return st.palette;
     return st.palette[t.type] || st.palette[t.key] || [];
@@ -9315,6 +9464,11 @@ var VIEW = (function () {
     if (rs.length) h += '<ul class="wrule">' + rs.map(function (x) { return '<li>' + RULES[x] + '</li>'; }).join('') + '</ul>';
     return h + '</div>';
   }
+  function turretCard() {
+    var c = (G.st.turret && G.st.turret.pdmg) || SIM.TURRET.pdmg;
+    return '<div class="winfo"><div class="wexp">🗼 置いたタレットは、それぞれこのプログラムを1ターンに1つずつ動かす。はじめの向きは、置いたときの運ぶロボの向き。</div>' +
+      '<ul class="wrule"><li>「こうげき」：前の5マス先までの、最初の敵か岩に ' + c + ' ダメージ</li><li>プログラムがからっぽのときは、まわり2マスの敵を自動でうつ（2ダメージ）</li><li>コストは、タレットがいくつあっても1回分</li></ul></div>';
+  }
   function updateBeams() {
     var el = gProg.querySelector('.winfo .wlast'); if (el) el.innerHTML = beamsHtml();
   }
@@ -9324,7 +9478,8 @@ var VIEW = (function () {
     return '下のブロックをタップして入れよう';
   }
   function renderProg() {
-    gProg.innerHTML = (tabInfo(G.tab).kind === 'weapon' ? weaponCard() : '') + renderList(G.prog, null, null);
+    var tk0 = tabInfo(G.tab).kind;
+    gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : '') + renderList(G.prog, null, null);
     var total = SIM.projectBlocks(G.st, G.proj);
     if (G.st.arena) { $('gCount').textContent = 'コスト' + arCost(); renderGoals(); }
     else $('gCount').textContent = 'ブロック' + total + '個・めやす' + G.st.target.blocks + 'こ';
@@ -9528,7 +9683,7 @@ var VIEW = (function () {
   }
   function recConds(rec) {
     var m = {};
-    rec.acts.forEach(function (a) { [a.conds, a.wconds, a.tail].forEach(function (o) { if (o) for (var k in o) m[k] = o[k]; }); });
+    rec.acts.concat(rec.tacts || []).forEach(function (a) { [a.conds, a.wconds, a.tail].forEach(function (o) { if (o) for (var k in o) m[k] = o[k]; }); });
     return m;
   }
 
@@ -10111,9 +10266,9 @@ var VIEW = (function () {
       if (!here) switchTab(rec.acts[0].tab, true);
     }
     if (rec.acts.length) VIEW.setFocus(rec.acts[0].rid);
-    setMarks(rec.acts.map(function (a) { return a.nodeId; }), 'run');
+    setMarks(rec.acts.concat(rec.tacts || []).map(function (a) { return a.nodeId; }), 'run');
     setConds(cm);
-    var im = {}; rec.acts.slice().reverse().forEach(function (a) { if (a.iters) for (var k in a.iters) im[k] = a.iters[k]; });
+    var im = {}; rec.acts.concat(rec.tacts || []).reverse().forEach(function (a) { if (a.iters) for (var k in a.iters) im[k] = a.iters[k]; });
     setIters(im);
     showMarked();
     if (!save.seen.cond && Object.keys(cm).length) { save.seen.cond = 1; writeSave(); toast('「もし」などの条件は、合ったら ✓、合わなかったら ✗ で光るよ', 3200); }
@@ -10484,7 +10639,7 @@ var VIEW = (function () {
     }
     h += '<div class="hsec"><b>🪙 ポイント</b><ul class="help"><li>はじめに持ち点がある。動かす前に、プログラムのコストを引く</li><li>ブロック1こごとにコストがある。「くり返す」や「もし」は、中に何こ入れても同じ</li>' + (inGame ? '<li>このステージ：' + esc(costLine(st)) + '</li>' : '') + '<li>「前に進む 5」のように数を大きくしても、コストは同じ</li></ul></div>' +
       '<div class="hsec"><b>✨ ふえる</b><ul class="help"><li>コイン：3（大きいコインは数がかいてある）</li><li>敵をたおす：ふつう 5、小さい敵 2、工兵 6</li><li>岩・クリスタルをこわす：3</li></ul></div>' +
-      '<div class="hsec"><b>🗼 タレット・ブロック</b><ul class="help"><li>運ぶロボがタレット置き場の前で「持つ」と、タレットを受け取る（5ポイント）。「下ろす」で置く</li><li>タレットは、まわり2マス（ななめも）の一番近い敵を毎ターンうつ（2ダメージ）</li><li>ブロックを買えるステージでは、置けるブロックがなくなると1こ1ポイントで買って置く</li><li>ポイントが足りないと受け取れない（とばして続ける）</li></ul></div>' +
+      '<div class="hsec"><b>🗼 タレット・ブロック</b><ul class="help"><li>運ぶロボがタレット置き場の前で「持つ」と、タレットを受け取る（5ポイント）。「下ろす」で置く</li><li>タレットは、まわり2マス（ななめも）の一番近い敵を毎ターンうつ（2ダメージ）</li><li>「🗼タレット」のタブがあるステージでは、タレットの動きをプログラムできる。向きをかえて、前の5マス先までうてる（3ダメージ）</li><li>ブロックを買えるステージでは、置けるブロックがなくなると1こ1ポイントで買って置く</li><li>ポイントが足りないと受け取れない（とばして続ける）</li></ul></div>' +
       '<div class="hsec"><b>⛏ 工兵</b><ul class="help"><li>土や草のかべ、置いたブロックをこわして近道してくる。石とタレットはこわせない</li></ul></div>' +
       '<div class="hsec"><b>🏆 スコア</b><ul class="help"><li>ミッションをクリアしたときに、のこったポイントがスコア</li><li>ステージごとにベスト5がランキングにのる（この端末の中だけ）</li></ul></div>' +
       '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
@@ -10569,7 +10724,7 @@ var VIEW = (function () {
     '3-1': [['#gTabs', '上のタブで、ロボットのプログラムと「⚡ビーム」のプログラムを切りかえる。', 'tabs']],
     'n3a': [['#gTabs', 'ロボットが2台。タブをタップして、それぞれのプログラムを作ろう。', 'tabs2']],
     'n5a': [['#gInfo .pats', 'パターンの番号をタップすると、ちがうパターンの地図を見られるよ。', 'pats']],
-    arena: [['#gGoals', '「のこり」は、持ち点からプログラムのコストを引いた数。ブロックを入れるとへる。', 'ar_pts'], ['#gPalette .costb', 'ブロックの右上の数がコスト。「くり返す」は中に何こ入れても3だよ。', 'ar_cost'], ['#gInfo .pts', '動いているあいだのポイント。コインや敵でふえる。最後にのこったポイントがスコア。', 'ar_run']]
+    arena: [['#gGoals', '「のこり」は、持ち点からプログラムのコストを引いた数。ブロックを入れるとへる。', 'ar_pts'], ['#gPalette .costb', 'ブロックの右上の数がコスト。「くり返す」は中に何こ入れても3だよ。', 'ar_cost'], ['#gInfo .pts', '動いているあいだのポイント。コインや敵でふえる。最後にのこったポイントがスコア。', 'ar_run'], ['#gTabs .k-turret', '🗼タレットのタブ：置いたタレットが、それぞれこのプログラムで動く。向きをかえて、前の敵をうてる。', 'ar_tp']]
   };
   function coachFor(st) {
     var list = (TEACH[st.arena ? 'arena' : st.id] || []).filter(function (c) { return !save.seen['t_' + c[2]]; });
