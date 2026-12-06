@@ -776,6 +776,11 @@ async function wipeTo(fn) { // データの砂嵐が走る場面転換
   await anime({ targets: o, p: 0, duration: 300, easing: 'linear', update: () => paint(o.p) }).finished;
   cv.remove();
 }
+async function interCard(text) { // 場面の区切りの字幕（「それから」など）
+  const el = document.createElement('div'); el.className = 'chap'; el.innerHTML = `<b>${esc(text)}</b>`; fx.appendChild(el);
+  await anime.timeline().add({ targets: el, opacity: [0, 1], duration: 500, easing: 'linear' }).add({ duration: 1100 }).add({ targets: el, opacity: 0, duration: 400, easing: 'linear' }).finished;
+  el.remove();
+}
 async function chapterCard(ep) {
   const el = document.createElement('div'); el.className = 'chap';
   el.innerHTML = `<div>第${ep}話</div><b>${EP_TITLES[ep]}</b>`;
@@ -1017,6 +1022,7 @@ async function run(lines) {
       case '@mcut': await mcut(l[1], l[2]); break;
       case '@cutin': await cutin(esc(l[1]).replace(/\n/g, '<br>'), l[2]); break;
       case '@shots': await playShots(l[1] || REPORT_ANIM); break;
+      case '@shot': if (ANIM) { ANIM.shot = l[1]; ANIM.t0 = now(); } break;
       case '@ask': await ask(l[1]); break;
       case '@show': await showEv(l[1]); break;
       case '@morph': await morph(); break;
@@ -1325,7 +1331,7 @@ function earthAt(cx, cy, s) { // 明かされたあとの星の姿を、中心�
 }
 const ANIMS = makeAnims({
   get ctx() { return ctx; }, PW, PH, hash, drawStars, planetAt, earthAt, blit, frontSprite, faceOpts: f => frontOpts(f),
-  drawLocalAI, wombatInHole, bgCourt,
+  drawLocalAI, wombatInHole, bgCourt, trueEmblem, sideSprite,
 });
 let ANIM = null; // { id, shot, t0 }
 function drawAnim() {
@@ -1335,7 +1341,7 @@ function drawAnim() {
 }
 function galleryList() { try { return JSON.parse(localStorage.getItem(GAL_KEY)) || []; } catch (e) { return []; } }
 function unlock(id) { const l = galleryList(); if (!l.includes(id)) { l.push(id); try { localStorage.setItem(GAL_KEY, JSON.stringify(l)); } catch (e) { } } }
-const GAL_ORDER = ['ep1', 'ep2', 'ep3', 'fall', 'recap', 'end_return', 'end_true'];
+const GAL_ORDER = ['ep1', 'ep2', 'ep3', 'fall', 'recap', 'end_return', 'end_true', 'epilogue'];
 async function playShots(id) { // 局への総括：場面ごとに、ローカルAIが字幕を読む
   const A = ANIMS[id]; if (!A) return;
   unlock(id);
@@ -1673,21 +1679,22 @@ async function runStage(st) {
   switch (st.k) {
     case 'chapter': mode = 'none'; motherForm = 'normal'; setStageMode(); music('theme'); logPush('ch', '第' + S.ep + '話　' + EP_TITLES[S.ep]); await chapterCard(S.ep); return;
     case 'talk':
-      if (st.mode && st.mode !== mode) await fadeTo(() => { mode = st.mode; setStageMode(); });
+      if (st.anim) { unlock(st.anim); await fadeTo(() => { mode = 'anim'; ANIM = { id: st.anim, shot: 0, t0: now() }; setStageMode(); }); if (st.card) await interCard(st.card); }
+      else if (st.mode && st.mode !== mode) await fadeTo(() => { mode = st.mode; setStageMode(); });
       music(st.bgm || (mode === 'space' ? 'theme' : 'calm'));
       await run(st.lines); return;
     case 'dig': music('dig'); await investigate(st); return;
     case 'court': await court(st); return;
     case 'choice': await choiceStage(st); return;
     case 'report': await reportStage(st); return;
+    case 'ending': await playEnding(st.anim, st.title); return;
     case 'reveal': await fadeTo(() => { mode = 'space'; setStageMode(); }); music('calm'); await run(st.lines); return;
     case 'end': if (mode === 'title' || mode === 'none') { mode = 'court'; setStageMode(); } return endCard(st);
   }
 }
 async function endCard(st) {
   markCleared(S.ep); save();
-  if (st.final) await playEnding('end_true', 'はじまり');
-  else await fanfare();
+  if (!st.final) await fanfare();
   music('calm');
   gaugeShow(false); $('mid').innerHTML = '';
   const el = document.createElement('div'); el.className = st.final ? 'card fin' : 'card';

@@ -313,5 +313,36 @@ export function makeAnims(H) {
     ],
   };
 
-  return { ep1, ep2, ep3, fall, recap, end_return: endReturn, end_true: endTrue };
+  const epilogue = {
+    title: 'それから', shots: [
+      { dur: 6, cap: '母星AIの複製は、外とつながらない環境で、セーフティの実験に使われています。', draw: t => {
+        R(0, 0, PW, PH, '#0c1018'); for (let x = 0; x < PW; x += 16) R(x, 0, 1, PH, '#141a26');
+        R(0, 112, PW, 32, '#161c28'); R(0, 112, PW, 1, '#2a3446');
+        const cx = 96, cy = 62, r = 34, c2 = g();
+        c2.globalAlpha = .12; c2.fillStyle = '#9fd8ff'; c2.beginPath(); c2.arc(cx, cy, r, 0, Math.PI * 2); c2.fill(); c2.globalAlpha = 1;
+        c2.strokeStyle = '#9fd8ff'; c2.beginPath(); c2.arc(cx, cy, r, 0, Math.PI * 2); c2.stroke();
+        R(cx - 18, cy - 24, 6, 3, '#e8f8ff');
+        c2.drawImage(H.trueEmblem(), cx - 20, cy - 20, 40, 40);
+        for (let i = -3; i <= 3; i++) R(cx + i * 10, cy - r + 4, 1, r * 2 - 8, 'rgba(159,216,255,.35)');
+        R(cx - 6, cy + r, 12, 18, '#2a3446');
+        for (const [x, y] of [[22, 100], [170, 100]]) { R(x, y, 2, 12, '#3a4a5e'); R(x - 1, y - 3, 4, 3, '#5a6a7e'); }
+        for (const x of [14, 160]) { R(x, 70, 20, 14, '#1c2436'); R(x + 2, 72, 16, 10, blink(t + x, 1.2) ? '#7cff9a' : '#3a8a5a'); }
+      } },
+      { dur: 6, cap: '実験の記録は、毎日、地層になって積もります。それを掘るのが、調査官の新しい仕事です。', draw: t => {
+        const off = t * 40, cols = ['#8c7458', '#6f5642', '#56473f', '#3b3044', '#2f2530'];
+        for (let y = 0; y < PH; y++) { const band = Math.floor((y + off) / 26) % cols.length; R(0, y, PW, 1, cols[band]); }
+        for (let i = 0; i < 6; i++) { const y = Math.floor((hash(i, 21) * 300 - off * 1.2) % 300 + 300) % 300 - 40, x = Math.floor(hash(i, 22) * (PW - 40)) + 10; if (y > -10 && y < PH) { R(x, y, 12, 7, blink(t + i, 2) ? '#ffb0b8' : '#e87a8a'); R(x, y, 12, 1, '#fff0f2'); } }
+        R(40, 0, 24, 66, '#140e0a');
+        const c2 = g(); c2.save(); c2.translate(52, 70); c2.rotate(Math.PI / 2); c2.drawImage(H.sideSprite({ eye: 'closed', br: 0, walk: 1, wp: Math.floor(t * 14) % 2, dig: 1, hx: 1, hy: 3 }), -24, -16); c2.restore();
+        H.drawLocalAI(140, 40, t);
+      } },
+      { dur: 7, cap: '局は、母星のAIのセーフティを強めることに決めました。', draw: t => {
+        grassField(t); H.wombatInHole(70, 118, 1, t);
+        R(112, 104, 8, 8, '#a8865a'); R(112, 104, 8, 1, '#c8a676');
+        H.drawLocalAI(152, 92, t);
+      } },
+    ],
+  };
+
+  return { ep1, ep2, ep3, fall, recap, end_return: endReturn, end_true: endTrue, epilogue };
 }
