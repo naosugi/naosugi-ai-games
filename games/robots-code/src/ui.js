@@ -251,8 +251,8 @@
       h += '<div class="chap"><h2>' + (c.extra ? 'おまけ ' : c.ch + '章 ') + esc(c.name) + '<small>' + esc(c.sub) + '</small></h2><div class="band" style="background:' + (BANDS[c.skin] || BANDS.grass) + '"></div><div class="tiles">';
       STAGES.filter(function (s) { return s.ch === c.ch; }).forEach(function (s) {
         var ss = save.st[s.id] || {}, lock = !unlocked(s);
-        h += '<button class="tile' + (s.challenge ? ' chal' : '') + (lock ? ' lock' : '') + (s === cur ? ' cur' : '') + '" data-st="' + s.id + '">' +
-          '<div class="no">' + s.id + '</div><div class="nm">' + esc(s.name.replace('チャレンジ：', '🏆')) + '</div>' +
+        h += '<button class="tile' + (s.challenge ? ' chal' : '') + (s.bug ? ' bug' : '') + (lock ? ' lock' : '') + (s === cur ? ' cur' : '') + '" data-st="' + s.id + '">' +
+          '<div class="no">' + esc(sname(s)) + '</div><div class="nm">' + esc(s.name.replace('チャレンジ：', '🏆').replace('バグ直し：', '')) + '</div>' +
           '<div class="bdg"><i class="c' + (ss.c ? ' on' : '') + '">✓</i><i class="s' + (ss.s ? ' on' : '') + '">◆</i><i class="f' + (ss.f ? ' on' : '') + '">⚡</i></div></button>';
       });
       h += '</div></div>';
@@ -280,6 +280,7 @@
   if (window.ResizeObserver) new ResizeObserver(function () { if (screen === 'scGame' || screen === 'scTitle') VIEW.resize(); }).observe(gView);
   if (window.ResizeObserver) new ResizeObserver(function () { if (screen === 'scTitle') VIEW.resize(); }).observe($('scTitle'));
 
+  function sname(st) { return st.label || st.id; } // 画面に出すステージ番号（バグ直しは「5-🔧」）
   function chapterOf(st) { if (st.custom) return { ch: 0, name: '自分のステージ', skin: st.skin || 'grass' }; for (var i = 0; i < CHAPTERS.length; i++) if (CHAPTERS[i].ch === st.ch) return CHAPTERS[i]; return CHAPTERS[0]; }
   function tabInfo(key) { for (var i = 0; i < G.tabs.length; i++) if (G.tabs[i].key === key) return G.tabs[i]; return G.tabs[0]; }
   function tabLabel(t) {
@@ -321,13 +322,13 @@
     VIEW.setHost(gView);
     VIEW.setFocus(0);
     resetWorld(true);
-    $('gName').innerHTML = st.custom ? esc(st.name) + '<small>自分で作ったステージ</small>' : esc(st.id + ' ' + st.name) + '<small>' + (chapterOf(st).extra ? 'おまけ ' : chapterOf(st).ch + '章 ') + esc(chapterOf(st).name) + '</small>';
+    $('gName').innerHTML = st.custom ? esc(st.name) + '<small>自分で作ったステージ</small>' : esc(sname(st) + ' ' + st.name) + '<small>' + (chapterOf(st).extra ? 'おまけ ' : chapterOf(st).ch + '章 ') + esc(chapterOf(st).name) + '</small>';
     renderGoals(); renderTabs(); renderPalette(); renderProg(); setRunUI(false);
     $('bSpeed').textContent = '×' + save.speed;
     $('vCut').classList.toggle('on', VIEW.isCutaway());
     $('pRange').classList.remove('on');
     $('bRun').classList.toggle('pulse', !save.seen.ran);
-    showBubble('<b>' + esc(st.id + ' ' + st.name) + '</b><br>' + esc(st.intro), 'info', [{ t: 'OK', act: 'close' }]);
+    showBubble('<b>' + esc(sname(st) + ' ' + st.name) + '</b><br>' + esc(st.intro), 'info', [{ t: 'OK', act: 'close' }]);
     log({ e: 'start', s: id });
     AUDIO.playBgm(chapterOf(st).skin);
   }
@@ -687,7 +688,7 @@
     var cls = 'blk op-' + n.op + markCls(n.id) + (G.moving === n.id ? ' moving' : '');
     if (d.cont) {
       var save0 = MV_IN; if (G.moving === n.id) MV_IN = true;
-      var h = '<div class="cont c-' + n.op + (G.moving === n.id ? ' moving' : '') + '"><div class="' + cls + '" data-id="' + n.id + '">' + inner + '</div><div class="body">' + renderList(n.body, n.id, 'body') + '</div>';
+      var h = '<div class="cont c-' + n.op + (G.moving === n.id ? ' moving' : '') + '"><div class="' + cls + '" data-id="' + n.id + '">' + inner + itbHtml(n.id) + '</div><div class="body">' + renderList(n.body, n.id, 'body') + '</div>';
       if (n.op === 'if' && n.els) h += '<div class="els' + (condMarks[n.id] === 0 ? ' on' : '') + '" data-id="' + n.id + '">ちがうなら</div><div class="body">' + renderList(n.els, n.id, 'els') + '</div>';
       MV_IN = save0;
       return h + '<div class="foot"></div></div>';
@@ -695,7 +696,18 @@
     return '<div class="' + cls + '" data-id="' + n.id + '">' + inner + '</div>';
   }
   var MV_IN = false;
-  var condMarks = {};
+  var condMarks = {}, iterMarks = {};
+  function itbText(v) { return v[1] ? v[0] + '/' + v[1] + '回目' : v[0] + '回目'; }
+  function itbHtml(id) { return iterMarks[id] ? '<span class="itb">' + itbText(iterMarks[id]) + '</span>' : ''; }
+  // くり返しが今「何回目」かを、くり返すのブロックに出す
+  function setIters(m) {
+    gProg.querySelectorAll('.itb').forEach(function (el) { el.remove(); });
+    iterMarks = m;
+    for (var id in m) {
+      var el = gProg.querySelector('.blk[data-id="' + id + '"]');
+      if (el) el.insertAdjacentHTML('beforeend', itbHtml(id));
+    }
+  }
   var marks = {};
   var warnSet = {};
   function markCls(id) {
@@ -721,7 +733,7 @@
     });
   }
   function setMark(id, cls) { setMarks(id ? [id] : [], cls); }
-  function clearMarks() { marks = {}; warnSet = {}; setConds({}); gProg.querySelectorAll('.blk.run,.blk.err,.blk.pick1,.blk.inrange,.blk.warn').forEach(function (el) { el.classList.remove('run', 'err', 'pick1', 'inrange', 'warn', 'warn1'); }); }
+  function clearMarks() { marks = {}; warnSet = {}; setConds({}); setIters({}); gProg.querySelectorAll('.blk.run,.blk.err,.blk.pick1,.blk.inrange,.blk.warn').forEach(function (el) { el.classList.remove('run', 'err', 'pick1', 'inrange', 'warn', 'warn1'); }); }
   // そのターンの前に調べた条件を ✓（合った）✗（合わなかった）で光らせる
   function setConds(m) {
     gProg.querySelectorAll('.ctrue,.cfalse,.els.on').forEach(function (el) { el.classList.remove('ctrue', 'cfalse', 'on'); });
@@ -1255,6 +1267,8 @@
     close: hideBubble,
     rangeOff: exitRange,
     moveOff: function () { exitMove(); },
+    watchOff: function () { if (G.mode === 'watch' && !G.busy) endWatch(false); },
+    qGo: function () { hideBubble(); playNext(); },
     hint: function () { openHint(); },
     reset: function () { resetWorld(); hideBubble(); }
   };
@@ -1282,17 +1296,22 @@
     $('bRun').className = 'btn ' + (on && !G.step ? 'red' : 'green');
     gView.classList.toggle('big', on && !G.step); // 1ターンずつのときは、プログラムが見えるように大きくしない
   }
-  function startRun(stepMode) {
+  function startRun(stepMode, opt) {
+    opt = opt || {};
     if (!SIM.projectBlocks(G.st, G.proj)) { AUDIO.sfx('nope'); toast('下のブロックをタップして、プログラムを作ろう'); return false; }
     if (G.range) exitRange();
     if (G.moving) exitMove(true);
     dndCancel();
     clearMarks(); hideBubble();
     var all = SIM.runAll(G.st, G.proj);
-    G.outs = all.outs; G.result = all.result; G.pat = 0; G.beams = []; G.manualTab = false; updateBeams();
-    G.records = G.outs[0].records; G.idx = 0;
+    var p0 = Math.min(opt.pat || 0, all.outs.length - 1);
+    G.outs = all.outs; G.result = all.result; G.pat = p0; G.beams = []; G.manualTab = false; updateBeams();
+    G.records = G.outs[p0].records; G.idx = 0;
     G.step = stepMode; G.stopReq = false; G.busy = false;
-    if (G.dirty || (G.st.tests && G.viewPat !== 0)) { G.viewPat = 0; resetWorld(); }
+    G.onePat = !!opt.one; G.ff = 0;
+    if (opt.ffTurn != null) G.records.forEach(function (rc) { if (rc.turn <= opt.ffTurn) G.ff++; });
+    if (G.dirty || (G.st.tests && G.viewPat !== p0)) { G.viewPat = p0; resetWorld(); }
+    if (G.mode !== 'watch' && !G.st.custom) { var ssr = sst(G.st.id); if (ssr.pz && !ssr.pzRun) { ssr.pzRun = 1; writeSave(); } }
     G.dirty = true;
     G.tok = ++TOK;
     G.runs++;
@@ -1305,7 +1324,9 @@
   var KIND_SFX = { move: 'step', jump: 'jump', turn: 'turn', pick: 'pick', drop: 'drop', place: 'place', dig: 'dig', wait: 'tap', fallVoid: 'fall', attack: 'beam', say: 'select', swap: 'pick', write: 'place', wd: 'unlock' };
   function playNext() {
     if (G.busy) return;
+    if (G.mode === 'watch' && G.quiz && G.quiz[G.idx] && !G.quiz[G.idx].done) { askQuiz(G.idx); return; }
     if (G.idx >= G.records.length) { patternDone(); return; }
+    var fast = G.ff && G.idx < G.ff; // 「○ターン目まで進める」のあいだは、音なしで速く
     var rec = G.records[G.idx++];
     G.busy = true;
     // ひとりだけ動いたときは、そのロボットのタブを見せる（いま見ているタブ（関数など）にその命令や条件があるとき、自分でタブを選んだときはそのまま）
@@ -1317,9 +1338,12 @@
     if (rec.acts.length) VIEW.setFocus(rec.acts[0].rid);
     setMarks(rec.acts.map(function (a) { return a.nodeId; }), 'run');
     setConds(cm);
+    var im = {}; rec.acts.slice().reverse().forEach(function (a) { if (a.iters) for (var k in a.iters) im[k] = a.iters[k]; });
+    setIters(im);
     showMarked();
     if (!save.seen.cond && Object.keys(cm).length) { save.seen.cond = 1; writeSave(); toast('「もし」などの条件は、合ったら ✓、合わなかったら ✗ で光るよ', 3200); }
     var snd = null, delay = 0;
+    if (fast) AUDIO.mute(true);
     rec.acts.forEach(function (a) {
       if (a.kind === 'attack') { G.beams.push(beamResult(a)); updateBeams(); }
       if (a.warn) { addWarn(a.nodeId); snd = snd || 'nope'; }
@@ -1338,14 +1362,20 @@
     if (rec.en.some(function (e) { return e.events.some(function (x) { return x.type === 'die'; }); })) setTimeout(function () { AUDIO.sfx('kill'); }, 300 / save.speed);
     if (!rec.acts.length && rec.en.some(function (e) { return e.kind !== 'stay'; })) AUDIO.sfx('tap');
     var myTok = G.tok;
-    VIEW.play(rec, save.speed).then(null, function (err) { try { console.error(err); } catch (e) {} }).then(function () {
+    VIEW.play(rec, fast ? 60 : save.speed).then(null, function (err) { try { console.error(err); } catch (e) {} }).then(function () {
+      if (fast) AUDIO.mute(false);
       if (myTok !== G.tok) return;
       G.busy = false;
       var p = VIEW.getRobotPos();
       renderInfo(p.y, G.st.inventory ? lastInv(G.idx) : 0, rec.turn);
+      if (fast && G.idx >= G.ff) {
+        G.ff = 0; G.step = true; setRunUI(true);
+        showBubble('<b>' + rec.turn + 'ターン目まで進めたよ。</b><br>次にロボットがどう動くか<b>予想</b>してから、「1ターン」をおそう。', 'info', [{ t: 'OK', act: 'close' }]);
+        return;
+      }
       if (G.idx >= G.records.length) { patternDone(); return; }
       if (G.stopReq) { stopRun(); return; }
-      if (!G.step) setTimeout(playNext, 40 / save.speed);
+      if (!G.step) setTimeout(playNext, fast ? 0 : 40 / save.speed);
     });
   }
   function beamResult(a) {
@@ -1361,7 +1391,7 @@
   }
   function patternDone() {
     var r = G.outs[G.pat].result;
-    if (r.status === 'clear' && G.pat < G.outs.length - 1) {
+    if (r.status === 'clear' && G.pat < G.outs.length - 1 && !G.onePat) {
       AUDIO.sfx('sw');
       toast('パターン' + (G.pat + 1) + ' クリア！ 次はパターン' + (G.pat + 2));
       var myTok = G.tok;
@@ -1385,6 +1415,7 @@
     return inv;
   }
   function stopRun() {
+    if (G.mode === 'watch') { endWatch(false); return; }
     setRunUI(false); setMark(null, 'run');
     log({ e: 'run', s: G.st.id, r: 'stop', b: SIM.projectBlocks(G.st, G.proj), tu: G.idx });
     renderInfo(VIEW.getRobotPos().y, G.st.inventory ? lastInv(G.idx) : 0, null);
@@ -1411,6 +1442,7 @@
     return G.tabs.filter(function (t) { return G.proj[t.key].length; }).map(function (t) { return (G.tabs.length > 1 ? '[' + tabLabel(t) + '] ' : '') + shortText(G.proj[t.key]); }).join(' ');
   }
   function finishRun() {
+    if (G.mode === 'watch') { endWatch(true); return; }
     var res = G.result, st = G.st;
     setRunUI(false);
     setMark(null, 'run');
@@ -1469,6 +1501,7 @@
     $('bSpeed').textContent = '×' + save.speed; AUDIO.sfx('tap');
   });
   $('bReset').addEventListener('click', function () {
+    if (G.running && G.mode === 'watch') { if (!G.busy) endWatch(false); return; }
     if (G.running) {
       if (!G.step || G.busy) return;
       G.tok = ++TOK; setRunUI(false); setMark(null, 'run');
@@ -1489,6 +1522,7 @@
     log({ e: 'leave', s: G.st.id, dur: Date.now() - G.t0, ps: passed(G.st.id) ? 1 : 0 });
     G.tok = ++TOK; G.running = false; G.busy = false; G.step = false;
     G.moving = null; dndCancel();
+    if (G.mode === 'watch') { G.mode = 'normal'; G.quiz = null; G.watchSave = null; }
     setRunUI(false);
   }
 
@@ -1597,25 +1631,185 @@
     G.tabs.forEach(function (t) { walk(proj[t.key] || []); });
     return out;
   }
+  /* ---------- ヒント（しらべ方 → 使うブロック → 形 → 並べかえ → 答えの動き） ---------- */
+  var HNAME = ['', 'しらべ方', '使うブロック', '形', '並べかえ', '答えの動き'];
+  function hintLevel(ss) { return ss.hl != null ? ss.hl : ({ 1: 2, 2: 3, 3: 5 })[ss.h] || 0; } // v0.7までの3段のヒントを読みかえる
+  function findAny(id) { for (var k in G.proj) { var f = find(id, G.proj[k]); if (f) return f; } return null; }
+  function usesOp(ops) {
+    var has = false;
+    function walk(l) { l.forEach(function (n) { if (ops.indexOf(n.op) >= 0) has = true; if (n.body) walk(n.body); if (n.els) walk(n.els); }); }
+    for (var k in G.proj) walk(G.proj[k]);
+    return has;
+  }
+  // 今のプログラムを動かして、どこでうまくいかなかったかを調べる
+  function analyze() {
+    var o = { empty: !SIM.projectBlocks(G.st, G.proj) };
+    if (o.empty) return o;
+    var all = SIM.runAll(G.st, G.proj), res = all.result;
+    o.status = res.status; o.reason = res.reason; o.code = res.code;
+    o.pat = res.failedTest != null ? res.failedTest : null;
+    var pi = o.pat != null ? o.pat : 0;
+    if (o.pat == null) for (var i = 0; i < all.outs.length; i++) if (all.outs[i].result.warnings.length) { pi = i; break; }
+    var out = all.outs[pi];
+    o.pi = pi; o.multi = all.outs.length > 1;
+    o.turns = out.records.length ? out.records[out.records.length - 1].turn : 0;
+    o.warn = out.result.warnings[0] || null;
+    if (res.status === 'clear') o.gr = SIM.grade(G.st, res);
+    o.hasCond = usesOp(['if', 'while', 'until']);
+    o.hasLoop = usesOp(['rep', 'while']);
+    return o;
+  }
+  function debugHtml(o) {
+    var st = G.st;
+    if (o.empty) return '<p>まず、わかるところまでブロックを並べて実行してみよう。動かしてみると、どこがちがうか見えてくるよ。</p>';
+    if (o.status === 'clear') {
+      var h = '';
+      if (!o.gr.passed) h += '<p>ゴールはできている！ あとは' + (st.required === 'short' ? '「短い」バッジ（ブロック' + st.target.blocks + '個以下）' : '「速い」バッジ（' + st.target.turns + 'ターン以下）') + 'が必要。</p>';
+      else h += '<p>もうクリアできているよ！</p>';
+      if (!o.gr.short) h += '<p>◆短くするには：同じ動きが続くところや、同じ形が何回も出てくるところを探して、「くり返す」などでまとめよう。</p>';
+      if (!o.gr.fast) h += '<p>⚡速くするには：1ターンずつ見て、回り道や、いらない「待つ」がないか探そう。</p>';
+      if (o.warn) h += '<p>うまくできなかった命令（黄色の「？」）があると、バッジは出ないよ。</p>';
+      return h;
+    }
+    var li = [];
+    if (o.multi && o.pat != null) li.push('パターン' + (o.pat + 1) + 'でうまくいかなかった。<button class="btn small-btn" data-act="hPat" data-p="' + o.pat + '">パターン' + (o.pat + 1) + 'を見る</button>');
+    var focus = o.turns;
+    if (o.warn) {
+      var f = findAny(o.warn.nodeId);
+      li.push('<b>' + o.warn.turn + 'ターン目</b>の「' + esc(f ? nodeText(f.node) : '命令') + '」ができなかった（' + esc(o.warn.reason) + '）。黄色の「？」のブロックだよ。');
+      focus = o.warn.turn;
+    }
+    if (o.status === 'fail') li.push('<b>' + o.turns + 'ターン目</b>で「' + esc(o.reason) + '」になった。');
+    else if (o.status === 'incomplete') li.push('プログラムが終わったとき：' + esc(o.reason || 'まだクリアになっていない'));
+    else if (o.status === 'limit') { li.push(esc(o.reason) + '。同じことをずっとくり返していないか、最初から見よう。止まるはずのところで、条件が ✓ ✗ のどちらになっているかを見るといいよ。'); focus = o.warn ? o.warn.turn : 0; }
+    var t = Math.max(0, focus - 2);
+    li.push((t ? 'その少し前から' : '最初から') + '、「1ターン」で1つずつ見よう。<button class="btn small-btn" data-act="hFf" data-p="' + o.pi + '" data-t="' + t + '">' + (t ? t + 'ターン目まで進める' : '最初から1ターンずつ見る') + '</button>');
+    li.push('1ターン進める前に、ロボットがどう動くか<b>予想</b>しよう。予想とちがったところが、直すところ。');
+    if (o.hasCond) li.push('「もし」などの条件は、✓（合った）✗（合わなかった）で光る。思ったとおりか見よう。');
+    if (o.hasLoop) li.push('くり返すのブロックには「何回目」が出る。');
+    return '<ol class="hdbg">' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>';
+  }
+  // 並べかえヒント：答えのブロックを、ばらばらにしてプログラムに入れる
+  function seeded(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
+  function applyParsons() {
+    var proj = SIM.normProject(G.st, G.st.model);
+    commit(function () {
+      G.tabs.forEach(function (t) {
+        var flat = [];
+        (function walk(list) {
+          list.forEach(function (n) {
+            var c = SIM.clone([n])[0];
+            if (c.body) c.body = [];
+            if (c.els) c.els = [];
+            flat.push(c);
+            if (n.body) walk(n.body);
+            if (n.els) walk(n.els);
+          });
+        })(proj[t.key] || []);
+        var orig = flat.slice(), rnd = seeded(G.st.id + t.key);
+        for (var i = flat.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), tmp = flat[i]; flat[i] = flat[j]; flat[j] = tmp; }
+        if (flat.length > 1 && flat.every(function (x, i) { return x === orig[i]; })) flat.reverse();
+        var arr = G.proj[t.key];
+        arr.splice(0, arr.length);
+        Array.prototype.push.apply(arr, flat);
+      });
+      G.prog = G.proj[G.tab];
+      G.sel = { p: null, b: null, i: G.prog.length };
+    }, 'add');
+    renderTabs(); renderProg();
+    showBubble('🧩 答えのブロックを、ばらばらにして入れたよ（数は入っている）。<b>順番</b>と、<b>どのブロックの中に入れるか</b>を考えて並べよう。ドラッグか、ブロックをタップして「動かす」で動かせるよ。前のプログラムは ↶ でもどせる。', 'info', [{ t: 'OK', act: 'close' }]);
+  }
+  // 答えの動き：答えのプログラムで動くところを見せる（自分のプログラムには入れない）。とちゅうで「次はどう動く？」と聞く
+  function makeQuiz(recs) {
+    var prev = {}, cand = [], lastOp = null;
+    recs.forEach(function (rec, i) {
+      var a = rec.acts[0]; if (!a) return;
+      var flip = null;
+      if (a.conds) for (var k in a.conds) { if (prev[k] != null && prev[k] !== a.conds[k]) flip = k; prev[k] = a.conds[k]; }
+      if (flip && OPDEF[a.op] && a.op !== 'wait' && lastOp && lastOp !== a.op && OPDEF[lastOp]) cand.push({ i: i, op: a.op, alt: lastOp, cond: flip, v: a.conds[flip] });
+      lastOp = a.op;
+    });
+    var pick = cand.length <= 3 ? cand : [cand[0], cand[Math.floor(cand.length / 2)], cand[cand.length - 1]];
+    var q = {};
+    pick.forEach(function (c, j) { c.swap = j % 2 === 1; q[c.i] = c; });
+    return q;
+  }
+  function askQuiz(i) {
+    var c = G.quiz[i], a = OPDEF[c.op].label, b = OPDEF[c.alt].label;
+    var opts = c.swap ? [[b, 0], [a, 1]] : [[a, 1], [b, 0]];
+    bubbleActs.q0 = function () { quizAns(i, opts[0][1]); };
+    bubbleActs.q1 = function () { quizAns(i, opts[1][1]); };
+    AUDIO.sfx('select');
+    showBubble('🤔 <b>次、ロボットはどう動く？</b>', 'info', [{ t: opts[0][0], act: 'q0' }, { t: opts[1][0], act: 'q1' }]);
+  }
+  function quizAns(i, ok) {
+    var c = G.quiz[i]; c.done = true;
+    var f = findAny(c.cond);
+    var why = f ? '「' + esc(condText(f.node.c)) + '」が' + (c.v ? '✓（合った）' : '✗（合わなかった）') + 'ので、「' + OPDEF[c.op].label + '」。' : '';
+    log({ e: 'quiz', s: G.st.id, v: ok ? 'せいかい' : 'はずれ' });
+    AUDIO.sfx(ok ? 'sw' : 'nope');
+    showBubble((ok ? '⭕ <b>せいかい！</b> ' : '❌ <b>ざんねん。</b> ') + why, ok ? 'info' : 'warn', [{ t: 'つづける', act: 'qGo' }, { t: 'やめる', act: 'watchOff' }]);
+  }
+  function startWatch(p) {
+    if (G.running) return;
+    if (G.range) exitRange();
+    if (G.moving) exitMove(true);
+    G.watchSave = G.cur;
+    G.mode = 'watch';
+    G.proj = SIM.normProject(G.st, G.st.model);
+    G.prog = G.proj[G.tab] || G.proj[G.tabs[0].key];
+    renderTabs(); renderPalette(); renderProg();
+    if (!startRun(true, { pat: p, one: true })) { endWatch(false); return; }
+    G.quiz = makeQuiz(G.records);
+    log({ e: 'watch', s: G.st.id });
+    showBubble('👀 <b>答えのプログラムの動き</b>だよ（自分のプログラムには入らない）。「1ターン」か「▶ 実行」で進めよう。とちゅうで問題が出るよ。', 'info', [{ t: 'やめる', act: 'watchOff' }]);
+  }
+  function endWatch(done) {
+    G.tok = ++TOK;
+    setRunUI(false); setMark(null, 'run');
+    G.mode = 'normal'; G.quiz = null; G.onePat = false; G.ff = 0;
+    var sp = G.watchSave; G.watchSave = null;
+    G.dirty = true;
+    if (sp) restoreSpec(sp);
+    resetWorld();
+    showBubble(done ? '答えの動きはここまで。こんどは<b>自分のプログラム</b>を直してみよう。' : '自分のプログラムにもどったよ。', 'info', [{ t: 'OK', act: 'close' }]);
+  }
+  function debugRun(p, t) {
+    if (t > 0) { if (startRun(false, { pat: p, ffTurn: t })) playNext(); }
+    else if (startRun(true, { pat: p })) showBubble('「1ターン」で1つずつ進めよう。おす前に、ロボットがどう動くか<b>予想</b>してね。', 'info', [{ t: 'OK', act: 'close' }]);
+  }
   function openHint() {
     if (G.running) return;
     if (G.st.custom) { toast('自分で作ったステージには、ヒントはないよ'); return; }
-    var st = G.st, ss = sst(st.id), lv = ss.h || 0;
+    var st = G.st, ss = sst(st.id), lv = hintLevel(ss);
+    var an = analyze();
     function body() {
-      var h = '<h3>💡 ヒント</h3>';
-      if (lv >= 1) h += '<p><b>ヒント1：使うブロック</b></p><div class="mrow" style="margin-top:4px">' + hintBlocks(st).map(function (b) { return '<span class="blk op-' + b.cls + '" style="font-size:13px;min-height:32px">' + b.ico + ' ' + esc(b.label) + '</span>'; }).join('') + '</div>';
-      if (lv >= 2) h += '<p><b>ヒント2：形（？は自分で考えよう）</b></p><div class="code">' + esc(modelText(true)) + '</div>';
-      if (lv >= 3) h += '<p><b>ヒント3：答え</b></p><div class="code">' + esc(modelText(false)) + '</div>';
-      if (lv < 3) h += '<div class="mrow"><button class="btn primary" data-act="hMore">ヒント' + (lv + 1) + 'を見る</button><button class="btn ghost" data-act="close">とじる</button></div>';
-      else h += '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
-      if (lv === 0) h += '<p class="small">ヒントは3つ。少しずつ見よう。</p>';
+      var h = '<h3>💡 ヒント</h3><div class="hsteps">' + [1, 2, 3, 4, 5].map(function (i) { return '<span' + (i <= lv ? ' class="on"' : '') + '>' + i + ' ' + HNAME[i] + '</span>'; }).join('') + '</div>';
+      if (lv >= 1) h += '<div class="hsec"><b>ヒント1：しらべ方</b>' + debugHtml(an) + '</div>';
+      if (lv >= 2) h += '<div class="hsec"><b>ヒント2：使うブロック</b><div class="mrow" style="margin-top:4px">' + hintBlocks(st).map(function (b) { return '<span class="blk op-' + b.cls + '" style="font-size:13px;min-height:32px">' + b.ico + ' ' + esc(b.label) + '</span>'; }).join('') + '</div></div>';
+      if (lv >= 3) h += '<div class="hsec"><b>ヒント3：形（？は自分で考えよう）</b><div class="code">' + esc(modelText(true)) + '</div></div>';
+      if (lv >= 4) h += '<div class="hsec"><b>ヒント4：並べかえ</b><p>答えのブロックを、ばらばらにしてプログラムに入れるよ。<b>順番</b>と、<b>どのブロックの中に入れるか</b>を考えて並べよう。</p><button class="btn" data-act="hPz">🧩 ばらばらのブロックを入れる</button></div>';
+      if (lv >= 5) h += '<div class="hsec"><b>ヒント5：答えの動き</b><p>答えのプログラムで、ロボットが1ターンずつ動くところを見られる。自分のプログラムには入らないよ。</p><button class="btn" data-act="hWatch">👀 答えの動きを見る</button></div>';
+      var lock5 = lv === 4 && !ss.pzRun;
+      h += '<div class="mrow">' + (lv < 5 && !lock5 ? '<button class="btn primary" data-act="hMore">ヒント' + (lv + 1) + '「' + HNAME[lv + 1] + '」を見る</button>' : '') + '<button class="btn ghost" data-act="close">とじる</button></div>';
+      if (lock5) h += '<p class="small">ばらばらのブロックを入れて並べ、一度実行してみよう。それでもうまくいかないときは、ヒント5が見られるよ。</p>';
+      if (lv === 0) h += '<p class="small">ヒントは5つ。少しずつ見よう。</p>';
       return h;
     }
     modalActs.hMore = function () {
-      lv++; ss.h = Math.max(ss.h || 0, lv); writeSave();
-      log({ e: 'hint', s: st.id, lv: lv });
+      lv++; ss.hl = Math.max(hintLevel(ss), lv); writeSave();
+      log({ e: 'hint2', s: st.id, lv: lv, v: HNAME[lv] });
       $('mbox').innerHTML = body();
+      var secs = $('mbox').querySelectorAll('.hsec'); if (secs.length) secs[secs.length - 1].scrollIntoView({ block: 'nearest' });
     };
+    modalActs.hPz = function () {
+      $('mbox').innerHTML = '<h3>🧩 並べかえ</h3><p>今のプログラムを、ばらばらにした答えのブロックに入れかえるよ。今のプログラムは「↶ 元にもどす」でもどせる。</p><div class="mrow"><button class="btn primary" data-act="hPzGo">入れる</button><button class="btn ghost" data-act="hBack">やめる</button></div>';
+    };
+    modalActs.hBack = function () { $('mbox').innerHTML = body(); };
+    modalActs.hPzGo = function () { closeModal(); ss.pz = 1; writeSave(); log({ e: 'parsons', s: st.id }); applyParsons(); };
+    modalActs.hWatch = function () { closeModal(); startWatch(an.pat != null ? an.pat : (an.pi || 0)); };
+    modalActs.hFf = function (b) { closeModal(); log({ e: 'debug', s: st.id, v: b.dataset.t }); debugRun(+b.dataset.p, +b.dataset.t); };
+    modalActs.hPat = function (b) { closeModal(); G.viewPat = +b.dataset.p; resetWorld(); hideBubble(); AUDIO.sfx('select'); };
     modalActs.close = closeModal;
     modal(body());
   }
@@ -1881,6 +2075,10 @@
         if (e.prog) a.lastProg = e.prog;
       }
       if (e.e === 'hint') a.hint = Math.max(a.hint, e.lv);
+      if (e.e === 'hint2') a.hint2 = Math.max(a.hint2 || 0, e.lv);
+      if (e.e === 'parsons') a.pz = 1;
+      if (e.e === 'watch') a.watch = 1;
+      if (e.e === 'quiz') { a.qn = (a.qn || 0) + 1; if (e.v === 'せいかい') a.qok = (a.qok || 0) + 1; }
       if (e.e === 'leave' || e.e === 'hide') a.time += Math.min(e.dur || 0, 3600000);
       if (e.e === 'skip') a.skip = 1;
     });
@@ -1889,8 +2087,8 @@
     STAGES.forEach(function (st) {
       var a = A[st.id]; if (!a) return;
       var ss = save.st[st.id] || {};
-      L.push(st.id + ' ' + st.name + '：開いた' + a.opens + '回・実行' + a.runs + '回（クリア' + a.clear + '・失敗' + a.fail + '・とちゅう' + a.inc + (a.stop ? '・止めた' + a.stop : '') + '）' +
-        ' ヒント' + a.hint + ' バッジ ' + (ss.c ? '✓' : '－') + (ss.s ? '◆' : '－') + (ss.f ? '⚡' : '－') + (ss.p ? '' : ' 未クリア') + (a.skip ? ' とばした' : '') + ' 時間' + dur(a.time) +
+      L.push(sname(st) + ' ' + st.name + '：開いた' + a.opens + '回・実行' + a.runs + '回（クリア' + a.clear + '・失敗' + a.fail + '・とちゅう' + a.inc + (a.stop ? '・止めた' + a.stop : '') + '）' +
+        ' ヒント' + (a.hint2 ? a.hint2 + '（' + HNAME[a.hint2] + '）' : a.hint ? '旧' + a.hint : '0') + (a.pz ? '・並べかえ使用' : '') + (a.watch ? '・答えの動きを見た' : '') + (a.qn ? '・予想' + (a.qok || 0) + '/' + a.qn : '') + ' バッジ ' + (ss.c ? '✓' : '－') + (ss.s ? '◆' : '－') + (ss.f ? '⚡' : '－') + (ss.p ? '' : ' 未クリア') + (a.skip ? ' とばした' : '') + ' 時間' + dur(a.time) +
         (ss.bb != null ? ' 最少ブロック' + ss.bb + '（めやす' + st.target.blocks + '）' : ''));
       var rs = Object.keys(a.reasons);
       if (rs.length) L.push('　失敗・とちゅうの理由：' + rs.map(function (k) { return k + '×' + a.reasons[k]; }).join('、'));
@@ -1903,7 +2101,7 @@
     if (last) L.push('最後にいたステージ：' + last.s + (passed(last.s) ? '（クリア済み）' : '（まだクリアしていない）'));
     L.push('');
     L.push('【くわしい記録（新しい順・最大300件）】');
-    var NAME = { start: '開始', leave: 'ステージを出た', hide: 'アプリを離れた', pass: 'クリア', hint: 'ヒント', skip: 'とばした', skin: '着せかえ', copy: '記録をコピー', unlockAll: '全ステージ開放' };
+    var NAME = { start: '開始', leave: 'ステージを出た', hide: 'アプリを離れた', pass: 'クリア', hint: '旧ヒント', hint2: 'ヒント', parsons: '並べかえヒントを入れた', watch: '答えの動きを見た', quiz: '予想', debug: 'しらべ方で進めた', skip: 'とばした', skin: '着せかえ', copy: '記録をコピー', unlockAll: '全ステージ開放' };
     logArr.slice(-300).reverse().forEach(function (e) {
       var s = fmt(e.t) + ' ' + (e.s || '') + ' ';
       if (e.e === 'run') {
