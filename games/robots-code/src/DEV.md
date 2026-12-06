@@ -39,5 +39,5 @@
 - `cargos:[[x,z,数]]` `targets` `switches` `rocks:[[x,z,強さ,ぴったり]]` `enemies:[{t,at,d,path,wait,hp}]`
 - `magma:{pool,max}` `build`（青い見本）`base`（きょてん）`defend` `gates` `lasers:[[x,z,割る数,余り]]`
 - `tests:[{...}]` パターン（ここに書いた項目だけ上書き）
-- 画面で使えるもの：`palette`（ロボットごとにするときは `{carrier:[...]}`）`wpalette`（武器）`fpalette`（関数）`conds`（条件）`vals` `toks`（ことば）`vars`（変数）`ops`（計算）`funcs:[{name,params}]` `fcalls`（式の中で使える関数）`signals` `wheres` `ranges` `emax`
+- 画面で使えるもの：`palette`（ロボットごとにするときは `{carrier:[...]}`）`wpalette`（武器）`fpalette`（関数）`conds`（条件）`vals` `toks`（ことば）`vars`（変数）`ops`（計算）`fops`（関数のタブだけで使える計算。あるとき関数のタブは ops のかわりにこれを使う）`funcs:[{name,params}]` `fcalls`（式の中で使える関数）`signals` `wheres` `ranges` `emax`
 - `required:'short'|'fast'` そのバッジがないと次に進めない
