@@ -161,7 +161,7 @@ export function makeAnims(H) {
 
   const ep2 = {
     title: '第2話　川の氾濫', shots: [
-      { dur: 5.5, cap: '氾濫の3時間前、川の観測所は警報を送り、住人からも通報が届いていました。', draw: t => {
+      { dur: 5.5, cap: '氾濫の3時間前に観測所の警報が、2時間前からは住人の通報が、市に届いていました。', draw: t => {
         R(0, 0, PW, PH, '#5a6a80'); rain(t, 30);
         const lvl = 104 - ease(t / 4) * 18; water(lvl, t);
         R(14, 70, 4, 50, '#d8d8e0'); for (let i = 0; i < 6; i++) R(18, 74 + i * 7, 4, 1, '#d8d8e0'); R(12, 86, 14, 2, '#ff4a4a');
