@@ -114,7 +114,16 @@
   function condText(c, hide) {
     var k = condKey(c);
     if (k.key === 'cmp') { var cc = c.k === 'not' ? c.a : c; return exprText(cc.a, false) + ' ' + CMPL[cc.o] + ' ' + exprText(cc.b, hide); }
-    return (CONDS[k.key] || [k.key, k.key + 'じゃない'])[k.neg];
+    return condL(k.key)[k.neg];
+  }
+  // 条件の名前。「前に岩がある」は、そのステージにあるもの（岩・クリスタル）に合わせて言いかえる
+  function condL(key) {
+    if (key === 'rockF' && G.st) {
+      var tk = targetKinds(G.st), cr = tk.crystal || tk.hidden;
+      if (cr && !tk.rock) return ['前にクリスタルがある', '前にクリスタルがない'];
+      if (cr && tk.rock) return ['前に岩かクリスタルがある', '前に岩かクリスタルがない'];
+    }
+    return CONDS[key] || [key, key + 'じゃない'];
   }
   function nodeText(n, hide) {
     var d = OPDEF[n.op] || { label: n.op };
@@ -631,7 +640,7 @@
     var found = false;
     list.forEach(function (c) {
       if (c === 'cmp') { h += '<option value="cmp"' + (k.key === 'cmp' ? ' selected' : '') + '>比べる…</option>'; if (k.key === 'cmp') found = true; return; }
-      var L = CONDS[c] || [c, c + 'じゃない'];
+      var L = condL(c);
       [0, 1].forEach(function (neg) {
         var sel = k.key === c && k.neg === neg; if (sel) found = true;
         h += '<option value="' + c + '|' + neg + '"' + (sel ? ' selected' : '') + '>' + esc(L[neg]) + '</option>';
@@ -1531,13 +1540,29 @@
       return (G.tabs.length > 1 ? '【' + tabLabel(t) + '】\n' : '') + progText(proj[t.key], hide);
     }).join('\n\n');
   }
+  // ヒント1：模範解答で使うブロック（パレットと同じ名前で出す）
+  function hintBlocks(st) {
+    var proj = SIM.normProject(st, st.model), seen = {}, out = [];
+    function add(key, cls, ico, label) { if (!seen[key]) { seen[key] = 1; out.push({ cls: cls, ico: ico, label: label }); } }
+    function walk(list) {
+      list.forEach(function (n) {
+        if (n.op === 'if' && n.els) add('ifelse', 'if', OPDEF.ifelse.ico, OPDEF.ifelse.label);
+        else if (n.op === 'call') { var fd = funcDef(n.f); add('call:' + n.f, 'call', '📦', n.f + (fd && fd.params && fd.params.length ? '（' + fd.params.join(',') + '）' : '') + ' を使う'); }
+        else if (OPDEF[n.op]) add(n.op, n.op, OPDEF[n.op].ico, OPDEF[n.op].label + (OPDEF[n.op].where ? '［前］' : ''));
+        if (n.body) walk(n.body);
+        if (n.els) walk(n.els);
+      });
+    }
+    G.tabs.forEach(function (t) { walk(proj[t.key] || []); });
+    return out;
+  }
   function openHint() {
     if (G.running) return;
     if (G.st.custom) { toast('自分で作ったステージには、ヒントはないよ'); return; }
     var st = G.st, ss = sst(st.id), lv = ss.h || 0;
     function body() {
       var h = '<h3>💡 ヒント</h3>';
-      if (lv >= 1) h += '<p><b>ヒント1：使うブロック</b></p><div class="mrow" style="margin-top:4px">' + st.hintOps.map(function (op) { return OPDEF[op] ? '<span class="blk op-' + op + '" style="font-size:13px;min-height:32px">' + OPDEF[op].ico + ' ' + OPDEF[op].label + '</span>' : ''; }).join('') + '</div>';
+      if (lv >= 1) h += '<p><b>ヒント1：使うブロック</b></p><div class="mrow" style="margin-top:4px">' + hintBlocks(st).map(function (b) { return '<span class="blk op-' + b.cls + '" style="font-size:13px;min-height:32px">' + b.ico + ' ' + esc(b.label) + '</span>'; }).join('') + '</div>';
       if (lv >= 2) h += '<p><b>ヒント2：形（？は自分で考えよう）</b></p><div class="code">' + esc(modelText(true)) + '</div>';
       if (lv >= 3) h += '<p><b>ヒント3：答え</b></p><div class="code">' + esc(modelText(false)) + '</div>';
       if (lv < 3) h += '<div class="mrow"><button class="btn primary" data-act="hMore">ヒント' + (lv + 1) + 'を見る</button><button class="btn ghost" data-act="close">とじる</button></div>';
