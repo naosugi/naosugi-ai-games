@@ -81,6 +81,11 @@ STAGES.forEach(function (st) {
 // パレットは、開く時点で習ったブロックだけ
 (function () {
   var BYID = {}; STAGES.forEach(function (s) { BYID[s.id] = s; });
+  // 3章から14章まで、章のチャレンジをクリアするたびに1つずつ開く（開く順に並んでいる）
+  var chs = ARENAS.map(function (a) { return BYID[a.unlock] && BYID[a.unlock].ch; });
+  for (var c = 3; c <= 14; c++) check(chs.filter(function (x) { return x === c; }).length === 1, c + '章で開くじっせんステージが1つではない');
+  ARENAS.forEach(function (a) { check(BYID[a.unlock] && BYID[a.unlock].challenge, a.id + ' unlock が章のチャレンジではない'); });
+  check(chs.every(function (x, i) { return i === 0 || chs[i - 1] < x; }), 'じっせんステージが開く順に並んでいない');
   ARENAS.forEach(function (st) {
     var r = runSpec(st, st.model), a = r.arena || {};
     console.log(st.id + ' ' + st.name + ' : ' + r.status + ' コスト' + a.cost + ' かせぎ' + a.earned + ' のこり' + a.final + ' ターン' + r.turns);
