@@ -8,7 +8,10 @@ SIM.prepare(STAGES.concat(ARENAS));
 
 var bad = 0;
 function check(cond, msg) { if (!cond) { bad++; console.log('  NG: ' + msg); } }
-function runSpec(st, spec) { return SIM.runAll(st, spec).result; }
+function runSpec(st, spec) {
+  if (st.arena) { var mr = SIM.modelRounds(st, spec); return SIM.runAll(st, mr.cur, mr.prior).result; }
+  return SIM.runAll(st, spec).result;
+}
 
 // パレットにないブロックや、えらべない条件を模範解答で使っていないか（画面で作れるか）
 function condKey(c) {
@@ -21,8 +24,9 @@ function vals(e, out) {
   if (e.k === 'sense') out.push(e.v);
   if (e.k === 'op') { vals(e.a, out); vals(e.b, out); }
 }
-function checkBuildable(st) {
-  var proj = SIM.normProject(st, st.model);
+function checkBuildable(st, model) {
+  if (st.arena && !model) { SIM.modelRounds(st).all.forEach(function (m) { checkBuildable(st, m); }); return; }
+  var proj = SIM.normProject(st, model || st.model);
   SIM.tabsFor(st).forEach(function (t) {
     var fd = (st.funcs || []).filter(function (f) { return f.name === t.key; })[0];
     var pal = t.kind === 'weapon' ? st.wpalette : t.kind === 'turret' ? st.tpalette : t.kind === 'func' ? ((fd && fd.palette) || st.fpalette) : (Array.isArray(st.palette) ? st.palette : (st.palette[t.type] || st.palette[t.key]));
@@ -106,7 +110,7 @@ STAGES.forEach(function (st) {
     (st.ng || []).forEach(function (t) { var rn = runSpec(st, t[0]); console.log('   抜け道 ' + t[1] + ': ' + rn.status + '（' + rn.reason + '）'); check(rn.status !== 'clear', st.id + ' クリアできてはいけない: ' + t[1]); });
     // プログラムが持ち点より高いと、動く前に止まる
     var big = []; for (var i = 0; i < st.points + 1; i++) big.push(['wait', 1]);
-    var rb = runSpec(st, Array.isArray(st.model) ? big : { r0: big });
+    var rb = SIM.runAll(st, { r0: big }).result;
     check(rb.status === 'fail' && rb.code === 'noPointsStart', st.id + ' 持ち点より高いプログラムが止まらない');
   });
 })();

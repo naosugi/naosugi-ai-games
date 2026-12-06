@@ -333,6 +333,9 @@
     G.tabs = SIM.tabsFor(st);
     var ss = sst(id);
     G.proj = SIM.normProject(st, ss.last || st.initial || []);
+    // じっせんモード：もうのりきったラウンド（ウェーブ）のプログラム
+    G.rounds = st.arena && Array.isArray(ss.rounds) && ss.rounds.length < roundsOf(st) ? ss.rounds.slice() : [];
+    G.base = null;
     G.tab = G.tabs[0].key; G.prog = G.proj[G.tab];
     G.selBy = {};
     G.sel = { p: null, b: null, i: G.prog.length };
@@ -352,7 +355,11 @@
     $('vCut').classList.toggle('on', VIEW.isCutaway());
     $('pRange').classList.remove('on');
     $('bRun').classList.toggle('pulse', !save.seen.ran);
-    if (st.arena) showBubble('<b>⚔️ ' + esc(st.name) + '</b><br>🎯 <b>' + esc(missionText(st)) + '</b><br>' + esc(st.intro) + '<br>🪙 はじめの持ち点 <b>' + st.points + '</b>　🎯 めやす ' + st.target.score + '点', 'info', [{ t: 'OK', act: 'introOk' }, { t: '📖 ルール', act: 'arRule' }]);
+    if (st.arena) {
+      var nxt = st.waves ? '<br>🌊 ' + roundWord(st) + (G.rounds.length + 1) + '：' + esc(wavePreview(st, G.rounds.length)) : '';
+      var mid = G.rounds.length ? '<br>（' + roundWord(st) + G.rounds.length + 'まで、のりきっているよ）' : '';
+      showBubble('<b>⚔️ ' + esc(st.name) + '</b><br>🎯 <b>' + esc(missionText(st)) + '</b><br>' + esc(st.intro) + '<br>🪙 はじめの持ち点 <b>' + st.points + '</b>　🎯 めやす ' + st.target.score + '点' + mid + nxt, 'info', [{ t: 'OK', act: 'introOk' }, { t: '📖 ルール', act: 'arRule' }]);
+    }
     else showBubble('<b>' + esc(sname(st) + ' ' + st.name) + '</b><br>' + esc(st.intro), 'info', [{ t: 'OK', act: 'introOk' }]);
     log({ e: 'start', s: id });
     AUDIO.playBgm(chapterOf(st).skin);
@@ -364,7 +371,8 @@
     var busy = {};
     function mark(x, z) { busy[x + ',' + z] = 1; }
     try {
-      var out = SIM.run(st, SIM.normProject(st, st.model), vi);
+      var mr0 = SIM.modelRounds(st);
+      var out = SIM.run(st, SIM.normProject(st, mr0.cur), vi, mr0.prior);
       out.records.forEach(function (rc) {
         rc.acts.forEach(function (a) { mark(a.from.x, a.from.z); if (a.to) mark(a.to.x, a.to.z); a.events.forEach(function (e) { if (e.x != null) mark(e.x, e.z); if (e.to) mark(e.to.x, e.to.z); }); });
         rc.en.forEach(function (e) { mark(e.from.x, e.from.z); if (e.to) mark(e.to.x, e.to.z); });
@@ -383,9 +391,19 @@
     return busy;
   }
   function patIndex() { return G.st.tests ? G.viewPat : null; }
+  // じっせんモード：のりきったラウンドのあとの世界（ここから次のラウンドを始める）
+  function arenaBase() {
+    if (!G.st.arena || !G.rounds || !G.rounds.length) return null;
+    if (!G.base) {
+      var o = SIM.run(G.st, SIM.normProject(G.st, G.rounds[G.rounds.length - 1]), null, G.rounds.slice(0, -1));
+      G.base = { world: o.world, pts: o.world.points, inv: o.world.inv, owned: SIM.ownedOps(G.st, G.rounds) };
+    }
+    return G.base;
+  }
   function resetWorld(first) {
     var vi = patIndex();
-    var w = SIM.load(G.st, vi);
+    var bs = arenaBase();
+    var w = bs ? bs.world : SIM.load(G.st, vi);
     VIEW.build(SIM.variant(G.st, vi), w, { skin: chapterOf(G.st).skin, busy: busyFor(G.st, vi) });
     G.dirty = false;
     renderInfo(w.robots[Math.min(focusRid(), w.robots.length - 1)].y, w.inv, null);
@@ -394,6 +412,7 @@
   function focusRid() { var t = tabInfo(G.tab); return t && t.kind === 'robot' ? t.rids[0] : 0; }
   function renderInfo(h, inv, turn) {
     var s = G.st.arena ? '<span class="chip pts">🪙 ' + arPts() + '</span>' : '';
+    if (G.st.arena && roundsOf(G.st) > 1) s += '<span class="chip rnd">' + roundWord(G.st) + ' ' + Math.min(G.rounds.length + 1, roundsOf(G.st)) + '/' + roundsOf(G.st) + (G.rounds.length && !G.running ? '<button class="rs" data-rs="1">⏮ 最初から</button>' : '') + '</span>';
     s += '<span class="chip">高さ ' + h + '</span>';
     if (G.st.inventory) s += '<span class="chip">置けるブロック 残り ' + inv + '</span>';
     if (turn != null) s += '<span class="chip">ターン ' + turn + '</span>';
@@ -408,6 +427,7 @@
     $('gInfo').innerHTML = s;
   }
   $('gInfo').addEventListener('click', function (e) {
+    if (e.target.closest('[data-rs]')) { if (!G.running) { AUDIO.sfx('tap'); arRestart(); } return; }
     var b = e.target.closest('[data-pat]'); if (!b || G.running) return;
     G.viewPat = +b.dataset.pat; AUDIO.sfx('select'); resetWorld(); hideBubble();
   });
@@ -415,7 +435,8 @@
     var st = G.st, ss = sst(st.id);
     if (st.custom) { $('gGoals').innerHTML = ''; return; }
     if (st.arena) {
-      var left = st.points - arCost();
+      var left = arBasePts() - arCost();
+      var pc = $('gInfo').querySelector('.pts'); if (pc && !G.running) pc.textContent = '🪙 ' + left;
       $('gGoals').innerHTML = '<div class="goal">🎯<b>' + esc(missionShort(st)) + '</b></div><div class="goal' + (left < 0 ? ' req' : '') + '">🪙のこり<b>' + left + '</b></div>';
       return;
     }
@@ -599,7 +620,7 @@
     var tk0 = tabInfo(G.tab).kind;
     gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : '') + renderList(G.prog, null, null);
     var total = SIM.projectBlocks(G.st, G.proj);
-    if (G.st.arena) { $('gCount').textContent = 'コスト' + arCost(); renderGoals(); }
+    if (G.st.arena) { $('gCount').textContent = (G.rounds && G.rounds.length ? '追加コスト' : 'コスト') + arCost(); renderGoals(); }
     else $('gCount').textContent = 'ブロック' + total + '個・めやす' + G.st.target.blocks + 'こ';
     $('pUndo').disabled = !G.undo.length; $('pRedo').disabled = !G.redo.length;
     if (G.tabs.length > 1) $('gTabs').querySelectorAll('.tab').forEach(function (el) { var k = el.dataset.tab; el.querySelector('small').textContent = SIM.countBlocks(G.proj[k]); });
@@ -1346,15 +1367,16 @@
   }
   function startRun(stepMode, opt) {
     opt = opt || {};
-    if (!SIM.projectBlocks(G.st, G.proj)) { AUDIO.sfx('nope'); toast('下のブロックをタップして、プログラムを作ろう'); return false; }
+    if (!SIM.projectBlocks(G.st, G.proj) && !(G.st.arena && (G.st.waves || G.rounds.length))) { AUDIO.sfx('nope'); toast('下のブロックをタップして、プログラムを作ろう'); return false; }
     if (G.range) exitRange();
     if (G.moving) exitMove(true);
     dndCancel();
     clearMarks(); hideBubble();
-    var all = SIM.runAll(G.st, G.proj);
+    var all = SIM.runAll(G.st, G.proj, G.st.arena ? G.rounds : null);
     var p0 = Math.min(opt.pat || 0, all.outs.length - 1);
     G.outs = all.outs; G.result = all.result; G.pat = p0; G.beams = []; G.manualTab = false; updateBeams();
     G.records = G.outs[p0].records; G.idx = 0;
+    if (G.st.arena && G.rounds.length) { var rn = G.rounds.length; G.records = G.records.filter(function (rc) { return rc.round === rn; }); }
     G.step = stepMode; G.stopReq = false; G.busy = false;
     G.onePat = !!opt.one; G.ff = 0;
     if (opt.ffTurn != null) G.records.forEach(function (rc) { if (rc.turn <= opt.ffTurn) G.ff++; });
@@ -1458,7 +1480,7 @@
     finishRun();
   }
   function lastInv(idx) {
-    var inv = G.st.inventory || 0;
+    var bs = arenaBase(), inv = bs ? bs.inv : (G.st.inventory || 0);
     for (var i = 0; i < idx; i++) G.records[i].acts.forEach(function (a) { a.events.forEach(function (e) { if (e.type === 'place') inv = e.inv; }); });
     return inv;
   }
@@ -1498,6 +1520,7 @@
     var patTxt = st.tests && res.failedTest != null ? 'パターン' + (res.failedTest + 1) + 'で：' : '';
     renderInfo(VIEW.getRobotPos().y, st.inventory ? lastInv(G.idx) : 0, G.records.length ? G.records[G.records.length - 1].turn : 0);
     if (res.status === 'clear' && st.arena) { arenaClear(res); return; }
+    if (res.status === 'roundEnd' && st.arena) { arenaRoundEnd(res); return; }
     if (res.status === 'clear') {
       var gr = SIM.grade(st, res), ss = st.custom ? {} : sst(st.id);
       var newB = { c: gr.clear && !ss.c, s: gr.short && !ss.s, f: gr.fast && !ss.f };
@@ -1519,7 +1542,8 @@
         if (res.nodeId) setMark(res.nodeId, 'err');
         if (res.rid != null && (res.code === 'magma' || res.code === 'enemyHit')) VIEW.flashRobot(res.rid);
         AUDIO.sfx('fail');
-        showBubble('⚠ ' + patTxt + '<b>' + esc(res.reason) + '</b><br>' + (res.code === 'noPointsStart' ? 'ブロックをへらすか、「くり返す」でまとめて、コストを ' + st.points + ' 以下にしよう。' : res.nodeId ? '赤くなったブロックを見直そう。' : 'タイミングや順番を見直そう。') + warnLine(res) + condTip(), 'warn', [{ t: '最初にもどす', act: 'reset' }, { t: st.arena ? '📖 しらべ方' : '💡 ヒント', act: 'hint' }]);
+        if (st.arena && G.rounds.length) patTxt = roundWord(st) + (G.rounds.length + 1) + 'で：';
+        showBubble('⚠ ' + patTxt + '<b>' + esc(res.reason) + '</b><br>' + (res.code === 'noPointsStart' ? 'ブロックをへらすか、「くり返す」でまとめて、コストを ' + (st.arena ? arBasePts() : st.points) + ' 以下にしよう。' : res.nodeId ? '赤くなったブロックを見直そう。' : 'タイミングや順番を見直そう。') + warnLine(res) + condTip(), 'warn', [{ t: '最初にもどす', act: 'reset' }, { t: st.arena ? '📖 しらべ方' : '💡 ヒント', act: 'hint' }]);
         if (!save.seen.hint && !st.custom) $('pHint').classList.add('pulse');
       } else if (res.status === 'limit') {
         if (res.nodeId) setMark(res.nodeId, 'err');
@@ -1673,12 +1697,38 @@
   function arenaModeOpen() { return arenaOpen(ARENAS[0]); }
   function unlockText(a) { var s = BY_ID[a.unlock]; return s ? s.ch + '章のチャレンジをクリアすると開く' : ''; }
   var MISSION = { goal: 'ゴールへ行く', coins: 'コインを全部集める', enemies: '敵を全部たおす' };
-  function missionText(st) { return st.clear.map(function (c) { return c === 'defend' ? 'きょてん（旗）を' + st.defend[2] + 'ターン守る' : MISSION[c] || c; }).join('・'); }
-  function missionShort(st) { var c = st.clear[0]; return c === 'defend' ? st.defend[2] + 'ターン守る' : c === 'goal' ? 'ゴールへ' : c === 'coins' ? 'コイン全部' : c === 'enemies' ? '敵を全部' : ''; }
-  function arCost() { return SIM.progCost(G.st, G.proj); }
+  function missionText(st) { return st.clear.map(function (c) { return c === 'defend' ? (st.waves ? 'きょてん（旗）を' + st.waves.length + 'つのウェーブから守る' : 'きょてん（旗）を' + st.defend[2] + 'ターン守る') : c === 'sorted' ? 'はこを並べる' : MISSION[c] || c; }).join('・'); }
+  function missionShort(st) { var c = st.clear[0]; return c === 'defend' ? (st.waves ? 'きょてんを守る' : st.defend[2] + 'ターン守る') : c === 'goal' ? 'ゴールへ' : c === 'coins' ? 'コイン全部' : c === 'enemies' ? '敵を全部' : ''; }
+  // 持ち物式：のりきったラウンドで使ったブロックは手元にある。足りない分だけ払う
+  function arOwned() { return SIM.ownedOps(G.st, G.rounds || []); }
+  function arCost() { return SIM.extraCost(G.st, arOwned(), G.proj); }
+  function arBasePts() { var bs = arenaBase(); return bs ? bs.pts : G.st.points; }
   function arPts() {
     if (G.dirty && G.records && G.idx > 0) { var r = G.records[G.idx - 1]; if (r.pts != null) return r.pts; }
-    return G.st.points - arCost();
+    return arBasePts() - arCost();
+  }
+  function roundsOf(st) { return st.waves ? st.waves.length : (st.rounds || 1); }
+  var EN_NAME = { normal: 'ふつう', swarm: 'ちびっこ', sapper: '工兵', chaser: '追いかけ', armor: 'てっかめん' };
+  // 次のウェーブの敵：どこから・何が・いくつ
+  function wavePreview(st, i) {
+    if (!st.waves || !st.waves[i]) return '';
+    var w0 = SIM.load(st), by = {}, order = [];
+    st.waves[i].spawns.forEach(function (sp) {
+      var side = sp[1] === w0.W - 1 ? '右' : sp[1] === 0 ? '左' : sp[2] === 0 ? '上' : sp[2] === w0.D - 1 ? '下' : 'まん中';
+      var t = sp[3] || 'normal', def = SIM.ENEMY[t] || SIM.ENEMY.normal, nm = (EN_NAME[t] || t) + (sp[4] && sp[4] > def.hp ? '(かたい)' : '');
+      if (!by[side]) { by[side] = {}; order.push(side); }
+      by[side][nm] = (by[side][nm] || 0) + 1;
+    });
+    return order.map(function (sd) { return sd + 'から ' + Object.keys(by[sd]).map(function (k) { return k + by[sd][k]; }).join('・'); }).join('、');
+  }
+  function roundWord(st) { return st.waves ? 'ウェーブ' : '出発'; }
+  function arRestart() {
+    modalActs.rsYes = function () {
+      closeModal(); G.rounds = []; G.base = null; sst(G.st.id).rounds = []; writeSave();
+      hideBubble(); resetWorld(); renderGoals(); renderProg(); toast('最初からやり直すよ');
+    };
+    modalActs.close = closeModal;
+    modal('<h3>⏮ 最初から</h3><p>' + roundWord(G.st) + '1からやり直す？ 今のプログラムはそのまま残るよ。</p><div class="mrow"><button class="btn primary" data-act="rsYes">最初から</button><button class="btn ghost" data-act="close">やめる</button></div>', { center: true });
   }
   function nick() { return save.nick || 'ななし'; }
   // 章ごとに、チャレンジをクリアすると開くじっせんステージを1つ見せる（いつ開くかわかるように）
@@ -1704,7 +1754,7 @@
       var open = arenaOpen(a), rk = rankOf(a.id), w = SIM.load(a), robots = SIM.robotsOf(a).map(function (r) { return ROBOT_ICO[r.t]; }).join('');
       h += '<div class="ar-card' + (open ? '' : ' lock') + '">' +
         '<div class="ar-top"><span class="ar-no">' + (a.aindex + 1) + '</span><h3>' + esc(a.name) + '</h3>' + (open ? '' : '<span>🔒</span>') + '</div>' +
-        '<div class="ar-meta">🎯 ' + esc(missionText(a)) + '<br>' + robots + ' ' + w.W + '×' + w.D + 'マス　🪙 持ち点 ' + a.points + '</div>';
+        '<div class="ar-meta">🎯 ' + esc(missionText(a)) + '<br>' + robots + ' ' + w.W + '×' + w.D + 'マス　🪙 持ち点 ' + a.points + (roundsOf(a) > 1 ? '　🔁 ' + (a.waves ? 'ウェーブ' + a.waves.length : '出発' + roundsOf(a) + '回') : '') + (a.tprog ? '　🗼' : '') + '</div>';
       if (open) {
         h += '<div class="ar-best">' + (rk.length ? '🏆 1位 <b>' + rk[0].s + '点</b> ' + esc(rk[0].n) : 'まだ記録なし') + '　<span class="small">めやす ' + a.target.score + '点</span></div>' +
           '<div class="ar-row"><button class="btn primary" data-play="' + a.id + '">▶ あそぶ</button><button class="btn" data-rank="' + a.id + '">🏆 ランキング</button></div>';
@@ -1744,7 +1794,9 @@
     modalActs.close = closeModal;
     modalActs.rkLoad = function (b) {
       var r = rankOf(a.id)[+b.dataset.i]; if (!r || !r.p) return;
-      closeModal(); sst(a.id).last = r.p; writeSave(); openStage(a); toast(r.n + 'さんのプログラムを読みこんだよ');
+      var ps = Array.isArray(r.p) ? r.p : [r.p], s0 = sst(a.id);
+      s0.last = ps[ps.length - 1]; s0.rounds = ps.slice(0, -1);
+      closeModal(); writeSave(); openStage(a); toast(r.n + 'さんのプログラムを読みこんだよ' + (ps.length > 1 ? '（' + ps.length + '回分）' : ''));
     };
     modal('<h3>🏆 ' + esc(a.name) + '</h3>' + rankTable(a, -1) +
       (rk.some(function (r) { return r.p; }) ? '<div class="mrow">' + rk.map(function (r, i) { return r.p ? '<button class="btn small-btn" data-act="rkLoad" data-i="' + i + '">' + ['🥇', '🥈', '🥉', '4位', '5位'][i] + 'のプログラム</button>' : ''; }).join('') + '</div><p class="small">プログラムを読みこむと、今のプログラムと入れかわるよ。</p>' : '') +
@@ -1763,20 +1815,35 @@
       var an = analyze();
       if (an.status !== 'clear') h += '<div class="hsec"><b>しらべ方</b>' + debugHtml(an) + '<p class="small">じっせんモードには答えのヒントはないよ。答えはいくつもあるので、自分のやり方を見つけよう。</p></div>';
     }
-    h += '<div class="hsec"><b>🪙 ポイント</b><ul class="help"><li>はじめに持ち点がある。動かす前に、プログラムのコストを引く</li><li>ブロック1こごとにコストがある。「くり返す」や「もし」は、中に何こ入れても同じ</li>' + (inGame ? '<li>このステージ：' + esc(costLine(st)) + '</li>' : '') + '<li>「前に進む 5」のように数を大きくしても、コストは同じ</li></ul></div>' +
+    h += '<div class="hsec"><b>🪙 ポイント</b><ul class="help"><li>はじめに持ち点がある。動かす前に、プログラムのコストを引く</li><li>ブロック1こごとにコストがある。「くり返す」や「もし」は、中に何こ入れても同じ</li><li>ブロックは持ち物。一度買ったブロックは手元に残る。次のウェーブ（出発）では、持っている数より多く使う分だけポイントがへる</li>' + (inGame ? '<li>このステージ：' + esc(costLine(st)) + '</li>' : '') + '<li>「前に進む 5」のように数を大きくしても、コストは同じ</li></ul></div>' +
       '<div class="hsec"><b>✨ ふえる</b><ul class="help"><li>コイン：3（大きいコインは数がかいてある）</li><li>敵をたおす：ふつう 5、小さい敵 2、工兵 6</li><li>岩・クリスタルをこわす：3</li></ul></div>' +
       '<div class="hsec"><b>🗼 タレット・ブロック</b><ul class="help"><li>運ぶロボがタレット置き場の前で「持つ」と、タレットを受け取る（5ポイント）。「下ろす」で置く</li><li>タレットは、まわり2マス（ななめも）の一番近い敵を毎ターンうつ（2ダメージ）</li><li>「🗼タレット」のタブがあるステージでは、タレットの動きをプログラムできる。向きをかえて、前の5マス先までうてる（3ダメージ）</li><li>ブロックを買えるステージでは、置けるブロックがなくなると1こ1ポイントで買って置く</li><li>ポイントが足りないと受け取れない（とばして続ける）</li></ul></div>' +
       '<div class="hsec"><b>⛏ 工兵</b><ul class="help"><li>土や草のかべ、置いたブロックをこわして近道してくる。石とタレットはこわせない</li></ul></div>' +
+      '<div class="hsec"><b>🔁 ウェーブ・出発</b><ul class="help"><li>敵は何回かのウェーブで来る。ウェーブのあいだに、プログラムを書きかえられる（置いたタレットやロボットの場所はそのまま）</li><li>次のウェーブの敵がどこから来るかは、前もって見られる</li><li>失敗したら、そのウェーブの始めからやり直せる。「⏮ 最初から」で全部やり直せる</li><li>ウェーブのないステージでも、決まった回数まで出発できる。前に止まったところから続ける</li></ul></div>' +
       '<div class="hsec"><b>🏆 スコア</b><ul class="help"><li>ミッションをクリアしたときに、のこったポイントがスコア</li><li>ステージごとにベスト5がランキングにのる（この端末の中だけ）</li></ul></div>' +
       '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
     modalActs.close = closeModal;
     modal(h);
   }
+  // ラウンド（ウェーブ）をのりきった：このプログラムを残して、次のラウンドへ
+  function arenaRoundEnd(res) {
+    var st = G.st, ss = sst(st.id);
+    G.rounds.push(SIM.projectSpec(G.proj)); ss.rounds = G.rounds.slice(); writeSave();
+    G.base = null; G.dirty = false;
+    log({ e: 'arena', s: st.id, r: 'round', rd: G.rounds.length, sc: res.arena && res.arena.final, prog: projText() });
+    AUDIO.sfx('sw');
+    renderInfo(VIEW.getRobotPos().y, lastInv(0), null); renderGoals(); renderProg();
+    var k = G.rounds.length, nx = st.waves ? wavePreview(st, k) : '';
+    showBubble('🎉 <b>' + roundWord(st) + k + (st.waves ? 'をのりきった！' : 'おわり') + '</b>　🪙 ' + arBasePts() + '<br>' +
+      (nx ? '🌊 次の' + roundWord(st) + (k + 1) + '：' + esc(nx) + '<br>' : '') +
+      'プログラムを書きかえて、▶ で' + roundWord(st) + (k + 1) + 'へ。今のプログラムで使ったブロックは手元に残っているので、もう一度使ってもポイントはへらないよ。', 'info', [{ t: 'OK', act: 'close' }]);
+  }
   function arenaClear(res) {
     var st = G.st, a = res.arena || {}, ss = sst(st.id);
     var first = !ss.c, prevBest = ss.hs;
     ss.c = 1; if (ss.hs == null || a.final > ss.hs) ss.hs = a.final;
-    var e = { n: nick(), s: a.final, c: a.cost, sp: a.spent, e: a.earned, t: res.turns, d: Date.now(), p: SIM.projectSpec(G.proj) };
+    var e = { n: nick(), s: a.final, c: a.cost, sp: a.spent, e: a.earned, t: res.turns, d: Date.now(), p: G.rounds.concat([SIM.projectSpec(G.proj)]) };
+    ss.rounds = []; G.rounds = []; G.base = null;
     var L = rankOf(st.id).concat([e]);
     L.sort(function (x, y) { return y.s - x.s || x.t - y.t || x.d - y.d; });
     var pos = L.indexOf(e); arRank[st.id] = L.slice(0, 5); writeRank();
@@ -1888,7 +1955,7 @@
       ['💡 動いているときに光るもの', ['白：今動いた命令', '✓（緑）：合った条件　✗（灰色）：合わなかった条件', '「3/16回目」：くり返しの何回目か', '黄色の？：できなかった命令（とばして続ける）', '赤：そこで止まった命令']],
       ['🏅 バッジ', ['✓クリア：ゴールなどの目的をはたす', '◆短い：ブロックの数がめやす以下', '⚡速い：ターンの数がめやす以下', 'できなかった命令があると、◆と⚡はもらえない']],
       ['💡 こまったら', ['ヒントは5つ：しらべ方 → 使うブロック → 形 → 並べかえ → 答えの動き', 'まず「しらべ方」で、まちがえたところの少し前から1ターンずつ見よう']],
-      ['⚔️ じっせんモード', ['3章のチャレンジをクリアすると開く。そのあとも、章のチャレンジをクリアするたびに1つずつふえる（14章まで）', '広いマップで、答えはいくつもある', 'ブロックにはコストがある。コインを拾ったり敵をたおしたりするとポイントがふえる', 'ミッションをクリアしたときに、のこったポイントがスコア。ランキングはこの端末の中だけ']],
+      ['⚔️ じっせんモード', ['3章のチャレンジをクリアすると開く。そのあとも、章のチャレンジをクリアするたびに1つずつふえる（14章まで）', '広いマップで、答えはいくつもある', 'ブロックにはコストがある。コインを拾ったり敵をたおしたりするとポイントがふえる', '敵は何回かのウェーブで来る。ウェーブのあいだにプログラムを書きかえられる', 'ブロックは持ち物。一度買ったブロックは手元に残り、次のウェーブでは足りない分だけポイントがへる', 'ミッションをクリアしたときに、のこったポイントがスコア。ランキングはこの端末の中だけ']],
       ['🎒 そのほか', ['上のタブ：ロボットごとのプログラム、⚡ビーム、関数', '📖 ずかん、🎨 着せかえ', '🛠 ステージを作る：2章のチャレンジをクリアすると開く']]
     ];
     var h = '<h3>❓ あそびかた</h3>' + S.map(function (s) { return '<div class="hsec"><b>' + s[0] + '</b><ul class="help">' + s[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'; }).join('') +
@@ -1911,7 +1978,7 @@
   function analyze() {
     var o = { empty: !SIM.projectBlocks(G.st, G.proj) };
     if (o.empty) return o;
-    var all = SIM.runAll(G.st, G.proj), res = all.result;
+    var all = SIM.runAll(G.st, G.proj, G.st.arena ? G.rounds : null), res = all.result;
     o.status = res.status; o.reason = res.reason; o.code = res.code;
     o.pat = res.failedTest != null ? res.failedTest : null;
     var pi = o.pat != null ? o.pat : 0;

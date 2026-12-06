@@ -399,7 +399,11 @@ var VIEW = (function () {
       g.position.set(dp.x + 0.5, dp.y, dp.z + 0.5);
       markerGroup.add(g); depotObjs.push(g);
     });
-    (world.turrets || []).forEach(function (tu) { var m = makeTurret(); m.position.set(tu.x + 0.5, tu.y, tu.z + 0.5); markerGroup.add(m); turretObjs[tu.id] = m; });
+    (world.turrets || []).forEach(function (tu) {
+      var m = makeTurret(); m.position.set(tu.x + 0.5, tu.y, tu.z + 0.5); m.userData.head.rotation.y = -(tu.d || 0) * Math.PI / 2;
+      if (tu.ctx) m.add(box(0.16, 0.16, 0.16, 0x65f6ff, 0, 1.0, 0, true));
+      markerGroup.add(m); turretObjs[tu.id] = m;
+    });
     (world.gatesE || []).forEach(function (gt) {
       var g = new T.Group();
       g.add(box(0.14, 1.5, 0.14, 0x3a2050, -0.44, 0.75, 0)); g.add(box(0.14, 1.5, 0.14, 0x3a2050, 0.44, 0.75, 0)); g.add(box(1.02, 0.14, 0.14, 0x3a2050, 0, 1.5, 0));
