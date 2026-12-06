@@ -1045,7 +1045,9 @@ $('evbtn').addEventListener('click', () => openEvidence('view'));
 async function showToAI(id) {
   if (DG.busy || dlg) return;
   DG.busy = true;
-  try { await run(AICOM[id] || [['ai', '記録しました。審査で使えるかもしれません。']]); }
+  const c = AICOM[id];
+  const lines = !c ? [['ai', '記録しました。審査で使えるかもしれません。']] : Array.isArray(c) ? c : (S.ep > EVID[id].ep && c.later ? c.later : c.now);
+  try { await run(lines); }
   finally { DG.busy = false; if (INV) invReady(); }
 }
 
