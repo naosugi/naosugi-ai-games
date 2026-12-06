@@ -232,10 +232,15 @@
     lab: 'linear-gradient(90deg,#8fa0b5,#e8f6ff)', hyper: 'linear-gradient(90deg,#40307a,#ff7ac8)', vault: 'linear-gradient(90deg,#2b2f3a,#ffd34d)'
   };
   function passed(id) { var s = save.st[id]; return !!(s && s.p); }
-  function unlocked(st) { return save.unlockAll || st.index === 0 || passed(STAGES[st.index - 1].id); }
+  // 1つ前をクリアしたら開く。あとから前に足したステージがあっても、もうクリアしたステージは開いたまま
+  function unlocked(st) { return save.unlockAll || st.index === 0 || passed(st.id) || passed(STAGES[st.index - 1].id); }
   function lastMain() { var m = STAGES.filter(function (s) { return !chapterOf(s).extra; }); return m[m.length - 1]; }
+  // いま遊ぶステージ：一番先までクリアしたところの次（あとから前に足したステージにもどさない）
   function currentStage() {
-    for (var i = 0; i < STAGES.length; i++) if (!passed(STAGES[i].id)) return STAGES[i];
+    var last = -1;
+    for (var i = 0; i < STAGES.length; i++) if (passed(STAGES[i].id)) last = i;
+    for (var j = last + 1; j < STAGES.length; j++) if (!passed(STAGES[j].id)) return STAGES[j];
+    for (var k = 0; k < STAGES.length; k++) if (!passed(STAGES[k].id)) return STAGES[k];
     return STAGES[STAGES.length - 1];
   }
   function showSelect() {
@@ -2087,7 +2092,7 @@
     STAGES.forEach(function (st) {
       var a = A[st.id]; if (!a) return;
       var ss = save.st[st.id] || {};
-      L.push(sname(st) + ' ' + st.name + '：開いた' + a.opens + '回・実行' + a.runs + '回（クリア' + a.clear + '・失敗' + a.fail + '・とちゅう' + a.inc + (a.stop ? '・止めた' + a.stop : '') + '）' +
+      L.push(sname(st) + (sname(st) !== st.id ? '（' + st.id + '）' : '') + ' ' + st.name + '：開いた' + a.opens + '回・実行' + a.runs + '回（クリア' + a.clear + '・失敗' + a.fail + '・とちゅう' + a.inc + (a.stop ? '・止めた' + a.stop : '') + '）' +
         ' ヒント' + (a.hint2 ? a.hint2 + '（' + HNAME[a.hint2] + '）' : a.hint ? '旧' + a.hint : '0') + (a.pz ? '・並べかえ使用' : '') + (a.watch ? '・答えの動きを見た' : '') + (a.qn ? '・予想' + (a.qok || 0) + '/' + a.qn : '') + ' バッジ ' + (ss.c ? '✓' : '－') + (ss.s ? '◆' : '－') + (ss.f ? '⚡' : '－') + (ss.p ? '' : ' 未クリア') + (a.skip ? ' とばした' : '') + ' 時間' + dur(a.time) +
         (ss.bb != null ? ' 最少ブロック' + ss.bb + '（めやす' + st.target.blocks + '）' : ''));
       var rs = Object.keys(a.reasons);
