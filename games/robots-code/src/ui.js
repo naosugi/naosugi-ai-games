@@ -324,6 +324,7 @@
     var st = typeof id === 'string' ? (BY_ID[id] || AR_ID[id]) : id;
     id = st.id;
     (st.enemies || []).concat.apply([], (st.tests || []).map(function (t) { return t.enemies || []; })).concat(st.enemies || []).forEach(function (e) { save.seen['en_' + e.t] = 1; });
+    (st.spawns || []).forEach(function (sp) { save.seen['en_' + (sp[3] || 'normal')] = 1; });
     SIM.tabsFor(st).forEach(function (t) { if (t.type) save.seen['rb_' + t.type] = 1; });
     var tk = targetKinds(st); for (var k in tk) save.seen['tg_' + k] = 1;
     G.st = st;
@@ -1747,8 +1748,9 @@
       if (an.status !== 'clear') h += '<div class="hsec"><b>しらべ方</b>' + debugHtml(an) + '<p class="small">じっせんモードには答えのヒントはないよ。答えはいくつもあるので、自分のやり方を見つけよう。</p></div>';
     }
     h += '<div class="hsec"><b>🪙 ポイント</b><ul class="help"><li>はじめに持ち点がある。動かす前に、プログラムのコストを引く</li><li>ブロック1こごとにコストがある。「くり返す」や「もし」は、中に何こ入れても同じ</li>' + (inGame ? '<li>このステージ：' + esc(costLine(st)) + '</li>' : '') + '<li>「前に進む 5」のように数を大きくしても、コストは同じ</li></ul></div>' +
-      '<div class="hsec"><b>✨ ふえる</b><ul class="help"><li>コイン：3（大きいコインは数がかいてある）</li><li>敵をたおす：ふつう 5、小さい敵 2</li><li>岩・クリスタルをこわす：3</li></ul></div>' +
+      '<div class="hsec"><b>✨ ふえる</b><ul class="help"><li>コイン：3（大きいコインは数がかいてある）</li><li>敵をたおす：ふつう 5、小さい敵 2、工兵 6</li><li>岩・クリスタルをこわす：3</li></ul></div>' +
       '<div class="hsec"><b>🗼 タレット・ブロック</b><ul class="help"><li>運ぶロボがタレット置き場の前で「持つ」と、タレットを受け取る（5ポイント）。「下ろす」で置く</li><li>タレットは、まわり2マス（ななめも）の一番近い敵を毎ターンうつ（2ダメージ）</li><li>ブロックを買えるステージでは、置けるブロックがなくなると1こ1ポイントで買って置く</li><li>ポイントが足りないと受け取れない（とばして続ける）</li></ul></div>' +
+      '<div class="hsec"><b>⛏ 工兵</b><ul class="help"><li>土や草のかべ、置いたブロックをこわして近道してくる。石とタレットはこわせない</li></ul></div>' +
       '<div class="hsec"><b>🏆 スコア</b><ul class="help"><li>ミッションをクリアしたときに、のこったポイントがスコア</li><li>ステージごとにベスト5がランキングにのる（この端末の中だけ）</li></ul></div>' +
       '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
     modalActs.close = closeModal;
@@ -2095,7 +2097,8 @@
     { t: 'armor', ic: '🛡', c: '#8a95a8', name: 'てっかめん', d: 'かたい（こうげきから3減らす）。重くてのぼれない。' },
     { t: 'shield', ic: '🔰', c: '#4a7dff', name: 'たて持ち', d: '前からのこうげきはたてでふせぐ。横か後ろからねらおう。' },
     { t: 'heat', ic: '🔥', c: '#ff6a2a', name: 'マグマ族', d: 'マグマの上でもへいき。' },
-    { t: 'fly', ic: '🦇', c: '#6a3fa0', name: '空飛ぶ敵', d: '空をとぶので、あなやマグマに落ちない。' }
+    { t: 'fly', ic: '🦇', c: '#6a3fa0', name: '空飛ぶ敵', d: '空をとぶので、あなやマグマに落ちない。' },
+    { t: 'sapper', ic: '⛏', c: '#c07a2a', name: '工兵', d: '土や草のかべ、置いたブロックをこわして近道してくる（石やタレットはこわせない）。じっせんモードに出る。' }
   ];
   function zukanRow(seen, z) {
     return '<div class="zukan' + (seen ? '' : ' no') + '"><div class="ic" style="background:' + z.c + '">' + (seen ? z.ic : '？') + '</div><div>' + (seen ? '<b>' + esc(z.name) + '</b>' + esc(z.d) : '<b>？？？</b>まだ出会っていない') + '</div></div>';
@@ -2139,7 +2142,7 @@
       (s.ops || []).concat(s.fops || []).forEach(function (c) { L.xops[c] = 1; });
       [s].concat(s.tests || []).forEach(function (v) { (v.enemies || []).forEach(function (e) { L.enemies[e.t] = 1; }); });
     });
-    if (all) ZUKAN.forEach(function (z) { L.enemies[z.t] = 1; });
+    if (all) ZUKAN.forEach(function (z) { if (z.t !== 'sapper') L.enemies[z.t] = 1; }); // 工兵はじっせんモードだけ
     return L;
   }
   function mkAllowed(L) {

@@ -511,8 +511,8 @@ var VIEW = (function () {
       var h = hs[z][x];
       if (h < 1 || h !== minH || blocks[x + ',' + (h - 1) + ',' + z] !== 'grass') continue;
       if (blocks[x + ',' + h + ',' + z]) continue;
-      if (busy[x + ',' + z] || r() > 0.28) continue;
-      var d = S.decor;
+      if (busy[x + ',' + z] || r() > (st && st.arena ? 0.16 : 0.28)) continue;
+      var d = st && st.arena ? 'flower' : S.decor; // じっせんモードはどこでも歩くので、じゃまに見えるかざりは置かない
       if (d === 'flower') {
         var f = box(0.12, 0.12, 0.12, cols[Math.floor(r() * cols.length)], x + 0.2 + r() * 0.6, h + 0.12, z + 0.2 + r() * 0.6);
         add(f); add(box(0.04, 0.12, 0.04, 0x2f8f3a, f.position.x, h + 0.05, f.position.z));
@@ -712,7 +712,7 @@ var VIEW = (function () {
   var ENEMY_LOOK = {
     normal: { c: 0x9b59ff }, swarm: { c: 0x63d35a, s: 0.62 }, armor: { c: 0x8a95a8, plate: 0x4a5366 },
     shield: { c: 0x4a7dff, shield: true }, heat: { c: 0xff6a2a, flame: true }, fly: { c: 0x6a3fa0, wing: true },
-    mult: { c: 0x1fb5a8 }, split: { c: 0xa6e34a }, healer: { c: 0xffe1ef, cross: true }, chaser: { c: 0x2b2b38, eye: 0xff3b3b }
+    mult: { c: 0x1fb5a8 }, split: { c: 0xa6e34a }, healer: { c: 0xffe1ef, cross: true }, chaser: { c: 0x2b2b38, eye: 0xff3b3b }, sapper: { c: 0xc07a2a, helmet: true }
   };
   function makeEnemy(e) {
     var L = ENEMY_LOOK[e.t] || ENEMY_LOOK.normal, s = (L.s || 0.85) * (e.small ? 0.7 : 1);
@@ -733,6 +733,11 @@ var VIEW = (function () {
     if (L.shield) b.add(box(0.7, 0.56, 0.06, 0xffd34d, 0, 0.36, -0.36));
     if (L.flame) { b.add(box(0.22, 0.22, 0.22, 0xffd34d, 0, 0.72, 0, true)); b.add(box(0.12, 0.16, 0.12, 0xff3b1a, 0, 0.86, 0, true)); }
     if (L.wing) { b.add(box(0.36, 0.06, 0.3, shade(L.c, 0.8), -0.44, 0.44, 0.04)); b.add(box(0.36, 0.06, 0.3, shade(L.c, 0.8), 0.44, 0.44, 0.04)); body.position.y = 0.4; }
+    if (L.helmet) {
+      b.add(box(0.5, 0.12, 0.5, 0xffd34d, 0, 0.64, 0)); b.add(box(0.12, 0.08, 0.12, 0xfff2a8, 0, 0.66, -0.26, true));
+      var pk = new T.Group(); pk.add(box(0.05, 0.5, 0.05, 0x7a4a20, 0, 0, 0)); pk.add(box(0.36, 0.07, 0.07, 0x9aa0aa, 0, 0.24, 0));
+      pk.position.set(0.38, 0.4, -0.05); pk.rotation.z = -0.5; b.add(pk);
+    }
     if (L.cross) { b.add(box(0.26, 0.08, 0.02, 0x2fc26a, 0, 0.22, -0.285, true)); b.add(box(0.08, 0.26, 0.02, 0x2fc26a, 0, 0.22, -0.285, true)); }
     var lb = makeLabel(hpText(e), '#3a1030', '#ffffff', 0.46);
     lb.position.set(0, 1.12, 0); g.add(lb);
@@ -1366,6 +1371,12 @@ var VIEW = (function () {
         }));
       } else if (ev.type === 'die') {
         ps.push(tween(dur * 0.3, function () {}, delay + dur).then(function () { if (ev.pts) { var dp = g.position; popText(dp.x, dp.y + 1.3, dp.z, '+' + ev.pts, '#ffd34d', '#3a2400'); } killEnemyMesh(e.id, dur); }));
+      } else if (ev.type === 'ebreak') {
+        // 工兵がかべをこわす
+        ps.push(tween(dur * 0.5, function (p) { E.body.rotation.x = -Math.sin(p * Math.PI) * 0.5; }, delay).then(function () {
+          delete blocks[ev.x + ',' + ev.y + ',' + ev.z]; rebuildBlocks();
+          burst(ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, MATS.colors[ev.block] || 0x8b5a2b, 14, { speed: 1.8, up: 2.6, life: 0.7, size: 0.13 });
+        }));
       } else if (ev.type === 'heal') {
         var O = enemies[ev.id];
         if (O) { var op = O.group.position; popText(op.x, op.y + 1.4, op.z, '+' , '#2fc26a', '#ffffff'); setLabel(O.label, hpText({ hp: ev.hp, armor: O.armor, mult: O.mult })); }

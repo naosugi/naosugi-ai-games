@@ -5878,6 +5878,57 @@ void main() {
       model: { r0: [['rep', 3, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
       ng: [[{ r0: [['rep', 3, [['rep', 20, [['if', '?enemyF', [['attack']], [['wait', 1]]]]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] }, '前だけ見はる']],
       intro: '敵が上下左右から、きょてん（旗）に向かってくる。全部たおそう。「もし 前に敵がいる なら」を使うと、どこから来ても見つけられる。'
+    },
+    {
+      id: 'a5', arena: true, ch: 6, unlock: '6-6', name: '雪の大迷路', robot: 'weapon', points: 25,
+      h: ['333333333333333', '313111111111113', '313131333333333', '311131113111113', '313333313133313',
+        '311111311111313', '313333333333313', '313111111111313', '313133333331313', '313111311131313',
+        '313331313331313', '313111311111313', '333133313333313', '311131111111113', '333333333333333'],
+      start: [1, 13, 0], goal: [13, 1], clear: ['goal'],
+      coins: [[1, 1, 4], [5, 5, 4], [11, 5, 4], [9, 9, 4], [1, 11, 4], [5, 13, 4], [7, 13], [11, 7]],
+      enemies: [{ t: 'swarm', at: [9, 13], d: 3 }, { t: 'normal', at: [3, 7], d: 2 }, { t: 'swarm', at: [13, 9], d: 0 }],
+      palette: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until'], wpalette: ['energy', 'rep', 'if'],
+      conds: ['pathF', 'wallF', 'atGoal', 'enemyF', 'safeF'], ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5] },
+      model: { r0: [['while', ['not', '?atGoal'], [['left'], ['while', ['not', '?pathF'], [['right']]], ['if', '?enemyF', [['attack']]], ['fwd', 1]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
+      alt: [{ r0: [['while', ['not', '?atGoal'], [['right'], ['while', ['not', '?pathF'], [['left']]], ['if', '?enemyF', [['attack']]], ['fwd', 1]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] }],
+      intro: '大きな迷路。道を全部ブロックで書くと、ポイントが足りなくなる。6章の「右手のほうそく」のように、どんな道でも進めるプログラムを考えよう。行き止まりにはコイン、とちゅうには見はりの敵がいる。'
+    },
+    {
+      id: 'a6', arena: true, ch: 4, unlock: '7-6', name: '工兵のとりで', points: 50,
+      robots: [{ t: 'carrier', at: [1, 8, 1] }, { t: 'weapon', at: [2, 6, 1] }],
+      h: ['111111111111111', '111111111111111', '333333111111111', '111113111111111', '111113111111111',
+        '111113111111111', '111113111111111', '111113111111111', '111113111111111', '111113111111111',
+        '331333111111111', '111111111111111', '111111111111111'],
+      start: [1, 8, 1], defend: [2, 6, 60], clear: ['defend'],
+      depots: [[1, 9]], coins: [[9, 6], [12, 1], [12, 11]],
+      spawns: [[6, 14, 6], [12, 14, 2, 'sapper'], [16, 14, 10], [20, 14, 6, 'swarm'], [24, 14, 6, 'sapper'], [28, 14, 2], [30, 14, 10, 'swarm'], [34, 14, 6, 'sapper'], [38, 14, 2], [40, 14, 10], [44, 14, 6, 'sapper'], [46, 14, 2, 'swarm']],
+      palette: { carrier: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep', 'if', 'while', 'until'], weapon: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until'] },
+      wpalette: ['energy', 'rep', 'if'], conds: ['enemyF', 'pathF', 'wallF', 'enemyLeft', 'cmp'], vals: ['hp'],
+      ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5], cmp: [0, 20] },
+      model: { r0: [['right'], ['pick'], ['left'], ['fwd', 2], ['drop'], ['right'], ['right'], ['fwd', 2], ['left'], ['pick'], ['left'], ['left'], ['fwd', 3], ['right'], ['fwd', 2], ['drop']], r1: [['rep', 3, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
+      ng: [[{ r0: [], r1: [['rep', 3, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] }, 'タレットなし']],
+      intro: '新しい敵「工兵」が出る。工兵は土のかべをこわして、近道をしてくる。運ぶロボでタレットを置いて、武器ロボといっしょに、きょてんを60ターン守ろう。運ぶロボが先に動き、終わったら武器ロボが動くよ。'
+    },
+    {
+      id: 'a7', arena: true, ch: 10, unlock: '10-6', name: '川をはさんだ大決戦', points: 60, mode: 'sim',
+      robots: [{ t: 'carrier', at: [1, 7, 1] }, { t: 'weapon', at: [2, 8, 1] }],
+      h: ['111111111..111111111', '111111111..111111111', '111111111..111111111', '11111111111111111111',
+        '111111111..111111111', '111113111..111111111', '111113111..111111111', '111113111..111221111',
+        '111113111..111221111', '111113111..111111111', '111113111..111111111', '111113111..111111111',
+        '11111111111111111111', '111111111..111111111', '111111111..111111111', '111111111..111111111'],
+      start: [1, 7, 1], defend: [2, 8, 80], clear: ['defend'],
+      depots: [[0, 6], [0, 10]],
+      coins: [[6, 2], [6, 14], [14, 1], [17, 6], [14, 14], [16, 10]],
+      rocks: [[3, 2, 9, 1], [3, 14, 6, 1]],
+      spawns: [[6, 19, 3], [8, 19, 12], [12, 19, 3, 'swarm'], [14, 19, 12, 'sapper'], [18, 19, 3], [20, 19, 12], [24, 19, 3, 'sapper'], [26, 19, 12, 'swarm'], [30, 19, 3], [32, 19, 12], [36, 19, 3, 'swarm'], [38, 19, 12, 'sapper'], [42, 19, 3], [44, 19, 12], [48, 19, 3, 'sapper'], [50, 19, 12, 'swarm'], [54, 19, 3], [56, 19, 12], [60, 19, 3, 'sapper'], [62, 19, 12]],
+      funcs: [{ name: 'A', params: ['n'] }],
+      palette: { carrier: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep', 'if', 'while', 'until', 'call'], weapon: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until', 'call'] },
+      fpalette: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'attack', 'wait', 'rep', 'if', 'while'],
+      wpalette: ['energy', 'rep', 'if', 'while'], conds: ['enemyF', 'rockF', 'pathF', 'wallF', 'enemyLeft', 'cmp'], vals: ['hp', 'energy'],
+      ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5], cmp: [0, 20] },
+      model: { r0: [['left'], ['fwd', 1], ['left'], ['call', 'A', [1]], ['left'], ['fwd', 4], ['right'], ['call', 'A', [1]]], r1: [['rep', 4, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['while', ['<', '@energy', 6], [['energy', '+', 3]]]], A: [['pick'], ['right'], ['right'], ['fwd', 'n'], ['drop'], ['right'], ['right'], ['fwd', 'n']] },
+      ng: [[{ r0: [], r1: [['rep', 4, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['while', ['<', '@energy', 6], [['energy', '+', 3]]]], A: [] }, 'タレットなし']],
+      intro: 'とても広いマップ。この2台は同時に動く。敵は川の橋をわたって、きょてんに向かってくる（工兵もいる）。80ターン守ろう。同じ動きは関数Aにまとめて、数をわたして使うとコストが下がるよ。'
     }
   ];
   ARENAS.forEach(function (a, i) { a.label = 'じっせん' + (i + 1); });
@@ -5958,7 +6009,7 @@ void main() {
   var COST = { fwd: 1, right: 1, left: 1, jump: 1, pick: 1, drop: 1, place: 1, dig: 1, attack: 1, wait: 1, energy: 1, say: 1, swap: 1, write: 1, wd: 1, signal: 1, waitSig: 1, call: 1, ret: 1,
     rep: 3, if: 3, while: 3, until: 3, set: 2, add: 2, sub: 2 };
   var TURRET = { cost: 5, dmg: 2, range: 2 };
-  var REWARD = { normal: 5, swarm: 2, chaser: 6, armor: 8, shield: 8, heat: 6, fly: 6, split: 2, crystal: 3 };
+  var REWARD = { normal: 5, swarm: 2, chaser: 6, armor: 8, shield: 8, heat: 6, fly: 6, split: 2, sapper: 6, crystal: 3 };
   function listCost(list) {
     var c = 0;
     (list || []).forEach(function (n) { c += COST[n.op] != null ? COST[n.op] : 1; if (n.body) c += listCost(n.body); if (n.els) c += listCost(n.els); });
@@ -6102,7 +6153,7 @@ void main() {
   var ENEMY = {
     normal: { hp: 6 }, swarm: { hp: 2 }, armor: { hp: 6, armor: 3, heavy: true }, shield: { hp: 6, shield: true },
     heat: { hp: 6, heat: true }, fly: { hp: 4, fly: true }, mult: { hp: 6, mult: 3 }, split: { hp: 8, split: true },
-    healer: { hp: 5, heal: 2 }, chaser: { hp: 6, chase: true }
+    healer: { hp: 5, heal: 2 }, chaser: { hp: 6, chase: true }, sapper: { hp: 6, dig: true }
   };
 
   // ステージから最初の世界を作る
@@ -6168,7 +6219,7 @@ void main() {
     }
     (st.enemies || []).forEach(function (e, i) {
       var def = ENEMY[e.t] || ENEMY.normal;
-      var en = { id: i, t: e.t, x: e.at[0], z: e.at[1], y: e.y != null ? e.y : top(e.at[0], e.at[1]), d: e.d || 0, hp: e.hp || def.hp, armor: e.armor != null ? e.armor : (def.armor || 0), shield: !!def.shield, heat: !!def.heat, fly: !!def.fly, mult: e.mult || def.mult || 0, split: !!def.split, heal: def.heal || 0, chase: !!def.chase, heavy: !!def.heavy, path: e.path || null, pi: 0, pd: 1, alive: true, stuck: false, wait: e.wait || 0 };
+      var en = { id: i, t: e.t, x: e.at[0], z: e.at[1], y: e.y != null ? e.y : top(e.at[0], e.at[1]), d: e.d || 0, hp: e.hp || def.hp, armor: e.armor != null ? e.armor : (def.armor || 0), shield: !!def.shield, heat: !!def.heat, fly: !!def.fly, mult: e.mult || def.mult || 0, split: !!def.split, heal: def.heal || 0, chase: !!def.chase, heavy: !!def.heavy, dig: !!def.dig, path: e.path || null, pi: 0, pd: 1, alive: true, stuck: false, wait: e.wait || 0 };
       en.max = en.hp;
       w.enemies.push(en);
     });
@@ -6674,7 +6725,43 @@ void main() {
       }
       return null;
     }
+    // 工兵：こわせるかべ（土・草・置いたブロック）は、こわして進む道も考える（こわすのに1ターン多くかかる）
+    function digWall(x, y, z) { var t = block(x, y, z); return t && breakable(t) && !cargoAt(x, y, z) ? { x: x, y: y, z: z } : null; }
+    function digStep(e, goal) {
+      var best = {}, q = [{ x: e.x, z: e.z, y: e.y, c: 0, first: null }];
+      best[e.x + ',' + e.z] = 0;
+      while (q.length) {
+        var mi = 0; for (var i = 1; i < q.length; i++) if (q[i].c < q[mi].c) mi = i;
+        var c = q.splice(mi, 1)[0];
+        if (c.x === goal.x && c.z === goal.z) return c.first;
+        if (c.c > 120) continue;
+        for (var d = 0; d < 4; d++) {
+          var nx = c.x + DX[d], nz = c.z + DZ[d], kk = nx + ',' + nz;
+          if (!inMap(nx, nz)) continue;
+          var ny = canEnemyEnter({ x: c.x, y: c.y, z: c.z, heavy: e.heavy, fly: e.fly }, nx, nz), cost = 1, brk = null;
+          if (ny === null) {
+            // 前のかべの上のブロックをこわせば、1だんのぼれる
+            brk = solid(nx, c.y, nz) ? digWall(nx, c.y + 1, nz) : null;
+            if (!brk || solid(c.x, c.y + 1, c.z) || solid(nx, c.y + 2, nz)) continue;
+            ny = c.y + 1; cost = 2;
+          }
+          if (ny < 0) continue;
+          if (w.magma[K(nx, ny, nz)] && !e.heat) continue;
+          var nc = c.c + cost;
+          if (best[kk] != null && best[kk] <= nc) continue;
+          best[kk] = nc;
+          q.push({ x: nx, z: nz, y: ny, c: nc, first: c.first || { x: nx, z: nz, brk: brk } });
+        }
+      }
+      return null;
+    }
     function enemyNext(e) {
+      if (e.dig && (e.toBase || e.chase)) {
+        if (e.toBase && w.defend) return digStep(e, { x: w.defend.x, z: w.defend.z });
+        var bd = null;
+        w.robots.forEach(function (r) { if (!r.alive) return; var p = digStep(e, r); if (p && !bd) bd = p; });
+        return bd;
+      }
       if (e.toBase && w.defend) {
         var pb = bfsStep(e, { x: w.defend.x, z: w.defend.z });
         return pb ? { x: pb.x, z: pb.z } : null;
@@ -6706,6 +6793,14 @@ void main() {
         }
         if (e.wait > 0) { e.wait--; rec.to = rec.from; return; }
         var nx = e.stuck ? null : enemyNext(e);
+        if (nx && nx.brk && block(nx.brk.x, nx.brk.y, nx.brk.z)) {
+          // 工兵：かべをこわす（このターンは動かない）
+          var bt = block(nx.brk.x, nx.brk.y, nx.brk.z);
+          delete w.blocks[K(nx.brk.x, nx.brk.y, nx.brk.z)];
+          e.d = nx.x > e.x ? 1 : nx.x < e.x ? 3 : nx.z > e.z ? 2 : 0; rec.kind = 'turn';
+          rec.events.push({ type: 'ebreak', x: nx.brk.x, y: nx.brk.y, z: nx.brk.z, block: bt });
+          nx = null;
+        }
         if (nx) {
           var d = nx.x > e.x ? 1 : nx.x < e.x ? 3 : nx.z > e.z ? 2 : 0;
           var ny = canEnemyEnter(e, nx.x, nx.z);
@@ -6770,7 +6865,7 @@ void main() {
         var y = w.top(sp.x, sp.z);
         if (enemyAt(sp.x, y, sp.z) || robotAt(sp.x, y, sp.z)) return; // ふさがっていたら次のターン
         var def = ENEMY[sp.t] || ENEMY.normal;
-        var en = { id: w.enemies.length, t: sp.t, x: sp.x, z: sp.z, y: y, d: 0, hp: sp.hp || def.hp, armor: def.armor || 0, shield: !!def.shield, heat: !!def.heat, fly: !!def.fly, mult: def.mult || 0, split: !!def.split, heal: def.heal || 0, chase: !w.defend && !!def.chase, heavy: !!def.heavy, path: null, pi: 0, pd: 1, alive: true, stuck: false, wait: 0, toBase: !!w.defend, spawned: true };
+        var en = { id: w.enemies.length, t: sp.t, x: sp.x, z: sp.z, y: y, d: 0, hp: sp.hp || def.hp, armor: def.armor || 0, shield: !!def.shield, heat: !!def.heat, fly: !!def.fly, mult: def.mult || 0, split: !!def.split, heal: def.heal || 0, chase: !w.defend && !!def.chase, heavy: !!def.heavy, dig: !!def.dig, path: null, pi: 0, pd: 1, alive: true, stuck: false, wait: 0, toBase: !!w.defend, spawned: true };
         en.max = en.hp;
         w.enemies.push(en); sp.done = true;
         cur.ev.push({ type: 'spawn', e: { id: en.id, t: en.t, x: en.x, y: en.y, z: en.z, d: en.d, hp: en.hp } });
@@ -7749,8 +7844,8 @@ var VIEW = (function () {
       var h = hs[z][x];
       if (h < 1 || h !== minH || blocks[x + ',' + (h - 1) + ',' + z] !== 'grass') continue;
       if (blocks[x + ',' + h + ',' + z]) continue;
-      if (busy[x + ',' + z] || r() > 0.28) continue;
-      var d = S.decor;
+      if (busy[x + ',' + z] || r() > (st && st.arena ? 0.16 : 0.28)) continue;
+      var d = st && st.arena ? 'flower' : S.decor; // じっせんモードはどこでも歩くので、じゃまに見えるかざりは置かない
       if (d === 'flower') {
         var f = box(0.12, 0.12, 0.12, cols[Math.floor(r() * cols.length)], x + 0.2 + r() * 0.6, h + 0.12, z + 0.2 + r() * 0.6);
         add(f); add(box(0.04, 0.12, 0.04, 0x2f8f3a, f.position.x, h + 0.05, f.position.z));
@@ -7950,7 +8045,7 @@ var VIEW = (function () {
   var ENEMY_LOOK = {
     normal: { c: 0x9b59ff }, swarm: { c: 0x63d35a, s: 0.62 }, armor: { c: 0x8a95a8, plate: 0x4a5366 },
     shield: { c: 0x4a7dff, shield: true }, heat: { c: 0xff6a2a, flame: true }, fly: { c: 0x6a3fa0, wing: true },
-    mult: { c: 0x1fb5a8 }, split: { c: 0xa6e34a }, healer: { c: 0xffe1ef, cross: true }, chaser: { c: 0x2b2b38, eye: 0xff3b3b }
+    mult: { c: 0x1fb5a8 }, split: { c: 0xa6e34a }, healer: { c: 0xffe1ef, cross: true }, chaser: { c: 0x2b2b38, eye: 0xff3b3b }, sapper: { c: 0xc07a2a, helmet: true }
   };
   function makeEnemy(e) {
     var L = ENEMY_LOOK[e.t] || ENEMY_LOOK.normal, s = (L.s || 0.85) * (e.small ? 0.7 : 1);
@@ -7971,6 +8066,11 @@ var VIEW = (function () {
     if (L.shield) b.add(box(0.7, 0.56, 0.06, 0xffd34d, 0, 0.36, -0.36));
     if (L.flame) { b.add(box(0.22, 0.22, 0.22, 0xffd34d, 0, 0.72, 0, true)); b.add(box(0.12, 0.16, 0.12, 0xff3b1a, 0, 0.86, 0, true)); }
     if (L.wing) { b.add(box(0.36, 0.06, 0.3, shade(L.c, 0.8), -0.44, 0.44, 0.04)); b.add(box(0.36, 0.06, 0.3, shade(L.c, 0.8), 0.44, 0.44, 0.04)); body.position.y = 0.4; }
+    if (L.helmet) {
+      b.add(box(0.5, 0.12, 0.5, 0xffd34d, 0, 0.64, 0)); b.add(box(0.12, 0.08, 0.12, 0xfff2a8, 0, 0.66, -0.26, true));
+      var pk = new T.Group(); pk.add(box(0.05, 0.5, 0.05, 0x7a4a20, 0, 0, 0)); pk.add(box(0.36, 0.07, 0.07, 0x9aa0aa, 0, 0.24, 0));
+      pk.position.set(0.38, 0.4, -0.05); pk.rotation.z = -0.5; b.add(pk);
+    }
     if (L.cross) { b.add(box(0.26, 0.08, 0.02, 0x2fc26a, 0, 0.22, -0.285, true)); b.add(box(0.08, 0.26, 0.02, 0x2fc26a, 0, 0.22, -0.285, true)); }
     var lb = makeLabel(hpText(e), '#3a1030', '#ffffff', 0.46);
     lb.position.set(0, 1.12, 0); g.add(lb);
@@ -8604,6 +8704,12 @@ var VIEW = (function () {
         }));
       } else if (ev.type === 'die') {
         ps.push(tween(dur * 0.3, function () {}, delay + dur).then(function () { if (ev.pts) { var dp = g.position; popText(dp.x, dp.y + 1.3, dp.z, '+' + ev.pts, '#ffd34d', '#3a2400'); } killEnemyMesh(e.id, dur); }));
+      } else if (ev.type === 'ebreak') {
+        // 工兵がかべをこわす
+        ps.push(tween(dur * 0.5, function (p) { E.body.rotation.x = -Math.sin(p * Math.PI) * 0.5; }, delay).then(function () {
+          delete blocks[ev.x + ',' + ev.y + ',' + ev.z]; rebuildBlocks();
+          burst(ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, MATS.colors[ev.block] || 0x8b5a2b, 14, { speed: 1.8, up: 2.6, life: 0.7, size: 0.13 });
+        }));
       } else if (ev.type === 'heal') {
         var O = enemies[ev.id];
         if (O) { var op = O.group.position; popText(op.x, op.y + 1.4, op.z, '+' , '#2fc26a', '#ffffff'); setLabel(O.label, hpText({ hp: ev.hp, armor: O.armor, mult: O.mult })); }
@@ -8953,6 +9059,7 @@ var VIEW = (function () {
     var st = typeof id === 'string' ? (BY_ID[id] || AR_ID[id]) : id;
     id = st.id;
     (st.enemies || []).concat.apply([], (st.tests || []).map(function (t) { return t.enemies || []; })).concat(st.enemies || []).forEach(function (e) { save.seen['en_' + e.t] = 1; });
+    (st.spawns || []).forEach(function (sp) { save.seen['en_' + (sp[3] || 'normal')] = 1; });
     SIM.tabsFor(st).forEach(function (t) { if (t.type) save.seen['rb_' + t.type] = 1; });
     var tk = targetKinds(st); for (var k in tk) save.seen['tg_' + k] = 1;
     G.st = st;
@@ -10376,8 +10483,9 @@ var VIEW = (function () {
       if (an.status !== 'clear') h += '<div class="hsec"><b>しらべ方</b>' + debugHtml(an) + '<p class="small">じっせんモードには答えのヒントはないよ。答えはいくつもあるので、自分のやり方を見つけよう。</p></div>';
     }
     h += '<div class="hsec"><b>🪙 ポイント</b><ul class="help"><li>はじめに持ち点がある。動かす前に、プログラムのコストを引く</li><li>ブロック1こごとにコストがある。「くり返す」や「もし」は、中に何こ入れても同じ</li>' + (inGame ? '<li>このステージ：' + esc(costLine(st)) + '</li>' : '') + '<li>「前に進む 5」のように数を大きくしても、コストは同じ</li></ul></div>' +
-      '<div class="hsec"><b>✨ ふえる</b><ul class="help"><li>コイン：3（大きいコインは数がかいてある）</li><li>敵をたおす：ふつう 5、小さい敵 2</li><li>岩・クリスタルをこわす：3</li></ul></div>' +
+      '<div class="hsec"><b>✨ ふえる</b><ul class="help"><li>コイン：3（大きいコインは数がかいてある）</li><li>敵をたおす：ふつう 5、小さい敵 2、工兵 6</li><li>岩・クリスタルをこわす：3</li></ul></div>' +
       '<div class="hsec"><b>🗼 タレット・ブロック</b><ul class="help"><li>運ぶロボがタレット置き場の前で「持つ」と、タレットを受け取る（5ポイント）。「下ろす」で置く</li><li>タレットは、まわり2マス（ななめも）の一番近い敵を毎ターンうつ（2ダメージ）</li><li>ブロックを買えるステージでは、置けるブロックがなくなると1こ1ポイントで買って置く</li><li>ポイントが足りないと受け取れない（とばして続ける）</li></ul></div>' +
+      '<div class="hsec"><b>⛏ 工兵</b><ul class="help"><li>土や草のかべ、置いたブロックをこわして近道してくる。石とタレットはこわせない</li></ul></div>' +
       '<div class="hsec"><b>🏆 スコア</b><ul class="help"><li>ミッションをクリアしたときに、のこったポイントがスコア</li><li>ステージごとにベスト5がランキングにのる（この端末の中だけ）</li></ul></div>' +
       '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
     modalActs.close = closeModal;
@@ -10724,7 +10832,8 @@ var VIEW = (function () {
     { t: 'armor', ic: '🛡', c: '#8a95a8', name: 'てっかめん', d: 'かたい（こうげきから3減らす）。重くてのぼれない。' },
     { t: 'shield', ic: '🔰', c: '#4a7dff', name: 'たて持ち', d: '前からのこうげきはたてでふせぐ。横か後ろからねらおう。' },
     { t: 'heat', ic: '🔥', c: '#ff6a2a', name: 'マグマ族', d: 'マグマの上でもへいき。' },
-    { t: 'fly', ic: '🦇', c: '#6a3fa0', name: '空飛ぶ敵', d: '空をとぶので、あなやマグマに落ちない。' }
+    { t: 'fly', ic: '🦇', c: '#6a3fa0', name: '空飛ぶ敵', d: '空をとぶので、あなやマグマに落ちない。' },
+    { t: 'sapper', ic: '⛏', c: '#c07a2a', name: '工兵', d: '土や草のかべ、置いたブロックをこわして近道してくる（石やタレットはこわせない）。じっせんモードに出る。' }
   ];
   function zukanRow(seen, z) {
     return '<div class="zukan' + (seen ? '' : ' no') + '"><div class="ic" style="background:' + z.c + '">' + (seen ? z.ic : '？') + '</div><div>' + (seen ? '<b>' + esc(z.name) + '</b>' + esc(z.d) : '<b>？？？</b>まだ出会っていない') + '</div></div>';
@@ -10768,7 +10877,7 @@ var VIEW = (function () {
       (s.ops || []).concat(s.fops || []).forEach(function (c) { L.xops[c] = 1; });
       [s].concat(s.tests || []).forEach(function (v) { (v.enemies || []).forEach(function (e) { L.enemies[e.t] = 1; }); });
     });
-    if (all) ZUKAN.forEach(function (z) { L.enemies[z.t] = 1; });
+    if (all) ZUKAN.forEach(function (z) { if (z.t !== 'sapper') L.enemies[z.t] = 1; }); // 工兵はじっせんモードだけ
     return L;
   }
   function mkAllowed(L) {

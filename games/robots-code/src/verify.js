@@ -89,10 +89,14 @@ STAGES.forEach(function (st) {
     checkBuildable(st);
     var learned = {};
     STAGES.slice(0, STAGES.indexOf(BYID[st.unlock]) + 1).forEach(function (s) {
-      var p = s.palette; (Array.isArray(p) ? p : Object.keys(p || {}).reduce(function (x, k) { return x.concat(p[k]); }, [])).concat(s.wpalette || []).forEach(function (o) { learned[o] = 1; });
+      var p = s.palette; (Array.isArray(p) ? p : Object.keys(p || {}).reduce(function (x, k) { return x.concat(p[k]); }, [])).concat(s.wpalette || [], s.fpalette || []).forEach(function (o) { learned[o] = 1; });
+      (s.conds || []).forEach(function (c) { learned['c:' + c] = 1; });
+      if (s.mode === 'sim') learned.sim = 1;
     });
-    var pal = (Array.isArray(st.palette) ? st.palette : []).concat(st.wpalette || []);
+    var pal = (Array.isArray(st.palette) ? st.palette : Object.keys(st.palette || {}).reduce(function (x, k) { return x.concat(st.palette[k]); }, [])).concat(st.wpalette || [], st.fpalette || []);
     pal.forEach(function (o) { check(learned[o], st.id + ' まだ習っていないブロック ' + o); });
+    (st.conds || []).forEach(function (c) { check(learned['c:' + c], st.id + ' まだ習っていない条件 ' + c); });
+    if (st.mode === 'sim') check(learned.sim, st.id + ' まだ「同時に動く」を習っていない');
     (st.alt || []).forEach(function (p, i) { var ra = runSpec(st, p); console.log('   ほかの答え' + (i + 1) + ': ' + ra.status + ' のこり' + (ra.arena && ra.arena.final)); check(ra.status === 'clear', st.id + ' ほかの答え' + (i + 1) + 'でクリアできない'); });
     (st.ng || []).forEach(function (t) { var rn = runSpec(st, t[0]); console.log('   抜け道 ' + t[1] + ': ' + rn.status + '（' + rn.reason + '）'); check(rn.status !== 'clear', st.id + ' クリアできてはいけない: ' + t[1]); });
     // プログラムが持ち点より高いと、動く前に止まる

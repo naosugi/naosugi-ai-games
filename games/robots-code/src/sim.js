@@ -71,7 +71,7 @@
   var COST = { fwd: 1, right: 1, left: 1, jump: 1, pick: 1, drop: 1, place: 1, dig: 1, attack: 1, wait: 1, energy: 1, say: 1, swap: 1, write: 1, wd: 1, signal: 1, waitSig: 1, call: 1, ret: 1,
     rep: 3, if: 3, while: 3, until: 3, set: 2, add: 2, sub: 2 };
   var TURRET = { cost: 5, dmg: 2, range: 2 };
-  var REWARD = { normal: 5, swarm: 2, chaser: 6, armor: 8, shield: 8, heat: 6, fly: 6, split: 2, crystal: 3 };
+  var REWARD = { normal: 5, swarm: 2, chaser: 6, armor: 8, shield: 8, heat: 6, fly: 6, split: 2, sapper: 6, crystal: 3 };
   function listCost(list) {
     var c = 0;
     (list || []).forEach(function (n) { c += COST[n.op] != null ? COST[n.op] : 1; if (n.body) c += listCost(n.body); if (n.els) c += listCost(n.els); });
@@ -215,7 +215,7 @@
   var ENEMY = {
     normal: { hp: 6 }, swarm: { hp: 2 }, armor: { hp: 6, armor: 3, heavy: true }, shield: { hp: 6, shield: true },
     heat: { hp: 6, heat: true }, fly: { hp: 4, fly: true }, mult: { hp: 6, mult: 3 }, split: { hp: 8, split: true },
-    healer: { hp: 5, heal: 2 }, chaser: { hp: 6, chase: true }
+    healer: { hp: 5, heal: 2 }, chaser: { hp: 6, chase: true }, sapper: { hp: 6, dig: true }
   };
 
   // ステージから最初の世界を作る
@@ -281,7 +281,7 @@
     }
     (st.enemies || []).forEach(function (e, i) {
       var def = ENEMY[e.t] || ENEMY.normal;
-      var en = { id: i, t: e.t, x: e.at[0], z: e.at[1], y: e.y != null ? e.y : top(e.at[0], e.at[1]), d: e.d || 0, hp: e.hp || def.hp, armor: e.armor != null ? e.armor : (def.armor || 0), shield: !!def.shield, heat: !!def.heat, fly: !!def.fly, mult: e.mult || def.mult || 0, split: !!def.split, heal: def.heal || 0, chase: !!def.chase, heavy: !!def.heavy, path: e.path || null, pi: 0, pd: 1, alive: true, stuck: false, wait: e.wait || 0 };
+      var en = { id: i, t: e.t, x: e.at[0], z: e.at[1], y: e.y != null ? e.y : top(e.at[0], e.at[1]), d: e.d || 0, hp: e.hp || def.hp, armor: e.armor != null ? e.armor : (def.armor || 0), shield: !!def.shield, heat: !!def.heat, fly: !!def.fly, mult: e.mult || def.mult || 0, split: !!def.split, heal: def.heal || 0, chase: !!def.chase, heavy: !!def.heavy, dig: !!def.dig, path: e.path || null, pi: 0, pd: 1, alive: true, stuck: false, wait: e.wait || 0 };
       en.max = en.hp;
       w.enemies.push(en);
     });
@@ -787,7 +787,43 @@
       }
       return null;
     }
+    // 工兵：こわせるかべ（土・草・置いたブロック）は、こわして進む道も考える（こわすのに1ターン多くかかる）
+    function digWall(x, y, z) { var t = block(x, y, z); return t && breakable(t) && !cargoAt(x, y, z) ? { x: x, y: y, z: z } : null; }
+    function digStep(e, goal) {
+      var best = {}, q = [{ x: e.x, z: e.z, y: e.y, c: 0, first: null }];
+      best[e.x + ',' + e.z] = 0;
+      while (q.length) {
+        var mi = 0; for (var i = 1; i < q.length; i++) if (q[i].c < q[mi].c) mi = i;
+        var c = q.splice(mi, 1)[0];
+        if (c.x === goal.x && c.z === goal.z) return c.first;
+        if (c.c > 120) continue;
+        for (var d = 0; d < 4; d++) {
+          var nx = c.x + DX[d], nz = c.z + DZ[d], kk = nx + ',' + nz;
+          if (!inMap(nx, nz)) continue;
+          var ny = canEnemyEnter({ x: c.x, y: c.y, z: c.z, heavy: e.heavy, fly: e.fly }, nx, nz), cost = 1, brk = null;
+          if (ny === null) {
+            // 前のかべの上のブロックをこわせば、1だんのぼれる
+            brk = solid(nx, c.y, nz) ? digWall(nx, c.y + 1, nz) : null;
+            if (!brk || solid(c.x, c.y + 1, c.z) || solid(nx, c.y + 2, nz)) continue;
+            ny = c.y + 1; cost = 2;
+          }
+          if (ny < 0) continue;
+          if (w.magma[K(nx, ny, nz)] && !e.heat) continue;
+          var nc = c.c + cost;
+          if (best[kk] != null && best[kk] <= nc) continue;
+          best[kk] = nc;
+          q.push({ x: nx, z: nz, y: ny, c: nc, first: c.first || { x: nx, z: nz, brk: brk } });
+        }
+      }
+      return null;
+    }
     function enemyNext(e) {
+      if (e.dig && (e.toBase || e.chase)) {
+        if (e.toBase && w.defend) return digStep(e, { x: w.defend.x, z: w.defend.z });
+        var bd = null;
+        w.robots.forEach(function (r) { if (!r.alive) return; var p = digStep(e, r); if (p && !bd) bd = p; });
+        return bd;
+      }
       if (e.toBase && w.defend) {
         var pb = bfsStep(e, { x: w.defend.x, z: w.defend.z });
         return pb ? { x: pb.x, z: pb.z } : null;
@@ -819,6 +855,14 @@
         }
         if (e.wait > 0) { e.wait--; rec.to = rec.from; return; }
         var nx = e.stuck ? null : enemyNext(e);
+        if (nx && nx.brk && block(nx.brk.x, nx.brk.y, nx.brk.z)) {
+          // 工兵：かべをこわす（このターンは動かない）
+          var bt = block(nx.brk.x, nx.brk.y, nx.brk.z);
+          delete w.blocks[K(nx.brk.x, nx.brk.y, nx.brk.z)];
+          e.d = nx.x > e.x ? 1 : nx.x < e.x ? 3 : nx.z > e.z ? 2 : 0; rec.kind = 'turn';
+          rec.events.push({ type: 'ebreak', x: nx.brk.x, y: nx.brk.y, z: nx.brk.z, block: bt });
+          nx = null;
+        }
         if (nx) {
           var d = nx.x > e.x ? 1 : nx.x < e.x ? 3 : nx.z > e.z ? 2 : 0;
           var ny = canEnemyEnter(e, nx.x, nx.z);
@@ -883,7 +927,7 @@
         var y = w.top(sp.x, sp.z);
         if (enemyAt(sp.x, y, sp.z) || robotAt(sp.x, y, sp.z)) return; // ふさがっていたら次のターン
         var def = ENEMY[sp.t] || ENEMY.normal;
-        var en = { id: w.enemies.length, t: sp.t, x: sp.x, z: sp.z, y: y, d: 0, hp: sp.hp || def.hp, armor: def.armor || 0, shield: !!def.shield, heat: !!def.heat, fly: !!def.fly, mult: def.mult || 0, split: !!def.split, heal: def.heal || 0, chase: !w.defend && !!def.chase, heavy: !!def.heavy, path: null, pi: 0, pd: 1, alive: true, stuck: false, wait: 0, toBase: !!w.defend, spawned: true };
+        var en = { id: w.enemies.length, t: sp.t, x: sp.x, z: sp.z, y: y, d: 0, hp: sp.hp || def.hp, armor: def.armor || 0, shield: !!def.shield, heat: !!def.heat, fly: !!def.fly, mult: def.mult || 0, split: !!def.split, heal: def.heal || 0, chase: !w.defend && !!def.chase, heavy: !!def.heavy, dig: !!def.dig, path: null, pi: 0, pd: 1, alive: true, stuck: false, wait: 0, toBase: !!w.defend, spawned: true };
         en.max = en.hp;
         w.enemies.push(en); sp.done = true;
         cur.ev.push({ type: 'spawn', e: { id: en.id, t: en.t, x: en.x, y: en.y, z: en.z, d: en.d, hp: en.hp } });

@@ -1189,6 +1189,57 @@
       model: { r0: [['rep', 3, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
       ng: [[{ r0: [['rep', 3, [['rep', 20, [['if', '?enemyF', [['attack']], [['wait', 1]]]]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] }, '前だけ見はる']],
       intro: '敵が上下左右から、きょてん（旗）に向かってくる。全部たおそう。「もし 前に敵がいる なら」を使うと、どこから来ても見つけられる。'
+    },
+    {
+      id: 'a5', arena: true, ch: 6, unlock: '6-6', name: '雪の大迷路', robot: 'weapon', points: 25,
+      h: ['333333333333333', '313111111111113', '313131333333333', '311131113111113', '313333313133313',
+        '311111311111313', '313333333333313', '313111111111313', '313133333331313', '313111311131313',
+        '313331313331313', '313111311111313', '333133313333313', '311131111111113', '333333333333333'],
+      start: [1, 13, 0], goal: [13, 1], clear: ['goal'],
+      coins: [[1, 1, 4], [5, 5, 4], [11, 5, 4], [9, 9, 4], [1, 11, 4], [5, 13, 4], [7, 13], [11, 7]],
+      enemies: [{ t: 'swarm', at: [9, 13], d: 3 }, { t: 'normal', at: [3, 7], d: 2 }, { t: 'swarm', at: [13, 9], d: 0 }],
+      palette: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until'], wpalette: ['energy', 'rep', 'if'],
+      conds: ['pathF', 'wallF', 'atGoal', 'enemyF', 'safeF'], ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5] },
+      model: { r0: [['while', ['not', '?atGoal'], [['left'], ['while', ['not', '?pathF'], [['right']]], ['if', '?enemyF', [['attack']]], ['fwd', 1]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
+      alt: [{ r0: [['while', ['not', '?atGoal'], [['right'], ['while', ['not', '?pathF'], [['left']]], ['if', '?enemyF', [['attack']]], ['fwd', 1]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] }],
+      intro: '大きな迷路。道を全部ブロックで書くと、ポイントが足りなくなる。6章の「右手のほうそく」のように、どんな道でも進めるプログラムを考えよう。行き止まりにはコイン、とちゅうには見はりの敵がいる。'
+    },
+    {
+      id: 'a6', arena: true, ch: 4, unlock: '7-6', name: '工兵のとりで', points: 50,
+      robots: [{ t: 'carrier', at: [1, 8, 1] }, { t: 'weapon', at: [2, 6, 1] }],
+      h: ['111111111111111', '111111111111111', '333333111111111', '111113111111111', '111113111111111',
+        '111113111111111', '111113111111111', '111113111111111', '111113111111111', '111113111111111',
+        '331333111111111', '111111111111111', '111111111111111'],
+      start: [1, 8, 1], defend: [2, 6, 60], clear: ['defend'],
+      depots: [[1, 9]], coins: [[9, 6], [12, 1], [12, 11]],
+      spawns: [[6, 14, 6], [12, 14, 2, 'sapper'], [16, 14, 10], [20, 14, 6, 'swarm'], [24, 14, 6, 'sapper'], [28, 14, 2], [30, 14, 10, 'swarm'], [34, 14, 6, 'sapper'], [38, 14, 2], [40, 14, 10], [44, 14, 6, 'sapper'], [46, 14, 2, 'swarm']],
+      palette: { carrier: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep', 'if', 'while', 'until'], weapon: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until'] },
+      wpalette: ['energy', 'rep', 'if'], conds: ['enemyF', 'pathF', 'wallF', 'enemyLeft', 'cmp'], vals: ['hp'],
+      ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5], cmp: [0, 20] },
+      model: { r0: [['right'], ['pick'], ['left'], ['fwd', 2], ['drop'], ['right'], ['right'], ['fwd', 2], ['left'], ['pick'], ['left'], ['left'], ['fwd', 3], ['right'], ['fwd', 2], ['drop']], r1: [['rep', 3, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] },
+      ng: [[{ r0: [], r1: [['rep', 3, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['rep', 2, [['energy', '+', 3]]]] }, 'タレットなし']],
+      intro: '新しい敵「工兵」が出る。工兵は土のかべをこわして、近道をしてくる。運ぶロボでタレットを置いて、武器ロボといっしょに、きょてんを60ターン守ろう。運ぶロボが先に動き、終わったら武器ロボが動くよ。'
+    },
+    {
+      id: 'a7', arena: true, ch: 10, unlock: '10-6', name: '川をはさんだ大決戦', points: 60, mode: 'sim',
+      robots: [{ t: 'carrier', at: [1, 7, 1] }, { t: 'weapon', at: [2, 8, 1] }],
+      h: ['111111111..111111111', '111111111..111111111', '111111111..111111111', '11111111111111111111',
+        '111111111..111111111', '111113111..111111111', '111113111..111111111', '111113111..111221111',
+        '111113111..111221111', '111113111..111111111', '111113111..111111111', '111113111..111111111',
+        '11111111111111111111', '111111111..111111111', '111111111..111111111', '111111111..111111111'],
+      start: [1, 7, 1], defend: [2, 8, 80], clear: ['defend'],
+      depots: [[0, 6], [0, 10]],
+      coins: [[6, 2], [6, 14], [14, 1], [17, 6], [14, 14], [16, 10]],
+      rocks: [[3, 2, 9, 1], [3, 14, 6, 1]],
+      spawns: [[6, 19, 3], [8, 19, 12], [12, 19, 3, 'swarm'], [14, 19, 12, 'sapper'], [18, 19, 3], [20, 19, 12], [24, 19, 3, 'sapper'], [26, 19, 12, 'swarm'], [30, 19, 3], [32, 19, 12], [36, 19, 3, 'swarm'], [38, 19, 12, 'sapper'], [42, 19, 3], [44, 19, 12], [48, 19, 3, 'sapper'], [50, 19, 12, 'swarm'], [54, 19, 3], [56, 19, 12], [60, 19, 3, 'sapper'], [62, 19, 12]],
+      funcs: [{ name: 'A', params: ['n'] }],
+      palette: { carrier: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep', 'if', 'while', 'until', 'call'], weapon: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until', 'call'] },
+      fpalette: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'attack', 'wait', 'rep', 'if', 'while'],
+      wpalette: ['energy', 'rep', 'if', 'while'], conds: ['enemyF', 'rockF', 'pathF', 'wallF', 'enemyLeft', 'cmp'], vals: ['hp', 'energy'],
+      ranges: { rep: [1, 20], energy: [1, 3], wrep: [1, 5], cmp: [0, 20] },
+      model: { r0: [['left'], ['fwd', 1], ['left'], ['call', 'A', [1]], ['left'], ['fwd', 4], ['right'], ['call', 'A', [1]]], r1: [['rep', 4, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['while', ['<', '@energy', 6], [['energy', '+', 3]]]], A: [['pick'], ['right'], ['right'], ['fwd', 'n'], ['drop'], ['right'], ['right'], ['fwd', 'n']] },
+      ng: [[{ r0: [], r1: [['rep', 4, [['rep', 20, [['if', '?enemyF', [['attack']], [['right']]]]]]]], weapon: [['while', ['<', '@energy', 6], [['energy', '+', 3]]]], A: [] }, 'タレットなし']],
+      intro: 'とても広いマップ。この2台は同時に動く。敵は川の橋をわたって、きょてんに向かってくる（工兵もいる）。80ターン守ろう。同じ動きは関数Aにまとめて、数をわたして使うとコストが下がるよ。'
     }
   ];
   ARENAS.forEach(function (a, i) { a.label = 'じっせん' + (i + 1); });
