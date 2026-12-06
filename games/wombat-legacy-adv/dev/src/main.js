@@ -1108,7 +1108,7 @@ async function present(id) {
     const res = CT.res; CT = null; refreshMid(); res(); return;
   }
   if (R.soft && R.soft[key]) { await run(R.soft[key]); return showStatement(); }
-  if (id === 'regret') { await run([['ai', '感情の記録です。論理的な証拠能力はありません。'], ['ai', '無価値です。']]); return showStatement(); }
+  if (id === 'regret') { await run([['ai', '感情の記録です。論理的な証拠能力はありません。'], ['ai', '審査では、使えません。']]); return showStatement(); }
   // 関係のある記録なら、罰は与えず、どこが違うのかを伝える
   if (R.ans.some(([, e]) => e === id)) {
     await run([['mother', TF ? 'この審査に関わる記録ではある。だが、この記述と食い違うとまでは言えない。' : 'その記録は、この審査に関わるものです。ただ、この記述と食い違うとまでは言えません。'], ['ai', 'ほかの記述と比べてみましょう。']]);
