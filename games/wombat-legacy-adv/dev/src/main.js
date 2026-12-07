@@ -13,7 +13,7 @@ const PW = 192, PH = 144;
 const SAVE_KEY = 'wlegacy_save_v2', CLEAR_KEY = 'wlegacy_clear_v1', SET_KEY = 'wlegacy_settings_v1', GAL_KEY = 'wlegacy_gallery_v1';
 const $ = id => document.getElementById(id);
 const stage = $('stage'), px = $('px'), glc = $('gl'), fx = $('fx');
-const ctx = px.getContext('2d');
+let ctx = px.getContext('2d'); // あそびかたの絵を描くときだけ、一時的に別のキャンバスへ切り替える
 px.width = PW; px.height = PH; ctx.imageSmoothingEnabled = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => performance.now() / 1000;
@@ -1616,12 +1616,47 @@ $('mid').addEventListener('click', e => {
     else if (a.startsWith('g:')) playGallery(a.slice(2));
     else if (a === 'back') { menuView = 'main'; refreshMid(); }
     else if (a.startsWith('ep')) { S = newState(+a.slice(2)); save(); begin(); }
-    else if (a === 'how') $('howmodal').classList.add('on');
+    else if (a === 'how') openHow();
     else if (a === 'op') opening().then(() => title());
     else if (a === 'set') openSettings();
   }, 140);
 });
-$('howclose').addEventListener('click', () => $('howmodal').classList.remove('on'));
+$('howclose').addEventListener('click', closeHow);
+// ---------- あそびかた：3枚の動く絵と一言 ----------
+const HOW = [
+  { h: '1　掘る', t: '掘った穴のとなりをタップして掘ります。光る記録が、証拠になります。' },
+  { h: '2　調べる', t: '光る枠の部屋に入ると、現場が3Dでよみがえります。光る印をタップ。左右にスワイプで向きを変えます。' },
+  { h: '3　審査', t: '食い違う記録を「提出する」と、証言が崩れます。「掘り下げ」で、証言をくわしく聞けます。まちがえると、信頼度（左上の印）が減ります。' },
+];
+let howPage = 0, howRaf = 0, howT0 = 0;
+function openHow() {
+  howPage = 0; renderHow(); $('howmodal').classList.add('on');
+  howT0 = performance.now(); cancelAnimationFrame(howRaf);
+  const loop = () => {
+    if (!$('howmodal').classList.contains('on')) return;
+    const cv = $('howcv'); if (!cv) { howRaf = requestAnimationFrame(loop); return; } // ページをめくると作り直されるので、毎回取りなおす
+    const keep = ctx; ctx = cv.getContext('2d');
+    try { ctx.save(); ANIMS.how.shots[howPage].draw((performance.now() - howT0) / 1000); ctx.restore(); } finally { ctx = keep; }
+    howRaf = requestAnimationFrame(loop);
+  };
+  howRaf = requestAnimationFrame(loop);
+}
+function closeHow() { $('howmodal').classList.remove('on'); cancelAnimationFrame(howRaf); }
+function renderHow() {
+  const c = HOW[howPage];
+  $('howlist').innerHTML = `<div class="howpic"><canvas id="howcv" width="${PW}" height="${PH}"></canvas>${howPage === 2 ? '<span class="hl a">掘り下げ</span><span class="hl b">提出する</span>' : ''}</div>
+    <h3 class="howh">${c.h}</h3><p class="howt">${c.t}</p>
+    <div class="hownav"><button data-d="-1" ${howPage === 0 ? 'disabled' : ''}>◀</button><span>${HOW.map((_, i) => `<i class="${i === howPage ? 'on' : ''}"></i>`).join('')}</span><button data-d="1" ${howPage === HOW.length - 1 ? 'disabled' : ''}>▶</button></div>
+    <p class="hownote">こまったら、証拠を開いて「ローカルAIに見せる」と、ヒントがもらえます。</p>`;
+}
+$('howlist').addEventListener('click', e => {
+  const b = e.target.closest('.hownav button'); if (!b || b.disabled) return;
+  howPage = Math.max(0, Math.min(HOW.length - 1, howPage + +b.dataset.d)); renderHow(); howT0 = performance.now();
+});
+{ let sx = null; const el = $('howlist');
+  el.addEventListener('pointerdown', e => { sx = e.clientX; });
+  el.addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx; sx = null;
+    if (Math.abs(dx) > 40 && e.target.closest('.howpic')) { const n = Math.max(0, Math.min(HOW.length - 1, howPage + (dx < 0 ? 1 : -1))); if (n !== howPage) { howPage = n; renderHow(); howT0 = performance.now(); } } }); }
 function title() {
   mode = 'title'; menuView = 'main'; document.body.classList.add('titlemode'); menuAt = tnow() + GUARD.menu;
   fx.innerHTML = ''; earthA = 0; CT = null; INV = null; motherForm = 'normal'; crumbs = [];
