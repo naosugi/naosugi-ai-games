@@ -1882,8 +1882,17 @@
   function guideEnd() {
     if (GD && GD.timer) clearInterval(GD.timer);
     GD = null;
-    var ov = $('coach'); ov.classList.add('hidden'); ov.classList.remove('live'); ov.onclick = null;
+    var ov = $('coach'); ov.classList.add('hidden'); ov.classList.remove('live'); ov.classList.remove('mini'); ov.onclick = null;
   }
+  // 「やってみよう」の説明は ✕ や説明をタップすると小さくなる（光るわくは残る）。「💡 やることを見る」でもう一度出す
+  $('coach').querySelector('.cbox').addEventListener('click', function (e) {
+    var ov = $('coach');
+    if (!ov.classList.contains('live')) return;
+    e.stopPropagation(); ov.classList.add('mini'); AUDIO.sfx('tap');
+  });
+  $('coach').querySelector('.cmini').addEventListener('click', function (e) {
+    e.stopPropagation(); var ov = $('coach'); ov.classList.remove('mini'); AUDIO.sfx('tap'); guidePlace(false);
+  });
   function guideEl(at) {
     var e = typeof at === 'function' ? at() : document.querySelector(at);
     if (!e) return null;
@@ -1899,7 +1908,8 @@
     GD.cur = s;
     var ov = $('coach');
     ov.classList.toggle('live', !!s.wait);
-    ov.querySelector('.cok').textContent = s.wait ? 'やってみよう 👆' : 'タップしてつぎへ ▶';
+    ov.classList.remove('mini');
+    ov.querySelector('.cok').textContent = s.wait ? 'やってみよう 👆（✕ でかくせる）' : 'タップしてつぎへ ▶';
     ov.querySelector('.ct').textContent = typeof s.t === 'function' ? s.t() : s.t;
     guidePlace(true);
     AUDIO.sfx('select');
@@ -1915,9 +1925,11 @@
   function guidePlace(scroll) {
     var ov = $('coach'), s = GD && GD.cur;
     if (!s) return;
-    if (G.running || !$('modal').classList.contains('hidden')) { ov.classList.add('hidden'); return; }
+    if (G.running || !$('modal').classList.contains('hidden')) { if (G.running && ov.classList.contains('live')) ov.classList.add('mini'); ov.classList.add('hidden'); return; }
     var el = guideEl(s.at) || (s.alt ? guideEl(s.alt) : null), ring = ov.querySelector('.ring'), box = ov.querySelector('.cbox');
     ov.classList.remove('hidden');
+    var gv = $('gView').getBoundingClientRect(), mini = ov.querySelector('.cmini');
+    if (gv.height > 0) { mini.style.left = (gv.left + 10) + 'px'; mini.style.top = (gv.bottom - 48) + 'px'; mini.style.bottom = 'auto'; }
     if (!el) { ring.style.display = 'none'; box.style.left = '50%'; box.style.top = ''; box.style.bottom = '90px'; return; }
     ring.style.display = '';
     if (scroll && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
