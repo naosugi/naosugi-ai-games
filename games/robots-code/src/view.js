@@ -389,7 +389,18 @@ var VIEW = (function () {
       defendObj = makeFlag(); defendObj.position.set(world.defend.x + 0.5, world.top(world.defend.x, world.defend.z), world.defend.z + 0.5); markerGroup.add(defendObj);
     }
     // 実践モード：コイン・タレット置き場・敵の出口
-    (world.coins || []).forEach(function (k) { if (!k.got) coinObjs[k.id] = makeCoin(k); });
+    (world.coins || []).forEach(function (k) {
+      if (k.got) return;
+      coinObjs[k.id] = makeCoin(k);
+      if (k.buried && blocks[k.x + ',' + k.y + ',' + k.z]) {
+        // うまった宝：砂の山の上に ✕ じるし
+        var xm = new T.Group();
+        xm.add(box(0.7, 0.04, 0.12, 0xd8262c, 0, 0, 0)); xm.children[0].rotation.y = Math.PI / 4;
+        xm.add(box(0.7, 0.04, 0.12, 0xd8262c, 0, 0, 0)); xm.children[1].rotation.y = -Math.PI / 4;
+        xm.position.set(k.x + 0.5, k.y + 1.02, k.z + 0.5); markerGroup.add(xm);
+        coinObjs[k.id].xmark = xm;
+      }
+    });
     (world.depots || []).forEach(function (dp) {
       var g = new T.Group();
       g.add(box(0.9, 0.9, 0.9, 0x4a5a7a, 0, 0.45, 0));
@@ -417,6 +428,15 @@ var VIEW = (function () {
     // ロボット
     (world.robots || []).forEach(function (r) {
       var R = makeRobot(r.t, robotSkin);
+      if (world.vs) {
+        // 対戦：チームの色の目じるし（おたすけロボは小さめで名札つき）
+        var tc = [0x3d8bff, 0xff5a5a][r.team || 0];
+        var cap = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.05, 20), new T.MeshBasicMaterial({ color: tc, transparent: true, opacity: 0.85 }));
+        cap.userData.own = true; cap.position.y = 0.04; R.group.add(cap);
+        var fl = box(0.06, 0.5, 0.06, 0x333333, 0.22, 1.3, 0.18); R.group.add(fl);
+        var fg = box(0.04, 0.2, 0.28, tc, 0.22, 1.48, 0.33, true); R.group.add(fg);
+        if (r.helper) { R.group.scale.set(0.8, 0.8, 0.8); var hl = makeLabel('おたすけ', '#ffffff', '#2a2a2a', 0.34); hl.position.set(0, 1.9, 0); R.group.add(hl); }
+      }
       root.add(R.group); robots.push(R);
       setRobot(R, r);
     });
@@ -759,6 +779,27 @@ var VIEW = (function () {
   }
   function makeRock(rk) {
     var g = new T.Group();
+    if (rk.target) {
+      // 対戦の的：雪だるま・棒（チームの色）
+      var tc = [0x3d8bff, 0xff5a5a][rk.owner || 0];
+      if (rk.target === 'snowman') {
+        var sm = new T.MeshLambertMaterial({ color: 0xffffff });
+        var b1 = new T.Mesh(new T.SphereGeometry(0.34, 16, 12), sm); b1.userData.own = true; b1.position.y = 0.32; g.add(b1);
+        var b2 = new T.Mesh(new T.SphereGeometry(0.24, 16, 12), sm); b2.userData.own = true; b2.position.y = 0.78; g.add(b2);
+        g.add(box(0.3, 0.06, 0.3, tc, 0, 1.0, 0)); g.add(box(0.2, 0.18, 0.2, tc, 0, 1.12, 0));
+        g.add(box(0.05, 0.05, 0.05, 0x222222, -0.08, 0.84, -0.21, true)); g.add(box(0.05, 0.05, 0.05, 0x222222, 0.08, 0.84, -0.21, true));
+        g.add(box(0.05, 0.05, 0.14, 0xff8a2a, 0, 0.76, -0.26));
+      } else {
+        g.add(box(0.12, 2.2, 0.12, 0x8a5a2a, 0, 1.1, 0));
+        g.add(box(0.06, 0.5, 0.7, tc, 0, 1.9, 0.36, true));
+        g.add(box(0.5, 0.16, 0.5, 0x6a6a6a, 0, 0.08, 0));
+      }
+      var tl = makeLabel(String(rk.hp), '#ffffff', tc === 0x3d8bff ? '#1a4a9a' : '#9a1a1a', 0.5);
+      tl.position.set(0, rk.target === 'pole' ? 2.5 : 1.55, 0); g.add(tl);
+      g.position.set(rk.x + 0.5, rk.y, rk.z + 0.5);
+      markerGroup.add(g);
+      return { group: g, label: tl, exact: false, target: rk.target, pos: { x: rk.x, y: rk.y, z: rk.z } };
+    }
     if (rk.exact) {
       var mat = new T.MeshLambertMaterial({ color: 0x7fe9ff, emissive: 0x1a6a88, transparent: true, opacity: 0.92 });
       [[0, 0.42, 0, 0.36], [-0.2, 0.26, 0.1, 0.22], [0.22, 0.24, -0.08, 0.2]].forEach(function (c) {
@@ -1224,18 +1265,27 @@ var VIEW = (function () {
       });
     } else if (k === 'wait') {
       promises.push(tween(dur, function (p) { R.head.position.y = 0.8 + Math.sin(p * Math.PI) * 0.04; }));
+    } else if (k === 'stunned') {
+      // しびれている
+      var sp0 = g.position.clone();
+      burst(sp0.x, sp0.y + 1.2, sp0.z, [0xffe066, 0xffffff], 4, { speed: 0.6, up: 0.6, life: 0.4, size: 0.06, glow: true });
+      promises.push(tween(dur, function (p) { g.position.x = sp0.x + Math.sin(p * Math.PI * 8) * 0.05 * (1 - p); }).then(function () { g.position.x = sp0.x; }));
     } else {
       promises.push(tween(dur * 0.6, function (p) { R.head.rotation.y = Math.sin(p * Math.PI * 2) * 0.3; }));
     }
     // 実践モード：コイン・ブロックを買う
     a.events.forEach(function (ev) {
+      if (ev.type === 'dig') {
+        for (var cid in coinObjs) { var cx = coinObjs[cid]; if (cx.xmark && Math.floor(cx.position.x) === ev.x && Math.floor(cx.position.z) === ev.z) { markerGroup.remove(cx.xmark); cx.xmark = null; } }
+      }
       if (ev.type === 'coin') {
         var C0 = coinObjs[ev.id]; if (!C0) return;
+        if (C0.xmark) { markerGroup.remove(C0.xmark); C0.xmark = null; }
         promises.push(tween(dur * 0.4, function () {}, dur * 0.6).then(function () {
           delete coinObjs[ev.id];
           var cp = C0.position;
           burst(cp.x, cp.y + 0.5, cp.z, [0xffd34d, 0xffffff], 10, { speed: 1.2, up: 2.4, life: 0.6, size: 0.08, glow: true });
-          popText(cp.x, cp.y + 1.2, cp.z, '+' + ev.val, '#ffd34d', '#3a2400');
+          popText(cp.x, cp.y + 1.2, cp.z, '+' + ev.val, ev.team != null ? (ev.team ? '#ff5a5a' : '#3d8bff') : '#ffd34d', ev.team != null ? '#ffffff' : '#3a2400');
           return tween(dur * 0.5, function (q) { C0.position.y = cp.y + q * 0.8; var s = 1 - q; C0.scale.set(s, s, s); }).then(function () { markerGroup.remove(C0); });
         }));
       } else if (ev.type === 'buy') {
@@ -1272,13 +1322,14 @@ var VIEW = (function () {
     a.events.forEach(function (e) { if (e.type === 'beam') ev = e; });
     var p0 = R.muzzle.getWorldPosition(new T.Vector3());
     var hp = R.group.position;
-    popText(hp.x, hp.y + 1.35, hp.z, '⚡' + (a.energy || 0), '#ffe066', '#3a2400');
+    if (!(st && st.vs)) popText(hp.x, hp.y + 1.35, hp.z, '⚡' + (a.energy || 0), '#ffe066', '#3a2400');
     if (!ev) { return tween(dur * 0.6, function (p) { R.arm.rotation.x = -Math.sin(p * Math.PI) * 0.3; }); }
     var dist = ev.dist || 1, dx = SIM.DX[a.from.d], dz = SIM.DZ[a.from.d];
     var tx = a.from.x + 0.5 + dx * dist, tz = a.from.z + 0.5 + dz * dist, ty = a.from.y + 0.5;
     var len = Math.max(0.2, Math.hypot(tx - p0.x, tz - p0.z));
     if (!beamGeo) beamGeo = new T.BoxGeometry(1, 1, 1);
     var col = a.warn === 'noPower' ? 0x888888 : (ev.bounce || ev.blocked ? 0xff9a3d : (a.energy >= 10 ? 0x65f6ff : 0xffe066));
+    if (st && st.vs === 'snow') col = 0xffffff;
     var beam = new T.Mesh(beamGeo, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }));
     var w = a.warn === 'noPower' ? 0.04 : Math.min(0.32, 0.08 + (a.energy || 0) * 0.012);
     beam.position.set((p0.x + tx) / 2, p0.y, (p0.z + tz) / 2);
@@ -1291,6 +1342,19 @@ var VIEW = (function () {
     }).then(function () { fxGroup.remove(beam); beam.material.dispose(); });
     var hit = tween(dur * 0.25, function () {}, dur * 0.2).then(function () {
       if (!ev.kind) { burst(tx, ty, tz, [0xffffff, col], 5, { speed: 0.8, up: 0.8, life: 0.3, size: 0.06, glow: true }); return; }
+      if (ev.kind === 'wall') {
+        delete blocks[ev.x + ',' + ev.y + ',' + ev.z]; rebuildBlocks();
+        burst(ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, [0xffffff, 0xdfefff], 14, { speed: 1.8, up: 2.4, life: 0.6, size: 0.12 });
+        return;
+      }
+      if (ev.kind === 'robot') {
+        var RB = robots[ev.id]; if (!RB) return;
+        var rp = RB.group.position;
+        burst(rp.x, rp.y + 0.7, rp.z, ev.stun != null ? [0xffe066, 0xffffff] : [0xff9a3d, 0xffffff], 12, { speed: 1.6, up: 1.8, life: 0.5, size: 0.08, glow: true });
+        popText(rp.x, rp.y + 1.5, rp.z, ev.stun != null ? 'しびれた！' : '✕', ev.stun != null ? '#ffe066' : '#ff5d73', '#2a2a2a');
+        flash(RB.body);
+        return;
+      }
       var obj = ev.kind === 'rock' ? rocks[ev.id] : enemies[ev.id];
       if (!obj) return;
       var op = obj.group.position;
@@ -1308,6 +1372,12 @@ var VIEW = (function () {
       }
       if (ev.kind === 'rock') {
         setLabel(obj.label, String(ev.hp));
+        if (ev.killed && obj.target) {
+          // 雪だるま・棒がたおれる
+          var tg0 = obj.group;
+          burst(op.x, op.y + 0.8, op.z, [0xffffff, 0xdfefff], 22, { speed: 2, up: 2.6, life: 0.8, size: 0.12 });
+          return tween(dur * 0.8, function (p) { tg0.rotation.z = p * Math.PI / 2; tg0.position.y = op.y - p * 0.2; }).then(function () { markerGroup.remove(tg0); delete rocks[ev.id]; });
+        }
         if (ev.killed) {
           burst(op.x, op.y + 0.45, op.z, obj.exact ? [0x7fe9ff, 0xffffff, 0xb48cff] : [0x6d6874, 0x9a94a2, 0x3c3842], 22, { speed: 2.2, up: 3, life: 0.9, size: 0.13, glow: obj.exact });
           markerGroup.remove(obj.group); delete rocks[ev.id];

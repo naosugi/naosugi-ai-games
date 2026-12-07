@@ -3,8 +3,9 @@
 var path = require('path');
 require(path.join(__dirname, 'stages.js'));
 require(path.join(__dirname, 'sim.js'));
-var SIM = globalThis.SIM, STAGES = globalThis.STAGES, ARENAS = globalThis.ARENAS;
-SIM.prepare(STAGES.concat(ARENAS));
+var SIM = globalThis.SIM, STAGES = globalThis.STAGES, ARENAS = globalThis.ARENAS, COOPS = globalThis.COOPS, VERSUS = globalThis.VERSUS, PRACTICE = globalThis.PRACTICE;
+var LESSONS = PRACTICE.filter(function (s) { return !s.vs; }), VS_LESSONS = PRACTICE.filter(function (s) { return s.vs; });
+SIM.prepare(STAGES.concat(ARENAS, COOPS, LESSONS));
 
 var bad = 0;
 function check(cond, msg) { if (!cond) { bad++; console.log('  NG: ' + msg); } }
@@ -112,6 +113,56 @@ STAGES.forEach(function (st) {
     var big = []; for (var i = 0; i < st.points + 1; i++) big.push(['wait', 1]);
     var rb = SIM.runAll(st, { r0: big }).result;
     check(rb.status === 'fail' && rb.code === 'noPointsStart', st.id + ' 持ち点より高いプログラムが止まらない');
+  });
+})();
+
+// 2人であそぶ：協力は模範解答でクリア・抜け道はだめ。対戦は CPU どうしで最後まで動き、同じプログラムどうしは引き分け
+(function () {
+  COOPS.forEach(function (st) {
+    var r = runSpec(st, st.model), a = r.arena || {};
+    console.log(st.id + ' ' + st.name + '（協力）: ' + r.status + ' のこり' + a.final);
+    check(r.status === 'clear', st.id + ' 協力の模範解答でクリアできない ' + (r.reason || ''));
+    checkBuildable(st);
+    (st.ng || []).forEach(function (t) { var rn = runSpec(st, t[0]); check(rn.status !== 'clear', st.id + ' クリアできてはいけない: ' + t[1]); });
+  });
+  function compose(st, p0, p1, hl) {
+    var s2 = JSON.parse(JSON.stringify(st)), proj = {};
+    var ids = [0, 1].map(function (tm) { return st.robots.map(function (r, i) { return i; }).filter(function (i) { return st.robots[i].team === tm; }); });
+    [p0, p1].forEach(function (p, tm) { if (Array.isArray(p)) { proj['r' + ids[tm][0]] = p; return; } var ks = Object.keys(p); ids[tm].forEach(function (id, j) { proj['r' + id] = p[ks[j]] || []; }); });
+    hl.forEach(function (lv, tm) { if (!lv) return; proj['r' + s2.robots.length] = st.helperProg[lv]; s2.robots.push({ t: st.helpers[tm].t, at: st.helpers[tm].at, team: tm, helper: true }); });
+    return { st: s2, proj: proj };
+  }
+  // れんしゅう：模範解答でクリア、からっぽではクリアしない、画面で作れる
+  LESSONS.forEach(function (st) {
+    var r = SIM.runAll(st, st.model).result, r0 = SIM.runAll(st, []).result;
+    console.log(st.id + ' ' + st.name + '（れんしゅう）: ' + r.status + ' ' + r.turns + 'ターン');
+    check(r.status === 'clear', st.id + ' れんしゅうの模範解答でクリアできない ' + (r.reason || ''));
+    check(r0.status !== 'clear', st.id + ' からっぽでクリアできる');
+    checkBuildable(st);
+    (st.ng || []).forEach(function (t) { var rn = SIM.runAll(st, t[0]).result; check(rn.status !== 'clear', st.id + ' クリアできてはいけない: ' + t[1]); });
+  });
+  VERSUS.concat(VS_LESSONS).forEach(function (st) {
+    var W = st.h[0].length, D = st.h.length;
+    // マップが点対称か
+    var symOk = st.h.every(function (row, z) { return row.split('').every(function (c, x) { return c === st.h[D - 1 - z][W - 1 - x]; }); });
+    check(symOk, st.id + ' マップが点対称ではない');
+    check(st.robots.every(function (r, i) { var o = st.robots.filter(function (q) { return q.team !== r.team && q.t === r.t; }); return o.some(function (q) { return q.at[0] === W - 1 - r.at[0] && q.at[1] === D - 1 - r.at[1] && q.at[2] === (r.at[2] + 2) % 4; }); }), st.id + ' ロボットの位置が点対称ではない');
+    var line = [];
+    for (var a = 1; a <= 3; a++) for (var b = 1; b <= 3; b++) {
+      for (var rd = 0; rd < st.vsRounds; rd++) {
+        var c = compose(st, st.cpu[a], st.cpu[b], [0, 0]);
+        var o = SIM.run(c.st, SIM.normProject(c.st, c.proj), st.layouts ? rd : null);
+        check(o.result.status === 'vsEnd', st.id + ' CPU' + a + '対CPU' + b + ' が最後まで動かない: ' + o.result.status + ' ' + (o.result.code || ''));
+        if (a === b) check(o.result.vs && o.result.vs.winner === -1, st.id + ' 同じプログラムどうしが引き分けにならない（CPU' + a + ' ラウンド' + (rd + 1) + '）');
+        if (rd === 0) line.push(a + '対' + b + ':' + (o.result.vs ? ['A', 'B'][o.result.vs.winner] || '分' : '?'));
+      }
+    }
+    for (var hl = 1; hl <= 3 && st.helpers; hl++) {
+      var c2 = compose(st, st.cpu[2], st.cpu[2], [hl, hl]);
+      var o2 = SIM.run(c2.st, SIM.normProject(c2.st, c2.proj), st.layouts ? 0 : null);
+      check(o2.result.status === 'vsEnd' && o2.result.vs.winner === -1, st.id + ' おたすけ' + hl + 'どうしが引き分けにならない');
+    }
+    console.log(st.id + ' ' + st.name + '（対戦）: ' + line.join(' '));
   });
 })();
 

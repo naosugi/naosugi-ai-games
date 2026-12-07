@@ -1502,7 +1502,236 @@
     }
   ];
   ARENAS.forEach(function (a, i) { a.label = 'じっせん' + (i + 1); });
+  /* ---------- 2人であそぶ（同じ端末で、協力・対戦） ---------- */
+  // 協力：1人1台ずつ受け持つ（じっせんモードと同じルール）。対戦：点対称のマップで、2人（またはCPU）が同時に動く
+  var COOPS = [
+    {
+      id: 'c1',
+      arena: true,
+      coop: true,
+      ch: 2,
+      unlock: '3-6',
+      name: '2人で運べ',
+      points: 30,
+      mode: 'sim',
+      rounds: 2,
+      robots: [{ t: 'carrier', at: [0, 7, 1] }, { t: 'weapon', at: [0, 1, 1] }],
+      h: ['1111111111111', '1111111111111', '1111111111111', '1113331113331',
+        '1111111111111', '1111111111111', '1111111111111', '1111111111111',
+        '1111111111111'],
+      start: [0, 7, 1],
+      clear: ['cargo'],
+      cargos: [[1, 7, 1], [1, 8, 1]],
+      targets: [[11, 7], [11, 8]],
+      enemies: [{ t: 'normal', at: [6, 7], d: 3 }, { t: 'normal', at: [8, 8], d: 3 }, { t: 'swarm', at: [10, 5], d: 2, path: [[10, 4], [10, 5], [10, 6]] }],
+      coins: [[4, 1], [7, 1], [10, 1], [12, 4, 4], [6, 5]],
+      palette: { carrier: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep'], weapon: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep'] },
+      wpalette: ['energy', 'rep'],
+      ranges: { energy: [1, 3], wrep: [1, 5] },
+      intro: '2人で1台ずつ動かそう。運ぶロボは荷物2つを右の印まで運ぶ。武器ロボは、道をふさぐ敵をたおす。2台は同時に動く。',
+      model: [{ r0: [['pick'], ['wait', 3], ['fwd', 10], ['drop'], ['right'], ['right'], ['fwd', 9], ['left'], ['pick'], ['fwd', 1], ['left'], ['fwd', 9], ['drop']], r1: [['fwd', 6], ['right'], ['fwd', 1], ['attack'], ['left'], ['fwd', 2], ['right'], ['fwd', 1], ['attack']], weapon: [['energy', '+', 3], ['energy', '+', 3]] }],
+      ng: [[[{ r0: [['pick'], ['wait', 3], ['fwd', 10], ['drop'], ['right'], ['right'], ['fwd', 9], ['left'], ['pick'], ['fwd', 1], ['left'], ['fwd', 9], ['drop']], r1: [], weapon: [['energy', '+', 3], ['energy', '+', 3]] }], '武器ロボが何もしない']]
+    },
+    {
+      id: 'c2',
+      arena: true,
+      coop: true,
+      ch: 3,
+      unlock: '3-6',
+      name: '2人で守れ',
+      points: 40,
+      mode: 'sim',
+      robots: [{ t: 'carrier', at: [5, 3, 3] }, { t: 'carrier', at: [9, 7, 1] }],
+      h: ['111111111111111', '111111111111111', '111111111111111', '111111111111111',
+        '111111111111111', '111111111111111', '111111111111111', '111111111111111',
+        '111111111111111', '111111111111111', '111111111111111'],
+      start: [5, 3, 3],
+      defend: [7, 5],
+      clear: ['defend'],
+      depots: [[4, 3], [10, 7]],
+      coins: [[1, 1], [13, 9], [7, 1], [7, 9]],
+      waves: [{ spawns: [[6, 0, 5], [9, 14, 5], [12, 0, 5], [15, 14, 5]] }, { spawns: [[4, 0, 2], [5, 14, 8], [7, 0, 8, 'swarm'], [8, 14, 2, 'swarm'], [10, 0, 5], [11, 14, 5]] }, { spawns: [[4, 0, 2], [5, 14, 8], [6, 0, 5], [7, 14, 5], [8, 0, 8], [9, 14, 2], [11, 0, 5, 'swarm'], [12, 14, 5, 'swarm']] }],
+      palette: { carrier: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep'] },
+      intro: 'きょてんを、左右から来る敵から守ろう。1人1台の運ぶロボで、自分の側の置き場からタレットを受け取って置く。左はAさん、右はBさん。3つのウェーブがあるよ。',
+      model: [{ r0: [['pick'], ['right'], ['right'], ['drop']], r1: [['pick'], ['right'], ['right'], ['drop']] }, { r0: [['right'], ['right'], ['pick'], ['left'], ['fwd', 1], ['left'], ['fwd', 1], ['drop']], r1: [['right'], ['right'], ['pick'], ['left'], ['fwd', 1], ['left'], ['fwd', 1], ['drop']] }, { r0: [], r1: [] }],
+      ng: [[[{ r0: [['pick'], ['right'], ['right'], ['drop']], r1: [['pick'], ['right'], ['right'], ['drop']] }, { r0: [], r1: [] }, { r0: [], r1: [] }], 'タレット2つだけ']]
+    }
+  ];
+
+  /* ---------- 2人であそぶ：はじめての人のれんしゅう（1つずつ、ボタンを光らせて教える） ---------- */
+  var PRACTICE = [
+    {
+      id: 'pr1', lesson: 1, ch: 1, label: 'れんしゅう1', name: '動かそう', robot: 'carrier',
+      h: ['11111', '12221', '12111', '12111', '12111', '11111'],
+      start: [1, 4, 0], goal: [3, 1], clear: ['goal'],
+      palette: ['fwd', 'right', 'left'],
+      model: [['fwd', 3], ['right'], ['fwd', 2]],
+      goalText: '旗まで行く',
+      uses: '全部のゲーム',
+      intro: 'プログラムの作り方と、動かし方をおぼえよう。光るわくのところを見てね。'
+    },
+    {
+      id: 'pr2', lesson: 2, ch: 1, label: 'れんしゅう2', name: '持つ・下ろす', robot: 'carrier',
+      h: ['11111', '11111', '11111', '11111', '11111'],
+      start: [1, 4, 0], cargos: [[1, 3]], targets: [[3, 2]], clear: ['cargo'],
+      palette: ['fwd', 'right', 'left', 'pick', 'drop'],
+      model: [['pick'], ['fwd', 2], ['right'], ['fwd', 1], ['drop']],
+      ng: [[[['pick'], ['fwd', 2], ['right'], ['fwd', 1]], '下ろさない']],
+      goalText: '荷物を印に下ろす',
+      uses: '協力',
+      intro: '運ぶロボは、荷物を持って運べる。協力のステージで使うよ。'
+    },
+    {
+      id: 'pr3', lesson: 3, ch: 3, label: 'れんしゅう3', name: 'ジャンプ・こうげき', robot: 'weapon', power: 1,
+      h: ['121', '121', '121', '121', '121', '111'],
+      start: [1, 5, 0], rocks: [[1, 2, 1]], goal: [1, 1], clear: ['goal'],
+      palette: ['fwd', 'right', 'left', 'jump', 'attack'],
+      model: [['jump'], ['attack'], ['fwd', 3]],
+      ng: [[[['jump'], ['fwd', 3]], 'こうげきしない']],
+      goalText: '岩をこわして旗へ',
+      uses: 'レース・雪合戦・棒たおし',
+      intro: '武器ロボは、前にビームを出して、岩をこわせる。レース・雪合戦・棒たおしで使うよ。'
+    },
+    {
+      id: 'pr4', lesson: 4, ch: 2, label: 'れんしゅう4', name: 'こわす・置く', robot: 'builder', inventory: 2,
+      h: ['.1.', '.1.', '.1.', '...', '.2.', '.1.'],
+      m: ['ggg', 'ggg', 'ggg', 'ggg', 'gag', 'ggg'],
+      start: [1, 5, 0], goal: [1, 1], clear: ['goal'],
+      palette: ['fwd', 'right', 'left', 'jump', 'dig', 'place'],
+      wheres: ['front', 'below'],
+      model: [['dig', 'front'], ['fwd', 1], ['place', 'below'], ['fwd', 3]],
+      ng: [[[['dig', 'front'], ['fwd', 4]], '穴をうめない'], [[['fwd', 1], ['place', 'below'], ['fwd', 3]], 'かべをこわさない']],
+      goalText: '穴をこえて旗へ',
+      uses: '宝さがし・棒たおし',
+      intro: '工事ロボは、ブロックをこわしたり、置いたりできる。宝さがし・棒たおしで使うよ。'
+    },
+    {
+      id: 'pr5', lesson: 5, vs: 'race', ch: 1, label: 'れんしゅう5', name: '2人で対戦',
+      mode: 'sim',
+      vsRounds: 2,
+      roundTurns: 20,
+      hitRobots: true,
+      stun: 3,
+      h: ['1311131', '1111111', '1122211', '1111111', '1311131'],
+      goal: [3, 2],
+      robots: [{ t: 'weapon', at: [0, 2, 1], team: 0 }, { t: 'weapon', at: [6, 2, 3], team: 1 }],
+      palette: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if'],
+      conds: ['rivalF', 'pathF', 'atGoal'],
+      cpu: { '1': [['fwd', 1], ['jump'], ['fwd', 1]], '2': [['fwd', 1], ['jump'], ['attack'], ['fwd', 1]], '3': [['fwd', 1], ['jump'], ['attack'], ['fwd', 1], ['if', '?atGoal', [], [['attack'], ['fwd', 1]]]] },
+      uses: '対戦',
+      intro: 'れんしゅうの対戦。まん中の旗に、先に着いた方の勝ち。段は「ジャンプ」でのぼる。2回戦うよ。'
+    }
+  ];
+
+  var VERSUS = [
+    {
+      id: 'v1',
+      vs: 'race',
+      ch: 1,
+      name: 'ロボットレース',
+      mode: 'sim',
+      hitRobots: true,
+      stun: 3,
+      hitScore: 0,
+      vsRounds: 3,
+      roundTurns: 40,
+      h: ['111111111111111', '111111112211111', '111111112211.11', '1133331111...22',
+        '111111111111111', '133331313133331', '111111111111111', '22...1111333311',
+        '11.112211111111', '111112211111111', '111111111111111'],
+      goal: [7, 5],
+      robots: [{ t: 'weapon', at: [0, 10, 0], team: 0 }, { t: 'weapon', at: [14, 0, 2], team: 1 }],
+      helpers: [{ t: 'weapon', at: [3, 2, 1], team: 0 }, { t: 'weapon', at: [11, 8, 3], team: 1 }],
+      palette: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until'],
+      conds: ['rivalF', 'pathF', 'holeF', 'wallF', 'atGoal'],
+      helperProg: { '1': [['rep', 10, [['wait', 3], ['attack']]]], '2': [['rep', 20, [['wait', 1], ['attack']]]], '3': [['rep', 40, [['if', '?rivalF', [['attack']], [['wait', 1]]]]]] },
+      cpu: { '1': [['fwd', 3], ['right'], ['jump'], ['fwd', 6], ['left'], ['fwd', 5]], '2': [['right'], ['fwd', 7], ['left'], ['fwd', 5]], '3': [['right'], ['fwd', 7], ['left'], ['fwd', 4], ['if', '?rivalF', [['attack']]], ['fwd', 1], ['if', '?atGoal', [], [['attack'], ['fwd', 1]]]] },
+      intro: 'まん中の旗に、先に着いた方の勝ち。前にいる相手に「こうげき」を当てると、3ターンしびれて止まる。3回戦うよ。'
+    },
+    {
+      id: 'v2',
+      vs: 'treasure',
+      ch: 4,
+      name: '宝さがし',
+      mode: 'sim',
+      vsRounds: 3,
+      roundTurns: 40,
+      inventory: 4,
+      h: ['1111111111111', '1111111111111', '1131111111111', '1131111111111',
+        '1111111111111', '1113331333111', '1111111111111', '1111111111311',
+        '1111111111311', '1111111111111', '1111111111111'],
+      m: ['ggggggggggggg', 'ggggggggggggg', 'ggsgggggggggg', 'ggsgggggggggg',
+        'ggggggggggggg', 'gggsssgsssggg', 'ggggggggggggg', 'ggggggggggsgg',
+        'ggggggggggsgg', 'ggggggggggggg', 'ggggggggggggg'],
+      robots: [{ t: 'builder', at: [0, 10, 0], team: 0 }, { t: 'builder', at: [12, 0, 2], team: 1 }],
+      helpers: [{ t: 'builder', at: [0, 6, 1], team: 0 }, { t: 'builder', at: [12, 4, 3], team: 1 }],
+      coins: [[0, 8], [12, 2], [4, 9], [8, 1], [6, 9], [6, 1], [1, 3], [11, 7]],
+      layouts: [{ treasures: [[2, 8, 3], [10, 2, 3], [5, 7, 3], [7, 3, 3], [1, 1, 3], [11, 9, 3]] }, { treasures: [[4, 8, 3], [8, 2, 3], [1, 5, 3], [11, 5, 3], [4, 2, 3], [8, 8, 3]] }, { treasures: [[3, 9, 3], [9, 1, 3], [5, 3, 3], [7, 7, 3], [6, 5, 5]] }],
+      palette: ['fwd', 'right', 'left', 'jump', 'place', 'dig', 'wait', 'rep', 'if', 'while', 'until'],
+      wheres: ['front', 'below', 'above'],
+      conds: ['treasureF', 'pathF', 'wallF', 'holeF'],
+      helperProg: { '1': [['fwd', 2], ['dig', 'front'], ['fwd', 3]], '2': [['rep', 4, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]], ['right'], ['rep', 4, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]]], '3': [['rep', 3, [['rep', 5, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]], ['right'], ['fwd', 1], ['right'], ['rep', 5, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]], ['left'], ['fwd', 1], ['left']]]] },
+      cpu: { '1': [['fwd', 2], ['right'], ['rep', 6, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]]], '2': [['rep', 4, [['rep', 6, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]], ['right'], ['fwd', 1], ['right'], ['rep', 6, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]], ['left'], ['fwd', 1], ['left']]]], '3': [['rep', 4, [['rep', 10, [['if', '?treasureF', [['dig', 'front']]], ['if', '?pathF', [['fwd', 1]], [['jump']]]]], ['right'], ['fwd', 1], ['right'], ['rep', 10, [['if', '?treasureF', [['dig', 'front']]], ['if', '?pathF', [['fwd', 1]], [['jump']]]]], ['left'], ['fwd', 1], ['left']]]] },
+      intro: '砂の山の下に宝（3）がうまっている。工事ロボで山を「こわす」と宝が出てくるので、その上に進むと取れる。先に取った方のもの。コイン（1）もある。ブロックを置いて、相手の道をふさいでもいい。ラウンドごとに宝の場所がかわるよ。'
+    },
+    {
+      id: 'v3',
+      vs: 'snow',
+      ch: 6,
+      name: '雪合戦',
+      mode: 'sim',
+      hitRobots: true,
+      stun: 3,
+      hitScore: 1,
+      breakWalls: true,
+      vsRounds: 3,
+      roundTurns: 40,
+      h: ['111111.111111', '111121.121111', '111111.111111', '111111.111111',
+        '111121.121111', '111111.111111', '111111.111111', '111121.121111',
+        '111111.111111'],
+      m: ['ggggggggggggg', 'ggggngggngggg', 'ggggggggggggg', 'ggggggggggggg',
+        'ggggngggngggg', 'ggggggggggggg', 'ggggggggggggg', 'ggggngggngggg',
+        'ggggggggggggg'],
+      robots: [{ t: 'weapon', at: [3, 6, 1], team: 0 }, { t: 'weapon', at: [9, 2, 3], team: 1 }],
+      helpers: [{ t: 'weapon', at: [3, 2, 1], team: 0 }, { t: 'weapon', at: [9, 6, 3], team: 1 }],
+      vsTargets: [[2, 1, 3, 0], [2, 4, 3, 0], [2, 7, 3, 0], [10, 7, 3, 1], [10, 4, 3, 1], [10, 1, 3, 1]],
+      palette: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until'],
+      conds: ['rivalF', 'targetF', 'pathF', 'holeF', 'wallF'],
+      helperProg: { '1': [['fwd', 2], ['left'], ['fwd', 1], ['right'], ['rep', 10, [['attack'], ['wait', 2]]]], '2': [['fwd', 2], ['left'], ['fwd', 1], ['right'], ['rep', 30, [['attack']]]], '3': [['fwd', 2], ['left'], ['fwd', 1], ['right'], ['rep', 30, [['if', '?targetF', [['attack']], [['if', '?rivalF', [['attack']], [['wait', 1]]]]]]]] },
+      cpu: { '1': [['fwd', 2], ['right'], ['fwd', 1], ['left'], ['rep', 10, [['attack'], ['wait', 1]]]], '2': [['fwd', 2], ['right'], ['fwd', 1], ['left'], ['rep', 4, [['attack']]], ['left'], ['fwd', 3], ['right'], ['rep', 4, [['attack']]], ['left'], ['fwd', 3], ['right'], ['rep', 4, [['attack']]]], '3': [['fwd', 2], ['right'], ['fwd', 1], ['left'], ['rep', 3, [['rep', 6, [['if', '?targetF', [['attack']], [['if', '?rivalF', [['attack']]]]]]], ['left'], ['fwd', 3], ['right']]], ['rep', 10, [['if', '?rivalF', [['attack']], [['wait', 1]]]]]] },
+      intro: '川の向こうの雪だるま（3回当てるとたおれる）を、先に全部たおした方の勝ち。相手のロボットに当てると1点で、3ターンしびれる。雪のかべは1回当てるとこわれる。川に落ちないように！'
+    },
+    {
+      id: 'v4',
+      vs: 'pole',
+      ch: 2,
+      name: '棒たおし',
+      mode: 'sim',
+      breakWalls: true,
+      vsRounds: 3,
+      roundTurns: 50,
+      inventory: 6,
+      h: ['111111111111111', '111111131111111', '111111111111111', '111113111311111',
+        '111111131111111', '111113111311111', '111111111111111', '111111131111111',
+        '111111111111111'],
+      m: ['ggggggggggggggg', 'gggggggsggggggg', 'ggggggggggggggg', 'gggggsgggsggggg',
+        'gggggggsggggggg', 'gggggsgggsggggg', 'ggggggggggggggg', 'gggggggsggggggg',
+        'ggggggggggggggg'],
+      robots: [{ t: 'weapon', at: [3, 4, 1], team: 0 }, { t: 'builder', at: [2, 6, 1], team: 0 }, { t: 'weapon', at: [11, 4, 3], team: 1 }, { t: 'builder', at: [12, 2, 3], team: 1 }],
+      helpers: [{ t: 'builder', at: [0, 2, 1], team: 0 }, { t: 'builder', at: [14, 6, 3], team: 1 }],
+      vsTargets: [[1, 4, 6, 0], [13, 4, 6, 1]],
+      palette: { weapon: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until'], builder: ['fwd', 'right', 'left', 'jump', 'place', 'dig', 'wait', 'rep', 'if', 'while', 'until'] },
+      wheres: ['front', 'below', 'above'],
+      conds: ['targetF', 'pathF', 'wallF', 'holeF'],
+      helperProg: { '1': [['fwd', 3], ['right'], ['fwd', 1], ['place', 'front']], '2': [['fwd', 3], ['right'], ['fwd', 1], ['rep', 5, [['place', 'front'], ['wait', 4]]]], '3': [['fwd', 3], ['right'], ['fwd', 1], ['rep', 40, [['if', '?pathF', [['place', 'front']], [['wait', 1]]]]]] },
+      cpu: { '1': { r2: [['fwd', 5], ['rep', 12, [['attack'], ['wait', 1]]]], r3: [] }, '2': { r2: [['right'], ['fwd', 2], ['left'], ['fwd', 7], ['left'], ['fwd', 2], ['right'], ['rep', 15, [['attack']]]], r3: [['left'], ['fwd', 1], ['place', 'front']] }, '3': { r2: [['right'], ['fwd', 2], ['left'], ['fwd', 7], ['left'], ['fwd', 2], ['right'], ['rep', 20, [['if', '?targetF', [['attack']], [['if', '?pathF', [['fwd', 1]], [['attack']]]]]]]], r3: [['left'], ['fwd', 1], ['rep', 30, [['if', '?pathF', [['place', 'front']], [['wait', 1]]]]]] } },
+      intro: '相手の棒（6回当てるとたおれる）を先にたおした方の勝ち。武器ロボでこうげき、工事ロボでブロックを置いて自分の棒を守ろう。置いたブロックは1回当てるとこわれる。ロボットにはこうげきが当たらない（止めるだけ）。'
+    }
+  ];
+
   root.CHAPTERS = CHAPTERS;
   root.STAGES = STAGES;
   root.ARENAS = ARENAS;
+  root.COOPS = COOPS;
+  root.VERSUS = VERSUS;
+  root.PRACTICE = PRACTICE;
 })(typeof window !== 'undefined' ? window : globalThis);
