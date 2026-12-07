@@ -357,5 +357,64 @@ export function makeAnims(H) {
     ],
   };
 
-  return { ep1, ep2, ep3, fall, recap, end_return: endReturn, end_true: endTrue, epilogue };
+
+  // ---------- あそびかた（文字を読まなくても分かる、3枚の絵） ----------
+  function finger(x, y, press) { // タップする指（先が x,y）
+    const dy = press ? 0 : -4;
+    R(x - 2, y + dy, 5, 9, '#f2d2b0'); R(x - 2, y + dy, 5, 1, '#fff0dc');
+    R(x - 5, y + 7 + dy, 13, 10, '#f2d2b0'); R(x - 5, y + 16 + dy, 13, 1, '#c8a080');
+    for (const [ox, oy] of [[-5, 7], [8, 7]]) R(x + ox, y + oy + dy, 1, 9, '#c8a080');
+    R(x - 2, y + dy, 1, 9, '#c8a080'); R(x + 3, y + dy, 1, 9, '#c8a080');
+  }
+  function ripple(x, y, k) { if (k <= 0 || k >= 1) return; const r = 3 + k * 10, c2 = g(); c2.globalAlpha = 1 - k; c2.strokeStyle = '#ffe590'; c2.lineWidth = 1; c2.strokeRect(Math.round(x - r), Math.round(y - r), Math.round(r * 2), Math.round(r * 2)); c2.globalAlpha = 1; }
+  function glowItem(x, y, t) { const c2 = g(); c2.globalAlpha = .35 + .25 * Math.sin(t * 6); R(x - 4, y - 4, 16, 16, '#ffe590'); c2.globalAlpha = 1; R(x, y, 8, 8, '#f4ecd8'); R(x + 1, y + 2, 6, 1, '#9aa6bd'); R(x + 1, y + 4, 6, 1, '#9aa6bd'); }
+  function bang(x, y, c = '#ff4a5a') { R(x, y, 4, 12, c); R(x, y + 14, 4, 4, c); }
+  const how = {
+    title: 'あそびかた',
+    shots: [
+      { dur: 4, cap: '', draw: t => { // 掘る：となりをタップ → 穴がのびる → 光る記録
+        const k = t % 4, T = 32, ox = 0, oy = 16;
+        const cols = ['#6a5638', '#5a4a34', '#4a3e30', '#3a3228'];
+        R(0, 0, PW, 16, '#1a2236'); R(0, 14, PW, 2, '#5aa45e');
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { R(ox + c * T, oy + r * T, T, T, cols[r]); R(ox + c * T, oy + r * T, T, 1, 'rgba(0,0,0,.25)'); R(ox + c * T, oy + r * T, 1, T, 'rgba(0,0,0,.18)'); }
+        const dug = [[0, 1], [1, 1], [1, 2]]; if (k > 1.2) dug.push([1, 3]);
+        for (const [r, c] of dug) R(ox + c * T + 2, oy + r * T + 2, T - 4, T - 4, '#14100c');
+        R(ox + 2 * T + 2, oy + 1 * T + 2, T - 4, T - 4, '#14100c');
+        me(ox + 1 * T - 4, oy + 1 * T, 'normal', 1);
+        if (k < 1.2) { const tx = ox + 3 * T + 16, ty = oy + 1 * T + 16; finger(tx, ty, k > .7 && k < 1.2); ripple(tx, ty, (k - .7) / .5); }
+        if (k > 1.2) { glowItem(ox + 4 * T + 12, oy + 2 * T + 12, t); }
+        if (k > 1.6 && k < 3.6) { finger(ox + 4 * T + 16, oy + 2 * T + 18, k > 2.1 && k < 2.6); ripple(ox + 4 * T + 16, oy + 2 * T + 16, (k - 2.1) / .5); }
+        if (k > 2.6) bang(ox + 4 * T + 28, oy + 2 * T - 2, '#ffd76a');
+      } },
+      { dur: 4.5, cap: '', draw: t => { // 調べる：光る印をタップ。左右にスワイプで向きを変える
+        const k = t % 4.5;
+        R(0, 0, PW, PH, '#141a26');
+        R(36, 18, 120, 70, '#2a3242'); // 奥の壁
+        for (let y = 88; y < PH; y++) { const w = 120 + (y - 88) * 2.6; R(96 - w / 2, y, w, 1, y % 6 ? '#3a3226' : '#43392c'); }
+        for (let i = 0; i < 70; i++) { const x0 = 36 - i * .5, x1 = 156 + i * .5; P(x0, 18 + i, '#1e2532'); P(x1, 18 + i, '#1e2532'); }
+        R(52, 50, 34, 38, '#5a4a3c'); R(52, 50, 34, 2, '#6e5c4a'); for (let i = 0; i < 3; i++) R(55, 56 + i * 10, 28, 1, '#3a2e24'); // 棚
+        R(110, 60, 30, 28, '#4a5668'); R(112, 64, 26, 10, '#9fd8ff'); // 端末
+        const mk = (x, y) => { const s = 3 + Math.round(Math.sin(t * 5) * 1); R(x - s, y - s, s * 2, s * 2, '#ffd76a'); R(x - 1, y - 1, 2, 2, '#fff6c8'); };
+        mk(69, 42); mk(125, 52);
+        if (k < 2.2) { finger(125, 54, k > .8 && k < 1.3); ripple(125, 52, (k - .8) / .5); if (k > 1.3) { R(118, 26, 52, 14, '#0c1018'); R(118, 26, 52, 1, '#ffd76a'); R(122, 31, 30, 1, '#cdd5e4'); R(122, 34, 40, 1, '#cdd5e4'); } }
+        else { const s = ease((k - 2.4) / 1.4); finger(130 - s * 60, 110, true); for (let i = 0; i < 3; i++) R(60 + i * 6 - s * 10, 128, 3, 3, '#ffd76a'); R(52 - s * 10, 126, 6, 7, '#ffd76a'); }
+      } },
+      { dur: 6, cap: '', draw: t => { // 審査：食い違う記録を出す → 崩れる。まちがえると信頼度が減る
+        const k = t % 6;
+        R(0, 0, PW, PH, '#101624');
+        const lives = k < 1.8 ? 5 : 4;
+        for (let i = 0; i < 5; i++) { const on = i < lives; R(8 + i * 12, 8, 9, 9, on ? '#7cff9a' : '#2a3242'); if (!on && k < 2.4) { const c2 = g(); c2.globalAlpha = .6; R(8 + i * 12 - 2, 6, 13, 13, '#ff4a5a'); c2.globalAlpha = 1; } }
+        R(20, 34, 152, 40, '#1c2436'); R(20, 34, 152, 2, '#ff9ab0'); // 証言
+        for (let i = 0; i < 3; i++) R(28, 44 + i * 8, i === 1 ? 110 : 130, 3, '#cdd5e4');
+        const card = (x, y, c) => { R(x, y, 26, 32, '#f4ecd8'); R(x, y, 26, 4, c); for (let i = 0; i < 4; i++) R(x + 4, y + 10 + i * 5, 18, 2, '#9aa6bd'); };
+        if (k < 1.8) { const s = ease(k / .8); card(lerp(150, 80, s), lerp(110, 60, s), '#9aa6bd'); if (k > .9) { R(84, 58, 18, 3, '#ff4a5a'); R(84, 58, 3, 18, '#ff4a5a'); } }
+        else if (k < 2.6) { card(150, 110, '#ffd76a'); }
+        else { const s = ease((k - 2.6) / .8); card(lerp(150, 80, s), lerp(110, 60, s), '#ffd76a');
+          if (k > 3.5) { const sh = k < 4.2 ? Math.round(Math.sin(k * 60) * 2) : 0; R(20 + sh, 34, 152, 2, '#ffd76a'); bang(92, 84, '#ff4a5a'); bang(100, 84, '#ff4a5a'); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; R(96 + Math.cos(a) * 26, 90 + Math.sin(a) * 18, 3, 3, '#ffd76a'); } } }
+        R(24, 116, 64, 18, '#2a3242'); R(24, 116, 64, 2, '#7fe8ff'); R(104, 116, 64, 18, '#e8a050'); R(104, 116, 64, 2, '#ffd76a');
+      } },
+    ],
+  };
+
+  return { ep1, ep2, ep3, fall, recap, end_return: endReturn, end_true: endTrue, epilogue, how };
 }
