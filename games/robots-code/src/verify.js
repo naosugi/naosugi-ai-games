@@ -141,28 +141,49 @@ STAGES.forEach(function (st) {
     checkBuildable(st);
     (st.ng || []).forEach(function (t) { var rn = SIM.runAll(st, t[0]).result; check(rn.status !== 'clear', st.id + ' クリアできてはいけない: ' + t[1]); });
   });
-  VERSUS.concat(VS_LESSONS).forEach(function (st) {
-    var W = st.h[0].length, D = st.h.length;
-    // マップが点対称か
-    var symOk = st.h.every(function (row, z) { return row.split('').every(function (c, x) { return c === st.h[D - 1 - z][W - 1 - x]; }); });
-    check(symOk, st.id + ' マップが点対称ではない');
-    check(st.robots.every(function (r, i) { var o = st.robots.filter(function (q) { return q.team !== r.team && q.t === r.t; }); return o.some(function (q) { return q.at[0] === W - 1 - r.at[0] && q.at[1] === D - 1 - r.at[1] && q.at[2] === (r.at[2] + 2) % 4; }); }), st.id + ' ロボットの位置が点対称ではない');
-    var line = [];
-    for (var a = 1; a <= 3; a++) for (var b = 1; b <= 3; b++) {
-      for (var rd = 0; rd < st.vsRounds; rd++) {
-        var c = compose(st, st.cpu[a], st.cpu[b], [0, 0]);
-        var o = SIM.run(c.st, SIM.normProject(c.st, c.proj), st.layouts ? rd : null);
-        check(o.result.status === 'vsEnd', st.id + ' CPU' + a + '対CPU' + b + ' が最後まで動かない: ' + o.result.status + ' ' + (o.result.code || ''));
-        if (a === b) check(o.result.vs && o.result.vs.winner === -1, st.id + ' 同じプログラムどうしが引き分けにならない（CPU' + a + ' ラウンド' + (rd + 1) + '）');
-        if (rd === 0) line.push(a + '対' + b + ':' + (o.result.vs ? ['A', 'B'][o.result.vs.winner] || '分' : '?'));
+  // 対戦：マップごとに、公平か（点対称か左右対称か）・CPUの強さの順・同じ作戦どうしは引き分け、を確かめる
+  //   sym:'mirror' は左右対称（チーム1は右と左を入れかえた同じプログラムで同じ動き）。ないときは点対称（同じプログラムで同じ動き）
+  function mirrorP(p) { return JSON.parse(JSON.stringify(p).replace(/"right"/g, '"T_"').replace(/"left"/g, '"right"').replace(/"T_"/g, '"left"')); }
+  VERSUS.concat(VS_LESSONS).forEach(function (st0) {
+    var nL = st0.layouts ? st0.layouts.length : 1, line = [];
+    for (var li = 0; li < nL; li++) {
+      var vi = st0.layouts ? li : null, st = SIM.variant(st0, vi), mir = st.sym === 'mirror', tag = st0.id + (st0.layouts ? ' マップ' + (li + 1) : '');
+      var W = st.h[0].length, D = st.h.length;
+      var P = mir ? function (x, z) { return [W - 1 - x, z]; } : function (x, z) { return [W - 1 - x, D - 1 - z]; };
+      var PD = mir ? function (d) { return [0, 3, 2, 1][d]; } : function (d) { return (d + 2) % 4; };
+      var symOk = [st.h, st.m].every(function (g) { return !g || g.every(function (row, z) { return row.split('').every(function (c, x) { var q = P(x, z); return c === g[q[1]][q[0]]; }); }); });
+      check(symOk, tag + ' マップが' + (mir ? '左右' : '点') + '対称ではない');
+      function pairOk(list, own) {
+        return (list || []).every(function (a) { var q = P(a[0], a[1]); return list.some(function (b) { return b[0] === q[0] && b[1] === q[1] && (own == null || b[own] !== a[own] || a[own] == null); }); });
+      }
+      check(st.robots.every(function (r) { var q = P(r.at[0], r.at[1]); return st.robots.some(function (o) { return o.team !== r.team && o.t === r.t && o.at[0] === q[0] && o.at[1] === q[1] && o.at[2] === PD(r.at[2]); }); }), tag + ' ロボットの位置が対称ではない');
+      check(pairOk(st.vsTargets, 3) && pairOk(st.treasures) && pairOk(st.coins), tag + ' 的・宝・コインが対称ではない');
+      if (st.goal) { var gq = P(st.goal[0], st.goal[1]); check(gq[0] === st.goal[0] && gq[1] === st.goal[1], tag + ' 旗が対称の位置にない'); }
+      var A = function (p) { if (!mir) return p; if (Array.isArray(p)) return mirrorP(p); var o = {}; for (var k in p) o[k] = mirrorP(p[k]); return o; };
+      for (var a = 1; a <= 3; a++) for (var b = 1; b <= 3; b++) {
+        var c = compose(st, A(st.cpu[a]), st.cpu[b], [0, 0]);
+        var o = SIM.run(c.st, SIM.normProject(c.st, c.proj), vi);
+        check(o.result.status === 'vsEnd', tag + ' CPU' + a + '対CPU' + b + ' が最後まで動かない: ' + o.result.status + ' ' + (o.result.code || ''));
+        if (a === b) check(o.result.vs && o.result.vs.winner === -1, tag + ' 同じ作戦どうしが引き分けにならない（CPU' + a + '）');
+        if (a > b) check(o.result.vs && o.result.vs.winner === 0, tag + ' CPU' + a + ' が CPU' + b + ' に勝てない');
+        if (a < b) check(o.result.vs && o.result.vs.winner !== 0, tag + ' CPU' + a + ' が CPU' + b + ' に勝ってしまう');
+        line.push((li + 1) + ':' + a + '対' + b + (o.result.vs ? ['A', 'B'][o.result.vs.winner] || '分' : '?'));
+      }
+      // 読み合い：均衡で使う作戦（strats、チーム0向き）のどれにも、それに勝つ作戦がある（どれか1つが正解、にならない）
+      (st.strats || []).forEach(function (sa, ia) {
+        var beaten = st.strats.some(function (sb) { var c4 = compose(st, sa, mirrorP(sb), [0, 0]); var o4 = SIM.run(c4.st, SIM.normProject(c4.st, c4.proj), vi); return o4.result.vs && o4.result.vs.winner === 1; });
+        check(beaten, tag + ' 作戦' + (ia + 1) + 'に勝てる作戦がない（正解が1つになっている）');
+      });
+      for (var hl = 1; hl <= 3 && st.helpers; hl++) {
+        var c2 = compose(st, A(st.cpu[2]), st.cpu[2], [hl, hl]);
+        var o2 = SIM.run(c2.st, SIM.normProject(c2.st, c2.proj), vi);
+        check(o2.result.status === 'vsEnd' && o2.result.vs.winner === -1, tag + ' おたすけ' + hl + 'どうしが引き分けにならない');
+        var c3 = compose(st, A(st.cpu[2]), st.cpu[2], [hl, 0]);
+        var o3 = SIM.run(c3.st, SIM.normProject(c3.st, c3.proj), vi);
+        check(o3.result.vs && o3.result.vs.winner !== 1, tag + ' おたすけ' + hl + 'がいるのに負ける');
       }
     }
-    for (var hl = 1; hl <= 3 && st.helpers; hl++) {
-      var c2 = compose(st, st.cpu[2], st.cpu[2], [hl, hl]);
-      var o2 = SIM.run(c2.st, SIM.normProject(c2.st, c2.proj), st.layouts ? 0 : null);
-      check(o2.result.status === 'vsEnd' && o2.result.vs.winner === -1, st.id + ' おたすけ' + hl + 'どうしが引き分けにならない');
-    }
-    console.log(st.id + ' ' + st.name + '（対戦）: ' + line.join(' '));
+    console.log(st0.id + ' ' + st0.name + '（対戦）: ' + line.join(' '));
   });
 })();
 

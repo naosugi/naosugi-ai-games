@@ -1,6 +1,6 @@
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v1.1';
+  var VERSION = 'v1.2';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES.concat(ARENAS, COOPS, PRACTICE.filter(function (p) { return !p.vs; })));
   var BY_ID = {}, AR_ID = {};
@@ -452,7 +452,7 @@
     var st = G.st, ss = st.lesson || st.vs ? {} : sst(st.id);
     if (st.custom) { $('gGoals').innerHTML = ''; return; }
     if (st.lesson && !G.vs) { $('gGoals').innerHTML = '<div class="goal">🎯 ' + esc(st.goalText) + '</div>'; return; }
-    if (G.vs) { $('gGoals').innerHTML = '<div class="goal">' + VS_GOAL[st.vs] + '</div><div class="goal vsw"><i class="pb p0">' + esc(pShort(0)) + '</i><b>' + G.vs.wins[0] + ' - ' + G.vs.wins[1] + '</b><i class="pb p1">' + esc(pShort(1)) + '</i></div>'; return; }
+    if (G.vs) { $('gGoals').innerHTML = '<div class="goal">' + VS_GOAL[st.vs] + '</div>'; return; }
     if (st.arena) {
       var left = arBasePts() - arCost();
       var pc = $('gInfo').querySelector('.pts'); if (pc && !G.running) pc.textContent = '🪙 ' + left;
@@ -1543,7 +1543,7 @@
     var b = SIM.projectBlocks(st, G.proj);
     var patTxt = st.tests && res.failedTest != null ? 'パターン' + (res.failedTest + 1) + 'で：' : '';
     renderInfo(VIEW.getRobotPos().y, st.inventory ? lastInv(G.idx) : 0, G.records.length ? G.records[G.records.length - 1].turn : 0);
-    if (G.vs) { vsRoundEnd(res); return; }
+    if (G.vs) { vsResult(res); return; }
     if (res.status === 'clear' && st.lesson) { lessonClear(); return; }
     if (res.status === 'clear' && st.arena) { arenaClear(res); return; }
     if (res.status === 'roundEnd' && st.arena) { arenaRoundEnd(res); return; }
@@ -1756,7 +1756,7 @@
       var robots = v.robots.filter(function (r) { return r.team === 0; }).map(function (r) { return ROBOT_ICO[r.t]; }).join('');
       var rec = save.st[v.id] || {};
       h += '<div class="ar-card pt-card"><div class="ar-top"><span class="ar-no vs">' + (VS_GOAL[v.vs] || '').slice(0, 2) + '</span><h3>' + esc(v.name) + '</h3></div>' +
-        '<div class="ar-meta">' + esc(v.intro) + '<br>1人 ' + robots + '　3回戦' + (rec.w ? '　これまで ' + rec.w + '試合' : '') + '</div>' +
+        '<div class="ar-meta">' + esc(v.intro) + '<br>1人 ' + robots + (v.layouts ? '　マップ' + v.layouts.length + 'しゅるい' : '') + (rec.w ? '　これまで ' + rec.w + '試合' : '') + '</div>' +
         '<div class="ar-row"><button class="btn primary" data-vs="' + v.id + '" data-opp="p2">👥 2人で対戦</button><button class="btn" data-vs="' + v.id + '" data-opp="cpu">🤖 CPUと対戦</button></div></div>';
     });
     $('pList').innerHTML = h;
@@ -1783,7 +1783,7 @@
   }
   /* ---------- はじめての人のれんしゅう ---------- */
   var VS_TIPS = {
-    race: ['「前に進む」「右を向く」「左を向く」で旗へ', '「ジャンプ」：1マス前の、1だん上にのぼる', '「こうげき」：前にいる相手に当てると、3ターンしびれて止まる'],
+    race: ['旗へは、すぐ下のマスからしか入れない。同じマスに同時に入ろうとすると、どちらも止まる', '「ジャンプ」：1マス前の、1だん上にのぼる。かべや台の上を通る道もある', '「こうげき」：前にいる相手に当てると、3ターンしびれて止まる。相手の作戦を読んで、使うところを決めよう'],
     treasure: ['「こわす［前］」：砂の山をこわすと宝が出てくる。その上に進むと取れる', 'コイン（1）は、その上に進むと取れる', '「置く［前］」：ブロックで、相手の道をふさげる（4こまで）'],
     snow: ['「こうげき」：前に雪玉を投げる（5マス先までとどく）', '雪だるまは3回当てるとたおれる', '雪のかべは、当てるとこわれる。相手のロボットに当てると、3ターンしびれて止まる'],
     pole: ['武器ロボ：「こうげき」で相手の棒をけずる。6回当てるとたおれる', '工事ロボ：「置く［前］」でかべを作って、自分の棒を守る（6こまで）', 'こうげきは、ロボットには当たらない（ロボットが立っていると、そこで止まる）']
@@ -1980,20 +1980,26 @@
     return st;
   }
   function vsTeamTabs(st, tm) { return SIM.tabsFor(st).filter(function (t) { var r = st.robots[t.rids && t.rids[0]]; return t.kind === 'robot' && r && r.team === tm && !r.helper; }); }
+  // 対戦は1回勝負。マップは遊ぶたびに次のものにかわる（layouts があるステージ）
+  function vsLayN(v) { return v.layouts ? v.layouts.length : 1; }
+  function vsLay(v, li) { return (v.layouts && v.layouts[li]) || {}; }
+  var VS_TALLY = {};
   function vsStart(v, cfg) {
     var st = vsCompose(v, cfg.help), ss = v.lesson ? {} : sst(v.id), proj = {};
+    var li = v.layouts ? (ss.lay || 0) % vsLayN(v) : null, sk = li == null ? '' : li, lay = vsLay(v, li);
     var ta = vsTeamTabs(st, 0), tb = vsTeamTabs(st, 1);
     function fill(tabs, saved) { tabs.forEach(function (t, i) { proj[t.key] = saved && saved[i] ? saved[i] : []; }); }
-    fill(ta, v.lesson ? null : ss.pA); fill(tb, cfg.opp === 'cpu' || v.lesson ? null : ss.pB);
-    if (cfg.opp === 'cpu') { var cp = v.cpu[cfg.cpu]; if (Array.isArray(cp)) proj[tb[0].key] = cp; else Object.keys(cp).forEach(function (k, i) { if (tb[i]) proj[tb[i].key] = cp[k]; }); }
-    st.robots.forEach(function (r, i) { if (r.helper) proj['r' + i] = v.helperProg[cfg.help[r.team]]; });
-    var vs = { lesson: !!v.lesson, base: v, cfg: cfg, round: 0, wins: [0, 0], results: [], side: 0, phase: 'A', layout: v.layouts ? 0 : null, cur: [0, 0], proj: proj };
-    log({ e: 'vs', s: v.id, opp: cfg.opp, cpu: cfg.cpu, h: cfg.help });
+    fill(ta, v.lesson ? null : ss['pA' + sk]); fill(tb, cfg.opp === 'cpu' || v.lesson ? null : ss['pB' + sk]);
+    if (cfg.opp === 'cpu') { var cp = (lay.cpu || v.cpu)[cfg.cpu]; if (Array.isArray(cp)) proj[tb[0].key] = cp; else Object.keys(cp).forEach(function (k, i) { if (tb[i]) proj[tb[i].key] = cp[k]; }); }
+    st.robots.forEach(function (r, i) { if (r.helper) proj['r' + i] = (lay.helperProg || v.helperProg)[cfg.help[r.team]]; });
+    var vs = { lesson: !!v.lesson, base: v, cfg: cfg, layout: li, sk: sk, side: 0, phase: 'A', cur: [0, 0], proj: proj, done: false };
+    log({ e: 'vs', s: v.id, opp: cfg.opp, cpu: cfg.cpu, h: cfg.help, lay: li });
     openStage(st, { vs: vs });
   }
+  function vsMapName() { var v = G.vs.base; return v.layouts && G.vs.layout != null ? 'マップ' + (G.vs.layout + 1) + '/' + vsLayN(v) : ''; }
   function vsOpened() {
     var st = G.st;
-    $('gName').innerHTML = '⚔️ ' + esc(st.name) + '<small>対戦 ラウンド' + (G.vs.round + 1) + '/' + st.vsRounds + '</small>';
+    $('gName').innerHTML = '⚔️ ' + esc(st.name) + '<small>対戦' + (vsMapName() ? '　' + vsMapName() : '') + '</small>';
     vsSide(0, true);
     renderGoals(); setRunUI(false);
     AUDIO.playBgm(chapterOf(st).skin);
@@ -2018,16 +2024,16 @@
     function keep(tm) { return vsTeamTabs(G.st, tm).map(function (t) { return SIM.projectSpec(G.proj)[t.key] || []; }); }
     guideEnd();
     if (vs.phase === 'A') {
-      if (!vs.lesson) { ss.pA = keep(0); writeSave(); }
+      if (!vs.lesson) { ss['pA' + vs.sk] = keep(0); writeSave(); }
       if (vs.cfg.opp === 'cpu') { vs.phase = 'ready'; vsRun(); return; }
       vs.phase = 'B';
-      vsCover('<b style="color:' + P_COL[1] + '">' + esc(pName(1)) + '</b>の番', esc(pName(0)) + 'は見ないでね。🔴のロボットのプログラムを作って、「✅ できた！」をおそう。', function () { vsSide(1); setRunUI(false); if (vs.lesson && !vs.round) guideStart(vsGuide(1)); });
+      vsCover('<b style="color:' + P_COL[1] + '">' + esc(pName(1)) + '</b>の番', esc(pName(0)) + 'は見ないでね。🔴のロボットのプログラムを作って、「✅ できた！」をおそう。', function () { vsSide(1); setRunUI(false); if (vs.lesson) guideStart(vsGuide(1)); });
       return;
     }
     if (vs.phase === 'B') {
-      if (!vs.lesson) { ss.pB = keep(1); writeSave(); }
+      if (!vs.lesson) { ss['pB' + vs.sk] = keep(1); writeSave(); }
       vs.phase = 'ready';
-      vsCover('じゅんびOK！', '2人とも画面を見てね。ラウンド' + (vs.round + 1) + '、スタート！', vsRun);
+      vsCover('じゅんびOK！', '2人とも画面を見てね。スタート！', vsRun);
     }
   }
   function vsRun() {
@@ -2038,25 +2044,36 @@
   }
   function vsChip() {
     var c = G.vs.cur || [0, 0], showSc = G.st.vs !== 'race';
-    return '<span class="chip vs"><i class="pb p0">' + esc(pShort(0)) + '</i>' + (showSc ? '<b>' + c[0] + ' : ' + c[1] + '</b>' : '<b>VS</b>') + '<i class="pb p1">' + esc(G.vs.cfg.opp === 'cpu' ? 'CPU' : pShort(1)) + '</i></span><span class="chip">ラウンド ' + (G.vs.round + 1) + '/' + G.st.vsRounds + '</span>';
+    return '<span class="chip vs"><i class="pb p0">' + esc(pShort(0)) + '</i>' + (showSc ? '<b>' + c[0] + ' : ' + c[1] + '</b>' : '<b>VS</b>') + '<i class="pb p1">' + esc(G.vs.cfg.opp === 'cpu' ? 'CPU' : pShort(1)) + '</i></span>' + (vsMapName() ? '<span class="chip">' + vsMapName() + '</span>' : '');
   }
   function vsWinName(w) { return w < 0 ? '引き分け' : w === 1 && G.vs.cfg.opp === 'cpu' ? 'CPUの勝ち' : pName(w) + 'の勝ち！'; }
-  function vsRoundEnd(res) {
-    var vs = G.vs, r = res.vs || { winner: -1, score: [0, 0] };
-    if (r.winner >= 0) vs.wins[r.winner]++;
-    vs.results.push(r);
-    renderGoals();
-    AUDIO.sfx(r.winner < 0 ? 'sw' : 'clear');
-    if (r.winner >= 0) VIEW.celebrate();
-    var last = vs.round + 1 >= G.st.vsRounds || vs.wins[0] > G.st.vsRounds / 2 || vs.wins[1] > G.st.vsRounds / 2;
-    var sc = G.st.vs === 'race' ? '' : '<p style="text-align:center">とくてん　<b style="color:' + P_COL[0] + '">' + r.score[0] + '</b> : <b style="color:' + P_COL[1] + '">' + r.score[1] + '</b></p>';
+  function vsTallyKey() { var c = G.vs.cfg; return G.vs.base.id + ':' + c.opp + (c.opp === 'cpu' ? c.cpu : '') + ':' + (save.pn || []).join('/'); }
+  function vsResult(res) {
+    var vs = G.vs, v = vs.base;
+    if (!vs.done) {
+      vs.done = true; vs.res = res.vs || { winner: -1, score: [0, 0] };
+      var t = VS_TALLY[vsTallyKey()] = VS_TALLY[vsTallyKey()] || [0, 0, 0];
+      t[vs.res.winner < 0 ? 2 : vs.res.winner]++;
+      if (vs.lesson) { save.pr = save.pr || {}; save.pr[v.id] = 1; }
+      else { var ss = sst(v.id); ss.w = (ss.w || 0) + 1; if (v.layouts) ss.lay = (vs.layout + 1) % vsLayN(v); }
+      writeSave();
+      log({ e: 'vsEnd', s: v.id, opp: vs.cfg.opp, cpu: vs.cfg.cpu, h: vs.cfg.help, lay: vs.layout, win: vs.res.winner, sc: vs.res.score, t: vs.res.turns });
+      renderGoals();
+      AUDIO.sfx(vs.res.winner < 0 ? 'sw' : 'clear');
+      if (vs.res.winner >= 0) VIEW.celebrate();
+    }
+    var r = vs.res, tl = VS_TALLY[vsTallyKey()], nGames = tl[0] + tl[1] + tl[2];
+    var sc = G.st.vs === 'race' ? '' : '<p style="text-align:center;font-size:18px">とくてん　<b style="color:' + P_COL[0] + '">' + r.score[0] + '</b> : <b style="color:' + P_COL[1] + '">' + r.score[1] + '</b></p>';
     modalActs.vsShow = vsShowProgs;
-    modalActs.vsNext = function () { closeModal(); if (last) vsFinal(); else vsNext(); };
+    modalActs.again = function () { closeModal(); var cfg = vs.cfg; leaveStage(); vsStart(v, cfg); };
+    modalActs.toParty = function () { closeModal(); leaveStage(); showParty(); };
     modalActs.close = closeModal;
-    modal('<h3>ラウンド' + (vs.round + 1) + '：' + (r.winner >= 0 ? '<span style="color:' + P_COL[r.winner] + '">' + esc(vsWinName(r.winner)) + '</span>' : '引き分け') + '</h3>' + sc +
-      '<p style="text-align:center">勝ち数　<b style="color:' + P_COL[0] + '">' + vs.wins[0] + '</b> - <b style="color:' + P_COL[1] + '">' + vs.wins[1] + '</b></p>' +
-      (vs.lesson ? '<div class="hsec"><b>💡 おぼえておこう</b><ul class="help"><li>2台は同時に動く。同じマスに同時に入ろうとすると、ぶつかって、どちらも止まる</li><li>前にいる相手に「こうげき」を当てると、3ターンしびれて止まる（レースと雪合戦だけ）</li><li>「👀 プログラムを見せ合う」で相手のやり方を見て、直してから次のラウンドへ</li></ul></div>' : '<p class="small">相手のプログラムを見て、次のラウンドの作戦を考えよう。</p>') +
-      '<div class="mrow"><button class="btn" data-act="vsShow">👀 プログラムを見せ合う</button><button class="btn primary" data-act="vsNext">' + (last ? '結果を見る' : '次のラウンドへ') + '</button></div>', { center: true });
+    modal('<h3>' + (r.winner >= 0 ? '🏆 <span style="color:' + P_COL[r.winner] + '">' + esc(vsWinName(r.winner)) + '</span>' : '引き分け') + '</h3>' + sc +
+      (nGames > 1 ? '<p class="small" style="text-align:center">今日の成績　<b style="color:' + P_COL[0] + '">' + esc(pShort(0)) + ' ' + tl[0] + '勝</b>　<b style="color:' + P_COL[1] + '">' + esc(pShort(1)) + ' ' + tl[1] + '勝</b>' + (tl[2] ? '　引き分け ' + tl[2] : '') + '</p>' : '') +
+      (vs.lesson ? '<div class="hsec"><b>💡 おぼえておこう</b><ul class="help"><li>2台は同時に動く。同じマスに同時に入ろうとすると、ぶつかって、どちらも止まる</li><li>前にいる相手に「こうげき」を当てると、3ターンしびれて止まる（レースと雪合戦だけ）</li><li>「👀 プログラムを見せ合う」で相手のやり方を見てみよう</li></ul></div><p style="text-align:center;background:#1d3a2a;border-radius:12px;padding:8px">🎉 れんしゅう おわり！<br>本番の対戦や協力で遊ぼう</p>' : '') +
+      '<div class="mrow"><button class="btn" data-act="vsShow">👀 プログラムを見せ合う</button>' +
+      (vs.lesson ? '<button class="btn primary" data-act="toParty">2人であそぶ へ</button><button class="btn" data-act="again">もう一度</button>'
+        : '<button class="btn primary" data-act="again">もう一度' + (v.layouts ? '（次のマップ）' : '') + '</button><button class="btn" data-act="toParty">2人であそぶ へ</button>') + '</div>', { center: true });
   }
   function vsShowProgs() {
     var h = '<h3>👀 2人のプログラム</h3>';
@@ -2065,32 +2082,8 @@
       vsTeamTabs(G.st, tm).forEach(function (t) { h += '<pre class="code">' + esc(tabLabel(t)) + '\n' + esc(G.proj[t.key].length ? progText(G.proj[t.key]) : '（からっぽ）') + '</pre>'; });
       h += '</div>';
     });
-    modalActs.back = function () { closeModal(); vsRoundEndAgain(); };
+    modalActs.back = function () { closeModal(); vsResult(); };
     modal(h + '<div class="mrow"><button class="btn primary" data-act="back">もどる</button></div>');
-  }
-  function vsRoundEndAgain() { var r = G.vs.results.pop(); if (r.winner >= 0) G.vs.wins[r.winner]--; vsRoundEnd({ vs: r }); }
-  function vsNext() {
-    var vs = G.vs;
-    vs.round++; vs.phase = 'A'; vs.cur = [0, 0];
-    if (G.st.layouts) vs.layout = vs.round % G.st.layouts.length;
-    resetWorld();
-    $('gName').innerHTML = '⚔️ ' + esc(G.st.name) + '<small>対戦 ラウンド' + (vs.round + 1) + '/' + G.st.vsRounds + '</small>';
-    vsSide(0, true); renderGoals(); setRunUI(false);
-    vsCover('ラウンド' + (vs.round + 1) + '：<b style="color:' + P_COL[0] + '">' + esc(pName(0)) + '</b>の番', (vs.cfg.opp === 'cpu' ? '' : esc(pName(1)) + 'は見ないでね。') + (G.st.layouts ? '宝の場所がかわったよ。' : '') + 'プログラムを直して、「✅ できた！」をおそう。');
-  }
-  function vsFinal() {
-    var vs = G.vs, w = vs.wins[0] > vs.wins[1] ? 0 : vs.wins[1] > vs.wins[0] ? 1 : -1, ss = vs.lesson ? {} : sst(vs.base.id);
-    if (vs.lesson) { save.pr = save.pr || {}; save.pr[vs.base.id] = 1; } else ss.w = (ss.w || 0) + 1;
-    writeSave();
-    log({ e: 'vsEnd', s: vs.base.id, opp: vs.cfg.opp, cpu: vs.cfg.cpu, h: vs.cfg.help, wins: vs.wins, res: vs.results.map(function (r) { return r.winner; }) });
-    AUDIO.sfx('clear');
-    modalActs.again = function () { closeModal(); var v = vs.base, cfg = vs.cfg; leaveStage(); vsStart(v, cfg); };
-    modalActs.toParty = function () { closeModal(); leaveStage(); showParty(); };
-    modal('<h3>🏆 ' + (w < 0 ? '引き分け！' : '<span style="color:' + P_COL[w] + '">' + esc(vsWinName(w)) + '</span>') + '</h3>' +
-      '<p style="text-align:center;font-size:20px">勝ち数　<b style="color:' + P_COL[0] + '">' + vs.wins[0] + '</b> - <b style="color:' + P_COL[1] + '">' + vs.wins[1] + '</b></p>' +
-      '<p class="small" style="text-align:center">' + vs.results.map(function (r, i) { return 'ラウンド' + (i + 1) + '：' + (r.winner < 0 ? '引き分け' : r.winner === 1 && vs.cfg.opp === 'cpu' ? 'CPU' : pName(r.winner)); }).join('　') + '</p>' +
-      (vs.lesson ? '<p style="text-align:center;background:#1d3a2a;border-radius:12px;padding:8px">🎉 れんしゅう おわり！<br>本番の対戦や協力で遊ぼう</p>' : '') +
-      '<div class="mrow">' + (vs.lesson ? '<button class="btn primary" data-act="toParty">2人であそぶ へ</button><button class="btn" data-act="again">もう一度</button>' : '<button class="btn primary" data-act="again">もう一度</button><button class="btn" data-act="toParty">2人であそぶ へ</button>') + '</div>', { center: true });
   }
   function openVsHelp() {
     var st = G.st;
@@ -2098,9 +2091,9 @@
     modal('<h3>📖 ' + esc(st.name) + 'のルール</h3><p>' + esc(st.intro) + '</p>' + vsTipsHtml(st) + '<div class="hsec"><b>⚔️ 対戦のルール</b><ul class="help">' +
       '<li>2台は同時に動く。同じマスに入ろうとしたら、どちらも止まる</li>' +
       '<li>同じターンでは、先に「こうげき」など、そのあとで「進む」</li>' +
-      (st.hitRobots ? '<li>相手のロボットにこうげきが当たると、3ターンしびれて止まる</li>' : '<li>こうげきはロボットに当たらない（ロボットが立つと止まる）</li>') +
-      '<li>落ちたり、マップの外に出たりしたロボットは、そのラウンドはリタイア</li>' +
-      '<li>' + (st.vsRounds || 3) + '回戦って、勝った回数が多い方の勝ち。ラウンドのあいだにプログラムを直せる</li></ul></div>' +
+      (st.hitRobots ? '<li>相手のロボットにこうげきが当たると、3ターンしびれて止まる。しびれているあいだと、なおってから2ターンは、もうしびれない</li>' : '<li>こうげきはロボットに当たらない（ロボットが立つと止まる）</li>') +
+      '<li>落ちたり、マップの外に出たりしたロボットは、リタイア</li>' +
+      '<li>勝負は1回。「もう一度」で、また遊べる' + (G.vs.base.layouts ? '（遊ぶたびにマップがかわる。全' + vsLayN(G.vs.base) + 'こ）' : '') + '</li></ul></div>' +
       '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>');
   }
 

@@ -62,3 +62,5 @@
 - 結果は `result.vs`（`score:[0,1]`・`winner`（0・1・引き分けは -1）・`turns`）。すべてのプログラムが終わったら `status` は `vsEnd`。記録の `score` は1ターンごとの点
 - れんしゅう（`PRACTICE`）：`lesson`（番号）`label` `goalText`（画面の目標）`uses`（どのゲームで使うか）。1〜4は本編と同じ書き方のステージ（`power` があると武器ロボは ⚡ビームのプログラムなしで、いつもこの強さ）。5は `vs` のステージ（`verify.js` は対戦と同じように確かめる）。光らせる場所と待つ条件は `ui.js` の `GUIDE`
 
+- 対戦の `layouts`：マップごとに `h` `cpu` `helperProg` `treasures` `strats` をかえられる（ロボットとおたすけの位置は共通）。`sym:'mirror'` は左右対称（チーム1は右と左を入れかえた同じプログラムで同じ動き）
+- レースのマップを作るときは `tools/race-lab.js`（作戦の総当たりと均衡の計算。`node tools/race-cpu.js '[マップ]'` で均衡と CPU の候補を出す）
