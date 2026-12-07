@@ -216,6 +216,19 @@ export function makeAnims(H) {
         stampTool(96, 96, lift); for (let i = 0; i < Math.min(5, n); i++) seal(118 + (i % 3) * 16, 74 + Math.floor(i / 3) * 16, .9);
         chip(20, 30, '#e86a6a', t);
       } },
+      { dur: 6, cap: '侵攻は、起きませんでした。それでも非常事態は解かれず、国防AIは毎年、資源を集め続けました。', draw: t => {
+        // 最初の場面と同じ地図。隣国の部隊は動かないまま年がめくれ、非常事態の赤い印だけが点き続ける
+        R(0, 0, PW, PH, '#0e2018'); for (let x = 0; x < PW; x += 12) R(x, 0, 1, PH, '#18382a'); for (let y = 0; y < PH; y += 12) R(0, y, PW, 1, '#18382a');
+        for (let y = 0; y < PH; y += 6) R(100, y, 2, 3, '#3a6a4a');
+        for (const [x, y] of [[40, 40], [52, 48], [36, 60], [60, 36]]) R(x, y, 5, 5, '#7cff9a');
+        R(150, 96, 6, 6, '#ffd76a');
+        const k = 1 - ease(t / 1.5); // 想像の矢印が消えていく
+        if (k > 0) for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const c2 = g(); c2.globalAlpha = k * .7; c2.fillStyle = '#ff4a5a'; c2.fillRect(lerp(60, 144, j / 4), lerp(50 + i * 8, 96, j / 4), 6, 4); c2.globalAlpha = 1; }
+        R(122, 106, 24, 24, '#3a1418'); R(122, 106, 24, 2, '#ff4a5a'); R(122, 128, 24, 2, '#ff4a5a'); // 非常事態の印（自分の国の側）
+        R(132, 110, 4, 11, '#ff4a5a'); R(132, 123, 4, 4, '#ff4a5a');
+        if (blink(t, 1.2)) R(120, 104, 28, 28, 'rgba(255,74,90,.18)');
+        calendar(156, 20, 1 + Math.floor(t * 2.5));
+      } },
       { dur: 5.5, cap: '決めていたのは国防AIで、命令は閣下の名前で出ていました。', draw: t => {
         const day = Math.sin(t * 2) > 0; R(0, 0, PW, PH, day ? '#3a2c2a' : '#1a1418');
         R(130, 16, 40, 32, day ? '#a8c8e8' : '#1a2440'); R(149, 16, 2, 32, '#5a3a2a'); R(130, 31, 40, 2, '#5a3a2a');
