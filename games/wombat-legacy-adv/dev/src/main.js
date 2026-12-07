@@ -304,7 +304,7 @@ function drawLocalAI(cx, cy, t) {
   if (Math.floor(t * 2) % 2) ctx.fillRect(cx - 2, cy + 6, 5, 2);
   ctx.fillStyle = '#6b4a14'; ctx.fillRect(cx - 6, y0 + h + 1, 12, 3); ctx.fillRect(cx - 12, y0 + h + 4, 24, 2);
 }
-// 審査の場：左に調査官と相棒AI、中央に局の審査席と証言の投影台、右に母星AI
+// 審査の場：左に調査官とローカルAI、中央に局の審査席と証言の投影台、右に母星AI
 const CAM = { x: 0, tx: 0, streak: 0, seal: 0 };
 const PANEL = { me: 0, ai: 0, report: 1, mother: 2 };
 let deskCv = null, benchCv = null;
@@ -354,7 +354,7 @@ function drawLeft(ox, t) {
   }
   blit(ctx, sideSprite(o), ox + 64, 60, 2);
   drawDesk(ox, false);
-  // 机の上の相棒AI（小さな端末）
+  // 机の上のローカルAI（小さな端末）
   const ax = ox + 14, ay = PH - 62, on = speaker === 'ai';
   ctx.fillStyle = '#6b4a14'; ctx.fillRect(ax - 1, ay - 1, 32, 24); ctx.fillStyle = on ? '#ffc860' : '#c8902a'; ctx.fillRect(ax, ay, 30, 22);
   ctx.fillStyle = '#2a1e0c'; ctx.fillRect(ax + 2, ay + 2, 26, 18); ctx.fillStyle = '#ffd27a';
@@ -962,9 +962,15 @@ async function showEv(o) { // 証言の外で証拠を示す
     logPush('sys', '示した記録：' + EVID[id].name);
     await presentCut();
     if ([].concat(o.ev).includes(id)) { PROMPT = null; return; }
-    await run(o.bad || [['mother', 'その記録では、示せていません。']]); await softPenalty();
+    const bad = o.bad || [['mother', 'その記録では、示せていません。']];
+    if (o.hard) { // 審査と同じ：信頼度が減り、0になったら、この場面は失敗で終わる
+      await run(bad.slice(0, 1)); await penalty();
+      if (S.gauge <= 0) { PROMPT = null; setCmd([]); throw OUT_OF_TRUST; }
+      await run(bad.slice(1));
+    } else { await run(bad); await softPenalty(); }
   }
 }
+const OUT_OF_TRUST = { outOfTrust: true }; // 審査の外で信頼度が0になったとき
 
 // ================= ログ（過去の台詞。直近100件を保存に含める） =================
 const LOG_MAX = 100;
@@ -1101,7 +1107,7 @@ function openEvidence(kind = 'view', cb = null) { // kind: view / court / show
     const addBtn = (label, fn) => { const b = document.createElement('button'); b.className = 'btn go'; b.textContent = label; b.addEventListener('click', e => { if (tnow() < modalAt) return; fn(e); }); row.querySelector('.bd').appendChild(b); };
     if (kind === 'court') addBtn('これを提出する', () => present(id));
     else if (kind === 'show') addBtn('これを示す', () => { closeEvidence(); const f = evCb; evCb = null; f && f(id); });
-    else if (canShowAI) addBtn('相棒AIに見せる', () => { closeEvidence(); showToAI(id); });
+    else if (canShowAI) addBtn('ローカルAIに見せる', () => { closeEvidence(); showToAI(id); });
     list.appendChild(row);
   }
   if (!S.ev.length) list.innerHTML = '<p class="empty">まだ何もありません。</p>';
@@ -1233,8 +1239,16 @@ async function choiceStage(st) {
     hint('ai', 'どうしますか。');
     const k = await choose(st.options);
     logPush('sys', '選んだ：' + st.options[k]);
-    if (k !== st.bad) { S.flags.goOn = 1; save(); await run(st.after); return; }
-    const r = await badEnd(st.badEnding, want);
+    let r;
+    if (k !== st.bad) {
+      S.flags.goOn = 1; save();
+      try { await run(st.after); return; }
+      catch (err) {
+        if (err !== OUT_OF_TRUST || !st.failEnding) throw err;
+        r = await badEnd(st.failEnding, want); // 局を説得できず、延長が認められない
+        S.gauge = 5; save(); gaugeShow(false);
+      }
+    } else r = await badEnd(st.badEnding, want);
     if (r === 'title') { save(); location.reload(); return new Promise(() => { }); }
     await say('ai', '選んだ所に、戻ります。');
   }
