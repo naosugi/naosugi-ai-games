@@ -596,7 +596,9 @@
     function vsHit(r, tg, ev) {
       var o = tg.o, me = r.team;
       if (tg.kind === 'robot') {
-        if (st.hitRobots && o.team !== me) { o.stun = st.stun || 3; ev.stun = o.id; w.score[me] += st.hitScore || 0; ev.team = me; ev.score = w.score.slice(); }
+        // しびれているあいだと、なおってから2ターンは、もうしびれない（ずっと止めておけないように）
+        if (st.hitRobots && o.team !== me && !(o.safeUntil > w.turn)) { var sn = st.stun || 3; o.stun = sn; o.safeUntil = w.turn + sn + 3; ev.stun = o.id; w.score[me] += st.hitScore || 0; ev.team = me; ev.score = w.score.slice(); }
+        else if (st.hitRobots && o.team !== me) ev.guard = 1;
         else ev.blocked = 1;
         return;
       }
@@ -1238,7 +1240,7 @@
           ctxs.forEach(function (ctx) {
             if (!ctx.r.alive) return;
             if (ctx.r.stun > 0) { ctx.r.stun--; stunned.push(ctx.r); return; } // しびれているあいだはプログラムが止まる
-            var n = nextAction(ctx); if (n) pending.push([ctx, n]);
+            var n = ctx.retry || nextAction(ctx); ctx.retry = null; if (n) pending.push([ctx, n]);
           });
         } else {
           while (seqIdx < ctxs.length) {
@@ -1283,9 +1285,22 @@
         if (w.vs) {
           // 対戦：同じターンでは、先に「こうげき」など、そのあとで「進む」。しびれたロボットはそのターンもう動かない
           pending.sort(function (a, b) { var ma = a[1].op === 'fwd' || a[1].op === 'jump' ? 1 : 0, mb = b[1].op === 'fwd' || b[1].op === 'jump' ? 1 : 0; return ma - mb; });
+          // 前のロボットが動いてあいたマスには、後ろのロボットも同じターンに進める（どのロボットが先に計算されても同じ結果になるように）
+          var isMv = function (p) { return p[1].op === 'fwd' || p[1].op === 'jump'; };
+          var mvs = pending.filter(isMv), done0 = pending.filter(function (p) { return !isMv(p); });
+          while (mvs.length) {
+            var pick = -1;
+            for (var mi = 0; mi < mvs.length && pick < 0; mi++) {
+              var fm = front(mvs[mi][0].r);
+              if (!mvs.some(function (q, j) { return j !== mi && q[0].r.x === fm.x && q[0].r.z === fm.z; })) pick = mi;
+            }
+            if (pick < 0) { done0 = done0.concat(mvs); break; }
+            done0.push(mvs.splice(pick, 1)[0]);
+          }
+          pending = done0;
         }
         pending.forEach(function (p) {
-          if (w.vs && p[0].r.stun > 0 && (p[1].op === 'fwd' || p[1].op === 'jump')) { cur.acts.push({ rid: p[0].r.id, tab: p[0].tab, nodeId: p[1].id, kind: 'stunned', from: pos(p[0].r), to: pos(p[0].r), events: [], stun: p[0].r.stun }); return; }
+          if (w.vs && p[0].r.stun > 0 && (p[1].op === 'fwd' || p[1].op === 'jump')) { p[0].retry = p[1]; cur.acts.push({ rid: p[0].r.id, tab: p[0].tab, nodeId: p[1].id, kind: 'stunned', from: pos(p[0].r), to: pos(p[0].r), events: [], stun: p[0].r.stun }); return; }
           doAction(p[0], p[1]);
         });
         (w.lasers || []).forEach(function (L) {

@@ -1608,7 +1608,6 @@
     {
       id: 'pr5', lesson: 5, vs: 'race', ch: 1, label: 'れんしゅう5', name: '2人で対戦',
       mode: 'sim',
-      vsRounds: 2,
       roundTurns: 20,
       hitRobots: true,
       stun: 3,
@@ -1619,7 +1618,7 @@
       conds: ['rivalF', 'pathF', 'atGoal'],
       cpu: { '1': [['fwd', 1], ['jump'], ['fwd', 1]], '2': [['fwd', 1], ['jump'], ['attack'], ['fwd', 1]], '3': [['fwd', 1], ['jump'], ['attack'], ['fwd', 1], ['if', '?atGoal', [], [['attack'], ['fwd', 1]]]] },
       uses: '対戦',
-      intro: 'れんしゅうの対戦。まん中の旗に、先に着いた方の勝ち。段は「ジャンプ」でのぼる。2回戦うよ。'
+      intro: 'れんしゅうの対戦。まん中の旗に、先に着いた方の勝ち。段は「ジャンプ」でのぼる。'
     }
   ];
 
@@ -1630,22 +1629,32 @@
       ch: 1,
       name: 'ロボットレース',
       mode: 'sim',
+      sym: 'mirror',
       hitRobots: true,
       stun: 3,
       hitScore: 0,
-      vsRounds: 3,
       roundTurns: 40,
-      h: ['111111111111111', '111111112211111', '111111112211.11', '1133331111...22',
-        '111111111111111', '133331313133331', '111111111111111', '22...1111333311',
-        '11.112211111111', '111112211111111', '111111111111111'],
-      goal: [7, 5],
-      robots: [{ t: 'weapon', at: [0, 10, 0], team: 0 }, { t: 'weapon', at: [14, 0, 2], team: 1 }],
-      helpers: [{ t: 'weapon', at: [3, 2, 1], team: 0 }, { t: 'weapon', at: [11, 8, 3], team: 1 }],
+      // となりどうしでスタート。旗へは下の1マスからしか入れない。かべや台の上を通る道と、下を通る道がある
+      //   どのマップも、作戦を総当たりして「どの作戦にも負けない作戦」がないことを確かめてある（読み合いになる）
+      h: ['333333333', '333313333', '311111113', '311222113', '311222113', '311222113', '311131113', '311111113', '311111113', '333333333'],
+      goal: [4, 1],
+      robots: [{ t: 'weapon', at: [3, 8, 0], team: 0 }, { t: 'weapon', at: [5, 8, 0], team: 1 }],
+      helpers: [{ t: 'weapon', at: [1, 2, 1], team: 0 }, { t: 'weapon', at: [7, 2, 3], team: 1 }],
+      layouts: [
+        { h: ['333333333', '333313333', '311111113', '311222113', '311222113', '311222113', '311131113', '311111113', '311111113', '333333333'],
+          cpu: { '1': [['fwd', 2], ['jump'], ['left'], ['fwd', 1], ['right'], ['fwd', 4]], '2': [['fwd', 2], ['jump'], ['fwd', 3], ['left'], ['fwd', 1], ['right'], ['fwd', 2]], '3': [['fwd', 2], ['jump'], ['fwd', 3], ['left'], ['if', '?rivalF', [['attack']]], ['fwd', 1], ['right'], ['fwd', 2]] },
+          strats: [[['fwd', 2], ['jump'], ['fwd', 3], ['right'], ['if', '?rivalF', [['attack']]], ['fwd', 1], ['left'], ['fwd', 2]], [['fwd', 2], ['jump'], ['fwd', 2], ['right'], ['if', '?rivalF', [['attack']]], ['fwd', 1], ['left'], ['fwd', 3]], [['fwd', 2], ['jump'], ['fwd', 2], ['right'], ['fwd', 1], ['left'], ['fwd', 4]], [['fwd', 2], ['jump'], ['fwd', 3], ['right'], ['fwd', 1], ['left'], ['fwd', 3]]] },
+        { h: ['333333333', '333313333', '311111113', '311333113', '312333213', '311131113', '311111113', '311111113', '311111113', '333333333'],
+          cpu: { '1': [['fwd', 3], ['right'], ['fwd', 1], ['left'], ['jump'], ['left'], ['jump'], ['fwd', 1], ['right'], ['fwd', 3]], '2': [['fwd', 3], ['right'], ['fwd', 1], ['left'], ['jump'], ['fwd', 2], ['left'], ['fwd', 2], ['right'], ['fwd', 2]], '3': [['fwd', 3], ['right'], ['fwd', 1], ['left'], ['jump'], ['fwd', 2], ['left'], ['if', '?rivalF', [['attack']]], ['fwd', 2], ['right'], ['fwd', 2]] },
+          strats: [[['fwd', 3], ['left'], ['fwd', 1], ['right'], ['jump'], ['fwd', 2], ['right'], ['if', '?rivalF', [['attack']]], ['fwd', 2], ['left'], ['fwd', 2]], [['fwd', 3], ['left'], ['fwd', 1], ['right'], ['jump'], ['right'], ['jump'], ['if', '?rivalF', [['attack']]], ['fwd', 1], ['left'], ['fwd', 4]], [['fwd', 3], ['left'], ['fwd', 1], ['right'], ['jump'], ['right'], ['jump'], ['fwd', 1], ['left'], ['fwd', 5]], [['fwd', 3], ['left'], ['fwd', 1], ['right'], ['jump'], ['fwd', 2], ['right'], ['fwd', 2], ['left'], ['fwd', 3]]] },
+        { h: ['333333333', '333313333', '311111113', '312333213', '311131113', '313111313', '311131113', '311111113', '311111113', '333333333'],
+          cpu: { '1': [['fwd', 4], ['right'], ['fwd', 1], ['left'], ['jump'], ['jump'], ['left'], ['fwd', 2], ['right'], ['fwd', 1]], '2': [['fwd', 4], ['right'], ['fwd', 1], ['left'], ['jump'], ['fwd', 1], ['left'], ['attack'], ['right'], ['left'], ['fwd', 2], ['right'], ['fwd', 1]], '3': [['fwd', 4], ['right'], ['fwd', 1], ['left'], ['jump'], ['fwd', 1], ['left'], ['if', '?rivalF', [['attack']]], ['fwd', 2], ['right'], ['fwd', 2]] },
+          strats: [[['fwd', 4], ['left'], ['fwd', 1], ['right'], ['jump'], ['fwd', 1], ['right'], ['if', '?rivalF', [['attack']]], ['fwd', 2], ['left'], ['fwd', 2]], [['fwd', 4], ['left'], ['fwd', 1], ['right'], ['jump'], ['right'], ['jump'], ['if', '?rivalF', [['attack']]], ['fwd', 1], ['left'], ['fwd', 3]], [['fwd', 4], ['left'], ['fwd', 1], ['right'], ['jump'], ['right'], ['jump'], ['fwd', 1], ['left'], ['fwd', 4]], [['fwd', 4], ['left'], ['fwd', 1], ['right'], ['jump'], ['fwd', 1], ['right'], ['fwd', 2], ['left'], ['fwd', 3]]] }],
       palette: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until'],
-      conds: ['rivalF', 'pathF', 'holeF', 'wallF', 'atGoal'],
+      conds: ['rivalF', 'pathF', 'wallF', 'atGoal'],
       helperProg: { '1': [['rep', 10, [['wait', 3], ['attack']]]], '2': [['rep', 20, [['wait', 1], ['attack']]]], '3': [['rep', 40, [['if', '?rivalF', [['attack']], [['wait', 1]]]]]] },
-      cpu: { '1': [['fwd', 3], ['right'], ['jump'], ['fwd', 6], ['left'], ['fwd', 5]], '2': [['right'], ['fwd', 7], ['left'], ['fwd', 5]], '3': [['right'], ['fwd', 7], ['left'], ['fwd', 4], ['if', '?rivalF', [['attack']]], ['fwd', 1], ['if', '?atGoal', [], [['attack'], ['fwd', 1]]]] },
-      intro: 'まん中の旗に、先に着いた方の勝ち。前にいる相手に「こうげき」を当てると、3ターンしびれて止まる。3回戦うよ。'
+      cpu: { '1': [['fwd', 2], ['jump'], ['left'], ['fwd', 1], ['right'], ['fwd', 4]], '2': [['fwd', 2], ['jump'], ['fwd', 3], ['left'], ['fwd', 1], ['right'], ['fwd', 2]], '3': [['fwd', 2], ['jump'], ['fwd', 3], ['left'], ['if', '?rivalF', [['attack']]], ['fwd', 1], ['right'], ['fwd', 2]] },
+      intro: 'となりどうしでスタートして、旗に先に着いた方の勝ち。旗へは、すぐ下のマスからしか入れない。かべや台の上を通るか、下を通るか。前にいる相手に「こうげき」を当てると、3ターンしびれて止まる。遊ぶたびにコースがかわるよ。'
     },
     {
       id: 'v2',
@@ -1653,7 +1662,6 @@
       ch: 4,
       name: '宝さがし',
       mode: 'sim',
-      vsRounds: 3,
       roundTurns: 40,
       inventory: 4,
       h: ['1111111111111', '1111111111111', '1131111111111', '1131111111111',
@@ -1665,13 +1673,22 @@
       robots: [{ t: 'builder', at: [0, 10, 0], team: 0 }, { t: 'builder', at: [12, 0, 2], team: 1 }],
       helpers: [{ t: 'builder', at: [0, 6, 1], team: 0 }, { t: 'builder', at: [12, 4, 3], team: 1 }],
       coins: [[0, 8], [12, 2], [4, 9], [8, 1], [6, 9], [6, 1], [1, 3], [11, 7]],
-      layouts: [{ treasures: [[2, 8, 3], [10, 2, 3], [5, 7, 3], [7, 3, 3], [1, 1, 3], [11, 9, 3]] }, { treasures: [[4, 8, 3], [8, 2, 3], [1, 5, 3], [11, 5, 3], [4, 2, 3], [8, 8, 3]] }, { treasures: [[3, 9, 3], [9, 1, 3], [5, 3, 3], [7, 7, 3], [6, 5, 5]] }],
+      layouts: [
+        { treasures: [[2, 8, 3], [10, 2, 3], [5, 7, 3], [7, 3, 3], [1, 1, 3], [11, 9, 3]],
+        cpu: { '1': [['fwd', 2], ['right'], ['fwd', 1], ['dig', 'front'], ['fwd', 1]], '2': [['fwd', 2], ['right'], ['fwd', 1], ['dig', 'front'], ['fwd', 4], ['left'], ['dig', 'front'], ['fwd', 1], ['left'], ['fwd', 1], ['left'], ['fwd', 2]], '3': [['fwd', 2], ['right'], ['fwd', 1], ['dig', 'front'], ['fwd', 4], ['left'], ['dig', 'front'], ['fwd', 2], ['right'], ['fwd', 1], ['left'], ['fwd', 3], ['right'], ['dig', 'front'], ['fwd', 4], ['left'], ['dig', 'front'], ['fwd', 1], ['right'], ['fwd', 1], ['right'], ['fwd', 6], ['dig', 'front'], ['fwd', 1]] },
+        helperProg: { '1': [['fwd', 1], ['left'], ['fwd', 4], ['dig', 'front'], ['fwd', 1]], '2': [['fwd', 1], ['left'], ['fwd', 4], ['dig', 'front'], ['fwd', 1], ['right'], ['fwd', 10], ['right'], ['fwd', 7], ['dig', 'front'], ['fwd', 1]], '3': [['fwd', 1], ['left'], ['fwd', 4], ['dig', 'front'], ['fwd', 1], ['right'], ['fwd', 6], ['right'], ['fwd', 1], ['dig', 'front'], ['fwd', 2], ['left'], ['fwd', 4], ['right'], ['fwd', 4], ['dig', 'front'], ['fwd', 1]] } },
+        { treasures: [[4, 8, 3], [8, 2, 3], [1, 5, 3], [11, 5, 3], [4, 2, 3], [8, 8, 3]],
+        cpu: { '1': [['fwd', 2], ['right'], ['fwd', 3], ['dig', 'front'], ['fwd', 1]], '2': [['fwd', 2], ['right'], ['fwd', 3], ['dig', 'front'], ['fwd', 4], ['dig', 'front'], ['fwd', 1]], '3': [['fwd', 2], ['right'], ['fwd', 3], ['dig', 'front'], ['fwd', 4], ['dig', 'front'], ['fwd', 2], ['left'], ['fwd', 2], ['right'], ['fwd', 2], ['left'], ['dig', 'front'], ['fwd', 1]] },
+        helperProg: { '1': [['fwd', 2], ['left'], ['fwd', 2], ['right'], ['fwd', 2], ['left'], ['fwd', 1], ['dig', 'front'], ['fwd', 1]], '2': [['fwd', 1], ['left'], ['dig', 'front'], ['fwd', 2], ['right'], ['fwd', 3], ['left'], ['fwd', 1], ['dig', 'front'], ['fwd', 2], ['right'], ['fwd', 2]], '3': [['fwd', 1], ['left'], ['dig', 'front'], ['fwd', 2], ['right'], ['fwd', 3], ['left'], ['fwd', 1], ['dig', 'front'], ['fwd', 1], ['right'], ['fwd', 7], ['right'], ['fwd', 2], ['dig', 'front'], ['fwd', 1]] } },
+        { treasures: [[3, 9, 3], [9, 1, 3], [5, 3, 3], [7, 7, 3], [6, 5, 5]],
+        cpu: { '1': [['fwd', 1], ['right'], ['fwd', 2], ['dig', 'front'], ['fwd', 1]], '2': [['fwd', 1], ['right'], ['fwd', 2], ['dig', 'front'], ['fwd', 5], ['left'], ['fwd', 1], ['dig', 'front'], ['fwd', 1]], '3': [['fwd', 1], ['right'], ['fwd', 2], ['dig', 'front'], ['fwd', 5], ['left'], ['fwd', 1], ['dig', 'front'], ['fwd', 2], ['left'], ['fwd', 1], ['right'], ['dig', 'front'], ['fwd', 1]] },
+        helperProg: { '1': [['fwd', 2], ['left'], ['fwd', 2], ['right'], ['fwd', 3], ['left'], ['dig', 'front'], ['fwd', 1]], '2': [['fwd', 6], ['left'], ['dig', 'front'], ['fwd', 3], ['left'], ['dig', 'front'], ['fwd', 1]], '3': [['fwd', 6], ['left'], ['dig', 'front'], ['fwd', 3], ['left'], ['dig', 'front'], ['fwd', 1], ['right'], ['fwd', 2], ['right'], ['fwd', 3], ['dig', 'front'], ['fwd', 1]] } }],
       palette: ['fwd', 'right', 'left', 'jump', 'place', 'dig', 'wait', 'rep', 'if', 'while', 'until'],
       wheres: ['front', 'below', 'above'],
       conds: ['treasureF', 'pathF', 'wallF', 'holeF'],
       helperProg: { '1': [['fwd', 2], ['dig', 'front'], ['fwd', 3]], '2': [['rep', 4, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]], ['right'], ['rep', 4, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]]], '3': [['rep', 3, [['rep', 5, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]], ['right'], ['fwd', 1], ['right'], ['rep', 5, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]], ['left'], ['fwd', 1], ['left']]]] },
       cpu: { '1': [['fwd', 2], ['right'], ['rep', 6, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]]], '2': [['rep', 4, [['rep', 6, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]], ['right'], ['fwd', 1], ['right'], ['rep', 6, [['if', '?treasureF', [['dig', 'front']]], ['fwd', 1]]], ['left'], ['fwd', 1], ['left']]]], '3': [['rep', 4, [['rep', 10, [['if', '?treasureF', [['dig', 'front']]], ['if', '?pathF', [['fwd', 1]], [['jump']]]]], ['right'], ['fwd', 1], ['right'], ['rep', 10, [['if', '?treasureF', [['dig', 'front']]], ['if', '?pathF', [['fwd', 1]], [['jump']]]]], ['left'], ['fwd', 1], ['left']]]] },
-      intro: '砂の山の下に宝（3）がうまっている。工事ロボで山を「こわす」と宝が出てくるので、その上に進むと取れる。先に取った方のもの。コイン（1）もある。ブロックを置いて、相手の道をふさいでもいい。ラウンドごとに宝の場所がかわるよ。'
+      intro: '砂の山の下に宝（3）がうまっている。工事ロボで山を「こわす」と宝が出てくるので、その上に進むと取れる。先に取った方のもの。コイン（1）もある。ブロックを置いて、相手の道をふさいでもいい。遊ぶたびに宝の場所がかわるよ。'
     },
     {
       id: 'v3',
@@ -1683,7 +1700,6 @@
       stun: 3,
       hitScore: 1,
       breakWalls: true,
-      vsRounds: 3,
       roundTurns: 40,
       h: ['111111.111111', '111121.121111', '111111.111111', '111111.111111',
         '111121.121111', '111111.111111', '111111.111111', '111121.121111',
@@ -1697,7 +1713,7 @@
       palette: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until'],
       conds: ['rivalF', 'targetF', 'pathF', 'holeF', 'wallF'],
       helperProg: { '1': [['fwd', 2], ['left'], ['fwd', 1], ['right'], ['rep', 10, [['attack'], ['wait', 2]]]], '2': [['fwd', 2], ['left'], ['fwd', 1], ['right'], ['rep', 30, [['attack']]]], '3': [['fwd', 2], ['left'], ['fwd', 1], ['right'], ['rep', 30, [['if', '?targetF', [['attack']], [['if', '?rivalF', [['attack']], [['wait', 1]]]]]]]] },
-      cpu: { '1': [['fwd', 2], ['right'], ['fwd', 1], ['left'], ['rep', 10, [['attack'], ['wait', 1]]]], '2': [['fwd', 2], ['right'], ['fwd', 1], ['left'], ['rep', 4, [['attack']]], ['left'], ['fwd', 3], ['right'], ['rep', 4, [['attack']]], ['left'], ['fwd', 3], ['right'], ['rep', 4, [['attack']]]], '3': [['fwd', 2], ['right'], ['fwd', 1], ['left'], ['rep', 3, [['rep', 6, [['if', '?targetF', [['attack']], [['if', '?rivalF', [['attack']]]]]]], ['left'], ['fwd', 3], ['right']]], ['rep', 10, [['if', '?rivalF', [['attack']], [['wait', 1]]]]]] },
+      cpu: { '1': [['fwd', 2], ['right'], ['fwd', 1], ['left'], ['rep', 10, [['attack'], ['wait', 1]]]], '2': [['fwd', 2], ['right'], ['fwd', 1], ['left'], ['rep', 4, [['attack']]], ['left'], ['fwd', 3], ['right'], ['rep', 4, [['attack']]], ['left'], ['fwd', 3], ['right'], ['rep', 4, [['attack']]]], '3': [['right'], ['attack'], ['left'], ['fwd', 2], ['right'], ['fwd', 1], ['left'], ['rep', 4, [['attack']]], ['left'], ['fwd', 3], ['right'], ['rep', 4, [['attack']]], ['left'], ['fwd', 3], ['right'], ['rep', 4, [['attack']]]] },
       intro: '川の向こうの雪だるま（3回当てるとたおれる）を、先に全部たおした方の勝ち。相手のロボットに当てると1点で、3ターンしびれる。雪のかべは1回当てるとこわれる。川に落ちないように！'
     },
     {
@@ -1707,7 +1723,6 @@
       name: '棒たおし',
       mode: 'sim',
       breakWalls: true,
-      vsRounds: 3,
       roundTurns: 50,
       inventory: 6,
       h: ['111111111111111', '111111131111111', '111111111111111', '111113111311111',

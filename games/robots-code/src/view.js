@@ -258,7 +258,7 @@ var VIEW = (function () {
     robots.forEach(function (r) { root.remove(r.group); });
     clearGroup(blockGroup); clearGroup(markerGroup); clearGroup(fxGroup);
     meshesByType = {}; cargoMeshes = {}; switchMeshes = []; goalObjs = []; particles = []; anims = [];
-    robots = []; enemies = {}; rocks = {}; magmaMeshes = {}; ghosts = []; defendObj = null; coinObjs = {}; depotObjs = []; turretObjs = {};
+    robots = []; enemies = {}; rocks = {}; magmaMeshes = {}; ghosts = []; defendObj = null; coinObjs = {}; depotObjs = []; turretObjs = {}; tapGroup = null;
     focus = Math.min(focus, (world.robots || [1]).length - 1);
     rebuildBlocks();
     buildDecor(world, opt.busy || {});
@@ -386,7 +386,7 @@ var VIEW = (function () {
       var lz = makeLabel('z ↓', '#2fae6a', '#ffffff', 0.46); lz.position.set(-0.6, gy + 0.2, D + 0.4); markerGroup.add(lz);
     }
     if (world.defend) {
-      defendObj = makeFlag(); defendObj.position.set(world.defend.x + 0.5, world.top(world.defend.x, world.defend.z), world.defend.z + 0.5); markerGroup.add(defendObj);
+      defendObj = makeBase(); defendObj.position.set(world.defend.x + 0.5, world.top(world.defend.x, world.defend.z), world.defend.z + 0.5); markerGroup.add(defendObj);
     }
     // 実践モード：コイン・タレット置き場・敵の出口
     (world.coins || []).forEach(function (k) {
@@ -487,6 +487,17 @@ var VIEW = (function () {
     g.add(head); g.userData.head = head;
     return g;
   }
+  // きょてん：小さなとりで（旗だとゴールに見えるので）。上に「きょてん」の名札
+  function makeBase() {
+    var g = new T.Group();
+    g.add(box(0.78, 0.42, 0.78, 0xc9b48a, 0, 0.21, 0));
+    [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]].forEach(function (q) { g.add(box(0.22, 0.62, 0.22, 0xa8946a, q[0], 0.31, q[1])); g.add(box(0.26, 0.08, 0.26, 0x6a5a3a, q[0], 0.66, q[1])); });
+    g.add(box(0.26, 0.3, 0.06, 0x5a3a1a, 0, 0.15, 0.4));
+    g.add(box(0.04, 0.5, 0.04, 0xdfe6f5, 0, 0.67, 0));
+    g.add(box(0.3, 0.18, 0.03, 0x3d8bff, 0.16, 0.82, 0));
+    var lb = makeLabel('きょてん', '#2a6b3a', '#ffffff', 0.42); lb.position.set(0, 1.35, 0); g.add(lb);
+    return g;
+  }
   function makeFlag() {
     var g = new T.Group();
     g.add(box(0.06, 1.3, 0.06, 0xdfe6f5, 0, 0.65, 0));
@@ -536,7 +547,7 @@ var VIEW = (function () {
       if (h < 1 || h !== minH || blocks[x + ',' + (h - 1) + ',' + z] !== 'grass') continue;
       if (blocks[x + ',' + h + ',' + z]) continue;
       if (busy[x + ',' + z] || r() > (st && st.arena ? 0.16 : 0.28)) continue;
-      var d = st && st.arena ? 'flower' : S.decor; // じっせんモードはどこでも歩くので、じゃまに見えるかざりは置かない
+      var d = 'flower'; // マスの上には、通れないものに見えるかざり（木など）は置かない。小さな花だけ
       if (d === 'flower') {
         var f = box(0.12, 0.12, 0.12, cols[Math.floor(r() * cols.length)], x + 0.2 + r() * 0.6, h + 0.12, z + 0.2 + r() * 0.6);
         add(f); add(box(0.04, 0.12, 0.04, 0x2f8f3a, f.position.x, h + 0.05, f.position.z));
@@ -913,7 +924,7 @@ var VIEW = (function () {
       if (nPtr() === 0) {
         if (g && g.mode === 'rot' && g.moved < 10) {
           var now = performance.now();
-          if (now - lastTap < 320) { resetView(); lastTap = 0; } else lastTap = now;
+          if (now - lastTap < 320) { resetView(); lastTap = 0; } else { lastTap = now; pickCell(e); }
         } else if (g) { cam.azGoal = snapAz(cam.az); }
         gest = null;
         kick(900);
@@ -945,6 +956,55 @@ var VIEW = (function () {
     camera.lookAt(cam.target);
     return Math.abs(cam.azGoal - cam.az) > 0.002 || Math.abs(cam.elGoal - cam.el) > 0.002 || Math.abs(cam.uzGoal - cam.uz) > 0.002 || cam.pan.distanceTo(cam.panGoal) > 0.01;
   }
+  /* ---------- タップしたマスをしらべる（ロボットから何マスかを数えて見せる） ---------- */
+  var tapCb = null, tapGroup = null;
+  function onTap(cb) { tapCb = cb; }
+  function pickCell(e) {
+    if (!tapCb || titleMode) return;
+    var cv = renderer.domElement, rect = cv.getBoundingClientRect();
+    var v = new T.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    var rc = new T.Raycaster(); rc.setFromCamera(v, camera);
+    var hits = rc.intersectObjects([blockGroup, markerGroup].concat(robots.map(function (r) { return r.group; })), true).filter(function (h) { return h.object.visible && !(h.object.isSprite); });
+    if (!hits.length) return;
+    var hp = hits[0].point, n = hits[0].face ? hits[0].face.normal.clone().transformDirection(hits[0].object.matrixWorld) : new T.Vector3(0, 1, 0);
+    var x = Math.floor(hp.x - n.x * 0.02), z = Math.floor(hp.z - n.z * 0.02);
+    if (x < 0 || z < 0 || x >= W || z >= D) return;
+    tapCb(x, z);
+  }
+  function topAt(x, z) { var t = -1; for (var k in blocks) { var p = k.split(','); if (+p[0] === x && +p[2] === z && +p[1] > t) t = +p[1]; } return t; }
+  function cellInfo(x, z) {
+    var t = topAt(x, z), R = robots[focus], o = [];
+    var at = function (g) { return g && Math.floor(g.position.x) === x && Math.floor(g.position.z) === z; };
+    robots.forEach(function (r, i) { if (r.group.visible && r.pos && r.pos.x === x && r.pos.z === z) o.push(i === focus ? 'me' : 'robot'); });
+    for (var k in enemies) if (enemies[k].pos ? enemies[k].pos.x === x && enemies[k].pos.z === z : at(enemies[k].group)) o.push('enemy');
+    for (var k2 in rocks) if (at(rocks[k2].group)) o.push(rocks[k2].target ? 'vt' : rocks[k2].exact ? 'crystal' : 'rock');
+    for (var k3 in coinObjs) if (at(coinObjs[k3])) o.push(coinObjs[k3].xmark ? 'treasure' : 'coin');
+    goalObjs.forEach(function (g) { if (at(g)) o.push('goal'); });
+    if (at(defendObj)) o.push('base');
+    for (var k4 in cargoMeshes) if (at(cargoMeshes[k4])) o.push('cargo');
+    return { x: x, z: z, top: t, block: t >= 0 ? blocks[x + ',' + t + ',' + z] : null, objs: o, robot: R && R.pos ? { x: R.pos.x, z: R.pos.z, y: R.pos.y, d: R.pos.d } : null };
+  }
+  // ロボットから、前へ f・右へ r マスを、数字つきで見せる
+  function markTap(x, z, f, r, d) {
+    clearTap();
+    tapGroup = new T.Group(); fxGroup.add(tapGroup);
+    var R = robots[focus], DXs = [0, 1, 0, -1], DZs = [-1, 0, 1, 0];
+    var put = function (cx, cz, txt, col) {
+      var y = topAt(cx, cz) + 1; if (y < 0) y = 0;
+      var tile = new T.Mesh(new T.PlaneGeometry(0.86, 0.86), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, depthWrite: false }));
+      tile.rotation.x = -Math.PI / 2; tile.position.set(cx + 0.5, y + 0.03, cz + 0.5); tapGroup.add(tile);
+      if (txt) { var lb = makeLabel(txt, '#ffffff', '#13204a', 0.38); lb.position.set(cx + 0.5, y + 0.45, cz + 0.5); tapGroup.add(lb); }
+    };
+    if (R && R.pos) {
+      var cx = R.pos.x, cz = R.pos.z, sf = f < 0 ? -1 : 1, i;
+      for (i = 1; i <= Math.abs(f); i++) { cx += DXs[d] * sf; cz += DZs[d] * sf; put(cx, cz, String(i), 0x3d8bff); }
+      var rd = (d + 1) % 4, sr = r < 0 ? -1 : 1;
+      for (i = 1; i <= Math.abs(r); i++) { cx += DXs[rd] * sr; cz += DZs[rd] * sr; put(cx, cz, String(i), 0xff9a3d); }
+    }
+    put(x, z, null, 0xffe066);
+    kick(400);
+  }
+  function clearTap() { if (tapGroup) { fxGroup.remove(tapGroup); tapGroup = null; kick(200); } }
   function setCutaway(on) { cutaway = on; rebuildBlocks(); kick(300); }
 
   /* ---------- 描画ループ ---------- */
@@ -1493,6 +1553,6 @@ var VIEW = (function () {
     init: init, setHost: setHost, resize: resize, build: build, play: play, rotate: rotate,
     setCutaway: setCutaway, isCutaway: isCutaway, celebrate: celebrate, setRobotSkin: setRobotSkin,
     kick: kick, getRobotPos: getRobotPos, fitCamera: fitCamera, stopTitle: stopTitle, setInteractive: setInteractive, resetView: resetView,
-    setFocus: setFocus, flashRobot: flashRobot
+    setFocus: setFocus, flashRobot: flashRobot, onTap: onTap, cellInfo: cellInfo, markTap: markTap, clearTap: clearTap
   };
 })();
