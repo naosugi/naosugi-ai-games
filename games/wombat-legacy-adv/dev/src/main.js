@@ -951,7 +951,9 @@ async function ask(o) { // 三択で考える
     await run(o.bad || [['mother', 'その考えは、記録と合いません。']]); await softPenalty();
   }
 }
+let justShown = null; // 審査で正解として出したばかりの証拠。決着で同じ証拠を問う所は、もう一度出させない
 async function showEv(o) { // 証言の外で証拠を示す
+  if (justShown && [].concat(o.ev).includes(justShown)) { logPush('sys', '示した記録：' + EVID[justShown].name); justShown = null; return; }
   PROMPT = { type: 'show', ev: o.ev };
   for (; ;) {
     speaker = o.who || 'mother'; setBox(speaker, o.q, false);
@@ -1172,7 +1174,7 @@ async function present(id) {
   logPush('sys', '提出：' + EVID[id].name + '（' + CT.lines[CT.i].t + '）');
   await presentCut();
   if (R.ans.some(([l, e]) => l === k && e === id)) {
-    await run(R.win);
+    justShown = id; await run(R.win); justShown = null;
     await verdictStamp(R.stamp || '訂正');
     const res = CT.res; CT = null; refreshMid(); res(); return;
   }
