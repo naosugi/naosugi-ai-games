@@ -49,6 +49,7 @@
     laser: 'レーザーに当たった',
     tooMuch: '1回にためられるエネルギーの数をこえた（減らして、ためたよ）',
     crash: 'ロボットどうしがぶつかった',
+    stunned: 'しびれて動けない',
     deep: '関数の呼び出しが深すぎる',
     noTries: 'ためせる回数をこえてしまった',
     wrongCode: '暗号の答えがちがった',
@@ -183,7 +184,7 @@
 
   /* ---------- ステージの形をそろえる ---------- */
   function robotsOf(st) {
-    if (st.robots) return st.robots.map(function (r) { return { t: r.t, x: r.at[0], z: r.at[1], d: r.at[2] || 0 }; });
+    if (st.robots) return st.robots.map(function (r) { return { t: r.t, x: r.at[0], z: r.at[1], d: r.at[2] || 0, team: r.team, helper: !!r.helper }; });
     return [{ t: st.robot || 'carrier', x: st.start[0], z: st.start[1], d: st.start[2] || 0 }];
   }
   // プログラムのタブ
@@ -224,6 +225,12 @@
   }
   function K(x, y, z) { return x + ',' + y + ',' + z; }
   function variant(st, vi) {
+    if (vi != null && st.layouts && st.layouts[vi]) {
+      // 対戦：ラウンドごとにちがう配置（宝の場所など）
+      var o0 = {}; for (var k0 in st) o0[k0] = st[k0];
+      var t0 = st.layouts[vi]; for (var k1 in t0) o0[k1] = t0[k1];
+      return o0;
+    }
     if (vi == null || !st.tests || !st.tests[vi]) return st;
     var o = {}; for (var k in st) o[k] = st[k];
     var t = st.tests[vi]; for (var k2 in t) o[k2] = t[k2];
@@ -287,6 +294,10 @@
     (st.lasers || []).forEach(function (g) { w.lasers = w.lasers || []; w.lasers.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
     (st.gates || []).forEach(function (g) { w.gates = w.gates || []; w.gates.push({ x: g[0], z: g[1], y: top(g[0], g[1]), p: g[2], open: g[3] }); });
     if (st.defend) w.defend = { x: st.defend[0], z: st.defend[1], turns: st.defend[2] };
+    if (st.vs && st.treasures) {
+      // うまった宝：上に砂の山がある。ほってから入ると取れる
+      w.coins = st.treasures.map(function (c, i) { var y = top(c[0], c[1]); w.blocks[K(c[0], y, c[1])] = 'sand'; return { id: i, x: c[0], z: c[1], y: y, val: c[2] || 3, got: false, buried: true }; });
+    } else if (st.vs && st.coins) w.coins = st.coins.map(function (c, i) { return { id: i, x: c[0], z: c[1], y: top(c[0], c[1]), val: c[2] || 1, got: false }; });
     if (st.arena) {
       w.arena = true;
       w.coins = (st.coins || []).map(function (c, i) { return { id: i, x: c[0], z: c[1], y: top(c[0], c[1]), val: c[2] || 3, got: false }; });
@@ -304,9 +315,16 @@
       w.enemies.push(en);
     });
     w.robots = robotsOf(st).map(function (r, i) {
-      return { id: i, t: r.t, x: r.x, y: top(r.x, r.z), z: r.z, d: r.d, carry: null, alive: true };
+      return { id: i, t: r.t, x: r.x, y: top(r.x, r.z), z: r.z, d: r.d, carry: null, alive: true, team: r.team || 0, helper: r.helper, stun: 0 };
     });
     w.robot = w.robots[0];
+    // 2人の対戦：チームごとのとくてん・ブロック、的（雪だるま・棒）、うまった宝
+    if (st.vs) {
+      w.vs = st.vs; w.score = [0, 0]; w.invT = [st.inventory || 0, st.inventory || 0]; w.winner = null; w.goalT = null;
+      (st.vsTargets || []).forEach(function (t) {
+        w.rocks.push({ id: w.rocks.length, x: t[0], z: t[1], y: top(t[0], t[1]), hp: t[2], max: t[2], exact: false, alive: true, owner: t[3], target: st.vs === 'pole' ? 'pole' : 'snowman' });
+      });
+    }
     if (root.SIMX && root.SIMX.load) root.SIMX.load(w, st);
     return w;
   }
@@ -402,6 +420,11 @@
         if (!inMap(x, z)) return null;
         var e = enemyAt(x, r.y, z); if (e) return { kind: 'enemy', o: e, dist: k };
         var rk = rockAt(x, r.y, z); if (rk) return { kind: 'rock', o: rk, dist: k };
+        if (w.vs) {
+          // 対戦：ロボットは雪玉を止める（雪合戦・レースでは当たるとしびれる）
+          var rb = robotAt(x, r.y, z, r); if (rb) return { kind: 'robot', o: rb, dist: k };
+          var bt = block(x, r.y, z); if (bt) return st.breakWalls && breakable(bt) ? { kind: 'wall', o: { id: K(x, r.y, z), x: x, y: r.y, z: z, t: bt }, dist: k } : null;
+        }
         if (block(x, r.y, z) || cargoAt(x, r.y, z)) return null;
       }
       return null;
@@ -437,6 +460,8 @@
         case 'holeF': { if (!inMap(f.x, f.z)) return true; if (solid(f.x, r.y, f.z)) return false; var ly = landY(f.x, r.y, f.z); return ly === null || ly < r.y; }
         case 'pathF': if (!inMap(f.x, f.z) || solid(f.x, r.y, f.z)) return false; return landY(f.x, r.y, f.z) === r.y;
         case 'enemyF': tg = target(r); return !!(tg && tg.kind === 'enemy');
+        case 'rivalF': tg = target(r); return !!(tg && tg.kind === 'robot' && tg.o.team !== r.team); // 前（5マス先まで）に相手のロボット
+        case 'treasureF': var tf = front(r); return (w.coins || []).some(function (k) { return !k.got && k.buried && k.x === tf.x && k.z === tf.z; });
         case 'rockF': return !!rockAt(f.x, r.y, f.z);
         case 'targetF': return !!target(r);
         case 'cargoF': return !!cargoAt(f.x, r.y, f.z);
@@ -558,6 +583,7 @@
       return r.value || 0;
     }
     function runWeapon(ctx, tgt) {
+      if (w.vs) return { E: st.power || 1, moved: false }; // 対戦は ⚡ビームのプログラムなし（いつも同じ強さ）
       var sv = { e: ctx.energy, t: ctx.tgt };
       ctx.energy = 0; ctx.tgt = tgt;
       var it = gList(ctx, proj.weapon || []), r = it.next();
@@ -566,6 +592,26 @@
       return { E: E2, moved: !r.done };
     }
 
+    // 対戦の当たり：ロボット（しびれる）・かべ（こわれる）・相手の的（雪だるま・棒）
+    function vsHit(r, tg, ev) {
+      var o = tg.o, me = r.team;
+      if (tg.kind === 'robot') {
+        if (st.hitRobots && o.team !== me) { o.stun = st.stun || 3; ev.stun = o.id; w.score[me] += st.hitScore || 0; ev.team = me; ev.score = w.score.slice(); }
+        else ev.blocked = 1;
+        return;
+      }
+      if (tg.kind === 'wall') { delete w.blocks[o.id]; ev.wall = 1; ev.x = o.x; ev.y = o.y; ev.z = o.z; ev.block = o.t; return; }
+      if (tg.kind === 'rock' && o.owner != null) {
+        if (o.owner === me) { ev.blocked = 1; return; }
+        o.hp -= 1; ev.dmg = 1; ev.hp = o.hp;
+        if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; w.score[me] += st.vs === 'pole' ? 10 : 3; }
+        else if (st.vs === 'pole') w.score[me] += 1;
+        ev.team = me; ev.score = w.score.slice();
+        return;
+      }
+      if (tg.kind === 'rock') { o.hp -= 1; ev.dmg = 1; ev.hp = o.hp; if (o.hp <= 0) { o.hp = 0; o.alive = false; ev.killed = 1; } return; }
+      ev.blocked = 1;
+    }
     /* ---- 1つの動作 ---- */
     function fail(act, code) {
       if (MINOR[code]) {
@@ -574,9 +620,11 @@
         throw SKIP;
       }
       act.fail = code; act.reason = REASONS[code];
+      if (w.vs && act.rid != null && w.robots[act.rid]) { act.retire = 1; throw RETIRE; } // 対戦：そのロボットだけリタイア
       result = { status: 'fail', code: code, reason: REASONS[code], nodeId: act.nodeId, tab: act.tab, rid: act.rid };
       throw STOP;
     }
+    var RETIRE = { retire: true };
     H.fail = fail;
     function stepInto(act, r, f) {
       r.x = f.x; r.z = f.z;
@@ -588,8 +636,9 @@
       if (w.magma[K(r.x, r.y, r.z)]) fail(act, 'magma');
     }
     var DO = {
-      fwd: function (act, r) {
+      fwd: function (act, r, n, ctx) {
         act.kind = 'move';
+        if (ctx && ctx.blockMove) { ctx.blockMove = false; fail(act, 'bumpRobot'); }
         var f = front(r);
         if (!inMap(f.x, f.z)) fail(act, 'out');
         if (enemyAt(f.x, r.y, f.z)) fail(act, 'enemyHit');
@@ -597,8 +646,9 @@
         if (robotAt(f.x, r.y, f.z, r)) fail(act, 'bumpRobot');
         stepInto(act, r, f);
       },
-      jump: function (act, r) {
+      jump: function (act, r, n, ctx) {
         act.kind = 'jump';
+        if (ctx && ctx.blockMove) { ctx.blockMove = false; fail(act, 'bumpRobot'); }
         var f = front(r);
         if (!inMap(f.x, f.z)) fail(act, 'out');
         if (!solid(f.x, r.y, f.z) && !robotAt(f.x, r.y, f.z, r)) { if (enemyAt(f.x, r.y, f.z)) fail(act, 'enemyHit'); stepInto(act, r, f); return; }
@@ -655,6 +705,7 @@
       place: function (act, r, n) {
         act.kind = 'place';
         var f = front(r), y = n.where === 'below' ? r.y - 1 : n.where === 'above' ? r.y + 1 : r.y;
+        if (w.vs) w.inv = w.invT[r.team];
         var buy = w.arena && w.inv <= 0 && w.bcost;
         if (w.inv <= 0 && !buy) fail(act, 'noBlocks');
         if (!inMap(f.x, f.z) || y < 0 || y > MAX_Y) fail(act, 'cantPlace');
@@ -668,6 +719,7 @@
         w.blocks[K(f.x, y, f.z)] = 'placed';
         if (w.magma[K(f.x, y, f.z)]) { delete w.magma[K(f.x, y, f.z)]; act.events.push({ type: 'unmagma', x: f.x, y: y, z: f.z }); }
         w.inv--;
+        if (w.vs) w.invT[r.team] = w.inv;
         act.events.push({ type: 'place', x: f.x, y: y, z: f.z, block: 'placed', inv: w.inv });
       },
       dig: function (act, r, n) {
@@ -700,6 +752,7 @@
         var o = tg.o, ev = { type: 'beam', dist: tg.dist, E: wres.E, kind: tg.kind, id: o.id };
         act.events.push(ev);
         if (wres.E <= 0) { ev.blocked = 1; fail(act, 'noPower'); }
+        if (w.vs) { vsHit(r, tg, ev); return; }
         if (tg.kind === 'rock') {
           if (o.exact && o.hidden && wres.E !== o.hp) {
             // ナゾのクリスタル：はね返るけど「もっと大きい／小さい」を教えてくれる（できなかった命令にはしない）
@@ -1148,15 +1201,24 @@
       cur.acts.push(act);
       EVM = {};
       try { (DO[node.op] || DO.wait)(act, r, node, ctx); }
-      catch (e) { if (hasKey(EVM)) act.wconds = EVM; if (e !== SKIP) { act.to = pos(r); throw e; } }
+      catch (e) {
+        if (hasKey(EVM)) act.wconds = EVM;
+        if (e === RETIRE) { act.to = pos(r); r.alive = false; ctx.done = true; return; }
+        if (e !== SKIP) { act.to = pos(r); throw e; }
+      }
       if (hasKey(EVM)) act.wconds = EVM;
       act.to = pos(r);
       w.switches.forEach(function (s, i) {
         if (!s.on && s.x === r.x && s.y === r.y && s.z === r.z) { s.on = true; act.events.push({ type: 'switch', i: i }); }
       });
       (w.coins || []).forEach(function (k) {
-        if (!k.got && k.x === r.x && k.z === r.z && k.y === r.y) { k.got = true; w.points += k.val; w.earned += k.val; w.coinN = (w.coinN || 0) + 1; act.events.push({ type: 'coin', id: k.id, val: k.val, pts: w.points }); }
+        if (!k.got && k.x === r.x && k.z === r.z && k.y === r.y) {
+          k.got = true;
+          if (w.vs) { w.score[r.team] += k.val; act.events.push({ type: 'coin', id: k.id, val: k.val, team: r.team, score: w.score.slice() }); return; }
+          w.points += k.val; w.earned += k.val; w.coinN = (w.coinN || 0) + 1; act.events.push({ type: 'coin', id: k.id, val: k.val, pts: w.points });
+        }
       });
+      if (w.vs === 'race' && w.goalT == null && w.goals.some(function (g) { return g.x === r.x && g.z === r.z; })) { w.goalT = r.team; act.events.push({ type: 'vsGoal', team: r.team }); }
       if (w.onAct) w.onAct(act, r, H);
     }
 
@@ -1171,8 +1233,13 @@
       if (!result && checkClear()) result = { status: 'clear' };
       while (!result) {
         var pending = [];
+        var stunned = [];
         if (simMode) {
-          ctxs.forEach(function (ctx) { var n = nextAction(ctx); if (n) pending.push([ctx, n]); });
+          ctxs.forEach(function (ctx) {
+            if (!ctx.r.alive) return;
+            if (ctx.r.stun > 0) { ctx.r.stun--; stunned.push(ctx.r); return; } // しびれているあいだはプログラムが止まる
+            var n = nextAction(ctx); if (n) pending.push([ctx, n]);
+          });
         } else {
           while (seqIdx < ctxs.length) {
             var n2 = nextAction(ctxs[seqIdx]);
@@ -1187,7 +1254,8 @@
           if (!startRound(R + 1)) break;
           continue;
         }
-        if (!pending.length && !st.waves) {
+        if (w.vs && !pending.length && !stunned.length) { result = { status: 'vsEnd' }; break; }
+        if (!pending.length && !st.waves && !w.vs) {
           if (!dynamic() || idle >= idleMax) { result = { status: 'incomplete', code: whyNot(), reason: '' }; result.reason = REASONS[result.code]; break; }
           idle++;
         }
@@ -1195,6 +1263,7 @@
         if (w.turn > MAX_TURNS) { w.turn--; result = { status: 'limit', code: 'limit', reason: REASONS.limit }; break; }
         cur = { turn: w.turn, acts: [], en: [], ev: [], tacts: [], idle: !pending.length, round: R };
         records.push(cur);
+        stunned.forEach(function (r) { cur.acts.push({ rid: r.id, tab: 'r' + r.id, kind: 'stunned', from: pos(r), to: pos(r), events: [], stun: r.stun }); });
         stepSpawns();
         if (simMode && pending.length > 1) {
           var tgs = {};
@@ -1202,15 +1271,23 @@
             var r = p[0].r, op = p[1].op;
             if (op !== 'fwd' && op !== 'jump') return;
             var f = front(r), kk = f.x + ',' + f.z;
+            if (tgs[kk] && w.vs) { p[0].blockMove = true; tgs[kk].blockMove = true; return; } // 対戦：同じマスに入ろうとしたら、どちらも止まる
             if (tgs[kk]) {
               cur.acts.push({ rid: r.id, tab: p[0].tab, nodeId: p[1].id, kind: 'move', from: pos(r), to: pos(r), events: [], fail: 'crash', reason: REASONS.crash });
               result = { status: 'fail', code: 'crash', reason: REASONS.crash, nodeId: p[1].id, tab: p[0].tab, rid: r.id };
               throw STOP;
             }
-            tgs[kk] = 1;
+            tgs[kk] = p[0];
           });
         }
-        pending.forEach(function (p) { doAction(p[0], p[1]); });
+        if (w.vs) {
+          // 対戦：同じターンでは、先に「こうげき」など、そのあとで「進む」。しびれたロボットはそのターンもう動かない
+          pending.sort(function (a, b) { var ma = a[1].op === 'fwd' || a[1].op === 'jump' ? 1 : 0, mb = b[1].op === 'fwd' || b[1].op === 'jump' ? 1 : 0; return ma - mb; });
+        }
+        pending.forEach(function (p) {
+          if (w.vs && p[0].r.stun > 0 && (p[1].op === 'fwd' || p[1].op === 'jump')) { cur.acts.push({ rid: p[0].r.id, tab: p[0].tab, nodeId: p[1].id, kind: 'stunned', from: pos(p[0].r), to: pos(p[0].r), events: [], stun: p[0].r.stun }); return; }
+          doAction(p[0], p[1]);
+        });
         (w.lasers || []).forEach(function (L) {
           if ((w.turn % L.p) === L.open) return;
           var r = robotAt(L.x, L.y, L.z);
@@ -1221,6 +1298,13 @@
         stepEnemies();
         if (w.onTurn) w.onTurn(cur, H);
         if (w.arena) cur.pts = w.points;
+        if (w.vs) {
+          cur.score = w.score.slice();
+          var vsOver = w.goalT != null || w.turn >= (st.roundTurns || 60);
+          if (st.vsTargets) [0, 1].forEach(function (tm) { if (!w.rocks.some(function (o) { return o.alive && o.owner === tm; })) vsOver = true; });
+          if (st.treasures && w.coins.every(function (k) { return k.got; })) vsOver = true;
+          if (vsOver) { result = { status: 'vsEnd' }; break; }
+        }
         if (st.waves && waveOver()) {
           // ウェーブをのりきった
           w.waveDone = R + 1; cur.waveEnd = R + 1;
@@ -1239,6 +1323,17 @@
     }
     if (w.arena) result.arena = { start: w.start, cost: w.cost, spent: w.spent, earned: w.earned, final: w.points, coins: w.coinN, kills: w.kills, broke: w.broke, turrets: w.turrets.length, bought: w.bought, roundCost: w.roundCost, owned: w.owned };
     result.round = result.round != null ? result.round : R;
+    if (w.vs) {
+      // かち負け：レースは先にゴール、的があるときは全部たおした方、ほかはとくてんの多い方
+      var sc = w.score, win = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
+      if (st.vs === 'race') win = w.goalT != null ? w.goalT : -1;
+      if (st.vsTargets) {
+        var left = [0, 1].map(function (tm) { return w.rocks.filter(function (o) { return o.alive && o.owner === tm; }).length; });
+        if (left[0] === 0 && left[1] > 0) win = 1; else if (left[1] === 0 && left[0] > 0) win = 0;
+      }
+      if (result.status === 'fail') win = w.robots[result.rid] ? 1 - w.robots[result.rid].team : -1;
+      result.vs = { score: sc.slice(), winner: win, turns: w.turn };
+    }
     result.turns = w.turn;
     result.blocks = projectBlocks(st, proj);
     result.warnings = warnings;

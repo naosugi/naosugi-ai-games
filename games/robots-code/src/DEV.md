@@ -52,3 +52,12 @@
 - `waves:[{spawns:[[ウェーブの始めからのターン,x,z,種類,強さ]], turns}]` ウェーブ。`rounds` はウェーブのないステージで出発できる回数。`model` `alt` `ng` はラウンドごとのプログラムの配列にできる（`SIM.modelRounds`）。`SIM.run(st, 今のプログラム, null, のりきったラウンドのプログラムの配列)`。ラウンドが終わると `result.status` は `roundEnd`、記録には `round`
 - コストは持ち物式（`SIM.opCounts` `SIM.ownedOps` `SIM.extraCost`）
 - `alt`（ほかの答え。クリアできること）`ng`（`[プログラム, 説明]`。クリアできてはいけない）を `verify.js` が確かめる。模範解答のスコアが画面の「めやす」になる
+
+## 2人であそぶステージ（`COOPS` `VERSUS`）
+- 協力（`COOPS`）はじっせんのステージと同じ書き方に `coop:true`。ロボットのタブを順に 🔵🔴 の2人に分ける
+- 対戦（`VERSUS`）：`vs`（`race` `treasure` `snow` `pole`）`vsRounds`（何回戦か）。`robots` に `team`（0 か 1）。マップと `robots` は点対称にする（`verify.js` が確かめる）
+- `vsTargets:[[x,z,hp,チーム]]` 雪だるま・棒（`vs` が `pole` なら棒）。`hitRobots`（相手のロボットに当たるとしびれる。`stun` ターン）`breakWalls`（雪のかべ `n` をこわせる）`hitScore`
+- `treasures:[[x,z,値]]` 砂の下の宝（工事ロボが「こわす」とコインになる）。`layouts:[{treasures,coins}]` はラウンドごとの置き場所（`SIM.variant` の `vi` でえらぶ）
+- `helpers:[{t,at,team}]` と `helperProg:{1,2,3}` おたすけロボ、`cpu:{1,2,3}` CPU（チーム1のプログラム。ロボットが2台なら `{r2,r3}` の形）
+- 結果は `result.vs`（`score:[0,1]`・`winner`（0・1・引き分けは -1）・`turns`）。すべてのプログラムが終わったら `status` は `vsEnd`。記録の `score` は1ターンごとの点
+
