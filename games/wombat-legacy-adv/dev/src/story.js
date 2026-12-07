@@ -73,7 +73,7 @@ export const MAPS = {
   },
   e1b: {
     layers: ['最新ログ', '業務端末', '制御記録', '削除済み領域'],
-    grid: ['ssssss', 'ssrssF', 'sAssss', 'ssssBs', 'rsHssr', 'GsRsss', 'ssssrs', 'rrrrrr'],
+    grid: ['ssssss', 'ssrsss', 'sAssss', 'sFssBs', 'rsHssr', 'GsRsss', 'ssssrs', 'rrrrrr'],
     items: { A: 'notice', B: 'memo', F: 'f_wall', G: 'f_keys', H: 'f_duty' }, room: 'control',
   },
   e2a: {
@@ -88,11 +88,11 @@ export const MAPS = {
   },
   e3a: {
     layers: ['公式発表', '官邸の文書', '決裁の記録', '削除済み領域'],
-    grid: ['ssssss', 'Fsssrs', 'ssssAs', 'ssssss', 'ssrssG', 'sssRss', 'sssssC', 'rrrrrr'],
+    grid: ['ssssss', 'ssssrs', 'ssssAs', 'sGssss', 'ssrssF', 'sssRss', 'sssssC', 'rrrrrr'],
     items: { A: 'draft', C: 'diary', F: 'f_pen', G: 'f_menu' }, room: 'residence',
   },
   e3b: {
-    layers: ['軍の広報', '偵察の記録', '情報網', '削除済み領域'],
+    layers: ['軍の広報', '国防AIの記録', '情報網', '削除済み領域'],
     grid: ['ssssss', 'ssFsss', 'sAssss', 'ssssrs', 'srssss', 'ssssRs', 'Gsssss', 'rrrrrr'],
     items: { A: 'requisition', F: 'f_map', G: 'f_mug' }, room: 'intel',
   },
@@ -103,7 +103,7 @@ export const MAPS = {
   },
   e4b: {
     layers: ['住人の記録', '行政の記録', '保守の記録', '別邸の記録'],
-    grid: ['ssssss', 'ssssFs', 'sGssPs', 'sBssrs', 'sAssss', 'srssss', 'ssssRs', 'rrrrrr'],
+    grid: ['ssssss', 'ssssFs', 'ssssPs', 'sBssrs', 'sAssss', 'srssss', 'sGssRs', 'rrrrrr'],
     items: { A: 'maint', B: 'alloc', F: 'f_drawing', G: 'f_garden', P: 'f_petition' }, room: 'villa',
   },
   e4c: {
@@ -142,7 +142,7 @@ export const ITEMS = {
   shelter: { lines: [['ai', '市の決まりの記録です。'], ['ai', '避難所を開くときは、[[市内の計算施設の電力]]を回して使う、とあります。'], ['me', 'でんき、まわす。']], ev: 'shelter' },
   f_notice: { lines: [['ai', '市の告知の記録です。「報告AIの導入で、市長の決裁が速くなりました」。'], ['me', 'はやい。'], ['ai', '速くなった分、市長が読む量は減りました。']] },
   draft: { lines: [['ai', '全権委任の演説の草稿です。'], ['ai', '作成は[[国防AI]]。閣下の直しは、句読点の3か所だけです。'], ['me', 'てん、まる、てん。', 'think']], ev: 'draft' },
-  f_pen: { lines: [['ai', '閣下の万年筆の、インクの補充の記録です。'], ['ai', '委任の年を最後に、補充がありません。'], ['me', 'ほじゅう、なし。', 'think']] },
+  f_pen: { lines: [['ai', '閣下の万年筆の、インクの補充の記録です。「決裁の署名用」とあります。'], ['ai', '補充は、年ごとに間があいて、委任から3年目が最後です。'], ['me', 'インクが、へらなくなった。', 'think']] },
   requisition: { lines: [['ai', '国防AIが徴用した資源の記録です。'], ['me', 'ちょうよう？', 'think'], ['ai', '国が、強制的に集めることです。'], ['ai', '兵器6%、運ぶための兵站3%、電力52%、計算施設39%。冷凍倉庫の物流網も使っています。'], ['ai', '行き先は「[[機密]]」です。'], ['me', 'でんきと、けいさん。', 'think']], ev: 'requisition' },
   f_map: { lines: [['me', 'テーブルに、駒がいっぱい。'], ['ai', '作戦の駒の記録です。最後の配置から、一度も動かされていません。'], ['me', 'さわったら、おこられる。']] },
   f_mug: { lines: [['ai', 'マグカップの記録です。「せかいいちの ぶんせきかん」と書いてあります。'], ['me', 'すごいひと。', 'happy'], ['ai', '持ち主の当直は、ある年から記録がありません。']] },
