@@ -991,7 +991,7 @@ export const EPISODES = {
       ['ai', 'はい。'],
       ['ai', 'どうするかは、調査官が決めてください。局との回線は、まだ開いています。'],
     ] },
-    { k: 'choice', mode: 'space', options: ['母星に帰る', 'まだ調べる'], bad: 0,
+    { k: 'choice', mode: 'space', options: ['母星に帰る', 'もっと掘る'], bad: 0,
       badEnding: { title: '帰還エンド', stamp: false, lines: [
         ['me', 'かえる。', 'happy'],
         ['hq', '了解した。帰還の船を出す。'],
@@ -1004,7 +1004,7 @@ export const EPISODES = {
       ], text: '調査官は母星に帰った。この星の調査記録は局の書庫に収められ、母星AIの質問と指示の記録は、だれにも読まれなかった。' },
       after: [
         ['me', '……。', 'think'],
-        ['@cutin', 'まだ、しらべることがある！', { eye: 'open', ear: 1 }],
+        ['@cutin', 'もっと、ほる！', { eye: 'open', ear: 1 }],
         ['me', 'きょく。まだ、かえらない。'],
         ['hq', '理由を、記録で示せ。'],
         ['@show', { who: 'hq', q: '調査を延ばす理由を、記録で示せ。', ev: 'transfer', bad: [['hq', 'その記録では、調査を延ばす理由にならない。'], ['ai', '局がまだ知らないのは、母星AIについての記録です。']] }],
