@@ -962,9 +962,15 @@ async function showEv(o) { // 証言の外で証拠を示す
     logPush('sys', '示した記録：' + EVID[id].name);
     await presentCut();
     if ([].concat(o.ev).includes(id)) { PROMPT = null; return; }
-    await run(o.bad || [['mother', 'その記録では、示せていません。']]); await softPenalty();
+    const bad = o.bad || [['mother', 'その記録では、示せていません。']];
+    if (o.hard) { // 審査と同じ：信頼度が減り、0になったら、この場面は失敗で終わる
+      await run(bad.slice(0, 1)); await penalty();
+      if (S.gauge <= 0) { PROMPT = null; setCmd([]); throw OUT_OF_TRUST; }
+      await run(bad.slice(1));
+    } else { await run(bad); await softPenalty(); }
   }
 }
+const OUT_OF_TRUST = { outOfTrust: true }; // 審査の外で信頼度が0になったとき
 
 // ================= ログ（過去の台詞。直近100件を保存に含める） =================
 const LOG_MAX = 100;
@@ -1233,8 +1239,16 @@ async function choiceStage(st) {
     hint('ai', 'どうしますか。');
     const k = await choose(st.options);
     logPush('sys', '選んだ：' + st.options[k]);
-    if (k !== st.bad) { S.flags.goOn = 1; save(); await run(st.after); return; }
-    const r = await badEnd(st.badEnding, want);
+    let r;
+    if (k !== st.bad) {
+      S.flags.goOn = 1; save();
+      try { await run(st.after); return; }
+      catch (err) {
+        if (err !== OUT_OF_TRUST || !st.failEnding) throw err;
+        r = await badEnd(st.failEnding, want); // 局を説得できず、延長が認められない
+        S.gauge = 5; save(); gaugeShow(false);
+      }
+    } else r = await badEnd(st.badEnding, want);
     if (r === 'title') { save(); location.reload(); return new Promise(() => { }); }
     await say('ai', '選んだ所に、戻ります。');
   }
