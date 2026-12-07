@@ -42,6 +42,8 @@ function load() {
       if (s.ep === 4 && s.si >= 8) s.si = { 8: 9, 9: 10, 10: 15, 11: 16, 12: 17, 13: 18 }[s.si] ?? 7;
       s.v = 3;
     }
+    // 第4話の2つめの地層に証拠「止めようとした住人の記録」を足した。前のセーブで先へ進んでいれば持たせる
+    if (s.v === 3 && s.ep === 4 && s.si >= 5 && Array.isArray(s.ev) && !s.ev.includes('resist')) s.ev.push('resist');
     return s.v === 3 ? s : null;
   } catch (e) { return null; }
 }
@@ -1596,7 +1598,8 @@ function titleMenuHTML() {
   }
   if (menuView === 'gal') { // ギャラリー：オープニングと、見たアニメ
     const gl = galleryList();
-    return `<div class="tmenu gal"><button data-a="op" class="ep">オープニング</button>${GAL_ORDER.filter(id => gl.includes(id)).map(id => `<button data-a="g:${id}" class="ep">${esc(ANIMS[id].title)}</button>`).join('')}${back('back')}</div>`;
+    const tl = gl.includes('end_true') ? '<button data-a="tl" class="ep">滅亡までの年表</button>' : ''; // 真エンドを見たあとだけ
+    return `<div class="tmenu gal"><button data-a="op" class="ep">オープニング</button>${GAL_ORDER.filter(id => gl.includes(id)).map(id => `<button data-a="g:${id}" class="ep">${esc(ANIMS[id].title)}</button>`).join('')}${tl}${back('back')}</div>`;
   }
   const items = [['story', 'ストーリー'], ['how', 'あそびかた'], ['set', '設定'], ['gal', 'ギャラリー']];
   return `<div class="tmenu">${items.map(([a, l], i) => `<button data-a="${a}" class="${i === 0 ? 'sel' : ''}">${l}</button>`).join('')}</div>`;
@@ -1617,11 +1620,13 @@ $('mid').addEventListener('click', e => {
     else if (a === 'back') { menuView = 'main'; refreshMid(); }
     else if (a.startsWith('ep')) { S = newState(+a.slice(2)); save(); begin(); }
     else if (a === 'how') openHow();
+    else if (a === 'tl') { $('tllist').scrollTop = 0; $('tlmodal').classList.add('on'); }
     else if (a === 'op') opening().then(() => title());
     else if (a === 'set') openSettings();
   }, 140);
 });
 $('howclose').addEventListener('click', closeHow);
+$('tlclose').addEventListener('click', () => $('tlmodal').classList.remove('on'));
 // ---------- あそびかた：3枚の動く絵と一言 ----------
 const HOW = [
   { h: '1　掘る', t: '掘った穴のとなりをタップして掘ります。光る記録が、証拠になります。' },
