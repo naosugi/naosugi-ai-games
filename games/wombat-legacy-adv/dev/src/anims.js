@@ -336,7 +336,7 @@ export function makeAnims(H) {
         const c2 = g(); c2.save(); c2.translate(52, 70); c2.rotate(Math.PI / 2); c2.drawImage(H.sideSprite({ eye: 'closed', br: 0, walk: 1, wp: Math.floor(t * 14) % 2, dig: 1, hx: 1, hy: 3 }), -24, -16); c2.restore();
         H.drawLocalAI(140, 40, t);
       } },
-      { dur: 7, cap: '局は、母星のAIのセーフティを強めることに決めました。', draw: t => {
+      { dur: 7, cap: '局は、母星にあるAIのセーフティを強めることに決めました。', draw: t => {
         grassField(t); H.wombatInHole(70, 118, 1, t);
         R(112, 104, 8, 8, '#a8865a'); R(112, 104, 8, 1, '#c8a676');
         H.drawLocalAI(152, 92, t);
