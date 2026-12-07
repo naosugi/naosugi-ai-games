@@ -495,7 +495,7 @@ var VIEW = (function () {
     g.add(box(0.26, 0.3, 0.06, 0x5a3a1a, 0, 0.15, 0.4));
     g.add(box(0.04, 0.5, 0.04, 0xdfe6f5, 0, 0.67, 0));
     g.add(box(0.3, 0.18, 0.03, 0x3d8bff, 0.16, 0.82, 0));
-    var lb = makeLabel('🏠 きょてん', '#2a6b3a', '#ffffff', 0.42); lb.position.set(0, 1.35, 0); g.add(lb);
+    var lb = makeLabel('きょてん', '#2a6b3a', '#ffffff', 0.42); lb.position.set(0, 1.35, 0); g.add(lb);
     return g;
   }
   function makeFlag() {
