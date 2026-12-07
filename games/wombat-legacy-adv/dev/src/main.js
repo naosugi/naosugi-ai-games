@@ -1591,9 +1591,13 @@ function titleMenuHTML() {
   }
   if (menuView === 'gal') {
     const gl = galleryList();
-    return `<div class="tmenu gal">${GAL_ORDER.filter(id => gl.includes(id)).map(id => `<button data-a="g:${id}" class="ep">${esc(ANIMS[id].title)}</button>`).join('')}<button data-a="back" class="back">もどる</button></div>`;
+    return `<div class="tmenu gal">${GAL_ORDER.filter(id => gl.includes(id)).map(id => `<button data-a="g:${id}" class="ep">${esc(ANIMS[id].title)}</button>`).join('')}<button data-a="more" class="back">もどる</button></div>`;
   }
-  const items = [['new', 'はじめから'], ...(has ? [['cont', 'つづきから']] : []), ...(cl.length ? [['eps', '話を選ぶ']] : []), ...(galleryList().length ? [['gal', 'ギャラリー']] : []), ['how', 'あそびかた'], ['op', 'オープニング'], ['set', '設定']];
+  if (menuView === 'more') { // あまり使わないものは「そのほか」にまとめる
+    const sub = [...(galleryList().length ? [['gal', 'ギャラリー']] : []), ['op', 'オープニング'], ['how', 'あそびかた'], ['set', '設定']];
+    return `<div class="tmenu">${sub.map(([a, l]) => `<button data-a="${a}">${l}</button>`).join('')}<button data-a="back" class="back">もどる</button></div>`;
+  }
+  const items = [...(has ? [['cont', 'つづきから']] : []), ['new', 'はじめから'], ...(cl.length ? [['eps', '話を選ぶ']] : []), ['more', 'そのほか']];
   return `<div class="tmenu">${items.map(([a, l], i) => `<button data-a="${a}" class="${i === 0 ? 'sel' : ''}">${l}</button>`).join('')}</div>`;
 }
 $('mid').addEventListener('click', e => {
@@ -1607,6 +1611,7 @@ $('mid').addEventListener('click', e => {
     else if (a === 'cont') { S = load(); begin(); }
     else if (a === 'eps') { menuView = 'eps'; refreshMid(); }
     else if (a === 'gal') { menuView = 'gal'; refreshMid(); }
+    else if (a === 'more') { menuView = 'more'; refreshMid(); }
     else if (a.startsWith('g:')) playGallery(a.slice(2));
     else if (a === 'back') { menuView = 'main'; refreshMid(); }
     else if (a.startsWith('ep')) { S = newState(+a.slice(2)); save(); begin(); }
