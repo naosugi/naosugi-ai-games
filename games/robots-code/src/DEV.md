@@ -60,4 +60,5 @@
 - `treasures:[[x,z,値]]` 砂の下の宝（工事ロボが「こわす」とコインになる）。`layouts:[{treasures,coins}]` はラウンドごとの置き場所（`SIM.variant` の `vi` でえらぶ）
 - `helpers:[{t,at,team}]` と `helperProg:{1,2,3}` おたすけロボ、`cpu:{1,2,3}` CPU（チーム1のプログラム。ロボットが2台なら `{r2,r3}` の形）
 - 結果は `result.vs`（`score:[0,1]`・`winner`（0・1・引き分けは -1）・`turns`）。すべてのプログラムが終わったら `status` は `vsEnd`。記録の `score` は1ターンごとの点
+- れんしゅう（`PRACTICE`）：`lesson`（番号）`label` `goalText`（画面の目標）`uses`（どのゲームで使うか）。1〜4は本編と同じ書き方のステージ（`power` があると武器ロボは ⚡ビームのプログラムなしで、いつもこの強さ）。5は `vs` のステージ（`verify.js` は対戦と同じように確かめる）。光らせる場所と待つ条件は `ui.js` の `GUIDE`
 

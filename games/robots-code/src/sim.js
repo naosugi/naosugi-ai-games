@@ -583,7 +583,7 @@
       return r.value || 0;
     }
     function runWeapon(ctx, tgt) {
-      if (w.vs) return { E: st.power || 1, moved: false }; // 対戦は ⚡ビームのプログラムなし（いつも同じ強さ）
+      if (w.vs || st.power) return { E: st.power || 1, moved: false }; // 対戦・れんしゅうは ⚡ビームのプログラムなし（いつも同じ強さ）
       var sv = { e: ctx.energy, t: ctx.tgt };
       ctx.energy = 0; ctx.tgt = tgt;
       var it = gList(ctx, proj.weapon || []), r = it.next();

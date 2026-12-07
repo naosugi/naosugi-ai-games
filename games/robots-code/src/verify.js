@@ -3,8 +3,9 @@
 var path = require('path');
 require(path.join(__dirname, 'stages.js'));
 require(path.join(__dirname, 'sim.js'));
-var SIM = globalThis.SIM, STAGES = globalThis.STAGES, ARENAS = globalThis.ARENAS, COOPS = globalThis.COOPS, VERSUS = globalThis.VERSUS;
-SIM.prepare(STAGES.concat(ARENAS, COOPS));
+var SIM = globalThis.SIM, STAGES = globalThis.STAGES, ARENAS = globalThis.ARENAS, COOPS = globalThis.COOPS, VERSUS = globalThis.VERSUS, PRACTICE = globalThis.PRACTICE;
+var LESSONS = PRACTICE.filter(function (s) { return !s.vs; }), VS_LESSONS = PRACTICE.filter(function (s) { return s.vs; });
+SIM.prepare(STAGES.concat(ARENAS, COOPS, LESSONS));
 
 var bad = 0;
 function check(cond, msg) { if (!cond) { bad++; console.log('  NG: ' + msg); } }
@@ -131,7 +132,16 @@ STAGES.forEach(function (st) {
     hl.forEach(function (lv, tm) { if (!lv) return; proj['r' + s2.robots.length] = st.helperProg[lv]; s2.robots.push({ t: st.helpers[tm].t, at: st.helpers[tm].at, team: tm, helper: true }); });
     return { st: s2, proj: proj };
   }
-  VERSUS.forEach(function (st) {
+  // れんしゅう：模範解答でクリア、からっぽではクリアしない、画面で作れる
+  LESSONS.forEach(function (st) {
+    var r = SIM.runAll(st, st.model).result, r0 = SIM.runAll(st, []).result;
+    console.log(st.id + ' ' + st.name + '（れんしゅう）: ' + r.status + ' ' + r.turns + 'ターン');
+    check(r.status === 'clear', st.id + ' れんしゅうの模範解答でクリアできない ' + (r.reason || ''));
+    check(r0.status !== 'clear', st.id + ' からっぽでクリアできる');
+    checkBuildable(st);
+    (st.ng || []).forEach(function (t) { var rn = SIM.runAll(st, t[0]).result; check(rn.status !== 'clear', st.id + ' クリアできてはいけない: ' + t[1]); });
+  });
+  VERSUS.concat(VS_LESSONS).forEach(function (st) {
     var W = st.h[0].length, D = st.h.length;
     // マップが点対称か
     var symOk = st.h.every(function (row, z) { return row.split('').every(function (c, x) { return c === st.h[D - 1 - z][W - 1 - x]; }); });
@@ -147,7 +157,7 @@ STAGES.forEach(function (st) {
         if (rd === 0) line.push(a + '対' + b + ':' + (o.result.vs ? ['A', 'B'][o.result.vs.winner] || '分' : '?'));
       }
     }
-    for (var hl = 1; hl <= 3; hl++) {
+    for (var hl = 1; hl <= 3 && st.helpers; hl++) {
       var c2 = compose(st, st.cpu[2], st.cpu[2], [hl, hl]);
       var o2 = SIM.run(c2.st, SIM.normProject(c2.st, c2.proj), st.layouts ? 0 : null);
       check(o2.result.status === 'vsEnd' && o2.result.vs.winner === -1, st.id + ' おたすけ' + hl + 'どうしが引き分けにならない');

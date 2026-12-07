@@ -2,13 +2,15 @@
 (function () {
   var VERSION = 'v1.1';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
-  SIM.prepare(STAGES.concat(ARENAS, COOPS));
+  SIM.prepare(STAGES.concat(ARENAS, COOPS, PRACTICE.filter(function (p) { return !p.vs; })));
   var BY_ID = {}, AR_ID = {};
   STAGES.forEach(function (s, i) { s.index = i; BY_ID[s.id] = s; });
   ARENAS.forEach(function (a, i) { a.aindex = i; AR_ID[a.id] = a; });
   var CO_ID = {}, VS_ID = {};
   COOPS.forEach(function (c, i) { c.cindex = i; c.aindex = -1; CO_ID[c.id] = c; });
   VERSUS.forEach(function (v, i) { v.vindex = i; VS_ID[v.id] = v; });
+  var PR_ID = {};
+  PRACTICE.forEach(function (p) { PR_ID[p.id] = p; });
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -261,6 +263,7 @@
     AUDIO.playBgm('title');
     var cur = currentStage(), h = '', mainDone = save.unlockAll || passed(lastMain().id);
     $('sMk').classList.toggle('hidden', !makerOpen());
+    h += partyCardHtml();
     CHAPTERS.forEach(function (c) {
       if (c.extra && !CHAPTERS.some(function (x) { return x.extra && x.ch < c.ch; })) {
         h += '<div class="chap" style="text-align:center;background:linear-gradient(180deg,#fff4d6,#ffe39a)"><h2>🎁 クリア後のおまけ</h2><div class="small" style="color:#6a4a00">' + (mainDone ? 'AI・4次元・暗号のステージと、自分でステージを作るモード' : '14章のチャレンジをクリアすると開くよ') + '</div>' +
@@ -274,7 +277,7 @@
           '<div class="bdg"><i class="c' + (ss.c ? ' on' : '') + '">✓</i><i class="s' + (ss.s ? ' on' : '') + '">◆</i><i class="f' + (ss.f ? ' on' : '') + '">⚡</i></div></button>';
       });
       h += '</div>' + arenaStrip(c) + '</div>';
-      if (c.ch === 3) h += arenaCardHtml() + partyCardHtml();
+      if (c.ch === 3) h += arenaCardHtml();
     });
     h += '<div class="chap" style="text-align:center;font-size:13px;color:#4a5a86">✓クリア　◆短い（ブロックが少ない）　⚡速い（ターンが少ない）<br>ステージは、遊んだようすを見ながら直していきます。</div>';
     $('sList').innerHTML = h;
@@ -283,10 +286,7 @@
     if (curEl) setTimeout(function () { curEl.scrollIntoView({ block: 'center' }); }, 30);
   }
   $('sList').addEventListener('click', function (e) {
-    if (e.target.closest('[data-party]')) {
-      if (!partyOpen()) { AUDIO.sfx('nope'); toast('3章のチャレンジをクリアすると開くよ'); return; }
-      AUDIO.sfx('tap'); showParty(); return;
-    }
+    if (e.target.closest('[data-party]')) { AUDIO.sfx('tap'); G.partyFrom = 'select'; showParty(); return; }
     if (e.target.closest('[data-arena]')) {
       if (!arenaModeOpen()) { AUDIO.sfx('nope'); toast('3章のチャレンジをクリアすると開くよ'); return; }
       AUDIO.sfx('tap'); showArena(); return;
@@ -303,6 +303,7 @@
   $('sHelp').addEventListener('click', openHelp);
   $('sMk').addEventListener('click', function () { AUDIO.sfx('tap'); openMaker(); });
   $('tHelp').addEventListener('click', openHelp);
+  $('tParty').addEventListener('click', function () { AUDIO.sfx('tap'); G.partyFrom = 'title'; showParty(); });
 
   /* ---------- ゲーム ---------- */
   var G = { st: null, proj: {}, tab: 'r0', tabs: [], prog: [], sel: { p: null, b: null, i: 0 }, selBy: {}, undo: [], redo: [], cur: '', running: false, step: false, stopReq: false, busy: false, outs: null, pat: 0, viewPat: 0, records: null, idx: 0, result: null, dirty: false, range: false, ra: null, t0: 0, runs: 0 };
@@ -334,18 +335,18 @@
   }
   function projSpecStr() { return JSON.stringify({ p: SIM.projectSpec(G.proj), t: G.tab }); }
   function openStage(id, opt) {
-    var st = typeof id === 'string' ? (BY_ID[id] || AR_ID[id] || CO_ID[id]) : id;
+    var st = typeof id === 'string' ? (BY_ID[id] || AR_ID[id] || CO_ID[id] || PR_ID[id]) : id;
     id = st.id;
     opt = opt || {};
-    G.coop = !!(opt.coop || st.coop); G.vs = opt.vs || null;
+    G.coop = !!(opt.coop || st.coop); G.vs = opt.vs || null; G.lessonOk = false;
     (st.enemies || []).concat.apply([], (st.tests || []).map(function (t) { return t.enemies || []; })).concat(st.enemies || []).forEach(function (e) { save.seen['en_' + e.t] = 1; });
     (st.spawns || []).forEach(function (sp) { save.seen['en_' + (sp[3] || 'normal')] = 1; });
     SIM.tabsFor(st).forEach(function (t) { if (t.type) save.seen['rb_' + t.type] = 1; });
     var tk = targetKinds(st); for (var k in tk) save.seen['tg_' + k] = 1;
     G.st = st;
     G.tabs = SIM.tabsFor(st);
-    var ss = sst(id);
-    G.proj = SIM.normProject(st, G.vs ? G.vs.proj : (ss.last || st.initial || []));
+    var ss = st.lesson ? {} : sst(id);
+    G.proj = SIM.normProject(st, G.vs ? G.vs.proj : st.lesson ? [] : (ss.last || st.initial || []));
     // じっせんモード：もうのりきったラウンド（ウェーブ）のプログラム
     G.rounds = st.arena && Array.isArray(ss.rounds) && ss.rounds.length < roundsOf(st) ? ss.rounds.slice() : [];
     G.base = null;
@@ -363,7 +364,7 @@
     VIEW.setFocus(0);
     resetWorld(true);
     if (G.vs) { vsOpened(); return; }
-    $('gName').innerHTML = st.custom ? esc(st.name) + '<small>自分で作ったステージ</small>' : G.coop ? '🤝 ' + esc(st.name) + '<small>2人で協力</small>' : st.arena ? '⚔️ ' + esc(st.name) + '<small>じっせんモード ' + (st.aindex + 1) + '</small>' : esc(sname(st) + ' ' + st.name) + '<small>' + (chapterOf(st).extra ? 'おまけ ' : chapterOf(st).ch + '章 ') + esc(chapterOf(st).name) + '</small>';
+    $('gName').innerHTML = st.custom ? esc(st.name) + '<small>自分で作ったステージ</small>' : st.lesson ? '🔰 ' + esc(st.label + ' ' + st.name) + '<small>はじめての人のれんしゅう</small>' : G.coop ? '🤝 ' + esc(st.name) + '<small>2人で協力</small>' : st.arena ? '⚔️ ' + esc(st.name) + '<small>じっせんモード ' + (st.aindex + 1) + '</small>' : esc(sname(st) + ' ' + st.name) + '<small>' + (chapterOf(st).extra ? 'おまけ ' : chapterOf(st).ch + '章 ') + esc(chapterOf(st).name) + '</small>';
     renderGoals(); renderTabs(); renderPalette(); renderProg(); setRunUI(false);
     $('bSpeed').textContent = '×' + save.speed;
     $('vCut').classList.toggle('on', VIEW.isCutaway());
@@ -374,6 +375,7 @@
       var mid = G.rounds.length ? '<br>（' + roundWord(st) + G.rounds.length + 'まで、のりきっているよ）' : '';
       showBubble('<b>' + (G.coop ? '🤝 ' : '⚔️ ') + esc(st.name) + '</b><br>🎯 <b>' + esc(missionText(st)) + '</b><br>' + (G.coop ? coopRoles() + '<br>' : '') + esc(st.intro) + '<br>🪙 はじめの持ち点 <b>' + st.points + '</b>　🎯 めやす ' + st.target.score + '点' + mid + nxt, 'info', [{ t: 'OK', act: 'introOk' }, { t: '📖 ルール', act: 'arRule' }]);
     }
+    else if (st.lesson) showBubble('<b>🔰 ' + esc(st.label + ' ' + st.name) + '</b><br>' + esc(st.intro) + '<br>🎯 <b>' + esc(st.goalText) + '</b>', 'info', [{ t: 'はじめる', act: 'introOk' }]);
     else showBubble('<b>' + esc(sname(st) + ' ' + st.name) + '</b><br>' + esc(st.intro), 'info', [{ t: 'OK', act: 'introOk' }]);
     log({ e: 'start', s: id });
     AUDIO.playBgm(chapterOf(st).skin);
@@ -447,8 +449,9 @@
     G.viewPat = +b.dataset.pat; AUDIO.sfx('select'); resetWorld(); hideBubble();
   });
   function renderGoals() {
-    var st = G.st, ss = sst(st.id);
+    var st = G.st, ss = st.lesson || st.vs ? {} : sst(st.id);
     if (st.custom) { $('gGoals').innerHTML = ''; return; }
+    if (st.lesson && !G.vs) { $('gGoals').innerHTML = '<div class="goal">🎯 ' + esc(st.goalText) + '</div>'; return; }
     if (G.vs) { $('gGoals').innerHTML = '<div class="goal">' + VS_GOAL[st.vs] + '</div><div class="goal vsw"><i class="pb p0">' + esc(pShort(0)) + '</i><b>' + G.vs.wins[0] + ' - ' + G.vs.wins[1] + '</b><i class="pb p1">' + esc(pShort(1)) + '</i></div>'; return; }
     if (st.arena) {
       var left = arBasePts() - arCost();
@@ -470,6 +473,7 @@
     }).join('');
     var cur = tabInfo(G.tab);
     $('gRobotName').textContent = multi ? (cur.kind === 'weapon' ? '⚡ ビームのプログラム' : tabLabel(cur)) : '🤖 ' + ROBOT_NAME[cur.type];
+    if (G.vs && !multi && cur.kind === 'robot') $('gRobotName').innerHTML = '<i class="pb p' + tabPlayer(cur) + '">' + esc(pShort(tabPlayer(cur))) + '</i>' + esc(tabLabel(cur));
   }
   function switchTab(key, quiet) {
     if (key === G.tab || !G.proj[key]) return;
@@ -638,6 +642,7 @@
     gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : '') + renderList(G.prog, null, null);
     var total = SIM.projectBlocks(G.st, G.proj);
     if (G.st.arena) { $('gCount').textContent = (G.rounds && G.rounds.length ? '追加コスト' : 'コスト') + arCost(); renderGoals(); }
+    else if (G.st.lesson) $('gCount').textContent = 'ブロック' + total + '個';
     else if (G.vs) $('gCount').textContent = G.vs.side === 'all' ? '' : 'ブロック' + G.tabs.reduce(function (c, t) { return c + SIM.countBlocks(G.proj[t.key]); }, 0) + '個';
     else $('gCount').textContent = 'ブロック' + total + '個・めやす' + G.st.target.blocks + 'こ';
     $('pUndo').disabled = !G.undo.length; $('pRedo').disabled = !G.redo.length;
@@ -875,7 +880,7 @@
     if (G.dirty) resetWorld();
     clearMarks();
     hideBubble();
-    if (!G.st.custom && !G.vs) { var ss = sst(G.st.id); ss.last = SIM.projectSpec(G.proj); writeSave(); }
+    if (!G.st.custom && !G.vs && !G.st.lesson) { var ss = sst(G.st.id); ss.last = SIM.projectSpec(G.proj); writeSave(); }
     renderProg();
   }
   function restoreSpec(specStr) {
@@ -1352,7 +1357,7 @@
     close: hideBubble,
     rangeOff: exitRange,
     moveOff: function () { exitMove(); },
-    introOk: function () { hideBubble(); coachFor(G.st); },
+    introOk: function () { hideBubble(); if (G.st.lesson) guideStart(GUIDE[G.st.id]); else coachFor(G.st); },
     arRule: function () { hideBubble(); openArenaHelp(false); coachFor(G.st); },
     watchOff: function () { if (G.mode === 'watch' && !G.busy) endWatch(false); },
     qGo: function () { hideBubble(); playNext(); },
@@ -1399,7 +1404,7 @@
     G.onePat = !!opt.one; G.ff = 0;
     if (opt.ffTurn != null) G.records.forEach(function (rc) { if (rc.turn <= opt.ffTurn) G.ff++; });
     if (G.dirty || (G.st.tests && !G.vs && G.viewPat !== p0)) { G.viewPat = p0; resetWorld(); }
-    if (G.mode !== 'watch' && !G.st.custom) { var ssr = sst(G.st.id); if (ssr.pz && !ssr.pzRun) { ssr.pzRun = 1; writeSave(); } }
+    if (G.mode !== 'watch' && !G.st.custom && !G.st.lesson && !G.vs) { var ssr = sst(G.st.id); if (ssr.pz && !ssr.pzRun) { ssr.pzRun = 1; writeSave(); } }
     G.dirty = true;
     G.tok = ++TOK;
     G.runs++;
@@ -1539,6 +1544,7 @@
     var patTxt = st.tests && res.failedTest != null ? 'パターン' + (res.failedTest + 1) + 'で：' : '';
     renderInfo(VIEW.getRobotPos().y, st.inventory ? lastInv(G.idx) : 0, G.records.length ? G.records[G.records.length - 1].turn : 0);
     if (G.vs) { vsRoundEnd(res); return; }
+    if (res.status === 'clear' && st.lesson) { lessonClear(); return; }
     if (res.status === 'clear' && st.arena) { arenaClear(res); return; }
     if (res.status === 'roundEnd' && st.arena) { arenaRoundEnd(res); return; }
     if (res.status === 'clear') {
@@ -1610,7 +1616,7 @@
   $('vCut').addEventListener('click', function () { var on = !VIEW.isCutaway(); VIEW.setCutaway(on); $('vCut').classList.toggle('on', on); AUDIO.sfx('tap'); toast(on ? 'ロボットより上のブロックを消したよ' : '全部表示'); });
   $('gBack').addEventListener('click', function () {
     if (G.running) { G.stopReq = true; G.step = false; }
-    AUDIO.sfx('tap'); var custom = G.st && G.st.custom, ar = G.st && G.st.arena, party = G.vs || G.coop; leaveStage();
+    AUDIO.sfx('tap'); var custom = G.st && G.st.custom, ar = G.st && G.st.arena, party = G.vs || G.coop || (G.st && G.st.lesson); leaveStage();
     if (party) showParty(); else if (custom) openMaker(); else if (ar) showArena(); else showSelect();
   });
   function leaveStage() {
@@ -1620,6 +1626,7 @@
     G.moving = null; dndCancel();
     if (G.mode === 'watch') { G.mode = 'normal'; G.quiz = null; G.watchSave = null; }
     G.vs = null; G.coop = false;
+    guideEnd();
     setRunUI(false);
   }
 
@@ -1714,7 +1721,6 @@
   /* ---------- 2人であそぶ（同じ端末で、協力・対戦） ---------- */
   var P_COL = ['#3d8bff', '#ff5a5a'];
   var VS_GOAL = { race: '🏁 先に旗へ', treasure: '💰 宝を多く', snow: '⛄ 雪だるまをたおせ', pole: '🚩 棒をたおせ' };
-  function partyOpen() { return save.unlockAll || passed('3-6'); }
   function pName(i) { return (save.pn && save.pn[i]) || ['Aさん', 'Bさん'][i]; }
   function pShort(i) { if (i === 1 && G.vs && G.vs.cfg.opp === 'cpu') return 'CPU'; var n = pName(i); return n.length > 4 ? n.slice(0, 4) : n; }
   function tabPlayer(t) {
@@ -1728,12 +1734,15 @@
   }
   function coopArenas() { return ARENAS.filter(function (a) { return arenaOpen(a) && !a.shared && SIM.tabsFor(a).filter(function (t) { return t.kind === 'robot'; }).length >= 2; }); }
   function partyCardHtml() {
-    var open = partyOpen();
-    return '<button class="chap arena-entry party' + (open ? '' : ' lock') + '" data-party="1"><b>👥 2人であそぶ</b><span>' + (open ? '同じ端末で、協力したり対戦したりしよう（ネットはつかわない）' : '3章のチャレンジをクリアすると開くよ') + '</span>' + (open ? '<i>▶</i>' : '<i>🔒</i>') + '</button>';
+    return '<button class="chap arena-entry party" data-party="1"><b>👥 2人であそぶ</b><span>同じ端末で、協力したり対戦したりしよう。はじめての人のれんしゅうもあるよ</span><i>▶</i></button>';
   }
   function showParty() {
     show('scParty'); VIEW.stopTitle(); AUDIO.playBgm('title');
     var h = '<div class="ar-head">同じ端末で2人であそぶ。協力は1人1台ずつ受け持つ。対戦は、相手に見えないようにプログラムを作って、同時に動かす。CPUと対戦もできるよ。</div>';
+    var done = save.pr || {}, nx = PRACTICE.filter(function (p) { return !done[p.id]; })[0];
+    h += '<h3 class="pt-h">🔰 はじめての人のれんしゅう</h3><div class="ar-card pt-card pt-learn"><div class="ar-meta">はじめて遊ぶ人がいたら、先にいっしょにやろう。光るところを見ながら、1つずつやり方をおぼえられるよ。</div><div class="pt-ls">' +
+      PRACTICE.map(function (p) { return '<button class="pt-l' + (done[p.id] ? ' ok' : '') + '" data-lesson="' + p.id + '"><i>' + (done[p.id] ? '✓' : p.lesson) + '</i><span><b>' + esc(p.name) + '</b><small>' + esc(p.uses) + 'で使う</small></span></button>'; }).join('') +
+      '</div><div class="ar-row"><button class="btn primary" data-lesson="' + (nx || PRACTICE[0]).id + '">▶ ' + esc((nx || PRACTICE[0]).label) + (nx ? 'から' : 'からもう一度') + '</button></div></div>';
     h += '<h3 class="pt-h">🤝 協力</h3>';
     COOPS.concat(coopArenas()).forEach(function (a) {
       var robots = SIM.robotsOf(a).map(function (r) { return ROBOT_ICO[r.t]; }).join(''), rk = rankOf(a.coop ? a.id : a.id + '_2p');
@@ -1745,7 +1754,7 @@
     h += '<h3 class="pt-h">⚔️ 対戦</h3>';
     VERSUS.forEach(function (v) {
       var robots = v.robots.filter(function (r) { return r.team === 0; }).map(function (r) { return ROBOT_ICO[r.t]; }).join('');
-      var rec = sst(v.id);
+      var rec = save.st[v.id] || {};
       h += '<div class="ar-card pt-card"><div class="ar-top"><span class="ar-no vs">' + (VS_GOAL[v.vs] || '').slice(0, 2) + '</span><h3>' + esc(v.name) + '</h3></div>' +
         '<div class="ar-meta">' + esc(v.intro) + '<br>1人 ' + robots + '　3回戦' + (rec.w ? '　これまで ' + rec.w + '試合' : '') + '</div>' +
         '<div class="ar-row"><button class="btn primary" data-vs="' + v.id + '" data-opp="p2">👥 2人で対戦</button><button class="btn" data-vs="' + v.id + '" data-opp="cpu">🤖 CPUと対戦</button></div></div>';
@@ -1753,29 +1762,183 @@
     $('pList').innerHTML = h;
   }
   $('pList').addEventListener('click', function (e) {
+    var l = e.target.closest('[data-lesson]');
+    if (l) { AUDIO.sfx('tap'); lessonOpen(l.dataset.lesson); return; }
     var c = e.target.closest('[data-coop]');
     if (c) { AUDIO.sfx('tap'); openStage(CO_ID[c.dataset.coop] || AR_ID[c.dataset.coop], { coop: true }); return; }
     var v = e.target.closest('[data-vs]');
     if (v) { AUDIO.sfx('tap'); vsSetup(VS_ID[v.dataset.vs], v.dataset.opp); }
   });
-  $('ptBack').addEventListener('click', function () { AUDIO.sfx('tap'); showSelect(); });
+  $('ptBack').addEventListener('click', function () { AUDIO.sfx('tap'); if (G.partyFrom === 'title') showTitle(); else showSelect(); });
   $('ptNames').addEventListener('click', function () { askNames(function () { showParty(); }); });
-  function askNames(done) {
+  function askNames(done, skip, cancel) {
     modalActs.nmOk = function () {
       var a = [0, 1].map(function (i) { return ($('pn' + i).value || '').replace(/[<>&"]/g, '').trim().slice(0, 8); });
       save.pn = a; writeSave(); closeModal(); if (done) done();
     };
-    modalActs.close = closeModal;
+    modalActs.nmSkip = function () { closeModal(); if (skip === true && done) done(); else if (cancel) cancel(); };
     modal('<h3>👥 2人の名前</h3><p class="small">ニックネームを入れよう（8文字まで）。本当の名前は入れないでね。</p>' +
       [0, 1].map(function (i) { return '<div class="mrow" style="align-items:center"><i class="pb p' + i + '">' + (i ? 'B' : 'A') + '</i><input id="pn' + i + '" class="nick" maxlength="8" value="' + esc((save.pn && save.pn[i]) || '') + '" placeholder="' + ['Aさん', 'Bさん'][i] + '"></div>'; }).join('') +
-      '<div class="mrow"><button class="btn primary" data-act="nmOk">きめる</button><button class="btn ghost" data-act="close">やめる</button></div>', { center: true });
+      '<div class="mrow"><button class="btn primary" data-act="nmOk">きめる</button><button class="btn ghost" data-act="nmSkip">' + (skip === true ? 'このままで' : 'やめる') + '</button></div>', { center: true });
   }
+  /* ---------- はじめての人のれんしゅう ---------- */
+  var VS_TIPS = {
+    race: ['「前に進む」「右を向く」「左を向く」で旗へ', '「ジャンプ」：1マス前の、1だん上にのぼる', '「こうげき」：前にいる相手に当てると、3ターンしびれて止まる'],
+    treasure: ['「こわす［前］」：砂の山をこわすと宝が出てくる。その上に進むと取れる', 'コイン（1）は、その上に進むと取れる', '「置く［前］」：ブロックで、相手の道をふさげる（4こまで）'],
+    snow: ['「こうげき」：前に雪玉を投げる（5マス先までとどく）', '雪だるまは3回当てるとたおれる', '雪のかべは、当てるとこわれる。相手のロボットに当てると、3ターンしびれて止まる'],
+    pole: ['武器ロボ：「こうげき」で相手の棒をけずる。6回当てるとたおれる', '工事ロボ：「置く［前］」でかべを作って、自分の棒を守る（6こまで）', 'こうげきは、ロボットには当たらない（ロボットが立っていると、そこで止まる）']
+  };
+  function vsTipsHtml(v) { var t = VS_TIPS[v.vs]; return t ? '<div class="hsec"><b>🧩 使うブロック</b><ul class="help">' + t.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : ''; }
+  var LESSON_LEARN = {
+    pr1: ['「前に進む」は、数のマスだけ進む', '「右を向く」「左を向く」は、ロボットから見て右・左', '「▶ 実行」で、上のブロックから順に動く', 'まちがえたら ↶ でもどす。ブロックをタップすると消せる'],
+    pr2: ['「持つ」で、前の荷物を持つ', '「下ろす」で、前に下ろす', '「1ターン」で1つずつ動かすと、まちがいを見つけやすい'],
+    pr3: ['「ジャンプ」で、1マス前の1だん上へ', '「こうげき」で前にビーム（5マス先まで）。岩をこわせる'],
+    pr4: ['「こわす［前］」で、前のブロックをこわす', '「置く」でブロックを置く。［前の下］にすると穴をうめられる']
+  };
+  function lessonOpen(id) {
+    var p = PR_ID[id];
+    if (!p.vs) { openStage(p); return; }
+    modalActs.lvP2 = function () { closeModal(); var go = function () { vsStart(p, { opp: 'p2', cpu: 1, help: [0, 0] }); }; if (save.pn) go(); else askNames(go, true); };
+    modalActs.lvCpu = function () { closeModal(); vsStart(p, { opp: 'cpu', cpu: 1, help: [0, 0] }); };
+    modalActs.close = closeModal;
+    modal('<h3>🔰 ' + esc(p.label + ' ' + p.name) + '</h3><p>' + esc(p.intro) + '</p>' + vsTipsHtml(p) +
+      '<p class="small">交代しながら、相手に見えないようにプログラムを作って、同時に動かすれんしゅう。1人なら CPU とやってみよう。</p>' +
+      '<div class="mrow"><button class="btn primary" data-act="lvP2">👥 2人で</button><button class="btn" data-act="lvCpu">🤖 1人で（CPUと）</button></div>', { center: true });
+  }
+  function lessonClear() {
+    var st = G.st, nx = PRACTICE[st.lesson];
+    G.lessonOk = true; guideEnd();
+    save.pr = save.pr || {}; save.pr[st.id] = 1; writeSave();
+    log({ e: 'lesson', s: st.id, dur: Date.now() - G.t0 });
+    AUDIO.sfx('clear');
+    renderGoals();
+    VIEW.celebrate().then(function () {
+      setTimeout(function () {
+        modalActs.lnNext = function () { closeModal(); leaveStage(); lessonOpen(nx.id); };
+        modalActs.toParty = function () { closeModal(); leaveStage(); showParty(); };
+        modalActs.close = function () { closeModal(); resetWorld(); };
+        modal('<h3>🎉 できた！</h3><p style="text-align:center">🔰 ' + esc(st.label + '「' + st.name + '」') + 'クリア</p>' +
+          '<div class="hsec"><b>おぼえたこと</b><ul class="help">' + LESSON_LEARN[st.id].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
+          '<div class="mrow">' + (nx ? '<button class="btn primary" data-act="lnNext">▶ ' + esc(nx.label + ' ' + nx.name) + '</button>' : '') + '<button class="btn" data-act="close">もう一度</button><button class="btn" data-act="toParty">2人であそぶ へ</button></div>', { center: true });
+      }, 250);
+    });
+  }
+  // れんしゅうのガイド：光るところを1つずつ教える。wait があるステップは、その操作をするまで待つ（ほかのボタンもさわれる）
+  function gOps() { var out = []; (function walk(l) { (l || []).forEach(function (n) { out.push(n); if (n.body) walk(n.body); if (n.els) walk(n.els); }); })(G.prog); return out; }
+  function gHas(op) { return gOps().filter(function (n) { return n.op === op; }); }
+  function gNum(n) { return n && n.n && n.n.k === 'num' ? n.n.v : null; }
+  function gSel(n, k) { return n ? document.querySelector('#gProg [data-id="' + n.id + '"][data-k="' + k + '"]') : null; }
+  function gAfter(a, b) { var o = gOps(), ia = -1; o.forEach(function (n, i) { if (ia < 0 && n.op === a) ia = i; }); return ia >= 0 && o.slice(ia + 1).some(function (n) { return n.op === b; }); }
+  function PAL(op) { return '#gPalette [data-op="' + op + '"]'; }
+  function gDone() { return !!G.lessonOk; }
+  var RUN_T = '「▶ 実行」で動かそう。うまくいかなかったら、プログラムを直して、もう一度おそう。';
+  var GUIDE = {
+    pr1: [
+      { at: '#gView', t: 'これがロボット。光っている旗（ゴール）まで動かそう。' },
+      { at: PAL('fwd'), t: '下の「前に進む」をタップしよう。上のプログラムに入るよ。', wait: function () { return gHas('fwd').length > 0; } },
+      { at: function () { return gSel(gHas('fwd')[0], 'n'); }, alt: '#gProg', t: '数のところをタップして「3」にしよう。3マス進むよ。', wait: function () { return gNum(gHas('fwd')[0]) === 3; } },
+      { at: PAL('right'), t: 'つぎは「右を向く」をタップ。ロボットから見て右を向くよ。', wait: function () { return gAfter('fwd', 'right'); } },
+      { at: PAL('fwd'), t: 'もう一度「前に進む」を入れよう。', wait: function () { return gHas('fwd').length >= 2; } },
+      { at: function () { var f = gHas('fwd'); return gSel(f[f.length - 1], 'n'); }, alt: '#gProg', t: '数を「2」にしよう。', wait: function () { var f = gHas('fwd'); return f.length >= 2 && gNum(f[f.length - 1]) === 2; } },
+      { at: '#pUndo', t: 'まちがえたときは ↶ で1つ前にもどせる。ブロックをタップすると、「消す」もできるよ。' },
+      { at: '#bRun', t: '「▶ 実行」をおすと、プログラムのとおりに動くよ。おしてみよう！（うまくいかなかったら、直してもう一度）', wait: gDone }
+    ],
+    pr2: [
+      { at: '#gView', t: '運ぶロボの前に荷物がある。荷物を、光っている印まで運ぼう。' },
+      { at: PAL('pick'), t: '「持つ」をタップ。前の荷物を持ち上げるよ。', wait: function () { return gHas('pick').length > 0; } },
+      { at: PAL('fwd'), t: '荷物を持ったまま進める。「前に進む」「右を向く」を使って、印のとなりまで行こう。印のほうを向いて止まるのがコツ。', wait: function () { return gAfter('pick', 'fwd') && gAfter('pick', 'right'); } },
+      { at: PAL('drop'), t: 'さいごに「下ろす」。前に荷物を下ろすよ。', wait: function () { return gHas('drop').length > 0; } },
+      { at: '#bStep', t: '「1ターン」をおすと、1つずつ動く。どこでまちがえたか見つけるときに使おう。' },
+      { at: '#bRun', t: RUN_T, wait: gDone }
+    ],
+    pr3: [
+      { at: '#gView', t: '武器ロボの前に、1だん高い段と、道をふさぐ岩がある。' },
+      { at: PAL('jump'), t: '「ジャンプ」をタップ。1マス前の、1だん上にのぼるよ。', wait: function () { return gHas('jump').length > 0; } },
+      { at: PAL('attack'), t: '「こうげき」をタップ。前にビームを出して、岩をこわすよ（5マス先までとどく）。', wait: function () { return gHas('attack').length > 0; } },
+      { at: PAL('fwd'), t: 'あとは「前に進む」で旗まで。何マス進めばいいかな？', wait: function () { return gAfter('attack', 'fwd'); } },
+      { at: '#bRun', t: RUN_T, wait: gDone }
+    ],
+    pr4: [
+      { at: '#gView', t: '工事ロボの前に砂のかべ、その先に穴がある。' },
+      { at: PAL('dig'), t: '「こわす［前］」をタップ。前のブロックをこわすよ。', wait: function () { return gHas('dig').length > 0; } },
+      { at: PAL('fwd'), t: '「前に進む」を入れて、こわしたところへ1マス進もう。', wait: function () { return gAfter('dig', 'fwd'); } },
+      { at: PAL('place'), t: '「置く［前］」をタップ。ブロックを置くよ。', wait: function () { return gHas('place').length > 0; } },
+      { at: function () { return gSel(gHas('place')[0], 'where'); }, alt: '#gProg', t: '［前］のところをタップして「前の下」にしよう。前の穴をうめられるよ。', wait: function () { var p = gHas('place')[0]; return p && p.where === 'below'; } },
+      { at: PAL('fwd'), t: '「前に進む」で旗まで行こう。', wait: function () { return gAfter('place', 'fwd'); } },
+      { at: '#bRun', t: RUN_T, wait: gDone }
+    ]
+  };
+  function vsGuide(p) {
+    var me = function () { return pName(p); };
+    return [
+      { at: '#gRobotName', t: function () { return me() + 'のロボットは ' + (p ? '🔴（赤い旗）' : '🔵（青い旗）') + '。' + (G.vs.cfg.opp === 'cpu' ? '' : 'いまは' + me() + 'の番。相手は画面を見ないでね。'); } },
+      { at: '#gView', t: 'まん中の旗に、先に着いた方の勝ち。段は「ジャンプ」でのぼるよ。' },
+      { at: PAL('fwd'), t: '下のブロックでプログラムを作ろう。', wait: function () { return G.prog.length > 0; } },
+      { at: '#bRun', t: 'できたら「✅ できた！」。作ったプログラムは、相手には見えないよ。' }
+    ];
+  }
+  var GD = null;
+  function guideStart(list) { guideEnd(); if (!list || !list.length) return; GD = { list: list.slice(), cur: null, timer: null }; guideNext(); }
+  function guideEnd() {
+    if (GD && GD.timer) clearInterval(GD.timer);
+    GD = null;
+    var ov = $('coach'); ov.classList.add('hidden'); ov.classList.remove('live'); ov.onclick = null;
+  }
+  function guideEl(at) {
+    var e = typeof at === 'function' ? at() : document.querySelector(at);
+    if (!e) return null;
+    var q = e.getBoundingClientRect();
+    return q.width > 0 && q.height > 0 ? e : null;
+  }
+  function guideNext() {
+    if (!GD) return;
+    if (GD.timer) { clearInterval(GD.timer); GD.timer = null; }
+    var s = GD.list.shift();
+    if (!s) { guideEnd(); return; }
+    if (s.wait && s.wait()) { guideNext(); return; }
+    GD.cur = s;
+    var ov = $('coach');
+    ov.classList.toggle('live', !!s.wait);
+    ov.querySelector('.cok').textContent = s.wait ? 'やってみよう 👆' : 'タップしてつぎへ ▶';
+    ov.querySelector('.ct').textContent = typeof s.t === 'function' ? s.t() : s.t;
+    guidePlace(true);
+    AUDIO.sfx('select');
+    if (s.wait) {
+      ov.onclick = null;
+      GD.timer = setInterval(function () {
+        if (!GD || GD.cur !== s) return;
+        if (s.wait()) { guideNext(); return; }
+        guidePlace(false);
+      }, 250);
+    } else ov.onclick = function (e) { e.stopPropagation(); guideNext(); };
+  }
+  function guidePlace(scroll) {
+    var ov = $('coach'), s = GD && GD.cur;
+    if (!s) return;
+    if (G.running || !$('modal').classList.contains('hidden')) { ov.classList.add('hidden'); return; }
+    var el = guideEl(s.at) || (s.alt ? guideEl(s.alt) : null), ring = ov.querySelector('.ring'), box = ov.querySelector('.cbox');
+    ov.classList.remove('hidden');
+    if (!el) { ring.style.display = 'none'; box.style.left = '50%'; box.style.top = ''; box.style.bottom = '90px'; return; }
+    ring.style.display = '';
+    if (scroll && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    var r = el.getBoundingClientRect(), pad = 6;
+    ring.style.left = (r.left - pad) + 'px'; ring.style.top = (r.top - pad) + 'px';
+    ring.style.width = (r.width + pad * 2) + 'px'; ring.style.height = (r.height + pad * 2) + 'px';
+    var below = r.top + r.height / 2 < window.innerHeight / 2;
+    var half = Math.min(340, window.innerWidth - 32) / 2;
+    box.style.left = Math.max(half + 16, Math.min(window.innerWidth - half - 16, r.left + r.width / 2)) + 'px';
+    box.style.top = below ? Math.min(window.innerHeight - 160, r.bottom + 14) + 'px' : '';
+    box.style.bottom = below ? '' : Math.min(window.innerHeight - 160, window.innerHeight - r.top + 14) + 'px';
+  }
+
   // 対戦の前に：相手（2人／CPU）と、おたすけロボのレベル
   function vsSetup(v, opp) {
     var cfg = { opp: opp, cpu: (save.vsCfg && save.vsCfg.cpu) || 1, help: [0, 0] };
     function lvBtns(name, cur, max, labels) { var h = ''; for (var i = 0; i <= max; i++) h += '<button class="btn small-btn' + (cur === i ? ' primary' : '') + '" data-act="setLv" data-k="' + name + '" data-v="' + i + '">' + labels[i] + '</button>'; return h; }
     function draw() {
-      var h = '<h3>⚔️ ' + esc(v.name) + '</h3><p class="small">' + esc(v.intro) + '</p>';
+      var h = '<h3>⚔️ ' + esc(v.name) + '</h3><p class="small">' + esc(v.intro) + '</p>' + vsTipsHtml(v) +
+        '<div class="vs-lv"><i class="pb p0">' + esc(pName(0)) + '</i>' + (opp === 'cpu' ? '' : '<i class="pb p1">' + esc(pName(1)) + '</i>') + '<button class="btn small-btn" data-act="setNames">👤 名前をかえる</button></div>' +
+        (save.pr && save.pr.pr5 ? '' : '<p class="small">🔰 はじめての人がいたら、先に「2人であそぶ」の画面の れんしゅう をやろう。</p>');
       if (opp === 'cpu') h += '<div class="hsec"><b>🤖 CPUの強さ</b><div class="mrow">' + lvBtns('cpu', cfg.cpu, 3, ['', 'よわい', 'ふつう', 'つよい']).replace(/<button[^>]*data-v="0"[^>]*><\/button>/, '') + '</div></div>';
       h += '<div class="hsec"><b>🤖 おたすけロボ</b><p class="small">チームにCPUのロボットが1台入って手伝ってくれる。強さをかえて、ハンデにできるよ。</p>';
       [0, 1].forEach(function (p) {
@@ -1787,6 +1950,7 @@
     }
     modalActs.setLv = function (b) { var k = b.dataset.k, val = +b.dataset.v; if (k === 'cpu') cfg.cpu = val; else cfg.help[+k.slice(1)] = val; AUDIO.sfx('select'); draw(); };
     modalActs.vsGo = function () { closeModal(); save.vsCfg = { cpu: cfg.cpu }; writeSave(); vsStart(v, cfg); };
+    modalActs.setNames = function () { askNames(draw, false, draw); };
     modalActs.close = closeModal;
     draw();
   }
@@ -1805,13 +1969,13 @@
   }
   function vsTeamTabs(st, tm) { return SIM.tabsFor(st).filter(function (t) { var r = st.robots[t.rids && t.rids[0]]; return t.kind === 'robot' && r && r.team === tm && !r.helper; }); }
   function vsStart(v, cfg) {
-    var st = vsCompose(v, cfg.help), ss = sst(v.id), proj = {};
+    var st = vsCompose(v, cfg.help), ss = v.lesson ? {} : sst(v.id), proj = {};
     var ta = vsTeamTabs(st, 0), tb = vsTeamTabs(st, 1);
     function fill(tabs, saved) { tabs.forEach(function (t, i) { proj[t.key] = saved && saved[i] ? saved[i] : []; }); }
-    fill(ta, ss.pA); fill(tb, cfg.opp === 'cpu' ? null : ss.pB);
+    fill(ta, v.lesson ? null : ss.pA); fill(tb, cfg.opp === 'cpu' || v.lesson ? null : ss.pB);
     if (cfg.opp === 'cpu') { var cp = v.cpu[cfg.cpu]; if (Array.isArray(cp)) proj[tb[0].key] = cp; else Object.keys(cp).forEach(function (k, i) { if (tb[i]) proj[tb[i].key] = cp[k]; }); }
     st.robots.forEach(function (r, i) { if (r.helper) proj['r' + i] = v.helperProg[cfg.help[r.team]]; });
-    var vs = { base: v, cfg: cfg, round: 0, wins: [0, 0], results: [], side: 0, phase: 'A', layout: v.layouts ? 0 : null, cur: [0, 0], proj: proj };
+    var vs = { lesson: !!v.lesson, base: v, cfg: cfg, round: 0, wins: [0, 0], results: [], side: 0, phase: 'A', layout: v.layouts ? 0 : null, cur: [0, 0], proj: proj };
     log({ e: 'vs', s: v.id, opp: cfg.opp, cpu: cfg.cpu, h: cfg.help });
     openStage(st, { vs: vs });
   }
@@ -1821,7 +1985,7 @@
     vsSide(0, true);
     renderGoals(); setRunUI(false);
     AUDIO.playBgm(chapterOf(st).skin);
-    vsCover('<b style="color:' + P_COL[0] + '">' + esc(pName(0)) + '</b>の番', G.vs.cfg.opp === 'cpu' ? '🔵のロボットのプログラムを作ろう。できたら「✅ できた！」をおしてね。' : (esc(pName(1)) + 'は見ないでね。🔵のロボットのプログラムを作って、「✅ できた！」をおそう。'));
+    vsCover('<b style="color:' + P_COL[0] + '">' + esc(pName(0)) + '</b>の番', G.vs.cfg.opp === 'cpu' ? '🔵のロボットのプログラムを作ろう。できたら「✅ できた！」をおしてね。' : (esc(pName(1)) + 'は見ないでね。🔵のロボットのプログラムを作って、「✅ できた！」をおそう。'), G.vs.lesson ? function () { guideStart(vsGuide(0)); } : null);
   }
   // いま作っている人のタブだけを見せる
   function vsSide(side, quiet) {
@@ -1838,17 +2002,18 @@
     modal('<div class="vs-cover"><h3>' + title + '</h3><p>' + text + '</p><button class="btn primary" data-act="cover">OK</button></div>', { center: true });
   }
   function vsDone() {
-    var vs = G.vs, ss = sst(vs.base.id);
+    var vs = G.vs, ss = vs.lesson ? {} : sst(vs.base.id);
     function keep(tm) { return vsTeamTabs(G.st, tm).map(function (t) { return SIM.projectSpec(G.proj)[t.key] || []; }); }
+    guideEnd();
     if (vs.phase === 'A') {
-      ss.pA = keep(0); writeSave();
+      if (!vs.lesson) { ss.pA = keep(0); writeSave(); }
       if (vs.cfg.opp === 'cpu') { vs.phase = 'ready'; vsRun(); return; }
       vs.phase = 'B';
-      vsCover('<b style="color:' + P_COL[1] + '">' + esc(pName(1)) + '</b>の番', esc(pName(0)) + 'は見ないでね。🔴のロボットのプログラムを作って、「✅ できた！」をおそう。', function () { vsSide(1); setRunUI(false); });
+      vsCover('<b style="color:' + P_COL[1] + '">' + esc(pName(1)) + '</b>の番', esc(pName(0)) + 'は見ないでね。🔴のロボットのプログラムを作って、「✅ できた！」をおそう。', function () { vsSide(1); setRunUI(false); if (vs.lesson && !vs.round) guideStart(vsGuide(1)); });
       return;
     }
     if (vs.phase === 'B') {
-      ss.pB = keep(1); writeSave();
+      if (!vs.lesson) { ss.pB = keep(1); writeSave(); }
       vs.phase = 'ready';
       vsCover('じゅんびOK！', '2人とも画面を見てね。ラウンド' + (vs.round + 1) + '、スタート！', vsRun);
     }
@@ -1878,7 +2043,7 @@
     modalActs.close = closeModal;
     modal('<h3>ラウンド' + (vs.round + 1) + '：' + (r.winner >= 0 ? '<span style="color:' + P_COL[r.winner] + '">' + esc(vsWinName(r.winner)) + '</span>' : '引き分け') + '</h3>' + sc +
       '<p style="text-align:center">勝ち数　<b style="color:' + P_COL[0] + '">' + vs.wins[0] + '</b> - <b style="color:' + P_COL[1] + '">' + vs.wins[1] + '</b></p>' +
-      '<p class="small">相手のプログラムを見て、次のラウンドの作戦を考えよう。</p>' +
+      (vs.lesson ? '<div class="hsec"><b>💡 おぼえておこう</b><ul class="help"><li>2台は同時に動く。同じマスに同時に入ろうとすると、ぶつかって、どちらも止まる</li><li>前にいる相手に「こうげき」を当てると、3ターンしびれて止まる（レースと雪合戦だけ）</li><li>「👀 プログラムを見せ合う」で相手のやり方を見て、直してから次のラウンドへ</li></ul></div>' : '<p class="small">相手のプログラムを見て、次のラウンドの作戦を考えよう。</p>') +
       '<div class="mrow"><button class="btn" data-act="vsShow">👀 プログラムを見せ合う</button><button class="btn primary" data-act="vsNext">' + (last ? '結果を見る' : '次のラウンドへ') + '</button></div>', { center: true });
   }
   function vsShowProgs() {
@@ -1902,8 +2067,9 @@
     vsCover('ラウンド' + (vs.round + 1) + '：<b style="color:' + P_COL[0] + '">' + esc(pName(0)) + '</b>の番', (vs.cfg.opp === 'cpu' ? '' : esc(pName(1)) + 'は見ないでね。') + (G.st.layouts ? '宝の場所がかわったよ。' : '') + 'プログラムを直して、「✅ できた！」をおそう。');
   }
   function vsFinal() {
-    var vs = G.vs, w = vs.wins[0] > vs.wins[1] ? 0 : vs.wins[1] > vs.wins[0] ? 1 : -1, ss = sst(vs.base.id);
-    ss.w = (ss.w || 0) + 1; writeSave();
+    var vs = G.vs, w = vs.wins[0] > vs.wins[1] ? 0 : vs.wins[1] > vs.wins[0] ? 1 : -1, ss = vs.lesson ? {} : sst(vs.base.id);
+    if (vs.lesson) { save.pr = save.pr || {}; save.pr[vs.base.id] = 1; } else ss.w = (ss.w || 0) + 1;
+    writeSave();
     log({ e: 'vsEnd', s: vs.base.id, opp: vs.cfg.opp, cpu: vs.cfg.cpu, h: vs.cfg.help, wins: vs.wins, res: vs.results.map(function (r) { return r.winner; }) });
     AUDIO.sfx('clear');
     modalActs.again = function () { closeModal(); var v = vs.base, cfg = vs.cfg; leaveStage(); vsStart(v, cfg); };
@@ -1911,17 +2077,18 @@
     modal('<h3>🏆 ' + (w < 0 ? '引き分け！' : '<span style="color:' + P_COL[w] + '">' + esc(vsWinName(w)) + '</span>') + '</h3>' +
       '<p style="text-align:center;font-size:20px">勝ち数　<b style="color:' + P_COL[0] + '">' + vs.wins[0] + '</b> - <b style="color:' + P_COL[1] + '">' + vs.wins[1] + '</b></p>' +
       '<p class="small" style="text-align:center">' + vs.results.map(function (r, i) { return 'ラウンド' + (i + 1) + '：' + (r.winner < 0 ? '引き分け' : r.winner === 1 && vs.cfg.opp === 'cpu' ? 'CPU' : pName(r.winner)); }).join('　') + '</p>' +
-      '<div class="mrow"><button class="btn primary" data-act="again">もう一度</button><button class="btn" data-act="toParty">2人であそぶ へ</button></div>', { center: true });
+      (vs.lesson ? '<p style="text-align:center;background:#1d3a2a;border-radius:12px;padding:8px">🎉 れんしゅう おわり！<br>本番の対戦や協力で遊ぼう</p>' : '') +
+      '<div class="mrow">' + (vs.lesson ? '<button class="btn primary" data-act="toParty">2人であそぶ へ</button><button class="btn" data-act="again">もう一度</button>' : '<button class="btn primary" data-act="again">もう一度</button><button class="btn" data-act="toParty">2人であそぶ へ</button>') + '</div>', { center: true });
   }
   function openVsHelp() {
     var st = G.st;
     modalActs.close = closeModal;
-    modal('<h3>📖 ' + esc(st.name) + 'のルール</h3><p>' + esc(st.intro) + '</p><ul class="help">' +
+    modal('<h3>📖 ' + esc(st.name) + 'のルール</h3><p>' + esc(st.intro) + '</p>' + vsTipsHtml(st) + '<div class="hsec"><b>⚔️ 対戦のルール</b><ul class="help">' +
       '<li>2台は同時に動く。同じマスに入ろうとしたら、どちらも止まる</li>' +
       '<li>同じターンでは、先に「こうげき」など、そのあとで「進む」</li>' +
       (st.hitRobots ? '<li>相手のロボットにこうげきが当たると、3ターンしびれて止まる</li>' : '<li>こうげきはロボットに当たらない（ロボットが立つと止まる）</li>') +
       '<li>落ちたり、マップの外に出たりしたロボットは、そのラウンドはリタイア</li>' +
-      '<li>3回戦って、勝った回数が多い方の勝ち。ラウンドのあいだにプログラムを直せる</li></ul>' +
+      '<li>' + (st.vsRounds || 3) + '回戦って、勝った回数が多い方の勝ち。ラウンドのあいだにプログラムを直せる</li></ul></div>' +
       '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>');
   }
 
@@ -2195,6 +2362,7 @@
       ['🏅 バッジ', ['✓クリア：ゴールなどの目的をはたす', '◆短い：ブロックの数がめやす以下', '⚡速い：ターンの数がめやす以下', 'できなかった命令があると、◆と⚡はもらえない']],
       ['💡 こまったら', ['ヒントは5つ：しらべ方 → 使うブロック → 形 → 並べかえ → 答えの動き', 'まず「しらべ方」で、まちがえたところの少し前から1ターンずつ見よう']],
       ['⚔️ じっせんモード', ['3章のチャレンジをクリアすると開く。そのあとも、章のチャレンジをクリアするたびに1つずつふえる（14章まで）', '広いマップで、答えはいくつもある', 'ブロックにはコストがある。コインを拾ったり敵をたおしたりするとポイントがふえる', '敵は何回かのウェーブで来る。ウェーブのあいだにプログラムを書きかえられる', 'ブロックは持ち物。一度買ったブロックは手元に残り、次のウェーブでは足りない分だけポイントがへる', 'ミッションをクリアしたときに、のこったポイントがスコア。ランキングはこの端末の中だけ']],
+      ['👥 2人であそぶ', ['同じ端末で2人であそぶ。最初から遊べる', '🔰 れんしゅう：はじめての人は、ここから。光るところを見ながら、やり方を1つずつおぼえられる', '🤝 協力：1人1台ずつ受け持つ', '⚔️ 対戦：交代で、相手に見えないようにプログラムを作り、同時に動かす', 'ハンデは「おたすけロボ」。1人なら CPU と対戦できる']],
       ['🎒 そのほか', ['上のタブ：ロボットごとのプログラム、⚡ビーム、関数', '📖 ずかん、🎨 着せかえ', '🛠 ステージを作る：2章のチャレンジをクリアすると開く']]
     ];
     var h = '<h3>❓ あそびかた</h3>' + S.map(function (s) { return '<div class="hsec"><b>' + s[0] + '</b><ul class="help">' + s[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'; }).join('') +
@@ -2355,6 +2523,7 @@
     if (!save.seen.hint) { save.seen.hint = 1; writeSave(); $('pHint').classList.remove('pulse'); }
     if (G.st.custom) { toast('自分で作ったステージには、ヒントはないよ'); return; }
     if (G.vs) { openVsHelp(); return; }
+    if (G.st.lesson) { guideStart(GUIDE[G.st.id].filter(function (x) { return x.wait; })); return; }
     if (G.st.arena) { openArenaHelp(true); return; }
     var st = G.st, ss = sst(st.id), lv = hintLevel(ss);
     var an = analyze();
