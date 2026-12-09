@@ -86,7 +86,7 @@
     return o;
   }
   function ownedOps(st, projs) {
-    var own = {};
+    var own = Object.assign({}, (st && st.owned) || {});
     (projs || []).forEach(function (pj) { var c = opCounts(st, pj); for (var k in c) if (c[k] > (own[k] || 0)) own[k] = c[k]; });
     return own;
   }
@@ -1226,7 +1226,7 @@
 
     if (w.arena) {
       w.start = st.points || 0; w.cost = 0;
-      w.points = w.start; w.spent = 0; w.earned = 0; w.kills = 0; w.broke = 0; w.coinN = 0; w.bought = 0; w.owned = {}; w.roundCost = [];
+      w.points = w.start; w.spent = 0; w.earned = 0; w.kills = 0; w.broke = 0; w.coinN = 0; w.bought = 0; w.owned = Object.assign({}, st.owned || {}); w.roundCost = []; // st.owned：前のステージから持ってきたブロック（ストーリーモード）
     }
     w.waveDone = 0;
     startRound(0);

@@ -141,6 +141,22 @@ STAGES.forEach(function (st) {
     checkBuildable(st);
     (st.ng || []).forEach(function (t) { var rn = SIM.runAll(st, t[0]).result; check(rn.status !== 'clear', st.id + ' クリアできてはいけない: ' + t[1]); });
   });
+  // ストーリー：いちばん少ない持ち物（はじめのロボット＋それまでのごほうび、持ち点は stipend だけ、ブロックなし、武器の強さ2）でクリアできる
+  (function () {
+    var STORY = globalThis.STORY, have = STORY.start.robots.slice();
+    STORY.stages.forEach(function (sd) {
+      var need = sd.modelRobots.slice(), pool = have.slice();
+      var ok = need.every(function (t) { var i = pool.indexOf(t); if (i < 0) return false; pool.splice(i, 1); return true; });
+      check(ok, sd.id + ' 模範解答のロボットを、この時点でまだ持っていない');
+      check(sd.modelRobots.length <= sd.slots.length, sd.id + ' 置ける場所よりロボットが多い');
+      var st = globalThis.storyStage(sd, sd.modelRobots, 0, {}, STORY.power[0]);
+      var mr = SIM.modelRounds(st), o = SIM.runAll(st, SIM.normProject(st, mr.cur), mr.prior).result;
+      console.log(sd.id + ' ' + sd.name + '（ストーリー）: ' + o.status + ' のこり' + (o.arena && o.arena.final) + ' ' + o.turns + 'ターン');
+      check(o.status === 'clear', sd.id + ' いちばん少ない持ち物でクリアできない ' + (o.reason || ''));
+      sd.slots.forEach(function (q, i) { var w0 = SIM.load(globalThis.storyStage(sd, sd.slots.map(function () { return 'carrier'; }), 0, {}, 2)); check(w0.robots[i] && w0.heights[q[1]][q[0]] >= 1, sd.id + ' 置き場' + (i + 1) + 'が床の上にない'); });
+      if (sd.reward) have.push(sd.reward);
+    });
+  })();
   // 対戦：マップごとに、公平か（点対称か左右対称か）・CPUの強さの順・同じ作戦どうしは引き分け、を確かめる
   //   sym:'mirror' は左右対称（チーム1は右と左を入れかえた同じプログラムで同じ動き）。ないときは点対称（同じプログラムで同じ動き）
   function mirrorP(p) { return JSON.parse(JSON.stringify(p).replace(/"right"/g, '"T_"').replace(/"left"/g, '"right"').replace(/"T_"/g, '"left"')); }

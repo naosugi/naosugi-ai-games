@@ -64,3 +64,4 @@
 
 - 対戦の `layouts`：マップごとに `h` `cpu` `helperProg` `treasures` `strats` をかえられる（ロボットとおたすけの位置は共通）。`sym:'mirror'` は左右対称（チーム1は右と左を入れかえた同じプログラムで同じ動き）
 - レースのマップを作るときは `tools/race-lab.js`（作戦の総当たりと均衡の計算。`node tools/race-cpu.js '[マップ]'` で均衡と CPU の候補を出す）
+- ストーリー（`STORY`）：`start.robots`（はじめのロボット）`shop`（値段）`power`/`powerCost`（武器の強さ）`stages`。ステージは `slots`（ロボットの置き場 [x,z,向き]）`stipend`（はじめにもらえるポイント）`reward`（クリアで仲間になるロボット）`story`（お話）`skin`、ほかはじっせんの守るステージと同じ。`modelRobots` と `model` は、いちばん少ない持ち物での模範解答（`verify.js` がクリアできるか確かめる）。遊ぶときは `storyStage()` で組み立てる
