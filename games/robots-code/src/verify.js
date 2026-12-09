@@ -88,9 +88,9 @@ STAGES.forEach(function (st) {
   var BYID = {}; STAGES.forEach(function (s) { BYID[s.id] = s; });
   // 3章から14章まで、章のチャレンジをクリアするたびに1つずつ開く（開く順に並んでいる）
   var chs = ARENAS.map(function (a) { return BYID[a.unlock] && BYID[a.unlock].ch; });
-  for (var c = 3; c <= 14; c++) check(chs.filter(function (x) { return x === c; }).length === 1, c + '章で開くじっせんステージが1つではない');
+  for (var c = 3; c <= 14; c++) check(chs.filter(function (x) { return x === c; }).length >= 1 && chs.filter(function (x) { return x === c; }).length <= 2, c + '章で開くじっせんステージが1つか2つではない'); // 6章は マグマの谷 もふくめて2つ
   ARENAS.forEach(function (a) { check(BYID[a.unlock] && BYID[a.unlock].challenge, a.id + ' unlock が章のチャレンジではない'); });
-  check(chs.every(function (x, i) { return i === 0 || chs[i - 1] < x; }), 'じっせんステージが開く順に並んでいない');
+  check(chs.every(function (x, i) { return i === 0 || chs[i - 1] <= x; }), 'じっせんステージが開く順に並んでいない');
   ARENAS.forEach(function (st) {
     var r = runSpec(st, st.model), a = r.arena || {};
     console.log(st.id + ' ' + st.name + ' : ' + r.status + ' コスト' + a.cost + ' かせぎ' + a.earned + ' のこり' + a.final + ' ターン' + r.turns);
@@ -140,6 +140,16 @@ STAGES.forEach(function (st) {
     check(r0.status !== 'clear', st.id + ' からっぽでクリアできる');
     checkBuildable(st);
     (st.ng || []).forEach(function (t) { var rn = SIM.runAll(st, t[0]).result; check(rn.status !== 'clear', st.id + ' クリアできてはいけない: ' + t[1]); });
+  });
+  // マグマのあるじっせん：マグマなしでもクリアできる。マグマも使う模範解答の方が点が高い。空飛ぶ敵がまざっている（マグマだけでは守れない）
+  function finalOf(st, m) { var mr = SIM.modelRounds(st, m), o = SIM.runAll(st, SIM.normProject(st, mr.cur), mr.prior).result; return o.status === 'clear' ? o.arena.final : null; }
+  ARENAS.concat(globalThis.STORY.stages).filter(function (a) { return a.magma && a.modelNoMagma; }).forEach(function (a) {
+    var st = a.slots ? globalThis.storyStage(a, a.modelRobots, 0, {}, 2) : a;
+    var f1 = finalOf(st, a.model), f0 = finalOf(st, a.modelNoMagma);
+    console.log(a.id + ' マグマあり ' + f1 + '点 / マグマなし ' + f0 + '点');
+    check(f0 != null, a.id + ' マグマなしでクリアできない');
+    check(f1 != null && f0 != null && f1 > f0, a.id + ' マグマを使う方が点が高くない');
+    check(a.waves.some(function (wv) { return wv.spawns.some(function (sp) { return sp[3] === 'fly'; }); }), a.id + ' 空飛ぶ敵がいない');
   });
   // ストーリー：いちばん少ない持ち物（はじめのロボット＋それまでのごほうび、持ち点は stipend だけ、ブロックなし、武器の強さ2）でクリアできる
   (function () {

@@ -1,6 +1,6 @@
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v1.3';
+  var VERSION = 'v1.4';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES.concat(ARENAS, COOPS, PRACTICE.filter(function (p) { return !p.vs; })));
   var BY_ID = {}, AR_ID = {};
@@ -1801,7 +1801,7 @@
     var S = sty(), sd = STORY.stages[S.si];
     if (!sd || !S.deploy) return null;
     var rs = S.deploy.map(function (id) { return S.roster.filter(function (r) { return r.id === id; })[0]; });
-    var st = storyStage(sd, rs.map(function (r) { return r.t; }), S.pts, S.owned, STORY.power[S.pw]);
+    var st = storyStage(sd, rs.map(function (r) { return r.t; }), S.pts, S.owned, STORY.power[S.pw], S.jars || 0);
     st.id = storyKey(sd); st.name = 'ストーリー' + (sd.sindex + 1) + '「' + sd.name + '」'; st.label = 'ストーリー' + (sd.sindex + 1);
     if (S.dslots && S.dslots.length === st.robots.length) { st.robots.forEach(function (r, i) { r.at = S.dslots[i].slice(); }); st.start = st.robots[0].at; }
     st.intro = sd.story; st.skin = sd.skin; st.target = { score: 0, blocks: 0, turns: 0 };
@@ -1816,7 +1816,7 @@
     }
     var S = sty(), sd = STORY.stages[S.si], done = S.si >= STORY.stages.length;
     var h = '<div class="st-steps">' + STORY.stages.map(function (x, i) { return '<span class="' + (i < S.si ? 'ok' : i === S.si ? 'now' : '') + '">' + (i < S.si ? '✓' : i + 1) + '</span>'; }).join('<i></i>') + '</div>';
-    h += '<div class="st-stat"><span>持ち点 <b>' + S.pts + '</b></span><span>武器の強さ <b>' + STORY.power[S.pw] + '</b></span></div>';
+    h += '<div class="st-stat"><span>持ち点 <b>' + S.pts + '</b></span><span>武器の強さ <b>' + STORY.power[S.pw] + '</b></span>' + (S.jars ? '<span>マグマのつぼ <b>' + S.jars + '</b></span>' : '') + '</div>';
     h += '<div class="st-robots">' + S.roster.map(function (r) { return '<span class="st-rb">' + pxIcon(r.t) + esc(robotName(r)) + '</span>'; }).join('') + '</div>';
     if (done) {
       h += '<div class="so-card st-intro">' + pxIcon('story') + '<div><b>ロボット村を守りきった！</b><span>さいごにのこったポイント <b>' + S.pts + '</b> 点がスコア。ランキングにのったよ。</span></div></div>' + storyRankHtml();
@@ -1922,6 +1922,7 @@
     S.deploy.forEach(function (id, i) { var r = S.roster.filter(function (x) { return x.id === id; })[0]; if (r) r.prog = spec['r' + i] || []; });
     var before = S.pts;
     S.pts = a.final; S.owned = a.owned || S.owned; S.deploy = null; S.dslots = null;
+    if (res.jars != null) S.jars = Math.min(5, res.jars); // つぼ置き場にもどしたつぼと、運ぶロボが持っているつぼ
     var got = sd.reward;
     if (got) { var n = S.roster.filter(function (r) { return r.t === got; }).length + 1; S.roster.push({ id: S.nid++, t: got, n: n, prog: [] }); }
     delete save.st[storyKey(sd)];
@@ -1940,6 +1941,7 @@
         modal('<h3>ステージ' + (sd.sindex + 1) + '「' + esc(sd.name) + '」クリア！</h3>' +
           '<table class="ar-calc"><tr><td>はじめの持ち点（前から＋' + sd.stipend + '）</td><td>' + a.start + '</td></tr><tr><td>－ 使ったポイント</td><td>' + a.spent + '</td></tr><tr><td>＋ かせいだ</td><td>' + a.earned + '</td></tr><tr class="sum"><td>＝ 次へ持っていくポイント</td><td>' + a.final + '</td></tr></table>' +
           (got ? '<p class="ar-good">' + ROBOT_NAME[got] + 'が仲間になった！</p>' : '') +
+          (res.jars != null ? '<p class="small">次へ持っていくマグマのつぼ：' + Math.min(5, res.jars) + 'こ</p>' : '') +
           (last ? '<p class="ar-good">ロボット村を守りきった！ スコア ' + S.pts + ' 点' + (pos >= 0 && pos < 5 ? '（ランキング ' + (pos + 1) + '位）' : '') + '</p>' : '<p class="small">ロボットのプログラムと、使ったブロックは、次のステージへ持っていくよ。</p>') +
           '<div class="mrow"><button class="btn primary" data-act="stNext">' + (last ? 'おわり' : '次のステージへ') + '</button></div>', { center: true });
       }, 250);
@@ -2345,7 +2347,7 @@
     return arBasePts() - arCost();
   }
   function roundsOf(st) { return st.waves ? st.waves.length : (st.rounds || 1); }
-  var EN_NAME = { normal: 'ふつう', swarm: 'ちびっこ', sapper: '工兵', chaser: '追いかけ', armor: 'てっかめん' };
+  var EN_NAME = { normal: 'ふつう', swarm: 'ちびっこ', sapper: '工兵', chaser: '追いかけ', armor: 'てっかめん', fly: '空飛ぶ' };
   // 次のウェーブの敵：どこから・何が・いくつ
   function wavePreview(st, i) {
     if (!st.waves || !st.waves[i]) return '';
@@ -2598,7 +2600,8 @@
       ['🏅 バッジ', ['✓クリア：ゴールなどの目的をはたす', '◆短い：ブロックの数がめやす以下', '⚡速い：ターンの数がめやす以下', 'できなかった命令があると、◆と⚡はもらえない']],
       ['💡 こまったら', ['ヒントは5つ：しらべ方 → 使うブロック → 形 → 並べかえ → 答えの動き', 'まず「しらべ方」で、まちがえたところの少し前から1ターンずつ見よう']],
       ['⚔️ じっせんモード', ['3章のチャレンジをクリアすると開く。そのあとも、章のチャレンジをクリアするたびに1つずつふえる（14章まで）', '広いマップで、答えはいくつもある', 'ブロックにはコストがある。コインを拾ったり敵をたおしたりするとポイントがふえる', '敵は何回かのウェーブで来る。ウェーブのあいだにプログラムを書きかえられる', 'ブロックは持ち物。一度買ったブロックは手元に残り、次のウェーブでは足りない分だけポイントがへる', 'ミッションをクリアしたときに、のこったポイントがスコア。ランキングはこの端末の中だけ']],
-      ['ストーリーモード', ['1人モードの中。3章のチャレンジをクリアすると開く', 'ロボット村を守る6つのステージを続けて遊ぶ。ステージの前に、どのロボットをどこに出すかをえらぶ', 'のこったポイント・ロボットとそのプログラム・使ったブロックは、次のステージへ持っていける', 'お店で、ポイントを使ってロボットをふやしたり、武器を強くしたりできる（そのぶんスコアはへる）', 'ウェーブをのりきるたびに自動でセーブ。とちゅうでやめても「続きから」遊べる', '最後にのこったポイントがスコア']],
+      ['マグマと空飛ぶ敵', ['マグマは、ブロックのないところへ1ターンに1まわりずつ広がる。地面を歩く敵には大ダメージ', '工事ロボで土をこわすと、マグマだまりから流れ出す。ブロックを置くと止められる', '運ぶロボは「持つ」でマグマをつぼにくめる（じっせん・ストーリーではポイントがいる）。「下ろす」と、そこから5マス広がる', 'マグマが入ったマスのロボット・タレット・コインはこわれる。きょてんに入ったら負け。流す場所に気をつけよう', '空飛ぶ敵は、穴にもマグマにも落ちない。タレットや武器ロボでうとう', 'ストーリーでは、くんだつぼを「つぼ置き場」にもどすと、次のステージへ持っていける（5こまで）']],
+      ['ストーリーモード', ['1人モードの中。3章のチャレンジをクリアすると開く', 'ロボット村を守る7つのステージを続けて遊ぶ。ステージの前に、どのロボットをどこに出すかをえらぶ', 'のこったポイント・ロボットとそのプログラム・使ったブロックは、次のステージへ持っていける', 'お店で、ポイントを使ってロボットをふやしたり、武器を強くしたりできる（そのぶんスコアはへる）', 'ウェーブをのりきるたびに自動でセーブ。とちゅうでやめても「続きから」遊べる', '最後にのこったポイントがスコア']],
       ['2人モード', ['タイトルの「2人モード」から。同じ端末で2人であそぶ。最初から遊べる', '🔰 れんしゅう：はじめての人は、ここから。光るところを見ながら、やり方を1つずつおぼえられる', '🤝 協力：1人1台ずつ受け持つ', '⚔️ 対戦：交代で、相手に見えないようにプログラムを作り、同時に動かす', 'ハンデは「おたすけロボ」。1人なら CPU と対戦できる']],
       ['🎒 そのほか', ['上のタブ：ロボットごとのプログラム、⚡ビーム、関数', '📖 ずかん、🎨 着せかえ', '🛠 ステージを作る：2章のチャレンジをクリアすると開く']]
     ];

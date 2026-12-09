@@ -5246,6 +5246,33 @@ void main() {
       intro: '敵の動き方は3パターン。「〜まで待つ」を使えば、前が安全になるまで待てるよ。'
     },
     {
+      id: 'm6a', ch: 6, name: 'マグマをくんで流す', robot: 'carrier',
+      h: ['222222222', '122222221', '111111111', '222222222'],
+      start: [4, 1, 3], clear: ['enemies'],
+      magma: { pool: [[0, 1, 1], [8, 1, 1]], max: 2, jar: 5 },
+      enemies: [{ t: 'normal', at: [2, 2], d: 1, path: [[2, 2], [3, 2]] }, { t: 'normal', at: [6, 2], d: 3, path: [[6, 2], [5, 2]] }],
+      palette: ['fwd', 'right', 'left', 'pick', 'drop', 'wait', 'rep'],
+      model: [['fwd', 3], ['pick'], ['left'], ['drop'], ['left'], ['fwd', 6], ['pick'], ['right'], ['drop']],
+      ng: [[[['right'], ['right'], ['fwd', 3], ['pick'], ['right'], ['drop']], '自分の前の高いところに流す（自分にかかる）'], [[['fwd', 3], ['pick'], ['left'], ['drop']], 'かたほうだけ']],
+      intro: '運ぶロボは「持つ」でマグマをつぼにくめる。「下ろす」と、そこからマグマが5マスまで広がる。下のみぞに流せば、自分のいる高いところには来ない。同じ高さに流すと、自分にかかってしまうよ。'
+    },
+    {
+      id: 'm6b', ch: 6, name: '空飛ぶ敵', robot: 'weapon', power: 2,
+      h: ['1111111', '1111111', '1111111', '1111111', '1111111', '1111111', '1111111'],
+      start: [3, 3, 0], clear: ['enemies'],
+      magma: { pool: [[2, 1, 2], [3, 1, 2], [4, 1, 2], [2, 1, 3], [4, 1, 3], [2, 1, 4], [3, 1, 4], [4, 1, 4]], max: 8 },
+      enemies: [{ t: 'fly', at: [6, 3], d: 3, path: [[6, 3], [5, 3], [4, 3]] }, { t: 'fly', at: [3, 0], d: 2, path: [[3, 0], [3, 1], [3, 2]], wait: 6 }],
+      tests: [
+        { enemies: [{ t: 'fly', at: [6, 3], d: 3, path: [[6, 3], [5, 3], [4, 3]] }, { t: 'fly', at: [3, 0], d: 2, path: [[3, 0], [3, 1], [3, 2]], wait: 6 }] },
+        { enemies: [{ t: 'fly', at: [3, 6], d: 0, path: [[3, 6], [3, 5], [3, 4]] }, { t: 'fly', at: [0, 3], d: 1, path: [[0, 3], [1, 3], [2, 3]], wait: 6 }] },
+        { enemies: [{ t: 'fly', at: [0, 3], d: 1, path: [[0, 3], [1, 3], [2, 3]] }, { t: 'fly', at: [6, 3], d: 3, path: [[6, 3], [5, 3], [4, 3]], wait: 7 }] }
+      ],
+      palette: ['right', 'left', 'attack', 'wait', 'rep', 'if', 'while', 'until'], conds: ['enemyF'],
+      model: [['rep', 12, [['if', '?enemyF', [['attack']], [['right']]]]]],
+      ng: [[[['rep', 12, [['attack']]]], '向きをかえない'], [[['attack'], ['attack'], ['right'], ['attack'], ['attack']], '決まった向きだけ']],
+      intro: 'マグマの上を、空飛ぶ敵が行ったり来たりしている。空飛ぶ敵はマグマに落ちないので、うってたおすしかない。どこにいるかは3パターン。前に敵がいたらこうげき、いなかったら向きをかえる、をくり返そう。'
+    },
+    {
       id: 'n6a', ch: 6, name: '小さな迷路', robot: 'carrier', practice: true,
       h: ['22212', '21212', '21222', '21112', '22212'],
       start: [0, 4, 1], goal: [4, 0], clear: ['goal'],
@@ -6029,6 +6056,43 @@ void main() {
       intro: 'さばくのオアシス。敵は3回のウェーブで、だんだん多くの方向から来る。次のウェーブの敵がどこから来るかは、前もってわかる。タレットの場所や、武器ロボの動きを、ウェーブごとに考えよう。すみのクリスタルをこわすとポイントになる。'
     },
     {
+      // マグマの谷：運ぶロボでマグマをくんで、みぞに流す。きょてんの近くに流すと、きょてんに入って負け。空飛ぶ敵はマグマが効かない
+      id: 'a19',
+      arena: true,
+      ch: 6,
+      unlock: '6-6',
+      name: 'マグマの谷',
+      points: 40,
+      h: ['4444444444444',
+        '3333333233333',
+        '3333333333333',
+        '3333333333333',
+        '3111111111111',
+        '3333333333333',
+        '3333333333333',
+        '3333333233333',
+        '4444444444444'],
+      robots: [{ t: 'carrier', at: [7, 2, 0] }, { t: 'carrier', at: [3, 5, 3] }],
+      start: [7, 2, 0],
+      defend: [1, 4],
+      clear: ['defend'],
+      magma: { pool: [[7, 2, 1], [7, 2, 7]], max: 2, jar: 5, cost: 3 },
+      depots: [[2, 5]],
+      coins: [[9, 4, 5], [11, 2], [11, 6]],
+      waves: [{ spawns: [[6, 12, 4], [9, 12, 4], [12, 12, 4], [15, 12, 4]] },
+        { spawns: [[2, 12, 4], [4, 12, 2, 'fly'], [6, 12, 4], [8, 12, 6, 'fly'], [10, 12, 4, 'swarm'], [12, 12, 4]] },
+        { spawns: [[2, 12, 4], [3, 12, 2, 'fly'], [5, 12, 4, 'swarm'], [6, 12, 6, 'fly'], [8, 12, 4], [10, 12, 2, 'fly'], [11, 12, 4], [13, 12, 6, 'fly'], [15, 12, 4]] }],
+      palette: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep'],
+      model: [{ r0: [['pick'], ['right'], ['right'], ['fwd', 1], ['drop']], r1: [['pick'], ['left'], ['drop']] },
+        { r0: [], r1: [] },
+        { r0: [], r1: [] }],
+      modelNoMagma: [{ r0: [], r1: [['pick'], ['left'], ['drop'], ['right'], ['pick'], ['right'], ['right'], ['drop']] },
+        { r0: [], r1: [] },
+        { r0: [], r1: [] }],
+      ng: [[[{ r0: [['pick'], ['left'], ['fwd', 4], ['left'], ['fwd', 1], ['drop']], r1: [] }], 'きょてんの近くにマグマを流す']],
+      intro: '谷のみぞを、敵が右から来る。運ぶロボは「持つ」でマグマだまりからマグマをくめる（3ポイント）。みぞに下ろすと、そこから5マス広がって、地面を歩く敵をたおす。きょてんの近くに流すとマグマがきょてんに入って負け。コインやタレットやロボットもこわれる。空飛ぶ敵にはマグマが効かないので、タレットも使おう。'
+    },
+    {
       id: 'a8',
       arena: true,
       ch: 3,
@@ -6483,18 +6547,33 @@ void main() {
         model: [{ r0: SW(60), r1: [['rep', 10, [['place', 'front'], ['place', 'above'], ['wait', 3]]]], r2: [['pick'], ['left'], ['drop']] }, { r0: SW(60), r1: [['rep', 10, [['place', 'front'], ['place', 'above'], ['wait', 3]]]], r2: [['right'], ['pick'], ['right'], ['drop']] }, { r0: SW(70), r1: [['rep', 10, [['place', 'front'], ['place', 'above'], ['wait', 3]]]], r2: [] }, { r0: SW(80), r1: [['rep', 10, [['place', 'front'], ['place', 'above'], ['wait', 3]]]], r2: [] }]
       },
       {
+        id: 's7', skin: 'volcano', name: 'マグマの谷', stipend: 40, reward: 'weapon',
+        story: '火山の谷。運ぶロボは「持つ」でマグマをつぼにくめる（3ポイント）。みぞに流すと、歩いてくる敵をたおせる。きょてんの近くに流すとマグマが入って負け。空飛ぶ敵にはマグマが効かない。くんだつぼを、きょてんのそばのつぼ置き場にもどしておくと、次のステージへ持っていけるよ（5こまで）。',
+        h: ['4444444444444', '3333333233333', '3333333333333', '3333333333333', '3111111111111', '3333333333333', '3333333333333', '3333333233333', '4444444444444'],
+        slots: [[7, 2, 0], [3, 5, 3], [7, 6, 2], [3, 3, 3]],
+        defend: [1, 4], depots: [[2, 5]], coins: [[9, 4, 5], [11, 2], [11, 6]], jarAt: [2, 3],
+        magma: { pool: [[7, 2, 1], [7, 2, 7]], max: 2, jar: 5, cost: 3 },
+        waves: [{ spawns: [[6, 12, 4], [9, 12, 4], [12, 12, 4], [15, 12, 4]] },
+          { spawns: [[3, 12, 4], [4, 12, 2, 'fly'], [6, 12, 4], [8, 12, 6, 'fly'], [10, 12, 4, 'swarm'], [12, 12, 4]] },
+          { spawns: [[2, 12, 4], [3, 12, 2, 'fly'], [5, 12, 4, 'swarm'], [6, 12, 6, 'fly'], [8, 12, 4], [10, 12, 2, 'fly'], [11, 12, 4], [13, 12, 6, 'fly'], [15, 12, 4], [8, 12, 4]] },
+          { spawns: [[2, 12, 4], [3, 12, 4], [4, 12, 2, 'fly'], [6, 12, 4, 'swarm'], [7, 12, 6, 'fly'], [9, 12, 4], [10, 12, 4], [12, 12, 2, 'fly'], [13, 12, 6, 'fly'], [15, 12, 4], [17, 12, 4], [8, 12, 4]] }],
+        modelRobots: ['carrier', 'carrier'],
+        model: [{ r0: [['pick'], ['left'], ['fwd', 2], ['left'], ['fwd', 1], ['drop']], r1: [['pick'], ['left'], ['drop']] }, { r0: [], r1: [] }, { r0: [], r1: [] }, { r0: [], r1: [] }],
+        modelNoMagma: [{ r0: [], r1: [['pick'], ['left'], ['drop'], ['right'], ['pick'], ['right'], ['right'], ['drop']] }, { r0: [], r1: [] }, { r0: [], r1: [] }, { r0: [], r1: [] }]
+      },
+      {
         id: 's5', skin: 'snow', name: '最後の夜', stipend: 45, inventory: 6, blockCost: 1, wheres: ['front', 'below', 'above'],
-        story: '最後の夜。敵は上・まん中・下の3本の道から、4回のウェーブでおしよせる。運ぶロボがもう1台、仲間になったよ。ここを守りきろう！',
+        story: '最後の夜。敵は上・まん中・下の3本の道から、おしよせる。空飛ぶ敵もまざっている。マグマの谷から持ってきたつぼは、きょてんのそばのつぼ置き場にあるよ。ここを守りきろう！',
         h: ['333333333.11111', '311111111111111', '331333333.11111', '331133333.11111', '311113333.11111', '311111111111111', '311113333.11111', '331133333.11111', '331333333.11111', '311111111111111', '333333333.11111'],
         m: ['sssssssssssssss', 'sgggggggggggggg', 'ssgssssssgggggg', 'ssggddsssgggggg', 'sggggddssgggggg', 'sgggggggggggggg', 'sggggddssgggggg', 'ssggddsssgggggg', 'ssgssssssgggggg', 'sgggggggggggggg', 'sssssssssssssss'],
         slots: [[1, 1, 1], [1, 9, 1], [3, 3, 3], [3, 7, 3]],
-        defend: [1, 5], depots: [[2, 3], [2, 7]], coins: [[13, 1], [13, 9], [14, 5, 5]],
+        defend: [1, 5], depots: [[2, 3], [2, 7]], coins: [[13, 1], [13, 9], [14, 5, 5]], jarAt: [3, 2],
         waves: [{ spawns: [[2, 14, 1], [5, 14, 1], [8, 14, 5], [11, 14, 9]] },
           { spawns: [[2, 14, 5], [4, 14, 9], [6, 14, 1, 'sapper'], [9, 14, 5, 'swarm'], [11, 14, 9], [13, 14, 1]] },
           { spawns: [[2, 14, 9, 'sapper'], [3, 14, 5], [5, 14, 1], [7, 14, 5, 'swarm'], [9, 14, 9], [11, 14, 5, 'sapper'], [13, 14, 1, 'swarm']] },
           { spawns: [[2, 14, 1], [3, 14, 5], [4, 14, 9], [7, 14, 5, 'sapper'], [9, 14, 1, 'swarm'], [10, 14, 9, 'swarm'], [12, 14, 5], [14, 14, 1, 'sapper'], [16, 14, 9]] },
-          { spawns: [[2, 14, 9], [3, 14, 5, 'sapper'], [4, 14, 1], [6, 14, 9, 'swarm'], [7, 14, 5], [8, 14, 1, 'swarm'], [10, 14, 9, 'sapper'], [11, 14, 5], [13, 14, 1], [15, 14, 5, 'swarm'], [17, 14, 9]] },
-          { spawns: [[2, 14, 1], [3, 14, 5], [4, 14, 9], [6, 14, 1, 'sapper'], [7, 14, 5, 'sapper'], [8, 14, 9, 'sapper'], [10, 14, 1, 'swarm'], [11, 14, 5, 'swarm'], [12, 14, 9, 'swarm'], [14, 14, 1], [15, 14, 5], [16, 14, 9], [19, 14, 5]] }],
+          { spawns: [[2, 14, 9], [3, 14, 5, 'sapper'], [4, 14, 1], [6, 14, 9, 'swarm'], [7, 14, 5], [8, 14, 1, 'fly'], [10, 14, 9, 'sapper'], [11, 14, 5], [13, 14, 1], [15, 14, 5, 'fly'], [17, 14, 9]] },
+          { spawns: [[2, 14, 1], [3, 14, 5], [4, 14, 9], [6, 14, 1, 'sapper'], [7, 14, 5, 'sapper'], [8, 14, 9, 'sapper'], [10, 14, 1, 'fly'], [11, 14, 5, 'swarm'], [12, 14, 9, 'fly'], [14, 14, 1], [15, 14, 5], [16, 14, 9], [19, 14, 5, 'fly']] }],
         modelRobots: ['weapon', 'builder', 'carrier', 'carrier'],
         model: [{ r0: SW(80), r1: [['place', 'front'], ['place', 'above']], r2: [['pick'], ['left'], ['drop']], r3: [['pick'], ['right'], ['drop']] }, { r0: SW(80), r1: [], r2: [], r3: [] }, { r0: SW(80), r1: [], r2: [], r3: [] }, { r0: SW(80), r1: [], r2: [], r3: [] }, { r0: SW(90), r1: [], r2: [], r3: [] }, { r0: SW(90), r1: [], r2: [], r3: [] }]
       }
@@ -6502,11 +6581,12 @@ void main() {
   };
   STORY.stages.forEach(function (sd, i) { sd.sindex = i; sd.palette = sd.palette || SPAL; sd.conds = sd.conds || SCONDS; });
   // 遊ぶときのステージ（えらんだロボット・持ち点・持っているブロック・武器の強さを入れる）
-  function storyStage(sd, types, pts, owned, power) {
+  function storyStage(sd, types, pts, owned, power, jars) {
     var st = JSON.parse(JSON.stringify(sd));
     st.arena = true; st.story = true; st.mode = 'sim'; st.clear = ['defend']; st.ch = 3;
     st.robots = types.map(function (t, i) { return { t: t, at: sd.slots[i] }; });
     st.start = st.robots[0].at; st.points = (pts || 0) + sd.stipend; st.owned = owned || {}; st.power = power || STORY.power[0];
+    if (sd.jarAt || sd.magma) st.jars = jars || 0;
     st.defend = [sd.defend[0], sd.defend[1]];
     return st;
   }
@@ -6689,6 +6769,8 @@ void main() {
     noTurret: 'もうタレットを受け取れない',
     leftCoin: 'まだコインが残っている',
     magma: 'マグマに入ってしまった',
+    baseMagma: 'マグマがきょてんに入ってしまった',
+    noJar: 'つぼ置き場に、つぼがのこっていない',
     laser: 'レーザーに当たった',
     tooMuch: '1回にためられるエネルギーの数をこえた（減らして、ためたよ）',
     crash: 'ロボットどうしがぶつかった',
@@ -6708,7 +6790,7 @@ void main() {
     limit: 'くり返しが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
-  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1, noPoints: 1, noTurret: 1 };
+  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1, noPoints: 1, noTurret: 1, noJar: 1 };
 
   /* ---------- 実践モード：コスト・ポイント・タレット ---------- */
   // ブロックのコスト（作るときに払う）。「前に進む 5」も1つ分。くり返しや関数でまとめると安くなる
@@ -6915,10 +6997,16 @@ void main() {
     (st.rocks || []).forEach(function (c, i) { w.rocks.push({ id: i, x: c[0], y: top(c[0], c[1]), z: c[1], hp: c[2], max: c[2], exact: !!c[3], hidden: !!c[4], left: c[4] || 0, alive: true }); });
     (st.marks || []).forEach(function (c) { w.marks[c[0] + ',' + c[1]] = c[2]; });
     (st.build || []).forEach(function (c) { w.ghosts.push({ x: c[0], y: c[1], z: c[2] }); });
-    if (st.magma) {
-      w.magmaCfg = { max: st.magma.max || 12, dmg: st.magma.dmg || 10 };
-      (st.magma.pool || []).forEach(function (c) { delete w.blocks[K(c[0], c[1], c[2])]; w.magma[K(c[0], c[1], c[2])] = 1; });
-      w.magmaCount = (st.magma.pool || []).length;
+    if (st.magma || st.jarAt) {
+      // マグマ：source ごとに広がれるマス数（left）がある。0番はステージのマグマだまり、ほかは運ぶロボが下ろしたつぼ
+      var mg = st.magma || {};
+      w.magmaCfg = { max: mg.max || 12, dmg: mg.dmg || 10, jar: mg.jar || 5, cost: mg.cost || 0 };
+      w.mpool = {};
+      (mg.pool || []).forEach(function (c) { delete w.blocks[K(c[0], c[1], c[2])]; w.magma[K(c[0], c[1], c[2])] = 1; w.mpool[K(c[0], c[1], c[2])] = 1; });
+      w.magmaCount = (mg.pool || []).length;
+      w.msrc = [{ left: w.magmaCount ? (mg.max || 12) - w.magmaCount : 0, pool: true }];
+      w.jarStock = st.jars || 0; w.jarUsed = 0; w.jarGot = 0;
+      if (st.jarAt) w.jarAt = { x: st.jarAt[0], z: st.jarAt[1] };
     }
     if (st.base) w.base = st.base;
     (st.doors || []).forEach(function (d, i) {
@@ -7015,7 +7103,7 @@ void main() {
     }
     function turretAt(x, y, z) {
       if (!w.turrets) return null;
-      for (var i = 0; i < w.turrets.length; i++) { var t = w.turrets[i]; if (t.x === x && t.z === z && (y === t.y || y === t.y + 1)) return t; }
+      for (var i = 0; i < w.turrets.length; i++) { var t = w.turrets[i]; if (t.alive !== false && t.x === x && t.z === z && (y === t.y || y === t.y + 1)) return t; }
       return null;
     }
     function depotAt(x, y, z) {
@@ -7266,6 +7354,7 @@ void main() {
       }
       act.fail = code; act.reason = REASONS[code];
       if (w.vs && act.rid != null && w.robots[act.rid]) { act.retire = 1; throw RETIRE; } // 対戦：そのロボットだけリタイア
+      if (w.arena && code === 'magma' && act.rid != null && w.robots[act.rid]) { act.broken = 1; w.robots[act.rid].broken = true; w.robots[act.rid].carry = null; throw RETIRE; } // じっせん：マグマに入ったロボットはこわれる（そのステージだけ）
       result = { status: 'fail', code: code, reason: REASONS[code], nodeId: act.nodeId, tab: act.tab, rid: act.rid };
       throw STOP;
     }
@@ -7311,6 +7400,22 @@ void main() {
         act.kind = 'pick';
         var f = front(r);
         if (r.carry !== null) fail(act, 'already');
+        if (w.magmaCfg && inMap(f.x, f.z)) {
+          // マグマをつぼにくむ（マグマだまりから）／とっておいたつぼを持つ（つぼ置き場から）
+          var py = [r.y, r.y - 1].filter(function (y) { return w.mpool[K(f.x, y, f.z)]; })[0];
+          if (py != null) {
+            if (w.arena && w.magmaCfg.cost) { if (w.points < w.magmaCfg.cost) fail(act, 'noPoints'); w.points -= w.magmaCfg.cost; w.spent += w.magmaCfg.cost; }
+            r.carry = 'M'; w.jarGot++;
+            act.events.push({ type: 'pickJar', from: { x: f.x, y: py, z: f.z }, cost: w.arena ? w.magmaCfg.cost : 0, pts: w.points });
+            return;
+          }
+          if (w.jarAt && f.x === w.jarAt.x && f.z === w.jarAt.z) {
+            if (w.jarStock <= 0) fail(act, 'noJar');
+            w.jarStock--; r.carry = 'M';
+            act.events.push({ type: 'pickJar', from: { x: f.x, y: r.y, z: f.z }, stock: w.jarStock });
+            return;
+          }
+        }
         var dp = w.arena && inMap(f.x, f.z) ? depotAt(f.x, r.y, f.z) : null;
         if (dp) {
           // タレット置き場：ポイントを払ってタレットを受け取る
@@ -7331,6 +7436,22 @@ void main() {
         var f = front(r);
         if (r.carry === null) fail(act, 'nothing');
         if (!inMap(f.x, f.z) || solid(f.x, r.y, f.z) || robotAt(f.x, r.y, f.z, r) || enemyAt(f.x, r.y, f.z)) fail(act, 'blocked');
+        if (r.carry === 'M' && w.jarAt && f.x === w.jarAt.x && f.z === w.jarAt.z) {
+          // つぼ置き場にもどす（ストーリーでは次のステージへ持っていける）
+          r.carry = null; w.jarStock++;
+          act.events.push({ type: 'storeJar', to: { x: f.x, y: r.y, z: f.z }, stock: w.jarStock });
+          return;
+        }
+        if (r.carry === 'M') {
+          // マグマを流す：下ろしたところから、決まったマス数まで広がる
+          var my = landY(f.x, r.y, f.z);
+          if (my === null) my = 0;
+          r.carry = null; w.jarUsed++;
+          var sid = w.msrc.length; w.msrc.push({ left: w.magmaCfg.jar - 1, grew: true });
+          act.events.push({ type: 'dropJar', to: { x: f.x, y: my, z: f.z } });
+          magmaAt(f.x, my, f.z, sid + 1, cur.ev);
+          return;
+        }
         if (r.carry === 'T') {
           var ty = landY(f.x, r.y, f.z);
           if (ty === null || w.magma[K(f.x, ty, f.z)]) { r.carry = null; act.events.push({ type: 'turretVoid', to: { x: f.x, y: r.y, z: f.z } }); fail(act, 'cargoVoid'); }
@@ -7489,7 +7610,7 @@ void main() {
       var ly = landY(x, e.y, z);
       return ly === null ? -1 : ly;
     }
-    function bfsStep(e, r) {
+    function bfsStep(e, r, hot) {
       var goal = r.x + ',' + r.z, seen = {}, q = [{ x: e.x, z: e.z, y: e.y, first: null, len: 0 }];
       seen[e.x + ',' + e.z] = 1;
       while (q.length) {
@@ -7501,7 +7622,7 @@ void main() {
           if (seen[kk]) continue;
           var ny = canEnemyEnter({ x: c.x, y: c.y, z: c.z, heavy: e.heavy, fly: e.fly }, nx, nz);
           if (ny === null || ny < 0) continue;
-          if (w.magma[K(nx, ny, nz)] && !e.heat) continue;
+          if (w.magma[K(nx, ny, nz)] && !e.heat && !e.fly && !hot) continue;
           seen[kk] = 1;
           q.push({ x: nx, z: nz, y: ny, first: c.first || { x: nx, z: nz }, len: c.len + 1 });
         }
@@ -7529,7 +7650,7 @@ void main() {
             ny = c.y + 1; cost = 2;
           }
           if (ny < 0) continue;
-          if (w.magma[K(nx, ny, nz)] && !e.heat) continue;
+          if (w.magma[K(nx, ny, nz)] && !e.heat && !e.fly) continue;
           var nc = c.c + cost;
           if (best[kk] != null && best[kk] <= nc) continue;
           best[kk] = nc;
@@ -7546,7 +7667,8 @@ void main() {
         return bd;
       }
       if (e.toBase && w.defend) {
-        var pb = bfsStep(e, { x: w.defend.x, z: w.defend.z });
+        // マグマをよけて行けないときは、マグマの中を進む（そしてダメージを受ける）
+        var pb = bfsStep(e, { x: w.defend.x, z: w.defend.z }) || (w.magmaCfg ? bfsStep(e, { x: w.defend.x, z: w.defend.z }, true) : null);
         return pb ? { x: pb.x, z: pb.z } : null;
       }
       if (e.chase) {
@@ -7656,13 +7778,13 @@ void main() {
     function stepTurrets() {
       if (!w.turrets || !w.turrets.length) return;
       w.turrets.forEach(function (t) {
-        if (t.born === w.turn) return; // 置いたターンはまだ動かない
+        if (t.born === w.turn || t.alive === false) return; // 置いたターンはまだ動かない・マグマでこわれたタレット
         if (t.ctx) { var tn = nextAction(t.ctx); if (tn) turretAct(t, tn); return; }
         var best = null, bd = 1e9;
         w.enemies.forEach(function (e) {
           if (!e.alive) return;
           var d = Math.max(Math.abs(e.x - t.x), Math.abs(e.z - t.z));
-          if (d > w.tcfg.range || Math.abs(e.y - t.y) > 1) return;
+          if (d > w.tcfg.range || Math.abs(e.y - t.y) > 2) return; // 高いところからは2だん下までうてる
           var sc = d * 100 + e.hp;
           if (sc < bd) { bd = sc; best = e; }
         });
@@ -7689,24 +7811,43 @@ void main() {
         cur.ev.push({ type: 'spawn', e: { id: en.id, t: en.t, x: en.x, y: en.y, z: en.z, d: en.d, hp: en.hp } });
       });
     }
+    // マグマが入ったマスのもの：じっせん・ストーリーでは、ロボットはこわれる（そのステージだけ）・タレットとコインもこわれる・きょてんに入ったら負け
+    function magmaAt(x, y, z, sid, evs) {
+      var kk = K(x, y, z);
+      w.magma[kk] = sid; w.magmaCount++;
+      evs.push({ type: 'magma', x: x, y: y, z: z });
+      if (w.arena) {
+        (w.turrets || []).forEach(function (t) { if (t.alive && t.x === x && t.z === z && t.y === y) { t.alive = false; evs.push({ type: 'tburn', id: t.id }); } });
+        (w.coins || []).forEach(function (k) { if (!k.got && !k.burnt && k.x === x && k.z === z && k.y === y) { k.burnt = true; k.got = true; evs.push({ type: 'coinBurn', id: k.id }); } });
+        if (w.defend && w.defend.x === x && w.defend.z === z) { result = { status: 'fail', code: 'baseMagma', reason: REASONS.baseMagma }; throw STOP; }
+      }
+      var r = robotAt(x, y, z);
+      if (r) {
+        if (w.arena) { r.alive = false; r.broken = true; r.carry = null; evs.push({ type: 'rburn', rid: r.id }); }
+        else { result = { status: 'fail', code: 'magma', reason: REASONS.magma, rid: r.id }; throw STOP; }
+      }
+    }
     function stepMagma() {
-      if (!w.magmaCfg || w.magmaCount >= w.magmaCfg.max) return;
-      var add = [];
-      Object.keys(w.magma).forEach(function (k) {
-        var p = k.split(',').map(Number);
-        [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]].forEach(function (d) {
-          var x = p[0] + d[0], y = p[1] + d[1], z = p[2] + d[2], kk = K(x, y, z);
-          if (y < 0 || !inMap(x, z) || w.magma[kk] || solid(x, y, z) || add.indexOf(kk) >= 0) return;
-          add.push(kk);
+      if (!w.magmaCfg) return;
+      w.msrc.forEach(function (src, si) {
+        src.grew = false;
+        if (src.left <= 0) return;
+        var add = [];
+        Object.keys(w.magma).forEach(function (k) {
+          if (w.magma[k] !== si + 1) return;
+          var p = k.split(',').map(Number);
+          [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]].forEach(function (d) {
+            var x = p[0] + d[0], y = p[1] + d[1], z = p[2] + d[2], kk = K(x, y, z);
+            if (y < 0 || !inMap(x, z) || w.magma[kk] || solid(x, y, z) || add.indexOf(kk) >= 0) return;
+            add.push(kk);
+          });
         });
-      });
-      add.forEach(function (kk) {
-        if (w.magmaCount >= w.magmaCfg.max) return;
-        w.magma[kk] = 1; w.magmaCount++;
-        var p = kk.split(',').map(Number);
-        cur.ev.push({ type: 'magma', x: p[0], y: p[1], z: p[2] });
-        var r = robotAt(p[0], p[1], p[2]);
-        if (r) { result = { status: 'fail', code: 'magma', reason: REASONS.magma, rid: r.id }; throw STOP; }
+        add.forEach(function (kk) {
+          if (src.left <= 0) return;
+          src.left--; src.grew = true;
+          var p = kk.split(',').map(Number);
+          magmaAt(p[0], p[1], p[2], si + 1, cur.ev);
+        });
       });
     }
 
@@ -7781,7 +7922,7 @@ void main() {
       if ((w.spawns || []).some(function (sp) { return !sp.done; })) return true;
       if (w.turrets && w.turrets.length && w.enemies.some(function (e) { return e.alive; })) return true;
       if (w.enemies.some(function (e) { return e.alive && !e.stuck && (e.path || e.chase); })) return true;
-      if (w.magmaCfg && w.magmaCount < w.magmaCfg.max) return true;
+      if (w.magmaCfg && w.msrc.some(function (m) { return m.left > 0 && (m.pool || m.grew); })) return true;
       return false;
     }
 
@@ -7979,6 +8120,7 @@ void main() {
       if (cur && result && result.status !== 'clear') cur.fail = result.code;
       if (cur && w.arena) cur.pts = w.points;
     }
+    if (w.arena && w.magmaCfg) result.jars = w.jarStock + w.robots.filter(function (r) { return r.alive && r.carry === 'M'; }).length;
     if (w.arena) result.arena = { start: w.start, cost: w.cost, spent: w.spent, earned: w.earned, final: w.points, coins: w.coinN, kills: w.kills, broke: w.broke, turrets: w.turrets.length, bought: w.bought, roundCost: w.roundCost, owned: w.owned };
     result.round = result.round != null ? result.round : R;
     if (w.vs) {
@@ -8013,6 +8155,7 @@ void main() {
       }
     }
     if (outs.length === 1 && outs[0].result.arena) res.arena = outs[0].result.arena;
+    if (outs.length === 1 && outs[0].result.jars != null) res.jars = outs[0].result.jars;
     if (outs.length === 1) res.round = outs[0].result.round;
     return { outs: outs, result: res };
   }
@@ -8273,7 +8416,7 @@ var VIEW = (function () {
   var meshesByType = {};
   var robots = [], enemies = {}, rocks = {}, magmaMeshes = {}, ghosts = [], focus = 0;
   var cargoMeshes = {}, switchMeshes = [], goalObjs = [], defendObj = null, gateObjs = [], doorObjs = {}, panelObjs = {};
-  var coinObjs = {}, depotObjs = [], turretObjs = {};
+  var coinObjs = {}, depotObjs = [], turretObjs = {}, jarLabel = null;
   function setGates(t) {
     gateObjs.forEach(function (o) {
       var open = (t % o.p) === o.open;
@@ -8674,6 +8817,21 @@ var VIEW = (function () {
       g.position.set(dp.x + 0.5, dp.y, dp.z + 0.5);
       markerGroup.add(g); depotObjs.push(g);
     });
+    // マグマだまり：くめる（コストつき）。つぼ置き場：とっておいたつぼ
+    jarLabel = null;
+    if (world.mpool && world.magmaCfg) Object.keys(world.mpool).forEach(function (k, i) {
+      if (!world.magmaCfg.cost) return;
+      var p = k.split(',').map(Number), lb = makeLabel('くむ ' + world.magmaCfg.cost + 'pt', '#5a1a0a', '#ffb070', 0.38);
+      lb.position.set(p[0] + 0.5, p[1] + 1.4, p[2] + 0.5); markerGroup.add(lb);
+    });
+    if (world.jarAt) {
+      var jg = new T.Group(), jy = 0;
+      for (var yy = 0; yy < 12; yy++) if (blocks[world.jarAt.x + ',' + yy + ',' + world.jarAt.z]) jy = yy + 1;
+      jg.add(box(0.8, 0.08, 0.8, 0x6a4a3a, 0, 0.04, 0));
+      var jm = makeJar(); jm.position.y = 0.08; jg.add(jm);
+      jarLabel = makeLabel('つぼ ' + (world.jarStock || 0), '#5a1a0a', '#ffb070', 0.4); jarLabel.position.set(0, 1.1, 0); jg.add(jarLabel);
+      jg.position.set(world.jarAt.x + 0.5, jy, world.jarAt.z + 0.5); markerGroup.add(jg);
+    }
     (world.turrets || []).forEach(function (tu) {
       var m = makeTurret(); m.position.set(tu.x + 0.5, tu.y, tu.z + 0.5); m.userData.head.rotation.y = -(tu.d || 0) * Math.PI / 2;
       if (tu.ctx) m.add(box(0.16, 0.16, 0.16, 0x65f6ff, 0, 1.0, 0, true));
@@ -8761,6 +8919,21 @@ var VIEW = (function () {
     g.add(box(0.3, 0.18, 0.03, 0x3d8bff, 0.16, 0.82, 0));
     var lb = makeLabel('きょてん', '#2a6b3a', '#ffffff', 0.42); lb.position.set(0, 1.35, 0); g.add(lb);
     return g;
+  }
+  // マグマのつぼ（運ぶロボが持つ）
+  function makeJar() {
+    var g = new T.Group();
+    g.add(box(0.34, 0.3, 0.34, 0x6a4a3a, 0, 0.15, 0));
+    g.add(box(0.24, 0.08, 0.24, 0x4a3022, 0, 0.34, 0));
+    g.add(box(0.2, 0.04, 0.2, 0xff6a1a, 0, 0.39, 0, true));
+    return g;
+  }
+  function burnRobot(rid) {
+    var Rb = robots[rid]; if (!Rb || !Rb.group.visible) return;
+    var p = Rb.group.position;
+    burst(p.x, p.y + 0.6, p.z, [0xff7a1a, 0x333333, 0xffd34d], 18, { speed: 1.6, up: 2.4, life: 0.8, size: 0.12 });
+    popText(p.x, p.y + 1.5, p.z, 'こわれた', '#ff7a1a', '#2a2a2a');
+    Rb.group.visible = false;
   }
   function makeFlag() {
     var g = new T.Group();
@@ -9392,6 +9565,13 @@ var VIEW = (function () {
         }));
       } else if (ev.type === 'tshot') {
         ps.push(tween(dur * 0.3, function () {}, tDelay).then(function () { return playTurretShot(ev, dur); }));
+      } else if (ev.type === 'rburn') {
+        // マグマでロボットがこわれる
+        ps.push(tween(dur * 0.6, function () {}, dur * 0.5).then(function () { burnRobot(ev.rid); }));
+      } else if (ev.type === 'coinBurn') {
+        ps.push(tween(dur * 0.5, function () {}, dur * 0.5).then(function () { var C = coinObjs[ev.id]; if (C) { var cp = C.position; burst(cp.x, cp.y + 0.4, cp.z, [0xff7a1a, 0x333333], 10, { speed: 1.2, up: 1.8, life: 0.6, size: 0.08 }); markerGroup.remove(C); delete coinObjs[ev.id]; } }));
+      } else if (ev.type === 'tburn') {
+        ps.push(tween(dur * 0.5, function () {}, dur * 0.5).then(function () { var Tm = turretObjs[ev.id]; if (Tm) { var tp = Tm.position; burst(tp.x, tp.y + 0.5, tp.z, [0xff7a1a, 0x333333], 14, { speed: 1.4, up: 2, life: 0.7, size: 0.1 }); markerGroup.remove(Tm); delete turretObjs[ev.id]; } }));
       } else if (ev.type === 'magma') {
         ps.push(tween(dur * 0.5, function () {}, dur * 0.3).then(function () {
           var m = addMagmaMesh(ev.x, ev.y, ev.z), s0 = 0.2;
@@ -9445,6 +9625,31 @@ var VIEW = (function () {
         var s = Math.sin(p * Math.PI);
         g.position.set(A3.x + dx * s, A3.y + (k === 'jump' ? s * 0.4 : 0), A3.z + dz * s);
       }));
+    } else if (k === 'pick' && a.events.some(function (ev) { return ev.type === 'pickJar'; })) {
+      // マグマのつぼをくむ／つぼ置き場から持つ
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'pickJar') return;
+        if (ev.stock != null && jarLabel) setLabel(jarLabel, 'つぼ ' + ev.stock);
+        var m = makeJar(); var start = new T.Vector3(ev.from.x + 0.5, ev.from.y + 0.4, ev.from.z + 0.5);
+        m.position.copy(start); markerGroup.add(m);
+        if (ev.cost) popText(start.x, start.y + 1, start.z, '-' + ev.cost + 'pt', '#5a2a2a', '#ffffff');
+        promises.push(tween(dur, function (p) { var t = R.slot.getWorldPosition(new T.Vector3()); m.position.lerpVectors(start, t, ease(p)); m.position.y += Math.sin(p * Math.PI) * 0.3; }).then(function () { markerGroup.remove(m); R.slot.add(m); m.position.set(0, 0, 0); R.carry = m; }));
+      });
+    } else if (k === 'drop' && a.events.some(function (ev) { return ev.type === 'storeJar'; })) {
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'storeJar') return;
+        var m = R.carry; if (m) { R.slot.remove(m); R.carry = null; }
+        if (jarLabel) setLabel(jarLabel, 'つぼ ' + ev.stock);
+      });
+    } else if (k === 'drop' && a.events.some(function (ev) { return ev.type === 'dropJar'; })) {
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'dropJar') return;
+        var m = R.carry; if (!m) return;
+        var wpos = R.slot.getWorldPosition(new T.Vector3());
+        R.slot.remove(m); markerGroup.add(m); m.position.copy(wpos); R.carry = null;
+        var end = new T.Vector3(ev.to.x + 0.5, ev.to.y + 0.3, ev.to.z + 0.5), start = wpos.clone();
+        promises.push(tween(dur * 0.6, function (p) { m.position.lerpVectors(start, end, ease(p)); m.rotation.z = p * 1.6; }).then(function () { markerGroup.remove(m); burst(end.x, end.y + 0.2, end.z, [0xff5a1a, 0xffd34d], 12, { speed: 1.2, up: 1.6, life: 0.5, size: 0.08, glow: true }); }));
+      });
     } else if (k === 'pick' && a.events.some(function (ev) { return ev.type === 'pickTurret'; })) {
       a.events.forEach(function (ev) {
         if (ev.type !== 'pickTurret') return;
@@ -9630,6 +9835,7 @@ var VIEW = (function () {
       R.pos = { x: to.x, y: to.y, z: to.z, d: to.d };
       if (k !== 'fallVoid') { g.position.set(to.x + 0.5, to.y, to.z + 0.5); g.rotation.y = -to.d * Math.PI / 2; }
       if (cutaway && robots[focus] === R) rebuildBlocks();
+      if (a.broken) { burnRobot(robots.indexOf(R)); return; }
       if (a.fail && k !== 'fallVoid') return Promise.all([shake(R), flash(R.body)]);
       if (a.warn) { question(R); return shake(R); }
     });
@@ -9822,7 +10028,7 @@ var VIEW = (function () {
 })();
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v1.3';
+  var VERSION = 'v1.4';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES.concat(ARENAS, COOPS, PRACTICE.filter(function (p) { return !p.vs; })));
   var BY_ID = {}, AR_ID = {};
@@ -11623,7 +11829,7 @@ var VIEW = (function () {
     var S = sty(), sd = STORY.stages[S.si];
     if (!sd || !S.deploy) return null;
     var rs = S.deploy.map(function (id) { return S.roster.filter(function (r) { return r.id === id; })[0]; });
-    var st = storyStage(sd, rs.map(function (r) { return r.t; }), S.pts, S.owned, STORY.power[S.pw]);
+    var st = storyStage(sd, rs.map(function (r) { return r.t; }), S.pts, S.owned, STORY.power[S.pw], S.jars || 0);
     st.id = storyKey(sd); st.name = 'ストーリー' + (sd.sindex + 1) + '「' + sd.name + '」'; st.label = 'ストーリー' + (sd.sindex + 1);
     if (S.dslots && S.dslots.length === st.robots.length) { st.robots.forEach(function (r, i) { r.at = S.dslots[i].slice(); }); st.start = st.robots[0].at; }
     st.intro = sd.story; st.skin = sd.skin; st.target = { score: 0, blocks: 0, turns: 0 };
@@ -11638,7 +11844,7 @@ var VIEW = (function () {
     }
     var S = sty(), sd = STORY.stages[S.si], done = S.si >= STORY.stages.length;
     var h = '<div class="st-steps">' + STORY.stages.map(function (x, i) { return '<span class="' + (i < S.si ? 'ok' : i === S.si ? 'now' : '') + '">' + (i < S.si ? '✓' : i + 1) + '</span>'; }).join('<i></i>') + '</div>';
-    h += '<div class="st-stat"><span>持ち点 <b>' + S.pts + '</b></span><span>武器の強さ <b>' + STORY.power[S.pw] + '</b></span></div>';
+    h += '<div class="st-stat"><span>持ち点 <b>' + S.pts + '</b></span><span>武器の強さ <b>' + STORY.power[S.pw] + '</b></span>' + (S.jars ? '<span>マグマのつぼ <b>' + S.jars + '</b></span>' : '') + '</div>';
     h += '<div class="st-robots">' + S.roster.map(function (r) { return '<span class="st-rb">' + pxIcon(r.t) + esc(robotName(r)) + '</span>'; }).join('') + '</div>';
     if (done) {
       h += '<div class="so-card st-intro">' + pxIcon('story') + '<div><b>ロボット村を守りきった！</b><span>さいごにのこったポイント <b>' + S.pts + '</b> 点がスコア。ランキングにのったよ。</span></div></div>' + storyRankHtml();
@@ -11744,6 +11950,7 @@ var VIEW = (function () {
     S.deploy.forEach(function (id, i) { var r = S.roster.filter(function (x) { return x.id === id; })[0]; if (r) r.prog = spec['r' + i] || []; });
     var before = S.pts;
     S.pts = a.final; S.owned = a.owned || S.owned; S.deploy = null; S.dslots = null;
+    if (res.jars != null) S.jars = Math.min(5, res.jars); // つぼ置き場にもどしたつぼと、運ぶロボが持っているつぼ
     var got = sd.reward;
     if (got) { var n = S.roster.filter(function (r) { return r.t === got; }).length + 1; S.roster.push({ id: S.nid++, t: got, n: n, prog: [] }); }
     delete save.st[storyKey(sd)];
@@ -11762,6 +11969,7 @@ var VIEW = (function () {
         modal('<h3>ステージ' + (sd.sindex + 1) + '「' + esc(sd.name) + '」クリア！</h3>' +
           '<table class="ar-calc"><tr><td>はじめの持ち点（前から＋' + sd.stipend + '）</td><td>' + a.start + '</td></tr><tr><td>－ 使ったポイント</td><td>' + a.spent + '</td></tr><tr><td>＋ かせいだ</td><td>' + a.earned + '</td></tr><tr class="sum"><td>＝ 次へ持っていくポイント</td><td>' + a.final + '</td></tr></table>' +
           (got ? '<p class="ar-good">' + ROBOT_NAME[got] + 'が仲間になった！</p>' : '') +
+          (res.jars != null ? '<p class="small">次へ持っていくマグマのつぼ：' + Math.min(5, res.jars) + 'こ</p>' : '') +
           (last ? '<p class="ar-good">ロボット村を守りきった！ スコア ' + S.pts + ' 点' + (pos >= 0 && pos < 5 ? '（ランキング ' + (pos + 1) + '位）' : '') + '</p>' : '<p class="small">ロボットのプログラムと、使ったブロックは、次のステージへ持っていくよ。</p>') +
           '<div class="mrow"><button class="btn primary" data-act="stNext">' + (last ? 'おわり' : '次のステージへ') + '</button></div>', { center: true });
       }, 250);
@@ -12167,7 +12375,7 @@ var VIEW = (function () {
     return arBasePts() - arCost();
   }
   function roundsOf(st) { return st.waves ? st.waves.length : (st.rounds || 1); }
-  var EN_NAME = { normal: 'ふつう', swarm: 'ちびっこ', sapper: '工兵', chaser: '追いかけ', armor: 'てっかめん' };
+  var EN_NAME = { normal: 'ふつう', swarm: 'ちびっこ', sapper: '工兵', chaser: '追いかけ', armor: 'てっかめん', fly: '空飛ぶ' };
   // 次のウェーブの敵：どこから・何が・いくつ
   function wavePreview(st, i) {
     if (!st.waves || !st.waves[i]) return '';
@@ -12420,7 +12628,8 @@ var VIEW = (function () {
       ['🏅 バッジ', ['✓クリア：ゴールなどの目的をはたす', '◆短い：ブロックの数がめやす以下', '⚡速い：ターンの数がめやす以下', 'できなかった命令があると、◆と⚡はもらえない']],
       ['💡 こまったら', ['ヒントは5つ：しらべ方 → 使うブロック → 形 → 並べかえ → 答えの動き', 'まず「しらべ方」で、まちがえたところの少し前から1ターンずつ見よう']],
       ['⚔️ じっせんモード', ['3章のチャレンジをクリアすると開く。そのあとも、章のチャレンジをクリアするたびに1つずつふえる（14章まで）', '広いマップで、答えはいくつもある', 'ブロックにはコストがある。コインを拾ったり敵をたおしたりするとポイントがふえる', '敵は何回かのウェーブで来る。ウェーブのあいだにプログラムを書きかえられる', 'ブロックは持ち物。一度買ったブロックは手元に残り、次のウェーブでは足りない分だけポイントがへる', 'ミッションをクリアしたときに、のこったポイントがスコア。ランキングはこの端末の中だけ']],
-      ['ストーリーモード', ['1人モードの中。3章のチャレンジをクリアすると開く', 'ロボット村を守る6つのステージを続けて遊ぶ。ステージの前に、どのロボットをどこに出すかをえらぶ', 'のこったポイント・ロボットとそのプログラム・使ったブロックは、次のステージへ持っていける', 'お店で、ポイントを使ってロボットをふやしたり、武器を強くしたりできる（そのぶんスコアはへる）', 'ウェーブをのりきるたびに自動でセーブ。とちゅうでやめても「続きから」遊べる', '最後にのこったポイントがスコア']],
+      ['マグマと空飛ぶ敵', ['マグマは、ブロックのないところへ1ターンに1まわりずつ広がる。地面を歩く敵には大ダメージ', '工事ロボで土をこわすと、マグマだまりから流れ出す。ブロックを置くと止められる', '運ぶロボは「持つ」でマグマをつぼにくめる（じっせん・ストーリーではポイントがいる）。「下ろす」と、そこから5マス広がる', 'マグマが入ったマスのロボット・タレット・コインはこわれる。きょてんに入ったら負け。流す場所に気をつけよう', '空飛ぶ敵は、穴にもマグマにも落ちない。タレットや武器ロボでうとう', 'ストーリーでは、くんだつぼを「つぼ置き場」にもどすと、次のステージへ持っていける（5こまで）']],
+      ['ストーリーモード', ['1人モードの中。3章のチャレンジをクリアすると開く', 'ロボット村を守る7つのステージを続けて遊ぶ。ステージの前に、どのロボットをどこに出すかをえらぶ', 'のこったポイント・ロボットとそのプログラム・使ったブロックは、次のステージへ持っていける', 'お店で、ポイントを使ってロボットをふやしたり、武器を強くしたりできる（そのぶんスコアはへる）', 'ウェーブをのりきるたびに自動でセーブ。とちゅうでやめても「続きから」遊べる', '最後にのこったポイントがスコア']],
       ['2人モード', ['タイトルの「2人モード」から。同じ端末で2人であそぶ。最初から遊べる', '🔰 れんしゅう：はじめての人は、ここから。光るところを見ながら、やり方を1つずつおぼえられる', '🤝 協力：1人1台ずつ受け持つ', '⚔️ 対戦：交代で、相手に見えないようにプログラムを作り、同時に動かす', 'ハンデは「おたすけロボ」。1人なら CPU と対戦できる']],
       ['🎒 そのほか', ['上のタブ：ロボットごとのプログラム、⚡ビーム、関数', '📖 ずかん、🎨 着せかえ', '🛠 ステージを作る：2章のチャレンジをクリアすると開く']]
     ];
