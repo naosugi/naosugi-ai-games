@@ -1622,6 +1622,86 @@
     }
   ];
 
+  /* ---------- ストーリーモード：ステージを続けて守る。ポイント・ロボット・ブロックを次のステージへ持っていく ---------- */
+  //   slots：ロボットを置ける場所（えらんだ順に置く）。stipend：ステージのはじめにもらえるポイント
+  //   どのステージも、いちばん少ない持ち物（start のロボット＋それまでのごほうび、持ち点は stipend だけ、武器の強さ2）でクリアできるかを verify.js で確かめる（model と modelRobots）
+  var SPAL = { carrier: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep', 'if', 'while', 'until'], weapon: ['fwd', 'right', 'left', 'jump', 'attack', 'wait', 'rep', 'if', 'while', 'until'], builder: ['fwd', 'right', 'left', 'jump', 'place', 'dig', 'wait', 'rep', 'if', 'while', 'until'] };
+  var SCONDS = ['enemyF', 'pathF', 'wallF'];
+  var SW = function (n) { return [['rep', n, [['attack']]]]; };
+  var STORY = {
+    start: { robots: ['carrier', 'weapon'] },
+    shop: { carrier: 15, weapon: 20, builder: 15 },
+    power: [2, 3, 4], powerCost: [0, 25, 40],
+    stages: [
+      {
+        id: 's1', skin: 'grass', name: '村の見はり', stipend: 30,
+        story: 'ロボット村に、ふしぎな敵が近づいてきた。村の見はり小屋を守ろう。運ぶロボでタレットを置いて、武器ロボで敵をうとう。',
+        h: ['111111111111', '111111111111', '111111111111', '111111111111', '111111111111', '111111111111', '111111111111', '111111111111', '111111111111'],
+        slots: [[1, 8, 0], [3, 4, 1], [3, 1, 1]],
+        defend: [2, 4], depots: [[1, 7]], coins: [[6, 1], [6, 7]],
+        waves: [{ spawns: [[2, 11, 4], [8, 11, 3], [14, 11, 5]] }, { spawns: [[2, 11, 4], [5, 11, 2, 'swarm'], [8, 11, 6], [11, 11, 4, 'swarm'], [14, 11, 3]] }],
+        modelRobots: ['carrier', 'weapon'],
+        model: [{ r0: [['pick'], ['right'], ['fwd', 2], ['left'], ['fwd', 2], ['drop']], r1: SW(40) }, { r0: [], r1: SW(40) }]
+      },
+      {
+        id: 's2', skin: 'forest', name: '森の分かれ道', stipend: 30, reward: 'builder',
+        story: '敵は森をぬけてやってくる。道は上と下の2本。どちらから来るかは、ウェーブの前に見られるよ。',
+        h: ['1111111111111', '1111111111111', '1111111111111', '1111333333311', '1111333333311', '1111333333311', '1111111111111', '1111111111111', '1111111111111'],
+        slots: [[1, 6, 3], [3, 2, 1], [3, 6, 1]],
+        defend: [1, 4], depots: [[0, 6]], coins: [[8, 1], [8, 7], [12, 4, 5]],
+        waves: [{ spawns: [[2, 12, 1], [6, 12, 1], [10, 12, 1, 'swarm']] }, { spawns: [[2, 12, 7], [6, 12, 7], [10, 12, 7, 'swarm']] }, { spawns: [[2, 12, 1], [4, 12, 7], [8, 12, 1, 'swarm'], [10, 12, 7, 'swarm'], [14, 12, 1], [16, 12, 7]] }],
+        modelRobots: ['carrier', 'weapon'],
+        model: [{ r0: [['pick'], ['right'], ['right'], ['fwd', 1], ['left'], ['drop']], r1: SW(40) }, { r0: [], r1: [['right'], ['fwd', 4], ['left'], ['rep', 40, [['attack']]]] }, { r0: [['left'], ['fwd', 1], ['pick'], ['right'], ['drop']], r1: SW(40) }]
+      },
+      {
+        id: 's3', skin: 'village', name: '工兵が来た', stipend: 35, inventory: 4, blockCost: 1,
+        story: '森をぬけると、まがった1本道。敵の工兵は、土のかべをほって近道してくる。工事ロボが仲間になったよ。',
+        h: ['3333333333333', '3111111111111', '3331333333333', '3331333333333', '3131333333333', '3111333333333', '3111111111111', '3333333333333'],
+        m: ['sssssssssssss', 'sgggggggggggg', 'sssgdddddddds', 'sssgdddddddds', 'sssgdddddddds', 'sgggddddddddd', 'sgggggggggggg', 'sssssssssssss'],
+        slots: [[1, 5, 0], [1, 1, 1], [12, 6, 3], [2, 6, 0]],
+        defend: [1, 6], depots: [[1, 4]], coins: [[8, 1], [8, 6]],
+        waves: [{ spawns: [[2, 12, 1], [6, 12, 1], [10, 12, 1]] }, { spawns: [[2, 12, 1], [4, 12, 1, 'sapper'], [7, 12, 1], [10, 12, 1, 'sapper'], [12, 12, 1, 'swarm']] }, { spawns: [[2, 12, 1, 'sapper'], [4, 12, 1], [6, 12, 1, 'sapper'], [8, 12, 1], [10, 12, 1, 'swarm'], [12, 12, 1, 'swarm'], [14, 12, 1, 'sapper']] }],
+        modelRobots: ['carrier', 'weapon'],
+        model: [{ r0: [['pick'], ['right'], ['drop']], r1: SW(50) }, { r0: [], r1: SW(50) }, { r0: [], r1: SW(50) }]
+      },
+      {
+        id: 's4', skin: 'ocean', name: '川の橋', stipend: 40, inventory: 4, blockCost: 1, wheres: ['front', 'below', 'above'], reward: 'carrier',
+        story: '川に橋が2つ。橋をわたった敵は、上と下の道からきょてんへ来る。工事ロボでブロックを2だんつむと、道をふさげるよ。',
+        h: ['3333333.11111', '3111111111111', '3313333.11111', '3311333.11111', '3111133.11111', '3311333.11111', '3313333.11111', '3111111111111', '3333333.11111'],
+        m: ['sssssssssssss', 'sgggggggggggg', 'ssgssssgggggg', 'ssggsssgggggg', 'sggggssgggggg', 'ssggsssgggggg', 'ssgssssgggggg', 'sgggggggggggg', 'sssssssssssss'],
+        slots: [[1, 1, 1], [1, 7, 1], [3, 4, 1], [5, 1, 2]],
+        defend: [1, 4], depots: [[4, 4]], coins: [[11, 1], [11, 7], [12, 4, 5]],
+        waves: [{ spawns: [[2, 12, 1], [5, 12, 1], [8, 12, 1]] }, { spawns: [[2, 12, 7], [5, 12, 7], [8, 12, 7, 'swarm'], [10, 12, 7]] }, { spawns: [[2, 12, 1], [3, 12, 7], [6, 12, 1, 'swarm'], [7, 12, 7, 'swarm'], [10, 12, 1], [11, 12, 7]] }],
+        modelRobots: ['weapon', 'builder', 'carrier'],
+        model: [{ r0: SW(60), r1: [['place', 'front'], ['place', 'above']], r2: [['pick'], ['left'], ['drop']] }, { r0: SW(60), r1: [], r2: [] }, { r0: SW(60), r1: [], r2: [['right'], ['right'], ['pick'], ['right'], ['drop']] }]
+      },
+      {
+        id: 's5', skin: 'snow', name: '最後の夜', stipend: 45, inventory: 6, blockCost: 1, wheres: ['front', 'below', 'above'],
+        story: '最後の夜。敵は上・まん中・下の3本の道から、4回のウェーブでおしよせる。運ぶロボがもう1台、仲間になったよ。ここを守りきろう！',
+        h: ['333333333.11111', '311111111111111', '331333333.11111', '331133333.11111', '311113333.11111', '311111111111111', '311113333.11111', '331133333.11111', '331333333.11111', '311111111111111', '333333333.11111'],
+        m: ['sssssssssssssss', 'sgggggggggggggg', 'ssgssssssgggggg', 'ssggddsssgggggg', 'sggggddssgggggg', 'sgggggggggggggg', 'sggggddssgggggg', 'ssggddsssgggggg', 'ssgssssssgggggg', 'sgggggggggggggg', 'sssssssssssssss'],
+        slots: [[1, 1, 1], [1, 9, 1], [3, 3, 3], [3, 7, 3]],
+        defend: [1, 5], depots: [[2, 3], [2, 7]], coins: [[13, 1], [13, 9], [14, 5, 5]],
+        waves: [{ spawns: [[2, 14, 1], [5, 14, 1], [8, 14, 5], [11, 14, 9]] },
+          { spawns: [[2, 14, 5], [4, 14, 9], [6, 14, 1, 'sapper'], [9, 14, 5, 'swarm'], [11, 14, 9], [13, 14, 1]] },
+          { spawns: [[2, 14, 9, 'sapper'], [3, 14, 5], [5, 14, 1], [7, 14, 5, 'swarm'], [9, 14, 9], [11, 14, 5, 'sapper'], [13, 14, 1, 'swarm']] },
+          { spawns: [[2, 14, 1], [3, 14, 5], [4, 14, 9], [7, 14, 5, 'sapper'], [9, 14, 1, 'swarm'], [10, 14, 9, 'swarm'], [12, 14, 5], [14, 14, 1, 'sapper'], [16, 14, 9]] }],
+        modelRobots: ['weapon', 'builder', 'carrier', 'carrier'],
+        model: [{ r0: SW(80), r1: [['place', 'front'], ['place', 'above']], r2: [['pick'], ['left'], ['drop']], r3: [['pick'], ['right'], ['drop']] }, { r0: SW(80), r1: [], r2: [], r3: [] }, { r0: SW(80), r1: [], r2: [], r3: [] }, { r0: SW(80), r1: [], r2: [], r3: [] }]
+      }
+    ]
+  };
+  STORY.stages.forEach(function (sd, i) { sd.sindex = i; sd.palette = sd.palette || SPAL; sd.conds = sd.conds || SCONDS; });
+  // 遊ぶときのステージ（えらんだロボット・持ち点・持っているブロック・武器の強さを入れる）
+  function storyStage(sd, types, pts, owned, power) {
+    var st = JSON.parse(JSON.stringify(sd));
+    st.arena = true; st.story = true; st.mode = 'sim'; st.clear = ['defend']; st.ch = 3;
+    st.robots = types.map(function (t, i) { return { t: t, at: sd.slots[i] }; });
+    st.start = st.robots[0].at; st.points = (pts || 0) + sd.stipend; st.owned = owned || {}; st.power = power || STORY.power[0];
+    st.defend = [sd.defend[0], sd.defend[1]];
+    return st;
+  }
+
   var VERSUS = [
     {
       id: 'v1',
@@ -1748,5 +1828,7 @@
   root.ARENAS = ARENAS;
   root.COOPS = COOPS;
   root.VERSUS = VERSUS;
+  root.STORY = STORY;
+  root.storyStage = storyStage;
   root.PRACTICE = PRACTICE;
 })(typeof window !== 'undefined' ? window : globalThis);
