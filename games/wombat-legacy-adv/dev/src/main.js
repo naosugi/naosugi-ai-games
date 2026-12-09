@@ -634,9 +634,11 @@ async function startRoom() {
   if (!S.seen.whIntro) {
     S.seen.whIntro = 1;
     await say('ai', '再構成しました。記録が欠けている場所は、ノイズで表示されます。');
-    await say('me', 'さむそう。');
-    await say('ai', '再構成なので、寒くありません。');
-    await say('me', '気持ちの問題。', 'think');
+    if (id === 'warehouse') { // 冷凍倉庫のときだけの掛け合い（話を選んで第2話以降から始めたときは出さない）
+      await say('me', 'さむそう。');
+      await say('ai', '再構成なので、寒くありません。');
+      await say('me', '気持ちの問題。', 'think');
+    }
     await say('ai', '左右のボタンかスワイプ、下の見取り図で場所を移動します。光っている所をタップすると調べます。');
     if (SET.view === 'smooth') await say('ai', '画面の動きで酔いやすい場合は、右上の「設定」で、視点の移動を「瞬間切替」にできます。');
     save();
@@ -1585,12 +1587,17 @@ function showLogo(animate) {
 }
 // ---------- タイトル：メニュー ----------
 let menuView = 'main';
+let pendingStart = null;
 function titleMenuHTML() {
   const has = load(), cl = cleared();
   const back = to => `<button data-a="${to}" class="back">もどる</button>`;
   if (menuView === 'eps') {
     const max = Math.min(4, Math.max(...cl) + 1);
     return `<div class="tmenu">${Array.from({ length: max }, (_, k) => `<button data-a="ep${k + 1}" class="ep"><small>第${k + 1}話</small>${esc(EP_TITLES[k + 1])}</button>`).join('')}${back('story')}</div><p class="tnote">前の話の証拠を持った状態で始まります。</p>`;
+  }
+  if (menuView === 'confirm') { // 続きのセーブを消す前の確認
+    const what = pendingStart === 'new' ? 'はじめから' : `第${pendingStart.slice(2)}話から`;
+    return `<p class="tnote warn">続きのセーブがあります。${what}始めると、いまの続きは消えます。</p><div class="tmenu"><button data-a="go:${pendingStart}">${what}始める</button><button data-a="story" class="back sel">やめる</button></div>`;
   }
   if (menuView === 'story') { // ストーリー：つづきから・はじめから・話を選ぶ
     const sub = [...(has ? [['cont', 'つづきから']] : []), ['new', 'はじめから'], ...(cl.length ? [['eps', '話を選ぶ']] : [])];
@@ -1611,14 +1618,15 @@ $('mid').addEventListener('click', e => {
   tone(988, .05, { type: 'square', vol: .04 }); tone(1319, .08, { type: 'square', vol: .04, at: .05 });
   const a = b.dataset.a;
   setTimeout(() => {
-    if (a === 'new') { S = newState(1); save(); begin(); }
+    if ((a === 'new' || /^ep\d$/.test(a)) && load()) { pendingStart = a; menuView = 'confirm'; refreshMid(); }
+    else if (a === 'new' || a === 'go:new') { S = newState(1); save(); begin(); }
     else if (a === 'cont') { S = load(); begin(); }
     else if (a === 'eps') { menuView = 'eps'; refreshMid(); }
     else if (a === 'gal') { menuView = 'gal'; refreshMid(); }
     else if (a === 'story') { menuView = 'story'; refreshMid(); }
     else if (a.startsWith('g:')) playGallery(a.slice(2));
     else if (a === 'back') { menuView = 'main'; refreshMid(); }
-    else if (a.startsWith('ep')) { S = newState(+a.slice(2)); save(); begin(); }
+    else if (a.startsWith('ep') || a.startsWith('go:ep')) { S = newState(+a.slice(-1)); save(); begin(); }
     else if (a === 'how') openHow();
     else if (a === 'tl') { $('tllist').scrollTop = 0; $('tlmodal').classList.add('on'); }
     else if (a === 'op') opening().then(() => title());
