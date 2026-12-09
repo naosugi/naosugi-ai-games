@@ -1639,9 +1639,10 @@
         h: ['111111111111', '111111111111', '111111111111', '111111111111', '111111111111', '111111111111', '111111111111', '111111111111', '111111111111'],
         slots: [[1, 8, 0], [3, 4, 1], [3, 1, 1]],
         defend: [2, 4], depots: [[1, 7]], coins: [[6, 1], [6, 7]],
-        waves: [{ spawns: [[2, 11, 4], [8, 11, 3], [14, 11, 5]] }, { spawns: [[2, 11, 4], [5, 11, 2, 'swarm'], [8, 11, 6], [11, 11, 4, 'swarm'], [14, 11, 3]] }],
+        waves: [{ spawns: [[2, 11, 4], [8, 11, 3], [14, 11, 5]] }, { spawns: [[2, 11, 4], [5, 11, 2, 'swarm'], [8, 11, 6], [11, 11, 4, 'swarm'], [14, 11, 3]] },
+          { spawns: [[2, 11, 1], [4, 11, 7], [7, 11, 4, 'swarm'], [9, 11, 2], [12, 11, 6, 'swarm'], [14, 11, 4], [17, 11, 3]] }],
         modelRobots: ['carrier', 'weapon'],
-        model: [{ r0: [['pick'], ['right'], ['fwd', 2], ['left'], ['fwd', 2], ['drop']], r1: SW(40) }, { r0: [], r1: SW(40) }]
+        model: [{ r0: [['pick'], ['right'], ['fwd', 2], ['left'], ['fwd', 2], ['drop']], r1: SW(40) }, { r0: [], r1: SW(40) }, { r0: [], r1: SW(60) }]
       },
       {
         id: 's2', skin: 'forest', name: '森の分かれ道', stipend: 30, reward: 'builder',
@@ -1649,9 +1650,10 @@
         h: ['1111111111111', '1111111111111', '1111111111111', '1111333333311', '1111333333311', '1111333333311', '1111111111111', '1111111111111', '1111111111111'],
         slots: [[1, 6, 3], [3, 2, 1], [3, 6, 1]],
         defend: [1, 4], depots: [[0, 6]], coins: [[8, 1], [8, 7], [12, 4, 5]],
-        waves: [{ spawns: [[2, 12, 1], [6, 12, 1], [10, 12, 1, 'swarm']] }, { spawns: [[2, 12, 7], [6, 12, 7], [10, 12, 7, 'swarm']] }, { spawns: [[2, 12, 1], [4, 12, 7], [8, 12, 1, 'swarm'], [10, 12, 7, 'swarm'], [14, 12, 1], [16, 12, 7]] }],
+        waves: [{ spawns: [[2, 12, 1], [6, 12, 1], [10, 12, 1, 'swarm']] }, { spawns: [[2, 12, 7], [6, 12, 7], [10, 12, 7, 'swarm']] }, { spawns: [[2, 12, 1], [4, 12, 7], [8, 12, 1, 'swarm'], [10, 12, 7, 'swarm'], [14, 12, 1], [16, 12, 7]] },
+          { spawns: [[2, 12, 1], [3, 12, 7], [5, 12, 1, 'swarm'], [6, 12, 7, 'swarm'], [9, 12, 1], [10, 12, 7], [13, 12, 1, 'swarm'], [14, 12, 7, 'swarm'], [17, 12, 1], [18, 12, 7]] }],
         modelRobots: ['carrier', 'weapon'],
-        model: [{ r0: [['pick'], ['right'], ['right'], ['fwd', 1], ['left'], ['drop']], r1: SW(40) }, { r0: [], r1: [['right'], ['fwd', 4], ['left'], ['rep', 40, [['attack']]]] }, { r0: [['left'], ['fwd', 1], ['pick'], ['right'], ['drop']], r1: SW(40) }]
+        model: [{ r0: [['pick'], ['right'], ['right'], ['fwd', 1], ['left'], ['drop']], r1: SW(40) }, { r0: [], r1: [['right'], ['fwd', 4], ['left'], ['rep', 40, [['attack']]]] }, { r0: [['left'], ['fwd', 1], ['pick'], ['right'], ['drop']], r1: SW(40) }, { r0: [], r1: SW(60) }]
       },
       {
         id: 's3', skin: 'village', name: '工兵が来た', stipend: 35, inventory: 4, blockCost: 1,
@@ -1660,9 +1662,10 @@
         m: ['sssssssssssss', 'sgggggggggggg', 'sssgdddddddds', 'sssgdddddddds', 'sssgdddddddds', 'sgggddddddddd', 'sgggggggggggg', 'sssssssssssss'],
         slots: [[1, 5, 0], [1, 1, 1], [12, 6, 3], [2, 6, 0]],
         defend: [1, 6], depots: [[1, 4]], coins: [[8, 1], [8, 6]],
-        waves: [{ spawns: [[2, 12, 1], [6, 12, 1], [10, 12, 1]] }, { spawns: [[2, 12, 1], [4, 12, 1, 'sapper'], [7, 12, 1], [10, 12, 1, 'sapper'], [12, 12, 1, 'swarm']] }, { spawns: [[2, 12, 1, 'sapper'], [4, 12, 1], [6, 12, 1, 'sapper'], [8, 12, 1], [10, 12, 1, 'swarm'], [12, 12, 1, 'swarm'], [14, 12, 1, 'sapper']] }],
+        waves: [{ spawns: [[2, 12, 1], [6, 12, 1], [10, 12, 1]] }, { spawns: [[2, 12, 1], [4, 12, 1, 'sapper'], [7, 12, 1], [10, 12, 1, 'sapper'], [12, 12, 1, 'swarm']] }, { spawns: [[2, 12, 1, 'sapper'], [4, 12, 1], [6, 12, 1, 'sapper'], [8, 12, 1], [10, 12, 1, 'swarm'], [12, 12, 1, 'swarm'], [14, 12, 1, 'sapper']] },
+          { spawns: [[2, 12, 1], [3, 12, 1, 'sapper'], [5, 12, 1], [7, 12, 1, 'swarm'], [8, 12, 1, 'sapper'], [10, 12, 1], [12, 12, 1, 'swarm'], [13, 12, 1, 'sapper'], [15, 12, 1], [17, 12, 1, 'sapper']] }],
         modelRobots: ['carrier', 'weapon'],
-        model: [{ r0: [['pick'], ['right'], ['drop']], r1: SW(50) }, { r0: [], r1: SW(50) }, { r0: [], r1: SW(50) }]
+        model: [{ r0: [['pick'], ['right'], ['drop']], r1: SW(50) }, { r0: [], r1: SW(50) }, { r0: [], r1: SW(50) }, { r0: [], r1: SW(60) }]
       },
       {
         id: 's4', skin: 'ocean', name: '川の橋', stipend: 40, inventory: 4, blockCost: 1, wheres: ['front', 'below', 'above'], reward: 'carrier',
@@ -1671,9 +1674,25 @@
         m: ['sssssssssssss', 'sgggggggggggg', 'ssgssssgggggg', 'ssggsssgggggg', 'sggggssgggggg', 'ssggsssgggggg', 'ssgssssgggggg', 'sgggggggggggg', 'sssssssssssss'],
         slots: [[1, 1, 1], [1, 7, 1], [3, 4, 1], [5, 1, 2]],
         defend: [1, 4], depots: [[4, 4]], coins: [[11, 1], [11, 7], [12, 4, 5]],
-        waves: [{ spawns: [[2, 12, 1], [5, 12, 1], [8, 12, 1]] }, { spawns: [[2, 12, 7], [5, 12, 7], [8, 12, 7, 'swarm'], [10, 12, 7]] }, { spawns: [[2, 12, 1], [3, 12, 7], [6, 12, 1, 'swarm'], [7, 12, 7, 'swarm'], [10, 12, 1], [11, 12, 7]] }],
+        waves: [{ spawns: [[2, 12, 1], [5, 12, 1], [8, 12, 1]] }, { spawns: [[2, 12, 7], [5, 12, 7], [8, 12, 7, 'swarm'], [10, 12, 7]] }, { spawns: [[2, 12, 1], [3, 12, 7], [6, 12, 1, 'swarm'], [7, 12, 7, 'swarm'], [10, 12, 1], [11, 12, 7]] },
+          { spawns: [[2, 12, 7], [3, 12, 1], [5, 12, 7, 'sapper'], [7, 12, 1], [8, 12, 7, 'swarm'], [10, 12, 1, 'swarm'], [12, 12, 7], [13, 12, 1]] },
+          { spawns: [[2, 12, 1], [3, 12, 7, 'sapper'], [4, 12, 1, 'swarm'], [6, 12, 7], [7, 12, 1], [9, 12, 7, 'sapper'], [10, 12, 1, 'swarm'], [12, 12, 7], [13, 12, 1], [15, 12, 7, 'sapper'], [16, 12, 1]] }],
         modelRobots: ['weapon', 'builder', 'carrier'],
-        model: [{ r0: SW(60), r1: [['place', 'front'], ['place', 'above']], r2: [['pick'], ['left'], ['drop']] }, { r0: SW(60), r1: [], r2: [] }, { r0: SW(60), r1: [], r2: [['right'], ['right'], ['pick'], ['right'], ['drop']] }]
+        model: [{ r0: SW(60), r1: [['place', 'front'], ['place', 'above']], r2: [['pick'], ['left'], ['drop']] }, { r0: SW(60), r1: [], r2: [] }, { r0: SW(60), r1: [], r2: [['right'], ['pick'], ['right'], ['drop']] }, { r0: SW(70), r1: [['rep', 8, [['place', 'front'], ['place', 'above'], ['wait', 3]]]], r2: [] }, { r0: SW(70), r1: [['rep', 8, [['place', 'front'], ['place', 'above'], ['wait', 3]]]], r2: [] }]
+      },
+      {
+        id: 's6', skin: 'desert', name: '砂の谷', stipend: 40, inventory: 6, blockCost: 1, wheres: ['front', 'below', 'above'],
+        story: '谷をぬける2本の道。道のあいだは土のかべで、工兵はここをほって近道してくる。タレットを2つの道のどちらにも置こう。',
+        h: ['3333333333333', '3111111111111', '3313333333311', '3311333333311', '3111133333311', '3311333333311', '3313333333311', '3111111111111', '3333333333333'],
+        m: ['sssssssssssss', 'sgggggggggggg', 'ssgsddddddsgg', 'ssggddddddsgg', 'sggggdddddsgg', 'ssggddddddsgg', 'ssgsddddddsgg', 'sgggggggggggg', 'sssssssssssss'],
+        slots: [[1, 1, 1], [1, 7, 1], [3, 4, 1], [3, 3, 0]],
+        defend: [1, 4], depots: [[4, 4]], coins: [[8, 1], [8, 7], [12, 4, 5]],
+        waves: [{ spawns: [[2, 12, 1], [4, 12, 7], [7, 12, 1], [9, 12, 7]] },
+          { spawns: [[2, 12, 1, 'sapper'], [4, 12, 7], [6, 12, 1], [8, 12, 7, 'sapper'], [11, 12, 1, 'swarm']] },
+          { spawns: [[2, 12, 7], [3, 12, 1, 'sapper'], [5, 12, 7, 'swarm'], [7, 12, 1], [9, 12, 7, 'sapper'], [11, 12, 1, 'swarm'], [13, 12, 7]] },
+          { spawns: [[2, 12, 1], [3, 12, 7], [5, 12, 1, 'sapper'], [6, 12, 7, 'sapper'], [8, 12, 1, 'swarm'], [9, 12, 7, 'swarm'], [11, 12, 1], [12, 12, 7], [15, 12, 4, 'sapper']] }],
+        modelRobots: ['weapon', 'builder', 'carrier'],
+        model: [{ r0: SW(60), r1: [['rep', 10, [['place', 'front'], ['place', 'above'], ['wait', 3]]]], r2: [['pick'], ['left'], ['drop']] }, { r0: SW(60), r1: [['rep', 10, [['place', 'front'], ['place', 'above'], ['wait', 3]]]], r2: [['right'], ['pick'], ['right'], ['drop']] }, { r0: SW(70), r1: [['rep', 10, [['place', 'front'], ['place', 'above'], ['wait', 3]]]], r2: [] }, { r0: SW(80), r1: [['rep', 10, [['place', 'front'], ['place', 'above'], ['wait', 3]]]], r2: [] }]
       },
       {
         id: 's5', skin: 'snow', name: '最後の夜', stipend: 45, inventory: 6, blockCost: 1, wheres: ['front', 'below', 'above'],
@@ -1685,9 +1704,11 @@
         waves: [{ spawns: [[2, 14, 1], [5, 14, 1], [8, 14, 5], [11, 14, 9]] },
           { spawns: [[2, 14, 5], [4, 14, 9], [6, 14, 1, 'sapper'], [9, 14, 5, 'swarm'], [11, 14, 9], [13, 14, 1]] },
           { spawns: [[2, 14, 9, 'sapper'], [3, 14, 5], [5, 14, 1], [7, 14, 5, 'swarm'], [9, 14, 9], [11, 14, 5, 'sapper'], [13, 14, 1, 'swarm']] },
-          { spawns: [[2, 14, 1], [3, 14, 5], [4, 14, 9], [7, 14, 5, 'sapper'], [9, 14, 1, 'swarm'], [10, 14, 9, 'swarm'], [12, 14, 5], [14, 14, 1, 'sapper'], [16, 14, 9]] }],
+          { spawns: [[2, 14, 1], [3, 14, 5], [4, 14, 9], [7, 14, 5, 'sapper'], [9, 14, 1, 'swarm'], [10, 14, 9, 'swarm'], [12, 14, 5], [14, 14, 1, 'sapper'], [16, 14, 9]] },
+          { spawns: [[2, 14, 9], [3, 14, 5, 'sapper'], [4, 14, 1], [6, 14, 9, 'swarm'], [7, 14, 5], [8, 14, 1, 'swarm'], [10, 14, 9, 'sapper'], [11, 14, 5], [13, 14, 1], [15, 14, 5, 'swarm'], [17, 14, 9]] },
+          { spawns: [[2, 14, 1], [3, 14, 5], [4, 14, 9], [6, 14, 1, 'sapper'], [7, 14, 5, 'sapper'], [8, 14, 9, 'sapper'], [10, 14, 1, 'swarm'], [11, 14, 5, 'swarm'], [12, 14, 9, 'swarm'], [14, 14, 1], [15, 14, 5], [16, 14, 9], [19, 14, 5]] }],
         modelRobots: ['weapon', 'builder', 'carrier', 'carrier'],
-        model: [{ r0: SW(80), r1: [['place', 'front'], ['place', 'above']], r2: [['pick'], ['left'], ['drop']], r3: [['pick'], ['right'], ['drop']] }, { r0: SW(80), r1: [], r2: [], r3: [] }, { r0: SW(80), r1: [], r2: [], r3: [] }, { r0: SW(80), r1: [], r2: [], r3: [] }]
+        model: [{ r0: SW(80), r1: [['place', 'front'], ['place', 'above']], r2: [['pick'], ['left'], ['drop']], r3: [['pick'], ['right'], ['drop']] }, { r0: SW(80), r1: [], r2: [], r3: [] }, { r0: SW(80), r1: [], r2: [], r3: [] }, { r0: SW(80), r1: [], r2: [], r3: [] }, { r0: SW(90), r1: [], r2: [], r3: [] }, { r0: SW(90), r1: [], r2: [], r3: [] }]
       }
     ]
   };
