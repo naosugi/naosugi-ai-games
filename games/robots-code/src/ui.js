@@ -489,6 +489,7 @@
   }
   function glReady() { if (VIEW.glOk() || VIEW.glRetry()) return true; glNotice(); return false; }
   window.addEventListener('pagehide', function () { VIEW.glRelease(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); }); // 「もどる」でページにもどったとき（3Dの画面は返してある）
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !VIEW.glOk() && VIEW.glRetry() && screen === 'scTitle') showTitle(); });
   function openStage(id, opt) {
     if (!glReady()) return;

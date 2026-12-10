@@ -4845,7 +4845,10 @@ const audio = (() => {
 const canvas = $('c');
 let renderer;
 try { renderer = new T3.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { $('ovCard').innerHTML = '<h2>WebGLを利用できません</h2><p>このブラウザ／端末では3D描画が有効になっていないため起動できません。別のブラウザでお試しください。</p>'; return; }
+catch (e) { $('ovCard').innerHTML = '<h2>3Dの画面を作れませんでした</h2><p>iPad や iPhone の Safari では、タブをたくさん開いていると作れないことがあります。ほかのタブを閉じてから読みこみなおしてください。それでもだめなときは、Safari をいったん終わらせてから開きなおしてください。</p><p><button type="button" onclick="location.reload()">読みこみなおす</button></p>'; return; }
+// ページをはなれるときは3Dの画面を返す（Safari で読みこみなおしをくり返すと、たまって作れなくなるのをふせぐ）。戻るボタンでもどったときは読みこみなおす
+addEventListener('pagehide', () => { try { renderer.dispose(); renderer.forceContextLoss(); } catch (_) {} });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 const scene = new T3.Scene();
 scene.background = new T3.Color(0x050a1c);

@@ -27,7 +27,17 @@ function saveSet() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); }
 
 // ---------- three.js ----------
 const canvas = $('c');
-const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+function glFail() { // 3Dの画面が作れないとき（iPad・iPhone の Safari でタブが多いときなど）の案内
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0a1020;color:#fff;padding:24px;font:16px/1.7 sans-serif;text-align:center';
+  d.innerHTML = '<div style="max-width:420px"><h2 style="margin:0 0 10px;font-size:20px">3Dの画面を作れませんでした</h2><p style="margin:0 0 16px">iPad や iPhone の Safari では、タブをたくさん開いていると作れないことがあります。ほかのタブを閉じてから、読みこみなおしてください。それでもだめなときは、Safari をいったん終わらせてから開きなおしてください。</p><button type="button" onclick="location.reload()" style="font-size:16px;padding:10px 22px;border-radius:12px;border:0;background:#2d7ff9;color:#fff">読みこみなおす</button></div>';
+  document.body.appendChild(d);
+}
+let renderer;
+try { renderer = new T.WebGLRenderer({ canvas, antialias: true }); } catch (e) { glFail(); throw e; }
+// ページをはなれるときは3Dの画面を返す（Safari で読みこみなおしをくり返すと、たまって作れなくなるのをふせぐ）。戻るボタンでもどったときは読みこみなおす
+addEventListener('pagehide', () => { try { renderer.dispose(); renderer.forceContextLoss(); } catch (_) {} });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 const scene = new T.Scene();
 scene.background = new T.Color(0x050a1c);
