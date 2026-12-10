@@ -860,6 +860,13 @@
     return '下のブロックをタップして入れよう';
   }
   // ⚡ビームのタブがなく、強さが決まっているとき（ストーリー・じっせん・対戦）：武器ロボのタブに、いまの強さを出す
+  // 答えを返す関数（式の中で使う関数）のタブ：ターンを使えないので、動くブロックは使えない
+  var MOVE_OPS = { fwd: 1, right: 1, left: 1, jump: 1, pick: 1, drop: 1, place: 1, dig: 1, wait: 1, attack: 1, swap: 1, say: 1, write: 1, wd: 1, until: 1, waitSig: 1, signal: 1 };
+  function exprTab() { var t = G.st && G.tab && tabInfo(G.tab); return !!(t && t.kind === 'func' && (G.st.fcalls || []).indexOf(t.key) >= 0); }
+  function exprCard() {
+    if (!exprTab()) return '';
+    return '<div class="pw-card ex-card">📦 ' + esc(G.tab) + ' は<b>答えを返す関数</b><small>式の中で使うので、すぐに答えを出す。ターンを使えないので、進む・こうげきなどの動くブロックは入れられない（入れると、そこで止まる）</small></div>';
+  }
   function powerCard() {
     var t = tabInfo(G.tab);
     if (!G.st || !G.st.power || t.kind !== 'robot' || t.type !== 'weapon') return '';
@@ -869,7 +876,7 @@
   }
   function renderProg() {
     var tk0 = tabInfo(G.tab).kind;
-    gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : powerCard()) + renderList(G.prog, null, null);
+    gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : powerCard() + exprCard()) + renderList(G.prog, null, null);
     var total = SIM.projectBlocks(G.st, G.proj);
     if (G.st.arena) { $('gCount').textContent = (G.rounds && G.rounds.length ? '追加コスト' : 'コスト') + arCost(); renderGoals(); }
     else if (G.st.lesson) $('gCount').textContent = 'ブロック' + total + '個';
@@ -1005,7 +1012,7 @@
       if (d.where) inner += whereSelect(n);
       if (d.num) inner += exprField(n.id, 'n', n.n, range(G.st, n.op, tab), 'n') + (n.op === 'fwd' ? '' : '<span class="num">' + d.unit + '</span>');
     }
-    var cls = 'blk op-' + n.op + markCls(n.id) + (G.moving === n.id ? ' moving' : '');
+    var cls = 'blk op-' + n.op + markCls(n.id) + (G.moving === n.id ? ' moving' : '') + (exprTab() && MOVE_OPS[n.op] ? ' nomove' : '');
     if (d.cont) {
       var save0 = MV_IN; if (G.moving === n.id) MV_IN = true;
       var h = '<div class="cont c-' + n.op + (G.moving === n.id ? ' moving' : '') + '"><div class="' + cls + '" data-id="' + n.id + '">' + inner + itbHtml(n.id) + '</div><div class="body">' + renderList(n.body, n.id, 'body') + '</div>';

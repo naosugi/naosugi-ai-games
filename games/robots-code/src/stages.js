@@ -1005,12 +1005,12 @@
       intro: '関数の中で、その関数自身を呼んでもいい（再帰）。「A(n)：もし n＞0 なら 1歩進んで A(n−1)」。左のはこの数だけ進んで止まろう。'
     },
     {
-      id: '14-2', ch: 14, name: '再帰のうずまき', robot: 'carrier',
+      id: '14-2', ch: 14, name: '再帰のうずまき', robot: 'carrier', stopGoal: true,
       h: ['.......', '.22222.', '.2...2.', '.2.2.2.', '.2.222.', '.2.....', '.2.....', '.......'], start: [1, 6, 0], goal: [3, 3], clear: ['goal'],
       funcs: [{ name: 'A', params: ['n'] }],
       palette: ['fwd', 'right', 'left', 'call'], fpalette: ['fwd', 'right', 'left', 'if', 'call'], conds: ['cmp'], ops: ['+', '-'],
       model: { r0: [['call', 'A', [5]]], A: [['if', ['>', 'n', 0], [['fwd', 'n'], ['right'], ['call', 'A', [['-', 'n', 1]]]]]] },
-      intro: '5、4、3、2、1とみじかくなるうずまき。A(n) の中で「n マス進んで右を向き、A(n−1)」。くり返すを使わずに作ってみよう。'
+      intro: '5、4、3、2、1とみじかくなるうずまき。A(n) の中で「n マス進んで右を向き、A(n−1)」。くり返すを使わずに作ってみよう。ゴールで止まったらクリア。止まる条件を忘れると、A がずっと自分を呼びつづけてしまうよ。'
     },
     {
       id: 'n14a', ch: 14, name: '答えを返す関数', robot: 'weapon', practice: true,
@@ -1041,7 +1041,7 @@
       intro: '1、1、2、3、5、8、13…と、前の2つを足してできる数（フィボナッチ数）。F(n) = F(n−1) + F(n−2)。クリスタルは5番目・6番目・7番目だよ。'
     },
     {
-      id: '14-5', ch: 14, name: 'フラクタルの道', robot: 'carrier',
+      id: '14-5', ch: 14, name: 'フラクタルの道', robot: 'carrier', stopGoal: true,
       h: ['............', '.....22.....', '....2222....', '...22..22...', '..222..222..', '.2222..2222.', '............'], start: [1, 5, 1], goal: [10, 5], clear: ['goal'],
       funcs: [{ name: 'K', params: ['n'] }],
       palette: ['fwd', 'right', 'left', 'call'], fpalette: ['fwd', 'right', 'left', 'if', 'call'], conds: ['cmp'], ops: ['+', '-'],
@@ -1049,13 +1049,13 @@
       intro: '小さな形の中に、同じ形がまた入っている道（フラクタル）。K(0) は1歩、K(n) は「K(n−1)・左・K(n−1)・右・K(n−1)・右・K(n−1)・左・K(n−1)」。K(2) で進もう。'
     },
     {
-      id: '14-6', ch: 14, name: 'チャレンジ：2倍のうずまき', robot: 'weapon', challenge: true,
+      id: '14-6', ch: 14, name: 'チャレンジ：2倍のうずまき', robot: 'weapon', challenge: true, stopGoal: true,
       h: ['.......', '.22222.', '.....2.', '...2.2.', '...222.', '.......'], start: [1, 1, 1], goal: [3, 3], clear: ['goal'],
       rocks: [[5, 1, 16, 1], [5, 4, 8, 1], [3, 4, 4, 1], [3, 3, 2, 1]],
-      funcs: [{ name: 'A', params: ['n'] }, { name: 'P', params: ['n'] }], fcalls: ['P'],
+      funcs: [{ name: 'A', params: ['n'] }, { name: 'P', params: ['n'], palette: ['if', 'ret', 'call'] }], fcalls: ['P'],
       palette: ['fwd', 'right', 'left', 'attack', 'call'], wpalette: ['energy'], fpalette: ['fwd', 'right', 'left', 'attack', 'if', 'ret', 'call'], conds: ['cmp'], toks: ['@dist'], ops: ['+', '-', '×'],
       model: { r0: [['call', 'A', [4]]], A: [['if', ['>', 'n', 0], [['attack'], ['fwd', 'n'], ['right'], ['call', 'A', [['-', 'n', 1]]]]]], P: [['if', ['=', 'n', 0], [['ret', 1]]], ['ret', ['×', 2, ['call', 'P', [['-', 'n', 1]]]]]], weapon: [['energy', '+', ['call', 'P', ['@dist']]]] },
-      intro: 'チャレンジ！ うずまきの曲がり角にクリスタル。数は「2を、クリスタルまでのきょりの数だけかけた数」（きょり3なら 2×2×2）。うずまきも、2倍の計算も、再帰で作ろう。'
+      intro: 'チャレンジ！ うずまきの曲がり角にクリスタル。数は「2を、クリスタルまでのきょりの数だけかけた数」（きょり3なら 2×2×2）。うずまきも、2倍の計算も、再帰で作ろう。P は答えを返す関数なので、動くブロックは入れられない。ゴールで止まったらクリア。'
     },
     /* ---------- おまけ 15 AIラボ ---------- */
     {

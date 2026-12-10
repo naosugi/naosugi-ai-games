@@ -38,7 +38,7 @@
     noPanel: '前に暗号のパネルがない',
     noDim: 'ここでは4次元の移動ができない',
     divZero: '0では割れない（答えは0にしたよ）',
-    exprMove: '式の中の関数では、ロボットは動けない',
+    exprMove: '答えを返す関数（式の中で使う関数）の中では、ロボットは動けない。動くブロックを外そう',
     enemyHit: '敵にぶつかった',
     enemyReach: '敵にきょてんまで来られてしまった',
     noPoints: 'ポイントが足りない',
@@ -52,7 +52,7 @@
     tooMuch: '1回にためられるエネルギーの数をこえた（減らして、ためたよ）',
     crash: 'ロボットどうしがぶつかった',
     stunned: 'しびれて動けない',
-    deep: '関数の呼び出しが深すぎる',
+    deep: '関数の呼び出しが深すぎる（終わる条件がないかも）',
     noTries: 'ためせる回数をこえてしまった',
     wrongCode: '暗号の答えがちがった',
     incomplete: 'プログラムが終わったけど、まだクリアしていない',
@@ -67,7 +67,7 @@
     limit: 'くり返しが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
-  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1, noPoints: 1, noTurret: 1, noJar: 1 };
+  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, tooMuch: 1, noPoints: 1, noTurret: 1, noJar: 1 };
 
   /* ---------- 実践モード：コスト・ポイント・タレット ---------- */
   // ブロックのコスト（作るときに払う）。「前に進む 5」も1つ分。くり返しや関数でまとめると安くなる
@@ -607,9 +607,15 @@
       ctx.frames.pop();
       return 0;
     }
+    // 式の中で呼んだ関数（答えを返す関数）は、ターンを使えない。動くブロックに来たら、そこで止めて知らせる
+    //   （前は 0 を返して続けていたので、なぜうまくいかないか分からなかった）
     function syncCall(ctx, f, args, node) {
       var it = gCall(ctx, f, args, node), r = it.next();
-      if (!r.done) { warnOnce(node, 'exprMove'); return 0; }
+      if (!r.done) {
+        var mv = r.value || node;
+        result = { status: 'fail', code: 'exprMove', reason: REASONS.exprMove, nodeId: mv.id, tab: f, rid: ctx.r && ctx.r.id };
+        throw STOP;
+      }
       return r.value || 0;
     }
     function runWeapon(ctx, tgt) {
