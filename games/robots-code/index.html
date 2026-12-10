@@ -106,6 +106,9 @@ i.px svg{width:100%;height:100%;display:block}
 .ch-nav{display:flex;justify-content:space-between;gap:10px;margin:0 0 10px}
 .ch-nav .btn{padding:8px 14px;color:#fff}
 #sList > *{max-width:900px;margin-left:auto;margin-right:auto}
+.pw-card{margin:6px 8px 8px;padding:8px 10px;border-radius:12px;background:rgba(255,211,77,.16);border:1px solid rgba(255,211,77,.5);color:#ffe9a8;font-size:14px;line-height:1.5}
+.pw-card b{font-size:18px;color:#ffd34d}
+.pw-card small{display:block;font-size:12px;color:#e8eefc;opacity:.9}
 .sel-legend{text-align:center;font-size:12px;color:#4a5a86;margin:4px 0 8px}
 .tmenu .btn{width:min(320px,80vw);font-size:19px;padding:14px}
 .ver{position:fixed;right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 4px);font-size:11px;color:var(--dim);z-index:3;pointer-events:none}
@@ -10328,7 +10331,7 @@ var VIEW = (function () {
     wallF: ['前がかべ', '前がかべじゃない'],
     holeF: ['前があな', '前があなじゃない'],
     pathF: ['前に道がある', '前に道がない'],
-    enemyF: ['前に敵がいる', '前に敵がいない'],
+    enemyF: ['前（5マス以内）に敵がいる', '前（5マス以内）に敵がいない'],
     rockF: ['前に岩がある', '前に岩がない'],
     targetF: ['前にねらえるものがある', '前にねらえるものがない'],
     cargoF: ['前に荷物がある', '前に荷物がない'],
@@ -10992,9 +10995,17 @@ var VIEW = (function () {
     if (G.tabs.length > 1 && t.kind === 'robot' && !t.shared) return tabLabel(t) + 'は' + ROBOT_ROLE[t.type] + '。下のブロックをタップして入れよう';
     return '下のブロックをタップして入れよう';
   }
+  // ⚡ビームのタブがなく、強さが決まっているとき（ストーリー・じっせん・対戦）：武器ロボのタブに、いまの強さを出す
+  function powerCard() {
+    var t = tabInfo(G.tab);
+    if (!G.st || !G.st.power || t.kind !== 'robot' || t.type !== 'weapon') return '';
+    var p = G.st.power, hp = (SIM.ENEMY.normal || {}).hp || 6;
+    return '<div class="pw-card">⚡ビームの強さ <b>' + p + '</b>' + (G.st.story ? '（お店で上げられる）' : '') +
+      '<small>ふつうの敵（強さ' + hp + '）は' + Math.ceil(hp / p) + '回でたおせる。ビームがとどくのは、前の5マスまで</small></div>';
+  }
   function renderProg() {
     var tk0 = tabInfo(G.tab).kind;
-    gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : '') + renderList(G.prog, null, null);
+    gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : powerCard()) + renderList(G.prog, null, null);
     var total = SIM.projectBlocks(G.st, G.proj);
     if (G.st.arena) { $('gCount').textContent = (G.rounds && G.rounds.length ? '追加コスト' : 'コスト') + arCost(); renderGoals(); }
     else if (G.st.lesson) $('gCount').textContent = 'ブロック' + total + '個';
