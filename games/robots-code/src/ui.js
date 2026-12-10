@@ -331,6 +331,7 @@
     carrier: ['..........', '..kkkkkk..', '..koooook.', '..koknook.', '..koooook.', '..kkkkkk..', '.kbbbbbbk.', '.kbwbbwbk.', '.kkkkkkkk.', '..kk..kk..'],
     weapon: ['....kkk...', '....kyk...', '..kkkkkkk.', '..kbbbbbk.', 'kkkbwbwbk.', 'kyykbbbbk.', 'kkkbbbbbk.', '..kkkkkkk.', '..kb...bk.', '..kk...kk.'],
     builder: ['.kkk......', '.kyyk.....', '.kyyyk....', '..kkkkk...', '..kgggggk.', '..kgwgwgk.', '..kgggggk.', '..kkkkkkk.', '..kg...gk.', '..kk...kk.'],
+    make: ['......kkk.', '.....kyyyk', '....kyyyk.', '...kkkkk..', '..kok.....', '.kok......', 'kok..kkkkk', 'kk...kgggk', '.....kgggk', '.....kkkkk'],
     lock: ['...kkkk...', '..kk..kk..', '..k....k..', '..k....k..', '.kkkkkkkk.', '.kyyyyyyk.', '.kyykkyyk.', '.kyykkyyk.', '.kyyyyyyk.', '.kkkkkkkk.']
   };
   function pxSvg(name) {
@@ -342,21 +343,40 @@
   function pxIcon(name) { return '<i class="px">' + pxSvg(name) + '</i>'; }
 
   /* ---------- 1人モード：ステージモード と じっせんモード ---------- */
+  // 1人モード：つづきから と、4つの入口（ステージ・じっせん・ストーリー・ステージを作る）。1画面に入るようにする
   function showSolo() {
     show('scSolo'); AUDIO.playBgm('title');
     var cur = currentStage(), started = anyProgress(), ao = arenaModeRec();
+    var main = STAGES.filter(function (s) { return !chapterOf(s).extra; }), nPass = main.filter(function (s) { return passed(s.id); }).length;
+    var nAr = ARENAS.filter(function (a) { return save.st[a.id] && save.st[a.id].c; }).length;
+    var stTxt = save.story && save.story.si != null ? (save.story.si >= STORY.stages.length ? 'クリアずみ' : 'つづき：ステージ' + (save.story.si + 1)) : '';
+    function card(key, icon, title, sub, em, soon) {
+      return '<button class="so-card" data-so="' + key + '">' + pxIcon(icon) + '<div><b>' + title + '</b><span>' + sub + '</span>' + (em ? '<em' + (soon ? ' class="soon"' : '') + '>' + em + '</em>' : '') + '</div></button>';
+    }
     $('soList').innerHTML =
-      '<button class="so-card" data-so="stage">' + pxIcon('stage') + '<div><b>ステージモード</b><span>1つずつステージをクリアして、プログラムをおぼえよう</span>' + (started && cur ? '<em>つづき：' + esc(sname(cur)) + '</em>' : '<em>はじめから</em>') + '</div></button>' +
-      '<button class="so-card" data-so="arena">' + pxIcon('arena') + '<div><b>じっせんモード</b><span>広いマップで、ポイントをきそおう</span>' + (ao ? '' : '<em class="soon">おすすめ：3章のあと</em>') + '</div></button>' +
-      '<button class="so-card" data-so="story">' + pxIcon('story') + '<div><b>ストーリーモード</b><span>ロボット村を守る長いお話。ポイントとロボットを次のステージへ持っていける。とちゅうで自動でセーブするよ</span>' + (save.story && save.story.si != null ? '<em>' + (save.story.si >= STORY.stages.length ? 'クリアずみ' : 'つづき：ステージ' + (save.story.si + 1)) + '</em>' : ao ? '' : '<em class="soon">おすすめ：3章のあと</em>') + '</div></button>';
+      '<button class="so-cont" data-so="cont"><span>' + (started ? 'つづきから' : 'はじめから') + '</span><b>' + esc(sname(cur)) + '　' + esc(cur.name.replace('チャレンジ：', '').replace('バグ直し：', '')) + '</b><i>▶</i></button>' +
+      '<div class="so-grid">' +
+      card('stage', 'stage', 'ステージ', '1つずつクリアして、プログラムをおぼえる', nPass + ' / ' + main.length + ' クリア') +
+      card('arena', 'arena', 'じっせん', '広いマップで、ポイントをきそう', ao ? nAr + ' / ' + ARENAS.length + ' クリア' : 'おすすめ：3章のあと', !ao) +
+      card('story', 'story', 'ストーリー', 'ロボット村を守る長いお話', stTxt || (ao ? STORY.stages.length + 'ステージ' : 'おすすめ：3章のあと'), !stTxt && !ao) +
+      card('make', 'make', 'ステージを作る', '自分でステージを作って、友だちとこうかん', '') +
+      '</div>' +
+      '<div class="so-mini"><button class="btn" data-so="zukan">ずかん</button><button class="btn" data-so="skin">着せかえ</button><button class="btn" data-so="help">あそびかた</button><button class="btn" data-so="set">せってい</button></div>';
   }
   $('soList').addEventListener('click', function (e) {
     var c = e.target.closest('[data-so]'); if (!c) return;
-    if (c.dataset.so === 'stage') { AUDIO.sfx('tap'); showSelect(); return; }
+    var k = c.dataset.so;
     AUDIO.sfx('tap');
-    var go = c.dataset.so === 'story' ? showStory : function () { G.arenaFrom = 'solo'; showArena(); };
-    if (arenaModeRec() || (c.dataset.so === 'story' && save.story)) go();
-    else earlyOk(c.dataset.so, (c.dataset.so === 'story' ? 'ストーリーモード' : 'じっせんモード') + 'は、ステージモードの3章（武器ロボとこうげき）まで終わってからがおすすめ。', go);
+    if (k === 'cont') { openStage(currentStage().id); return; }
+    if (k === 'stage') { G.selCh = null; showSelect(); return; }
+    if (k === 'make') { openMaker(); return; }
+    if (k === 'zukan') { openZukan(); return; }
+    if (k === 'skin') { openSkins(); return; }
+    if (k === 'help') { openHelp(); return; }
+    if (k === 'set') { openSettings(); return; }
+    var go = k === 'story' ? showStory : function () { G.arenaFrom = 'solo'; showArena(); };
+    if (arenaModeRec() || (k === 'story' && save.story)) go();
+    else earlyOk(k, (k === 'story' ? 'ストーリーモード' : 'じっせんモード') + 'は、ステージの3章（武器ロボとこうげき）まで終わってからがおすすめ。', go);
   });
   $('soBack').addEventListener('click', function () { AUDIO.sfx('tap'); showTitle(); });
 
@@ -402,34 +422,46 @@
     for (var k = 0; k < STAGES.length; k++) if (!passed(STAGES[k].id)) return STAGES[k];
     return STAGES[STAGES.length - 1];
   }
-  function showSelect() {
+  // ステージ一覧：上の章タブで章をえらび、その章のステージだけを出す（長いスクロールをなくす）
+  function showSelect(ch) {
     show('scSelect');
     VIEW.stopTitle();
     AUDIO.playBgm('title');
-    var cur = currentStage(), h = '', mainDone = passed(lastMain().id);
-    $('sMk').classList.toggle('hidden', !makerOpen());
-    CHAPTERS.forEach(function (c) {
-      if (c.extra && !CHAPTERS.some(function (x) { return x.extra && x.ch < c.ch; })) {
-        h += '<div class="chap" style="text-align:center;background:linear-gradient(180deg,#fff4d6,#ffe39a)"><h2>🎁 クリア後のおまけ</h2><div class="small" style="color:#6a4a00">' + (mainDone ? 'AI・4次元・暗号のステージ' : 'AI・4次元・暗号のステージ。14章まで終わってからがおすすめ') + '</div>' +
-          '</div>';
-      }
-      h += '<div class="chap"><h2>' + (c.extra ? 'おまけ ' : c.ch + '章 ') + esc(c.name) + '<small>' + esc(c.sub) + '</small></h2><div class="band" style="background:' + (BANDS[c.skin] || BANDS.grass) + '"></div><div class="tiles">';
-      STAGES.filter(function (s) { return s.ch === c.ch; }).forEach(function (s) {
-        var ss = save.st[s.id] || {}, soon = !recommended(s);
-        h += '<button class="tile' + (s.challenge ? ' chal' : '') + (s.bug ? ' bug' : '') + (soon ? ' soon' : '') + (s === cur ? ' cur' : '') + '" data-st="' + s.id + '">' +
-          '<div class="no">' + esc(sname(s)) + '</div><div class="nm">' + esc(s.name.replace('チャレンジ：', '🏆').replace('バグ直し：', '')) + '</div>' +
-          '<div class="bdg"><i class="c' + (ss.c ? ' on' : '') + '">✓</i><i class="s' + (ss.s ? ' on' : '') + '">◆</i><i class="f' + (ss.f ? ' on' : '') + '">⚡</i></div></button>';
-      });
-      h += '</div>' + arenaStrip(c) + '</div>';
-      if (c.ch === 3) h += arenaCardHtml();
+    var cur = currentStage(), mainDone = passed(lastMain().id);
+    if (ch != null) G.selCh = ch;
+    if (G.selCh == null || !CHAPTERS.some(function (c) { return c.ch === G.selCh; })) G.selCh = cur.ch;
+    var nExtra = 0, tabs = CHAPTERS.map(function (c) {
+      var ss = STAGES.filter(function (s) { return s.ch === c.ch; }), np = ss.filter(function (s) { return passed(s.id); }).length;
+      var lbl = c.extra ? 'おまけ' + (++nExtra) : c.ch + '章';
+      return '<button class="ch-tab' + (c.ch === G.selCh ? ' on' : '') + (np === ss.length ? ' done' : '') + (c.ch === cur.ch ? ' now' : '') + (c.extra ? ' ex' : '') + '" data-ch="' + c.ch + '"><b>' + lbl + '</b><small>' + np + '/' + ss.length + '</small></button>';
+    }).join('');
+    var c = chapterOf({ ch: G.selCh }), h = '';
+    h += '<div class="chap"><h2>' + (c.extra ? 'おまけ ' : c.ch + '章 ') + esc(c.name) + '<small>' + esc(c.sub) + '</small></h2><div class="band" style="background:' + (BANDS[c.skin] || BANDS.grass) + '"></div>';
+    if (c.extra && !mainDone) h += '<div class="small" style="color:#6a4a00;margin:0 0 8px">クリア後のおまけ。14章まで終わってからがおすすめ</div>';
+    h += '<div class="tiles">';
+    STAGES.filter(function (s) { return s.ch === c.ch; }).forEach(function (s) {
+      var ss = save.st[s.id] || {}, soon = !recommended(s);
+      h += '<button class="tile' + (s.challenge ? ' chal' : '') + (s.bug ? ' bug' : '') + (soon ? ' soon' : '') + (s === cur ? ' cur' : '') + '" data-st="' + s.id + '">' +
+        '<div class="no">' + esc(sname(s)) + '</div><div class="nm">' + esc(s.name.replace('チャレンジ：', '🏆').replace('バグ直し：', '')) + '</div>' +
+        '<div class="bdg"><i class="c' + (ss.c ? ' on' : '') + '">✓</i><i class="s' + (ss.s ? ' on' : '') + '">◆</i><i class="f' + (ss.f ? ' on' : '') + '">⚡</i></div></button>';
     });
-    h += '<div class="chap" style="text-align:center;font-size:13px;color:#4a5a86">✓クリア　◆短い（ブロックが少ない）　⚡速い（ターンが少ない）<br>ステージは、遊んだようすを見ながら直していきます。</div>';
+    h += '</div>' + arenaStrip(c) + '</div>';
+    var ci = CHAPTERS.indexOf(c), prev = CHAPTERS[ci - 1], next = CHAPTERS[ci + 1];
+    h += '<div class="ch-nav">' + (prev ? '<button class="btn" data-ch="' + prev.ch + '">◀ ' + (prev.extra ? 'まえ' : prev.ch + '章') + '</button>' : '<span></span>') + (next ? '<button class="btn" data-ch="' + next.ch + '">' + (next.extra ? 'おまけ' : next.ch + '章') + ' ▶</button>' : '<span></span>') + '</div>';
+    h += '<div class="sel-legend">✓クリア　◆短い（ブロックが少ない）　⚡速い（ターンが少ない）</div>';
+    $('sTabs').innerHTML = tabs;
     $('sList').innerHTML = h;
-
-    var curEl = $('sList').querySelector('.tile.cur');
-    if (curEl) setTimeout(function () { curEl.scrollIntoView({ block: 'center' }); }, 30);
+    $('sList').scrollTop = 0;
+    var on = $('sTabs').querySelector('.ch-tab.on');
+    if (on) setTimeout(function () { var t = $('sTabs'); t.scrollLeft = on.offsetLeft - (t.clientWidth - on.offsetWidth) / 2; }, 20);
   }
+  $('sTabs').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-ch]'); if (!t) return;
+    AUDIO.sfx('tap'); showSelect(+t.dataset.ch);
+  });
   $('sList').addEventListener('click', function (e) {
+    var chb = e.target.closest('[data-ch]');
+    if (chb) { AUDIO.sfx('tap'); showSelect(+chb.dataset.ch); return; }
     if (e.target.closest('[data-party]')) { AUDIO.sfx('tap'); G.partyFrom = 'select'; showParty(); return; }
     if (e.target.closest('[data-arena]')) {
       AUDIO.sfx('tap'); G.arenaFrom = 'select'; showArena(); return;
@@ -442,10 +474,7 @@
   });
   $('sBack').addEventListener('click', function () { AUDIO.sfx('tap'); showSolo(); });
   $('sSet').addEventListener('click', openSettings);
-  $('sSkin').addEventListener('click', openSkins);
-  $('sZukan').addEventListener('click', openZukan);
   $('sHelp').addEventListener('click', openHelp);
-  $('sMk').addEventListener('click', function () { AUDIO.sfx('tap'); openMaker(); });
   $('tHelp').addEventListener('click', openHelp);
   $('tParty').addEventListener('click', function () { AUDIO.sfx('tap'); G.partyFrom = 'title'; showParty(); });
 
@@ -495,6 +524,7 @@
     if (!glReady()) return;
     var st = typeof id === 'string' ? (BY_ID[id] || AR_ID[id] || CO_ID[id] || PR_ID[id]) : id;
     id = st.id;
+    if (BY_ID[id] === st) G.selCh = st.ch; // ステージ一覧にもどったとき、この章を出す
     opt = opt || {};
     G.coop = !!(opt.coop || st.coop); G.vs = opt.vs || null; G.lessonOk = false;
     (st.enemies || []).concat.apply([], (st.tests || []).map(function (t) { return t.enemies || []; })).concat(st.enemies || []).forEach(function (e) { save.seen['en_' + e.t] = 1; });
@@ -2083,31 +2113,39 @@
   function partyCardHtml() {
     return '<button class="chap arena-entry party" data-party="1"><b>👥 2人であそぶ</b><span>同じ端末で、協力したり対戦したりしよう。はじめての人のれんしゅうもあるよ</span><i>▶</i></button>';
   }
-  function showParty() {
+  // 2人モード：れんしゅう・協力・対戦をタブで分ける（はじめての人には、れんしゅうを先に出す）
+  function showParty(tab) {
     show('scParty'); VIEW.stopTitle(); AUDIO.playBgm('title');
-    var h = '<div class="ar-head">同じ端末で2人であそぶ。協力は1人1台ずつ受け持つ。対戦は、相手に見えないようにプログラムを作って、同時に動かす。CPUと対戦もできるよ。</div>';
     var done = save.pr || {}, nx = PRACTICE.filter(function (p) { return !done[p.id]; })[0];
-    h += '<h3 class="pt-h">🔰 はじめての人のれんしゅう</h3><div class="ar-card pt-card pt-learn"><div class="ar-meta">はじめて遊ぶ人がいたら、先にいっしょにやろう。光るところを見ながら、1つずつやり方をおぼえられるよ。</div><div class="pt-ls">' +
+    if (tab) G.ptTab = tab;
+    if (!G.ptTab) G.ptTab = Object.keys(done).length ? 'coop' : 'learn';
+    Array.prototype.forEach.call($('pTabs').children, function (b) { b.classList.toggle('on', b.dataset.pt === G.ptTab); });
+    var h = '';
+    if (G.ptTab === 'learn') h += '<div class="ar-head">同じ端末で2人であそぶモード。はじめて遊ぶ人がいたら、先にいっしょにれんしゅうしよう。</div><div class="ar-card pt-card pt-learn"><div class="ar-meta">はじめて遊ぶ人がいたら、先にいっしょにやろう。光るところを見ながら、1つずつやり方をおぼえられるよ。</div><div class="pt-ls">' +
       PRACTICE.map(function (p) { return '<button class="pt-l' + (done[p.id] ? ' ok' : '') + '" data-lesson="' + p.id + '"><i>' + (done[p.id] ? '✓' : p.lesson) + '</i><span><b>' + esc(p.name) + '</b><small>' + esc(p.uses) + 'で使う</small></span></button>'; }).join('') +
       '</div><div class="ar-row"><button class="btn primary" data-lesson="' + (nx || PRACTICE[0]).id + '">▶ ' + esc((nx || PRACTICE[0]).label) + (nx ? 'から' : 'からもう一度') + '</button></div></div>';
-    h += '<h3 class="pt-h">🤝 協力</h3>';
-    COOPS.concat(coopArenas()).forEach(function (a) {
+    if (G.ptTab === 'coop') h += '<div class="ar-head">1人1台ずつロボットを受け持って、いっしょにクリアをめざす。</div><div class="ar-grid">';
+    if (G.ptTab === 'coop') COOPS.concat(coopArenas()).forEach(function (a) {
       var robots = SIM.robotsOf(a).map(function (r) { return ROBOT_ICO[r.t]; }).join(''), rk = rankOf(a.coop ? a.id : a.id + '_2p');
-      h += '<div class="ar-card pt-card"><div class="ar-top"><span class="ar-no co">🤝</span><h3>' + esc(a.name) + '</h3></div>' +
-        '<div class="ar-meta">🎯 ' + esc(missionText(a)) + '<br>' + robots + (a.coop ? '' : '　（じっせんモードのステージ）') + '</div>' +
-        '<div class="ar-best">' + (rk.length ? '🏆 1位 <b>' + rk[0].s + '点</b> ' + esc(rk[0].n) : 'まだ記録なし') + '</div>' +
-        '<div class="ar-row"><button class="btn primary" data-coop="' + a.id + '">▶ 2人であそぶ</button></div></div>';
+      h += '<div class="ar-card pt-card ar-mini"><div class="ar-top"><span class="ar-no co">🤝</span><h3>' + esc(a.name) + '</h3></div>' +
+        '<div class="ar-meta">' + esc(missionText(a)) + '</div>' +
+        '<div class="ar-sub">' + robots + (a.coop ? '' : '　じっせんから') + '</div>' +
+        '<div class="ar-best">' + (rk.length ? '1位 <b>' + rk[0].s + '点</b> ' + esc(rk[0].n) : 'まだ記録なし') + '</div>' +
+        '<div class="ar-row"><button class="btn primary" data-coop="' + a.id + '">▶ あそぶ</button></div></div>';
     });
-    h += '<h3 class="pt-h">⚔️ 対戦</h3>';
-    VERSUS.forEach(function (v) {
+    if (G.ptTab === 'coop') h += '</div>';
+    if (G.ptTab === 'vs') h += '<div class="ar-head">相手に見えないようにプログラムを作って、同時に動かす。CPUと対戦もできるよ。</div><div class="pt-grid">';
+    if (G.ptTab === 'vs') VERSUS.forEach(function (v) {
       var robots = v.robots.filter(function (r) { return r.team === 0; }).map(function (r) { return ROBOT_ICO[r.t]; }).join('');
       var rec = save.st[v.id] || {};
       h += '<div class="ar-card pt-card"><div class="ar-top"><span class="ar-no vs">' + (VS_GOAL[v.vs] || '').slice(0, 2) + '</span><h3>' + esc(v.name) + '</h3></div>' +
         '<div class="ar-meta">' + esc(v.intro) + '<br>1人 ' + robots + (v.layouts ? '　マップ' + v.layouts.length + 'しゅるい' : '') + (rec.w ? '　これまで ' + rec.w + '試合' : '') + '</div>' +
         '<div class="ar-row"><button class="btn primary" data-vs="' + v.id + '" data-opp="p2">👥 2人で対戦</button><button class="btn" data-vs="' + v.id + '" data-opp="cpu">🤖 CPUと対戦</button></div></div>';
     });
-    $('pList').innerHTML = h;
+    if (G.ptTab === 'vs') h += '</div>';
+    $('pList').innerHTML = h; $('pList').scrollTop = 0;
   }
+  $('pTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-pt]'); if (b) { AUDIO.sfx('tap'); showParty(b.dataset.pt); } });
   $('pList').addEventListener('click', function (e) {
     var l = e.target.closest('[data-lesson]');
     if (l) { AUDIO.sfx('tap'); lessonOpen(l.dataset.lesson); return; }
@@ -2501,21 +2539,23 @@
     return '<button class="chap arena-entry" data-arena="1"><b>⚔️ じっせんモード</b>' +
       '<span>広いマップで、答えはいくつも。ポイントでスコアをきそおう（' + n + 'ステージ）' + (open ? '' : '。3章のあとがおすすめ') + '</span><i>▶</i></button>';
   }
+  // じっせん一覧：小さいカードを2列にならべる（くわしい説明は、ステージを開いてから見られる）
   function showArena() {
     show('scArena');
     VIEW.stopTitle();
     AUDIO.playBgm('title');
-    var h = '<div class="ar-head">広いマップで、答えはいくつもある。ブロックにはコストがあって、コインを拾ったり敵をたおしたりするとポイントがふえる。ミッションをクリアして、のこったポイントがスコア。<br><span class="small">ランキングはこの端末の中だけに残るよ。</span></div>';
+    var h = '<div class="ar-head">広いマップで、答えはいくつもある。のこったポイントがスコア。<span class="small">ランキングはこの端末の中だけ。</span></div><div class="ar-grid">';
     ARENAS.forEach(function (a) {
-      var open = arenaRec(a), rk = rankOf(a.id), w = SIM.load(a), robots = SIM.robotsOf(a).map(function (r) { return ROBOT_ICO[r.t]; }).join('');
-      h += '<div class="ar-card' + (open ? '' : ' soon') + '">' +
+      var open = arenaRec(a), rk = rankOf(a.id), robots = SIM.robotsOf(a).map(function (r) { return ROBOT_ICO[r.t]; }).join(''), ss = save.st[a.id] || {};
+      h += '<div class="ar-card ar-mini' + (open ? '' : ' soon') + (ss.c ? ' done' : '') + '">' +
         '<div class="ar-top"><span class="ar-no">' + (a.aindex + 1) + '</span><h3>' + esc(a.name) + '</h3></div>' +
-        '<div class="ar-meta">🎯 ' + esc(missionText(a)) + '<br>' + robots + ' ' + w.W + '×' + w.D + 'マス　🪙 持ち点 ' + a.points + (roundsOf(a) > 1 ? '　🔁 ' + (a.waves ? 'ウェーブ' + a.waves.length : '出発' + roundsOf(a) + '回') : '') + (a.tprog ? '　🗼' : '') + '</div>';
-      h += '<div class="ar-best">' + (rk.length ? '🏆 1位 <b>' + rk[0].s + '点</b> ' + esc(rk[0].n) : 'まだ記録なし') + '　<span class="small">めやす ' + a.target.score + '点</span>' + (open ? '' : '<br><span class="small soon-t">' + esc(unlockText(a)) + '</span>') + '</div>' +
-        '<div class="ar-row"><button class="btn primary" data-play="' + a.id + '">▶ あそぶ</button><button class="btn" data-rank="' + a.id + '">🏆 ランキング</button></div>';
-      h += '</div>';
+        '<div class="ar-meta">' + esc(missionText(a)) + '</div>' +
+        '<div class="ar-sub">' + robots + (roundsOf(a) > 1 ? '　' + (a.waves ? 'ウェーブ' + a.waves.length : '出発' + roundsOf(a) + '回') : '') + '</div>' +
+        '<div class="ar-best">' + (rk.length ? '1位 <b>' + rk[0].s + '点</b>' : 'まだ記録なし') + '<span class="small">　めやす ' + a.target.score + '</span>' + (open ? '' : '<br><span class="small soon-t">' + esc(unlockText(a)) + '</span>') + '</div>' +
+        '<div class="ar-row"><button class="btn primary" data-play="' + a.id + '">▶ あそぶ</button><button class="btn" data-rank="' + a.id + '" aria-label="ランキング">🏆</button></div>' +
+        '</div>';
     });
-    $('aList').innerHTML = h;
+    $('aList').innerHTML = h + '</div>';
   }
   $('aList').addEventListener('click', function (e) {
     var b = e.target.closest('[data-play]');
@@ -2722,7 +2762,7 @@
       ['マグマと空飛ぶ敵', ['マグマは、ブロックのないところへ1ターンに1まわりずつ広がる。地面を歩く敵には大ダメージ', '流れ出たマグマは3ターンで固まって岩になる（工事ロボでこわせる）。マグマだまりは固まらない', '工事ロボで土をこわすと、マグマだまりから流れ出す。ブロックを置くと止められる', '運ぶロボは「持つ」でマグマをつぼにくめる（じっせん・ストーリーではポイントがいる）。「下ろす」と、そこがマグマだまりになって、まわりへ広がる。そこからまたくめる', 'マグマが入ったマスのロボット・タレット・コインはこわれる。きょてんに入ったら負け。流す場所に気をつけよう', '空飛ぶ敵は、穴にもマグマにも落ちない。タレットや武器ロボでうとう', 'ストーリーでは、くんだつぼを「つぼ置き場」にもどすと、次のステージへ持っていける（5こまで）']],
       ['ストーリーモード', ['1人モードの中。はじめから遊べるけど、3章が終わってからがおすすめ', 'ロボット村を守る7つのステージを続けて遊ぶ。ステージの前に、どのロボットをどこに出すかをえらぶ', 'のこったポイント・ロボットとそのプログラム・使ったブロックは、次のステージへ持っていける', 'お店で、ポイントを使ってロボットをふやしたり、武器を強くしたりできる（そのぶんスコアはへる）', 'ウェーブをのりきるたびに自動でセーブ。とちゅうでやめても「続きから」遊べる', '最後にのこったポイントがスコア']],
       ['2人モード', ['タイトルの「2人モード」から。同じ端末で2人であそぶ。最初から遊べる', '🔰 れんしゅう：はじめての人は、ここから。光るところを見ながら、やり方を1つずつおぼえられる', '🤝 協力：1人1台ずつ受け持つ', '⚔️ 対戦：交代で、相手に見えないようにプログラムを作り、同時に動かす', 'ハンデは「おたすけロボ」。1人なら CPU と対戦できる']],
-      ['🎒 そのほか', ['上のタブ：ロボットごとのプログラム、⚡ビーム、関数', '📖 ずかん、🎨 着せかえ', '🛠 ステージを作る：はじめから使える。まだ習っていないものは、何章で習うかが出る']]
+      ['🎒 そのほか', ['上のタブ：ロボットごとのプログラム、⚡ビーム、関数', 'ずかん・着せかえ：1人モードの下のボタン', 'ステージを作る：1人モードのカードから。はじめから使える。まだ習っていないものは、何章で習うかが出る']]
     ];
     var h = '<h3>❓ あそびかた</h3>' + S.map(function (s) { return '<div class="hsec"><b>' + s[0] + '</b><ul class="help">' + s[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'; }).join('') +
       '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
@@ -3173,7 +3213,7 @@
     AUDIO.sfx('tap'); openStage(st);
   });
   $('mkClear').addEventListener('click', function () { if (!confirmTwice('mkClear')) return; MK = defMaker(); saveMaker(); renderMaker(); });
-  $('mkBack').addEventListener('click', function () { AUDIO.sfx('tap'); showSelect(); });
+  $('mkBack').addEventListener('click', function () { AUDIO.sfx('tap'); showSolo(); });
   function mkCode() { return 'RC1:' + btoa(unescape(encodeURIComponent(JSON.stringify(MK)))); }
   $('mkCopy').addEventListener('click', function () {
     var code = mkCode();
