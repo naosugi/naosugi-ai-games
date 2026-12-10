@@ -8266,7 +8266,7 @@ var AUDIO = (function () {
       var d = noiseBuf.getChannelData(0);
       for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+    if (ctx.state === 'suspended') { try { var pr = ctx.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
     return ctx;
   }
   function tone(type, f, t, dur, vol, dest, f2) {
@@ -8439,7 +8439,7 @@ var AUDIO = (function () {
   document.addEventListener('visibilitychange', function () {
     if (!ctx) return;
     if (document.hidden) { try { ctx.suspend(); } catch (e) {} }
-    else { try { ctx.resume(); } catch (e) {} }
+    else { try { var pr = ctx.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
   });
   return { sfx: sfx, mute: mute, playBgm: playBgm, stopBgm: stopBgm, setOn: setOn, unlock: unlock, isOn: function (k) { return on[k]; } };
 })();
@@ -10118,12 +10118,26 @@ var VIEW = (function () {
       (document.body || document.documentElement).appendChild(d);
       document.getElementById('crReload').onclick = function () { location.reload(); };
       document.getElementById('crFix').onclick = function () { if (confirm('ストーリーと、とちゅうのプログラムを消して直します。いい？')) crashFixSave(); };
-      document.getElementById('crClose').onclick = function () { d.remove(); errShown = false; };
+      document.getElementById('crClose').onclick = function () { d.remove(); }; // とじたら、このあいだはもう出さない
       if (crashLog) crashLog(String(msg).slice(0, 120));
     } catch (x) {}
   }
-  window.addEventListener('error', function (e) { if (e.error || e.message) showCrash((e.message || '') + (e.lineno ? ' @' + e.lineno : '')); });
-  window.addEventListener('unhandledrejection', function (e) { showCrash(e.reason && e.reason.message || e.reason); });
+  // あそびに関係ないエラーでは出さない：ResizeObserver の知らせ、ほかのサイトや拡張機能のスクリプト、音の自動再生のことわり など
+  function ignorable(msg, file) {
+    msg = String(msg || '');
+    if (/ResizeObserver|Script error|NotAllowedError|AbortError|play\(\) |user (didn't|did not) interact|The play\(\) request|NotSupportedError/i.test(msg)) return true;
+    if (file && file.indexOf(location.href.split('#')[0].split('?')[0]) !== 0) return true; // このページ以外のスクリプト
+    return false;
+  }
+  window.addEventListener('error', function (e) {
+    if (!e.error || ignorable(e.message, e.filename)) { if (crashLog && e.message) crashLog('(出さない) ' + String(e.message).slice(0, 100)); return; }
+    showCrash((e.message || '') + (e.lineno ? ' @' + e.lineno : ''));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    if (!(r instanceof Error) || ignorable((r.name || '') + ' ' + r.message)) { if (crashLog) crashLog('(出さない) ' + String(r && (r.name + ' ' + r.message) || r).slice(0, 100)); return; }
+    showCrash(r.message);
+  });
   SIM.prepare(STAGES.concat(ARENAS, COOPS, PRACTICE.filter(function (p) { return !p.vs; })));
   var BY_ID = {}, AR_ID = {};
   STAGES.forEach(function (s, i) { s.index = i; BY_ID[s.id] = s; });
@@ -13227,7 +13241,7 @@ var VIEW = (function () {
   function mkCode() { return 'RC1:' + btoa(unescape(encodeURIComponent(JSON.stringify(MK)))); }
   $('mkCopy').addEventListener('click', function () {
     var code = mkCode();
-    modalActs.cp = function () { var ta = $('mkTa'); ta.focus(); ta.select(); try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(function () { toast('コピーしました'); }); else { document.execCommand('copy'); toast('コピーしました'); } } catch (e) {} };
+    modalActs.cp = function () { var ta = $('mkTa'); ta.focus(); ta.select(); try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(function () { toast('コピーしました'); }, function () { toast('コピーできなかった。長おしでコピーしてね'); }); else { document.execCommand('copy'); toast('コピーしました'); } } catch (e) {} };
     modalActs.close = closeModal;
     modal('<h3>📋 ステージのコード</h3><p class="small">このコードを友だちにわたすと、「📥 読みこむ」で同じステージを遊べるよ。</p><textarea id="mkTa" style="width:100%;height:120px;font-size:12px" readonly>' + esc(code) + '</textarea><div class="mrow"><button class="btn primary" data-act="cp">コピー</button><button class="btn" data-act="close">とじる</button></div>');
   });
