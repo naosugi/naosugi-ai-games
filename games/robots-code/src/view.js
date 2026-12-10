@@ -486,6 +486,7 @@ var VIEW = (function () {
       root.add(R.group); robots.push(R);
       setRobot(R, r);
     });
+    applyTags();
     fitCamera(true);
     kick(1500);
   }
@@ -933,6 +934,30 @@ var VIEW = (function () {
     kick(900);
   }
   function setInteractive(on) { interactive = on; }
+  // ロボットの名札と、えらんでいるロボットの足もとの輪（どのプログラムがどのロボットか、わかるように）
+  //   tags[rid] = { text, color } または null。build のたびにつけなおす
+  var tagSpec = [], activeRids = [];
+  function applyTags() {
+    robots.forEach(function (R, i) {
+      if (R.tag) { R.group.remove(R.tag); R.tag.material.map.dispose(); R.tag = null; }
+      if (R.ring) { R.group.remove(R.ring); R.ring = null; }
+      var t = tagSpec[i]; if (!t) return;
+      var lb = makeLabel(t.text, t.color, '#ffffff', 0.5); lb.position.set(0, 2.15, 0); R.group.add(lb); R.tag = lb;
+      var ring = new T.Mesh(new T.RingGeometry(0.38, 0.56, 28), new T.MeshBasicMaterial({ color: new T.Color(t.color), transparent: true, opacity: 0.95, side: T.DoubleSide, depthTest: false }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.renderOrder = 7; R.group.add(ring); R.ring = ring;
+    });
+    showActive();
+  }
+  function showActive() {
+    robots.forEach(function (R, i) {
+      var on = activeRids.indexOf(i) >= 0;
+      if (R.ring) R.ring.visible = on;
+      if (R.tag) R.tag.material.opacity = activeRids.length && !on ? 0.55 : 1;
+    });
+    kick(300);
+  }
+  function setRobotTags(tags) { tagSpec = tags || []; applyTags(); }
+  function setActiveRobots(rids) { activeRids = rids || []; showActive(); }
   function setFocus(i) {
     if (i == null || !robots[i] || i === focus) { focus = i == null ? focus : i; return; }
     focus = i; if (cutaway) rebuildBlocks(); kick(900);
@@ -1658,6 +1683,6 @@ var VIEW = (function () {
     init: init, glOk: glOk, glLost: glLost, glRetry: glRetry, glReset: glReset, glRelease: glRelease, onCanvas: onCanvas, setHost: setHost, resize: resize, build: build, play: play, rotate: rotate,
     setCutaway: setCutaway, isCutaway: isCutaway, celebrate: celebrate, setRobotSkin: setRobotSkin,
     kick: kick, getRobotPos: getRobotPos, fitCamera: fitCamera, stopTitle: stopTitle, setInteractive: setInteractive, resetView: resetView,
-    setFocus: setFocus, flashRobot: flashRobot, onTap: onTap, cellInfo: cellInfo, markTap: markTap, clearTap: clearTap
+    setFocus: setFocus, setRobotTags: setRobotTags, setActiveRobots: setActiveRobots, flashRobot: flashRobot, onTap: onTap, cellInfo: cellInfo, markTap: markTap, clearTap: clearTap
   };
 })();

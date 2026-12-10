@@ -106,6 +106,9 @@ i.px svg{width:100%;height:100%;display:block}
 .ch-nav{display:flex;justify-content:space-between;gap:10px;margin:0 0 10px}
 .ch-nav .btn{padding:8px 14px;color:#fff}
 #sList > *{max-width:900px;margin-left:auto;margin-right:auto}
+.tab.rc{box-shadow:inset 0 -4px 0 var(--rc)}
+.tab.rc.on{box-shadow:inset 0 -4px 0 var(--rc),0 0 0 3px var(--rc)}
+.tab .rcd{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--rc);margin-right:5px;vertical-align:middle;border:2px solid #fff}
 .pw-card{margin:6px 8px 8px;padding:8px 10px;border-radius:12px;background:rgba(255,211,77,.16);border:1px solid rgba(255,211,77,.5);color:#ffe9a8;font-size:14px;line-height:1.5}
 .pw-card b{font-size:18px;color:#ffd34d}
 .pw-card small{display:block;font-size:12px;color:#e8eefc;opacity:.9}
@@ -8978,6 +8981,7 @@ var VIEW = (function () {
       root.add(R.group); robots.push(R);
       setRobot(R, r);
     });
+    applyTags();
     fitCamera(true);
     kick(1500);
   }
@@ -9425,6 +9429,30 @@ var VIEW = (function () {
     kick(900);
   }
   function setInteractive(on) { interactive = on; }
+  // ロボットの名札と、えらんでいるロボットの足もとの輪（どのプログラムがどのロボットか、わかるように）
+  //   tags[rid] = { text, color } または null。build のたびにつけなおす
+  var tagSpec = [], activeRids = [];
+  function applyTags() {
+    robots.forEach(function (R, i) {
+      if (R.tag) { R.group.remove(R.tag); R.tag.material.map.dispose(); R.tag = null; }
+      if (R.ring) { R.group.remove(R.ring); R.ring = null; }
+      var t = tagSpec[i]; if (!t) return;
+      var lb = makeLabel(t.text, t.color, '#ffffff', 0.5); lb.position.set(0, 2.15, 0); R.group.add(lb); R.tag = lb;
+      var ring = new T.Mesh(new T.RingGeometry(0.38, 0.56, 28), new T.MeshBasicMaterial({ color: new T.Color(t.color), transparent: true, opacity: 0.95, side: T.DoubleSide, depthTest: false }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.renderOrder = 7; R.group.add(ring); R.ring = ring;
+    });
+    showActive();
+  }
+  function showActive() {
+    robots.forEach(function (R, i) {
+      var on = activeRids.indexOf(i) >= 0;
+      if (R.ring) R.ring.visible = on;
+      if (R.tag) R.tag.material.opacity = activeRids.length && !on ? 0.55 : 1;
+    });
+    kick(300);
+  }
+  function setRobotTags(tags) { tagSpec = tags || []; applyTags(); }
+  function setActiveRobots(rids) { activeRids = rids || []; showActive(); }
   function setFocus(i) {
     if (i == null || !robots[i] || i === focus) { focus = i == null ? focus : i; return; }
     focus = i; if (cutaway) rebuildBlocks(); kick(900);
@@ -10150,7 +10178,7 @@ var VIEW = (function () {
     init: init, glOk: glOk, glLost: glLost, glRetry: glRetry, glReset: glReset, glRelease: glRelease, onCanvas: onCanvas, setHost: setHost, resize: resize, build: build, play: play, rotate: rotate,
     setCutaway: setCutaway, isCutaway: isCutaway, celebrate: celebrate, setRobotSkin: setRobotSkin,
     kick: kick, getRobotPos: getRobotPos, fitCamera: fitCamera, stopTitle: stopTitle, setInteractive: setInteractive, resetView: resetView,
-    setFocus: setFocus, flashRobot: flashRobot, onTap: onTap, cellInfo: cellInfo, markTap: markTap, clearTap: clearTap
+    setFocus: setFocus, setRobotTags: setRobotTags, setActiveRobots: setActiveRobots, flashRobot: flashRobot, onTap: onTap, cellInfo: cellInfo, markTap: markTap, clearTap: clearTap
   };
 })();
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
@@ -10778,7 +10806,9 @@ var VIEW = (function () {
     var vi = patIndex();
     var bs = arenaBase();
     var w = bs ? bs.world : SIM.load(G.st, vi);
+    G.tagKey = null; VIEW.setRobotTags([]); // 前のステージの名札を持ちこさない
     VIEW.build(SIM.variant(G.st, vi), w, { skin: chapterOf(G.st).skin, busy: busyFor(G.st, vi) });
+    if (G.tabs) syncRobotTags();
     G.dirty = false;
     renderInfo(w.robots[Math.min(focusRid(), w.robots.length - 1)].y, w.inv, null);
     if (!first) clearMarks();
@@ -10821,14 +10851,31 @@ var VIEW = (function () {
       '<div class="goal' + (ss.s ? ' on' : '') + (st.required === 'short' ? ' req' : '') + '">◆短い<b>' + st.target.blocks + '個</b></div>' +
       '<div class="goal' + (ss.f ? ' on' : '') + (st.required === 'fast' ? ' req' : '') + '">⚡速い' + (st.tests ? '（合計）' : '') + '<b>' + st.target.turns + 'ターン</b></div>';
   }
+  // ロボットが2台以上のとき、ロボットごとに色を決めて、タブ・名札・足もとの輪をそろえる
+  var ROBOT_COLORS = ['#2f7bff', '#ff7a1a', '#1fae5b', '#b04cff', '#e0465b', '#0aa5b8'];
+  function robotTabs() { return G.tabs.filter(function (t) { return t.kind === 'robot' && !t.shared; }); }
+  function robotColor(t) { var rt = robotTabs(); return !G.vs && rt.length > 1 && rt.indexOf(t) >= 0 ? ROBOT_COLORS[rt.indexOf(t) % ROBOT_COLORS.length] : null; }
+  function syncRobotTags() {
+    var tags = [], rt = robotTabs();
+    if (!G.vs && rt.length > 1) rt.forEach(function (t) {
+      var c = robotColor(t), name = ROBOT_NAME[t.type].replace('ロボ', ''), same = rt.filter(function (x) { return x.type === t.type; });
+      t.rids.forEach(function (rid) { tags[rid] = { text: name + (same.length > 1 ? same.indexOf(t) + 1 : ''), color: c }; });
+    });
+    var key = JSON.stringify(tags);
+    if (key !== G.tagKey) { G.tagKey = key; VIEW.setRobotTags(tags); }
+    var cur = tabInfo(G.tab);
+    VIEW.setActiveRobots(cur && cur.kind === 'robot' && !cur.shared && rt.length > 1 ? cur.rids : []);
+  }
   function renderTabs() {
     var multi = G.tabs.length > 1;
     $('gTabs').classList.toggle('hidden', !multi);
     $('gTabs').innerHTML = G.tabs.map(function (t) {
       var n = SIM.countBlocks(G.proj[t.key]);
       var pb = t.kind === 'robot' && (G.vs || G.coop) ? '<i class="pb p' + tabPlayer(t) + '">' + esc(pShort(tabPlayer(t))) + '</i>' : '';
-      return '<button class="tab k-' + t.kind + (t.key === G.tab ? ' on' : '') + '" data-tab="' + t.key + '">' + pb + esc(tabLabel(t)) + '<small>' + n + '</small></button>';
+      var rc = robotColor(t);
+      return '<button class="tab k-' + t.kind + (t.key === G.tab ? ' on' : '') + (rc ? ' rc' : '') + '" data-tab="' + t.key + '"' + (rc ? ' style="--rc:' + rc + '"' : '') + '>' + (rc ? '<i class="rcd"></i>' : '') + pb + esc(tabLabel(t)) + '<small>' + n + '</small></button>';
     }).join('');
+    syncRobotTags();
     var cur = tabInfo(G.tab);
     $('gRobotName').textContent = multi ? (cur.kind === 'weapon' ? '⚡ ビームのプログラム' : tabLabel(cur)) : '🤖 ' + ROBOT_NAME[cur.type];
     if (G.vs && !multi && cur.kind === 'robot') $('gRobotName').innerHTML = '<i class="pb p' + tabPlayer(cur) + '">' + esc(pShort(tabPlayer(cur))) + '</i>' + esc(tabLabel(cur));

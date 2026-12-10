@@ -623,7 +623,9 @@
     var vi = patIndex();
     var bs = arenaBase();
     var w = bs ? bs.world : SIM.load(G.st, vi);
+    G.tagKey = null; VIEW.setRobotTags([]); // 前のステージの名札を持ちこさない
     VIEW.build(SIM.variant(G.st, vi), w, { skin: chapterOf(G.st).skin, busy: busyFor(G.st, vi) });
+    if (G.tabs) syncRobotTags();
     G.dirty = false;
     renderInfo(w.robots[Math.min(focusRid(), w.robots.length - 1)].y, w.inv, null);
     if (!first) clearMarks();
@@ -666,14 +668,31 @@
       '<div class="goal' + (ss.s ? ' on' : '') + (st.required === 'short' ? ' req' : '') + '">◆短い<b>' + st.target.blocks + '個</b></div>' +
       '<div class="goal' + (ss.f ? ' on' : '') + (st.required === 'fast' ? ' req' : '') + '">⚡速い' + (st.tests ? '（合計）' : '') + '<b>' + st.target.turns + 'ターン</b></div>';
   }
+  // ロボットが2台以上のとき、ロボットごとに色を決めて、タブ・名札・足もとの輪をそろえる
+  var ROBOT_COLORS = ['#2f7bff', '#ff7a1a', '#1fae5b', '#b04cff', '#e0465b', '#0aa5b8'];
+  function robotTabs() { return G.tabs.filter(function (t) { return t.kind === 'robot' && !t.shared; }); }
+  function robotColor(t) { var rt = robotTabs(); return !G.vs && rt.length > 1 && rt.indexOf(t) >= 0 ? ROBOT_COLORS[rt.indexOf(t) % ROBOT_COLORS.length] : null; }
+  function syncRobotTags() {
+    var tags = [], rt = robotTabs();
+    if (!G.vs && rt.length > 1) rt.forEach(function (t) {
+      var c = robotColor(t), name = ROBOT_NAME[t.type].replace('ロボ', ''), same = rt.filter(function (x) { return x.type === t.type; });
+      t.rids.forEach(function (rid) { tags[rid] = { text: name + (same.length > 1 ? same.indexOf(t) + 1 : ''), color: c }; });
+    });
+    var key = JSON.stringify(tags);
+    if (key !== G.tagKey) { G.tagKey = key; VIEW.setRobotTags(tags); }
+    var cur = tabInfo(G.tab);
+    VIEW.setActiveRobots(cur && cur.kind === 'robot' && !cur.shared && rt.length > 1 ? cur.rids : []);
+  }
   function renderTabs() {
     var multi = G.tabs.length > 1;
     $('gTabs').classList.toggle('hidden', !multi);
     $('gTabs').innerHTML = G.tabs.map(function (t) {
       var n = SIM.countBlocks(G.proj[t.key]);
       var pb = t.kind === 'robot' && (G.vs || G.coop) ? '<i class="pb p' + tabPlayer(t) + '">' + esc(pShort(tabPlayer(t))) + '</i>' : '';
-      return '<button class="tab k-' + t.kind + (t.key === G.tab ? ' on' : '') + '" data-tab="' + t.key + '">' + pb + esc(tabLabel(t)) + '<small>' + n + '</small></button>';
+      var rc = robotColor(t);
+      return '<button class="tab k-' + t.kind + (t.key === G.tab ? ' on' : '') + (rc ? ' rc' : '') + '" data-tab="' + t.key + '"' + (rc ? ' style="--rc:' + rc + '"' : '') + '>' + (rc ? '<i class="rcd"></i>' : '') + pb + esc(tabLabel(t)) + '<small>' + n + '</small></button>';
     }).join('');
+    syncRobotTags();
     var cur = tabInfo(G.tab);
     $('gRobotName').textContent = multi ? (cur.kind === 'weapon' ? '⚡ ビームのプログラム' : tabLabel(cur)) : '🤖 ' + ROBOT_NAME[cur.type];
     if (G.vs && !multi && cur.kind === 'robot') $('gRobotName').innerHTML = '<i class="pb p' + tabPlayer(cur) + '">' + esc(pShort(tabPlayer(cur))) + '</i>' + esc(tabLabel(cur));
