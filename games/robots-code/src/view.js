@@ -9,7 +9,7 @@ var VIEW = (function () {
   var meshesByType = {};
   var robots = [], enemies = {}, rocks = {}, magmaMeshes = {}, ghosts = [], focus = 0;
   var cargoMeshes = {}, switchMeshes = [], goalObjs = [], defendObj = null, gateObjs = [], doorObjs = {}, panelObjs = {};
-  var coinObjs = {}, depotObjs = [], turretObjs = {};
+  var coinObjs = {}, depotObjs = [], turretObjs = {}, jarLabel = null;
   function setGates(t) {
     gateObjs.forEach(function (o) {
       var open = (t % o.p) === o.open;
@@ -145,7 +145,8 @@ var VIEW = (function () {
       grass: [mSide, mSide, mTop, mDirt, mSide, mSide],
       dirt: mDirt, stone: mStone, placed: mPlank, wood: mPlank, sand: lam(sand), snow: lam(snow),
       crate: lam(crate), rock: lam(rock), door: lam(door), panel: lam(panel),
-      colors: { grass: S.grass, dirt: S.dirt, stone: S.stone, placed: 0xe0a24a, wood: 0xe0a24a, sand: 0xe6c46e, snow: 0xf6f9ff, door: 0x5a6478, panel: 0x23305a }
+      cooled: new T.MeshLambertMaterial({ map: stone, color: 0x7a4a3e }),
+      colors: { grass: S.grass, dirt: S.dirt, stone: S.stone, cooled: 0x5a3a32, placed: 0xe0a24a, wood: 0xe0a24a, sand: 0xe6c46e, snow: 0xf6f9ff, door: 0x5a6478, panel: 0x23305a }
     };
     return S;
   }
@@ -410,6 +411,21 @@ var VIEW = (function () {
       g.position.set(dp.x + 0.5, dp.y, dp.z + 0.5);
       markerGroup.add(g); depotObjs.push(g);
     });
+    // マグマだまり：くめる（コストつき）。つぼ置き場：とっておいたつぼ
+    jarLabel = null;
+    if (world.mpool && world.magmaCfg) Object.keys(world.mpool).forEach(function (k, i) {
+      if (!world.magmaCfg.cost) return;
+      var p = k.split(',').map(Number), lb = makeLabel('くむ ' + world.magmaCfg.cost + 'pt', '#5a1a0a', '#ffb070', 0.38);
+      lb.position.set(p[0] + 0.5, p[1] + 1.4, p[2] + 0.5); markerGroup.add(lb);
+    });
+    if (world.jarAt) {
+      var jg = new T.Group(), jy = 0;
+      for (var yy = 0; yy < 12; yy++) if (blocks[world.jarAt.x + ',' + yy + ',' + world.jarAt.z]) jy = yy + 1;
+      jg.add(box(0.8, 0.08, 0.8, 0x6a4a3a, 0, 0.04, 0));
+      var jm = makeJar(); jm.position.y = 0.08; jg.add(jm);
+      jarLabel = makeLabel('つぼ ' + (world.jarStock || 0), '#5a1a0a', '#ffb070', 0.4); jarLabel.position.set(0, 1.1, 0); jg.add(jarLabel);
+      jg.position.set(world.jarAt.x + 0.5, jy, world.jarAt.z + 0.5); markerGroup.add(jg);
+    }
     (world.turrets || []).forEach(function (tu) {
       var m = makeTurret(); m.position.set(tu.x + 0.5, tu.y, tu.z + 0.5); m.userData.head.rotation.y = -(tu.d || 0) * Math.PI / 2;
       if (tu.ctx) m.add(box(0.16, 0.16, 0.16, 0x65f6ff, 0, 1.0, 0, true));
@@ -497,6 +513,21 @@ var VIEW = (function () {
     g.add(box(0.3, 0.18, 0.03, 0x3d8bff, 0.16, 0.82, 0));
     var lb = makeLabel('きょてん', '#2a6b3a', '#ffffff', 0.42); lb.position.set(0, 1.35, 0); g.add(lb);
     return g;
+  }
+  // マグマのつぼ（運ぶロボが持つ）
+  function makeJar() {
+    var g = new T.Group();
+    g.add(box(0.34, 0.3, 0.34, 0x6a4a3a, 0, 0.15, 0));
+    g.add(box(0.24, 0.08, 0.24, 0x4a3022, 0, 0.34, 0));
+    g.add(box(0.2, 0.04, 0.2, 0xff6a1a, 0, 0.39, 0, true));
+    return g;
+  }
+  function burnRobot(rid) {
+    var Rb = robots[rid]; if (!Rb || !Rb.group.visible) return;
+    var p = Rb.group.position;
+    burst(p.x, p.y + 0.6, p.z, [0xff7a1a, 0x333333, 0xffd34d], 18, { speed: 1.6, up: 2.4, life: 0.8, size: 0.12 });
+    popText(p.x, p.y + 1.5, p.z, 'こわれた', '#ff7a1a', '#2a2a2a');
+    Rb.group.visible = false;
   }
   function makeFlag() {
     var g = new T.Group();
@@ -1128,10 +1159,28 @@ var VIEW = (function () {
         }));
       } else if (ev.type === 'tshot') {
         ps.push(tween(dur * 0.3, function () {}, tDelay).then(function () { return playTurretShot(ev, dur); }));
+      } else if (ev.type === 'rburn') {
+        // マグマでロボットがこわれる
+        ps.push(tween(dur * 0.6, function () {}, dur * 0.5).then(function () { burnRobot(ev.rid); }));
+      } else if (ev.type === 'coinBurn') {
+        ps.push(tween(dur * 0.5, function () {}, dur * 0.5).then(function () { var C = coinObjs[ev.id]; if (C) { var cp = C.position; burst(cp.x, cp.y + 0.4, cp.z, [0xff7a1a, 0x333333], 10, { speed: 1.2, up: 1.8, life: 0.6, size: 0.08 }); markerGroup.remove(C); delete coinObjs[ev.id]; } }));
+      } else if (ev.type === 'tburn') {
+        ps.push(tween(dur * 0.5, function () {}, dur * 0.5).then(function () { var Tm = turretObjs[ev.id]; if (Tm) { var tp = Tm.position; burst(tp.x, tp.y + 0.5, tp.z, [0xff7a1a, 0x333333], 14, { speed: 1.4, up: 2, life: 0.7, size: 0.1 }); markerGroup.remove(Tm); delete turretObjs[ev.id]; } }));
       } else if (ev.type === 'magma') {
         ps.push(tween(dur * 0.5, function () {}, dur * 0.3).then(function () {
           var m = addMagmaMesh(ev.x, ev.y, ev.z), s0 = 0.2;
           return tween(dur * 0.4, function (q) { var s = s0 + (1 - s0) * q; m.scale.set(s, 0.86 * s, s); });
+        }));
+      } else if (ev.type === 'cool') {
+        // 流れたマグマが固まって岩になる
+        ps.push(tween(dur * 0.4, function () {}, dur * 0.2).then(function () {
+          ev.cells.forEach(function (c) {
+            var ck = c.x + ',' + c.y + ',' + c.z, cm = magmaMeshes[ck];
+            if (cm) { markerGroup.remove(cm); delete magmaMeshes[ck]; }
+            blocks[ck] = 'cooled';
+            burst(c.x + 0.5, c.y + 1, c.z + 0.5, [0xcfd3da, 0xffffff], 4, { speed: 0.6, up: 2.2, life: 0.7, size: 0.09 });
+          });
+          rebuildBlocks();
         }));
       }
     });
@@ -1181,6 +1230,31 @@ var VIEW = (function () {
         var s = Math.sin(p * Math.PI);
         g.position.set(A3.x + dx * s, A3.y + (k === 'jump' ? s * 0.4 : 0), A3.z + dz * s);
       }));
+    } else if (k === 'pick' && a.events.some(function (ev) { return ev.type === 'pickJar'; })) {
+      // マグマのつぼをくむ／つぼ置き場から持つ
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'pickJar') return;
+        if (ev.stock != null && jarLabel) setLabel(jarLabel, 'つぼ ' + ev.stock);
+        var m = makeJar(); var start = new T.Vector3(ev.from.x + 0.5, ev.from.y + 0.4, ev.from.z + 0.5);
+        m.position.copy(start); markerGroup.add(m);
+        if (ev.cost) popText(start.x, start.y + 1, start.z, '-' + ev.cost + 'pt', '#5a2a2a', '#ffffff');
+        promises.push(tween(dur, function (p) { var t = R.slot.getWorldPosition(new T.Vector3()); m.position.lerpVectors(start, t, ease(p)); m.position.y += Math.sin(p * Math.PI) * 0.3; }).then(function () { markerGroup.remove(m); R.slot.add(m); m.position.set(0, 0, 0); R.carry = m; }));
+      });
+    } else if (k === 'drop' && a.events.some(function (ev) { return ev.type === 'storeJar'; })) {
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'storeJar') return;
+        var m = R.carry; if (m) { R.slot.remove(m); R.carry = null; }
+        if (jarLabel) setLabel(jarLabel, 'つぼ ' + ev.stock);
+      });
+    } else if (k === 'drop' && a.events.some(function (ev) { return ev.type === 'dropJar'; })) {
+      a.events.forEach(function (ev) {
+        if (ev.type !== 'dropJar') return;
+        var m = R.carry; if (!m) return;
+        var wpos = R.slot.getWorldPosition(new T.Vector3());
+        R.slot.remove(m); markerGroup.add(m); m.position.copy(wpos); R.carry = null;
+        var end = new T.Vector3(ev.to.x + 0.5, ev.to.y + 0.3, ev.to.z + 0.5), start = wpos.clone();
+        promises.push(tween(dur * 0.6, function (p) { m.position.lerpVectors(start, end, ease(p)); m.rotation.z = p * 1.6; }).then(function () { markerGroup.remove(m); burst(end.x, end.y + 0.2, end.z, [0xff5a1a, 0xffd34d], 12, { speed: 1.2, up: 1.6, life: 0.5, size: 0.08, glow: true }); }));
+      });
     } else if (k === 'pick' && a.events.some(function (ev) { return ev.type === 'pickTurret'; })) {
       a.events.forEach(function (ev) {
         if (ev.type !== 'pickTurret') return;
@@ -1366,6 +1440,7 @@ var VIEW = (function () {
       R.pos = { x: to.x, y: to.y, z: to.z, d: to.d };
       if (k !== 'fallVoid') { g.position.set(to.x + 0.5, to.y, to.z + 0.5); g.rotation.y = -to.d * Math.PI / 2; }
       if (cutaway && robots[focus] === R) rebuildBlocks();
+      if (a.broken) { burnRobot(robots.indexOf(R)); return; }
       if (a.fail && k !== 'fallVoid') return Promise.all([shake(R), flash(R.body)]);
       if (a.warn) { question(R); return shake(R); }
     });

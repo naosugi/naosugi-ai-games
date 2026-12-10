@@ -1,6 +1,6 @@
 /* ROBOTS CODE 画面・ブロック編集・保存・遊んだ記録 */
 (function () {
-  var VERSION = 'v1.3';
+  var VERSION = 'v1.4';
   var LS_SAVE = 'robocode_save', LS_LOG = 'robocode_log';
   SIM.prepare(STAGES.concat(ARENAS, COOPS, PRACTICE.filter(function (p) { return !p.vs; })));
   var BY_ID = {}, AR_ID = {};
@@ -306,7 +306,7 @@
     $('sMk').classList.toggle('hidden', !makerOpen());
     CHAPTERS.forEach(function (c) {
       if (c.extra && !CHAPTERS.some(function (x) { return x.extra && x.ch < c.ch; })) {
-        h += '<div class="chap" style="text-align:center;background:linear-gradient(180deg,#fff4d6,#ffe39a)"><h2>🎁 クリア後のおまけ</h2><div class="small" style="color:#6a4a00">' + (mainDone ? 'AI・4次元・暗号のステージと、自分でステージを作るモード' : '14章のチャレンジをクリアすると開くよ') + '</div>' +
+        h += '<div class="chap" style="text-align:center;background:linear-gradient(180deg,#fff4d6,#ffe39a)"><h2>🎁 クリア後のおまけ</h2><div class="small" style="color:#6a4a00">' + (mainDone ? 'AI・4次元・暗号のステージ' : '14章のチャレンジをクリアすると開くよ') + '</div>' +
           '</div>';
       }
       h += '<div class="chap"><h2>' + (c.extra ? 'おまけ ' : c.ch + '章 ') + esc(c.name) + '<small>' + esc(c.sub) + '</small></h2><div class="band" style="background:' + (BANDS[c.skin] || BANDS.grass) + '"></div><div class="tiles">';
@@ -1730,7 +1730,6 @@
       save.seen['skin_' + sk.id] = 1; if (sk.id === 'sakura') save.seen.sakura = 1; writeSave();
       unlockMsg += '<p style="text-align:center;background:#3a1d33;border-radius:12px;padding:8px">🎀 着せかえ「' + esc(sk.name) + '」が使えるようになった！<br><span class="small">ステージ一覧の 🎨 から変えられるよ</span></p>';
     });
-    if (gr.passed && !wasPassed && st.id === MAKER_AT && !save.unlockAll) unlockMsg += '<p style="text-align:center;background:#1d2f4a;border-radius:12px;padding:8px">🛠 「ステージを作る」が開いた！<br><span class="small">ステージ一覧の上の 🛠 から、自分のステージを作って遊べるよ</span></p>';
     ARENAS.forEach(function (a) {
       if (a.unlock !== st.id || !gr.passed || wasPassed || save.seen['ar_' + a.id]) return;
       save.seen['ar_' + a.id] = 1; writeSave();
@@ -1762,7 +1761,7 @@
   }
 
   /* ---------- マスをタップしてしらべる ---------- */
-  var CELL_NAME = { grass: '草', dirt: '土', stone: '石（こわせない）', sand: '砂（工事ロボでこわせる）', snow: '雪のかべ（こわせる）', wood: '木の板（工事ロボでこわせる）', placed: '置いたブロック（工事ロボでこわせる）' };
+  var CELL_NAME = { grass: '草', dirt: '土', stone: '石（こわせない）', sand: '砂（工事ロボでこわせる）', snow: '雪のかべ（こわせる）', wood: '木の板（工事ロボでこわせる）', placed: '置いたブロック（工事ロボでこわせる）', cooled: '固まったマグマ（工事ロボでこわせる）' };
   var OBJ_NAME = { me: 'このロボット', robot: 'ほかのロボット', enemy: '敵', rock: '岩（こうげきでこわせる）', crystal: 'クリスタル', vt: '相手の的', coin: 'コイン（上に乗ると取れる）', treasure: '宝のうまった砂の山（こわすと出てくる）', goal: 'ゴール', base: 'きょてん（守るところ。敵が入ったら負け）', cargo: '荷物' };
   VIEW.onTap(function (x, z) {
     if (!G.st || $('scGame').classList.contains('hidden') || G.running) return;
@@ -1801,7 +1800,7 @@
     var S = sty(), sd = STORY.stages[S.si];
     if (!sd || !S.deploy) return null;
     var rs = S.deploy.map(function (id) { return S.roster.filter(function (r) { return r.id === id; })[0]; });
-    var st = storyStage(sd, rs.map(function (r) { return r.t; }), S.pts, S.owned, STORY.power[S.pw]);
+    var st = storyStage(sd, rs.map(function (r) { return r.t; }), S.pts, S.owned, STORY.power[S.pw], S.jars || 0);
     st.id = storyKey(sd); st.name = 'ストーリー' + (sd.sindex + 1) + '「' + sd.name + '」'; st.label = 'ストーリー' + (sd.sindex + 1);
     if (S.dslots && S.dslots.length === st.robots.length) { st.robots.forEach(function (r, i) { r.at = S.dslots[i].slice(); }); st.start = st.robots[0].at; }
     st.intro = sd.story; st.skin = sd.skin; st.target = { score: 0, blocks: 0, turns: 0 };
@@ -1816,7 +1815,7 @@
     }
     var S = sty(), sd = STORY.stages[S.si], done = S.si >= STORY.stages.length;
     var h = '<div class="st-steps">' + STORY.stages.map(function (x, i) { return '<span class="' + (i < S.si ? 'ok' : i === S.si ? 'now' : '') + '">' + (i < S.si ? '✓' : i + 1) + '</span>'; }).join('<i></i>') + '</div>';
-    h += '<div class="st-stat"><span>持ち点 <b>' + S.pts + '</b></span><span>武器の強さ <b>' + STORY.power[S.pw] + '</b></span></div>';
+    h += '<div class="st-stat"><span>持ち点 <b>' + S.pts + '</b></span><span>武器の強さ <b>' + STORY.power[S.pw] + '</b></span>' + (S.jars ? '<span>マグマのつぼ <b>' + S.jars + '</b></span>' : '') + '</div>';
     h += '<div class="st-robots">' + S.roster.map(function (r) { return '<span class="st-rb">' + pxIcon(r.t) + esc(robotName(r)) + '</span>'; }).join('') + '</div>';
     if (done) {
       h += '<div class="so-card st-intro">' + pxIcon('story') + '<div><b>ロボット村を守りきった！</b><span>さいごにのこったポイント <b>' + S.pts + '</b> 点がスコア。ランキングにのったよ。</span></div></div>' + storyRankHtml();
@@ -1922,6 +1921,7 @@
     S.deploy.forEach(function (id, i) { var r = S.roster.filter(function (x) { return x.id === id; })[0]; if (r) r.prog = spec['r' + i] || []; });
     var before = S.pts;
     S.pts = a.final; S.owned = a.owned || S.owned; S.deploy = null; S.dslots = null;
+    if (res.jars != null) S.jars = Math.min(5, res.jars); // つぼ置き場にもどしたつぼと、運ぶロボが持っているつぼ
     var got = sd.reward;
     if (got) { var n = S.roster.filter(function (r) { return r.t === got; }).length + 1; S.roster.push({ id: S.nid++, t: got, n: n, prog: [] }); }
     delete save.st[storyKey(sd)];
@@ -1940,6 +1940,7 @@
         modal('<h3>ステージ' + (sd.sindex + 1) + '「' + esc(sd.name) + '」クリア！</h3>' +
           '<table class="ar-calc"><tr><td>はじめの持ち点（前から＋' + sd.stipend + '）</td><td>' + a.start + '</td></tr><tr><td>－ 使ったポイント</td><td>' + a.spent + '</td></tr><tr><td>＋ かせいだ</td><td>' + a.earned + '</td></tr><tr class="sum"><td>＝ 次へ持っていくポイント</td><td>' + a.final + '</td></tr></table>' +
           (got ? '<p class="ar-good">' + ROBOT_NAME[got] + 'が仲間になった！</p>' : '') +
+          (res.jars != null ? '<p class="small">次へ持っていくマグマのつぼ：' + Math.min(5, res.jars) + 'こ</p>' : '') +
           (last ? '<p class="ar-good">ロボット村を守りきった！ スコア ' + S.pts + ' 点' + (pos >= 0 && pos < 5 ? '（ランキング ' + (pos + 1) + '位）' : '') + '</p>' : '<p class="small">ロボットのプログラムと、使ったブロックは、次のステージへ持っていくよ。</p>') +
           '<div class="mrow"><button class="btn primary" data-act="stNext">' + (last ? 'おわり' : '次のステージへ') + '</button></div>', { center: true });
       }, 250);
@@ -2345,7 +2346,7 @@
     return arBasePts() - arCost();
   }
   function roundsOf(st) { return st.waves ? st.waves.length : (st.rounds || 1); }
-  var EN_NAME = { normal: 'ふつう', swarm: 'ちびっこ', sapper: '工兵', chaser: '追いかけ', armor: 'てっかめん' };
+  var EN_NAME = { normal: 'ふつう', swarm: 'ちびっこ', sapper: '工兵', chaser: '追いかけ', armor: 'てっかめん', fly: '空飛ぶ' };
   // 次のウェーブの敵：どこから・何が・いくつ
   function wavePreview(st, i) {
     if (!st.waves || !st.waves[i]) return '';
@@ -2598,9 +2599,10 @@
       ['🏅 バッジ', ['✓クリア：ゴールなどの目的をはたす', '◆短い：ブロックの数がめやす以下', '⚡速い：ターンの数がめやす以下', 'できなかった命令があると、◆と⚡はもらえない']],
       ['💡 こまったら', ['ヒントは5つ：しらべ方 → 使うブロック → 形 → 並べかえ → 答えの動き', 'まず「しらべ方」で、まちがえたところの少し前から1ターンずつ見よう']],
       ['⚔️ じっせんモード', ['3章のチャレンジをクリアすると開く。そのあとも、章のチャレンジをクリアするたびに1つずつふえる（14章まで）', '広いマップで、答えはいくつもある', 'ブロックにはコストがある。コインを拾ったり敵をたおしたりするとポイントがふえる', '敵は何回かのウェーブで来る。ウェーブのあいだにプログラムを書きかえられる', 'ブロックは持ち物。一度買ったブロックは手元に残り、次のウェーブでは足りない分だけポイントがへる', 'ミッションをクリアしたときに、のこったポイントがスコア。ランキングはこの端末の中だけ']],
-      ['ストーリーモード', ['1人モードの中。3章のチャレンジをクリアすると開く', 'ロボット村を守る6つのステージを続けて遊ぶ。ステージの前に、どのロボットをどこに出すかをえらぶ', 'のこったポイント・ロボットとそのプログラム・使ったブロックは、次のステージへ持っていける', 'お店で、ポイントを使ってロボットをふやしたり、武器を強くしたりできる（そのぶんスコアはへる）', 'ウェーブをのりきるたびに自動でセーブ。とちゅうでやめても「続きから」遊べる', '最後にのこったポイントがスコア']],
+      ['マグマと空飛ぶ敵', ['マグマは、ブロックのないところへ1ターンに1まわりずつ広がる。地面を歩く敵には大ダメージ', '流れ出たマグマは3ターンで固まって岩になる（工事ロボでこわせる）。マグマだまりは固まらない', '工事ロボで土をこわすと、マグマだまりから流れ出す。ブロックを置くと止められる', '運ぶロボは「持つ」でマグマをつぼにくめる（じっせん・ストーリーではポイントがいる）。「下ろす」と、そこがマグマだまりになって、まわりへ広がる。そこからまたくめる', 'マグマが入ったマスのロボット・タレット・コインはこわれる。きょてんに入ったら負け。流す場所に気をつけよう', '空飛ぶ敵は、穴にもマグマにも落ちない。タレットや武器ロボでうとう', 'ストーリーでは、くんだつぼを「つぼ置き場」にもどすと、次のステージへ持っていける（5こまで）']],
+      ['ストーリーモード', ['1人モードの中。3章のチャレンジをクリアすると開く', 'ロボット村を守る7つのステージを続けて遊ぶ。ステージの前に、どのロボットをどこに出すかをえらぶ', 'のこったポイント・ロボットとそのプログラム・使ったブロックは、次のステージへ持っていける', 'お店で、ポイントを使ってロボットをふやしたり、武器を強くしたりできる（そのぶんスコアはへる）', 'ウェーブをのりきるたびに自動でセーブ。とちゅうでやめても「続きから」遊べる', '最後にのこったポイントがスコア']],
       ['2人モード', ['タイトルの「2人モード」から。同じ端末で2人であそぶ。最初から遊べる', '🔰 れんしゅう：はじめての人は、ここから。光るところを見ながら、やり方を1つずつおぼえられる', '🤝 協力：1人1台ずつ受け持つ', '⚔️ 対戦：交代で、相手に見えないようにプログラムを作り、同時に動かす', 'ハンデは「おたすけロボ」。1人なら CPU と対戦できる']],
-      ['🎒 そのほか', ['上のタブ：ロボットごとのプログラム、⚡ビーム、関数', '📖 ずかん、🎨 着せかえ', '🛠 ステージを作る：2章のチャレンジをクリアすると開く']]
+      ['🎒 そのほか', ['上のタブ：ロボットごとのプログラム、⚡ビーム、関数', '📖 ずかん、🎨 着せかえ', '🛠 ステージを作る：はじめから使える。まだ習っていないものは、何章で習うかが出る']]
     ];
     var h = '<h3>❓ あそびかた</h3>' + S.map(function (s) { return '<div class="hsec"><b>' + s[0] + '</b><ul class="help">' + s[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'; }).join('') +
       '<div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
@@ -2854,9 +2856,22 @@
   var mkTool = 'up';
   function saveMaker() { try { localStorage.setItem(LS_MAKER, JSON.stringify(MK)); } catch (e) {} }
   var MK_TOOLS = [['up', '⬆ 高く'], ['down', '⬇ 低く'], ['void', '⬛ あな'], ['robot', '🤖 ロボット'], ['goal', '🏁 ゴール'], ['cargo', '📦 荷物'], ['target', '🎯 置き場'], ['rock', '💎 クリスタル'], ['enemy', '👾 敵'], ['erase', '🧽 消す']];
-  // ステージを作るは2章のチャレンジをクリアすると開く。使えるもの（ロボット・ブロック・置ける物）は、そこまでに習ったものだけ
-  var MAKER_AT = '2-6';
-  function makerOpen() { return save.unlockAll || passed(MAKER_AT); }
+  // ステージを作るは最初から開いている。全部のロボット・ブロック・置ける物が使える。まだ習っていないものには、何章で習うかを出す
+  function makerOpen() { return true; }
+  // それぞれのものを、本編の何章で初めて使うか
+  var FIRST_CH = (function () {
+    var F = { ops: {}, conds: {}, enemies: {}, robots: {} };
+    function put(m, k, ch) { if (k && m[k] == null) m[k] = ch; }
+    STAGES.forEach(function (s) {
+      if (chapterOf(s).extra) return;
+      allPal(s).forEach(function (o) { put(F.ops, o, s.ch); });
+      (s.conds || []).forEach(function (c) { put(F.conds, c, s.ch); });
+      [s].concat(s.tests || []).forEach(function (v) { (v.enemies || []).forEach(function (e) { put(F.enemies, e.t, s.ch); }); });
+      put(F.robots, s.robot, s.ch); (s.robots || []).forEach(function (r) { put(F.robots, r.t, s.ch); });
+    });
+    return F;
+  })();
+  function chTag(L, kind, k) { var c = FIRST_CH[kind][k]; if (L.all || c == null) return ''; var got = kind === 'robots' ? (k === 'carrier' || (k === 'builder' ? L.ops.place : L.ops.attack)) : kind === 'enemies' ? L.enemies[k] : L[kind][k]; return got ? '' : c; }
   function learned() {
     var all = save.unlockAll || passed(lastMain().id), L = { ops: {}, conds: {}, vals: {}, vars: {}, toks: {}, xops: {}, enemies: {}, all: all };
     var last = -1;
@@ -2875,10 +2890,18 @@
     return L;
   }
   function mkAllowed(L) {
-    return {
-      builder: !!L.ops.place, weapon: !!L.ops.attack,
-      tools: { rock: !!L.ops.attack, enemy: Object.keys(L.enemies).length > 0 }
-    };
+    return { builder: true, weapon: true, tools: { rock: true, enemy: true } };
+  }
+  // まだ習っていないもの（習う章の順）
+  function mkNotYet(L) {
+    var items = [];
+    function add(kind, k, name) { var c = chTag(L, kind, k); if (c) items.push([c, name]); }
+    add('robots', 'builder', '工事ロボ'); add('robots', 'weapon', '武器ロボ');
+    var NM = { while: '〜の間くり返す', until: '〜まで待つ', set: '変数に入れる', add: '変数に足す', call: '関数を使う', if: 'もし' };
+    ['jump', 'pick', 'drop', 'place', 'dig', 'attack', 'wait', 'rep', 'if', 'while', 'until', 'set', 'add', 'call'].forEach(function (o) { if (OPDEF[o]) add('ops', o, NM[o] || OPDEF[o].label); });
+    ZUKAN.forEach(function (z) { add('enemies', z.t, z.name); });
+    items.sort(function (a, b) { return a[0] - b[0]; });
+    return items;
   }
   function mkFind(list, x, z) { for (var i = 0; i < list.length; i++) if (list[i][0] === x && list[i][1] === z) return i; return -1; }
   function openMaker() {
@@ -2891,8 +2914,8 @@
     if ((MK.robot === 'builder' && !A.builder) || (MK.robot === 'weapon' && !A.weapon)) MK.robot = 'carrier';
     if (A.tools[mkTool] === false) mkTool = 'up';
     $('mkTools').innerHTML = MK_TOOLS.map(function (t) {
-      var lock = A.tools[t[0]] === false;
-      return '<button class="btn' + (mkTool === t[0] ? ' on' : '') + (lock ? ' locked' : '') + '" data-tool="' + t[0] + '"' + (lock ? ' data-lock="1"' : '') + '>' + t[1] + (lock ? ' 🔒' : '') + '</button>';
+      var lock = A.tools[t[0]] === false, tag = t[0] === 'rock' ? chTag(L, 'ops', 'attack') : t[0] === 'enemy' ? chTag(L, 'ops', 'attack') : '';
+      return '<button class="btn' + (mkTool === t[0] ? ' on' : '') + (lock ? ' locked' : '') + '" data-tool="' + t[0] + '"' + (lock ? ' data-lock="1"' : '') + '>' + t[1] + (tag ? '<small class="mkch">' + tag + '章</small>' : '') + '</button>';
     }).join('');
     var g = $('mkGrid'); g.style.gridTemplateColumns = 'repeat(' + MK.w + ',1fr)';
     var arrows = ['⬆', '➡', '⬇', '⬅'], h = '';
@@ -2912,11 +2935,12 @@
     var sizes = [5, 6, 7, 8, 9, 10].map(function (n) { return [n, n]; });
     $('mkOpts').innerHTML =
       '<label>横 ' + sel('mkW', MK.w, sizes) + '</label><label>縦 ' + sel('mkD', MK.d, sizes) + '</label>' +
-      '<label>ロボット ' + sel('mkR', MK.robot, [['carrier', '運ぶロボ']].concat(A.builder ? [['builder', '工事ロボ']] : []).concat(A.weapon ? [['weapon', '武器ロボ']] : [])) + '</label>' +
+      '<label>ロボット ' + sel('mkR', MK.robot, [['carrier', '運ぶロボ'], ['builder', '工事ロボ' + (chTag(L, 'robots', 'builder') ? '（' + chTag(L, 'robots', 'builder') + '章）' : '')], ['weapon', '武器ロボ' + (chTag(L, 'robots', 'weapon') ? '（' + chTag(L, 'robots', 'weapon') + '章）' : '')]]) + '</label>' +
       '<label>置けるブロック ' + sel('mkI', MK.inv, [0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map(function (n) { return [n, n]; })) + '</label>' +
       (A.tools.rock ? '<label>クリスタルの数 ' + sel('mkH', MK.hp, [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 20].map(function (n) { return [n, n]; })) + '</label>' : '') +
-      (A.tools.enemy ? '<label>敵 ' + sel('mkE', MK.et, ZUKAN.filter(function (q) { return L.enemies[q.t]; }).map(function (q) { return [q.t, q.ic + q.name]; })) + '</label>' : '') +
-      '<p class="small mkhelp">どうぐをえらんで、マスをタップ。「▶ 遊ぶ」で自分のステージをためせるよ。使えるブロックは、ここまでに習ったものだけ。' + (A.weapon ? '' : '武器ロボ・クリスタル・敵は3章で使えるようになる。') + '</p>' +
+      '<label>敵 ' + sel('mkE', MK.et, ZUKAN.filter(function (q) { return q.t !== 'sapper'; }).map(function (q) { var c = chTag(L, 'enemies', q.t); return [q.t, q.ic + q.name + (c ? '（' + c + '章）' : '')]; })) + '</label>' +
+      '<p class="small mkhelp">どうぐをえらんで、マスをタップ。「▶ 遊ぶ」で自分のステージをためせるよ。まだ習っていないロボットやブロックも使える。</p>' +
+      (function () { var ny = mkNotYet(L); return ny.length ? '<p class="small mkhelp mknot"><b>まだ習っていないもの</b>（本編の何章で習うか）<br>' + ny.map(function (x) { return esc(x[1]) + ' <b>' + x[0] + '章</b>'; }).join('・') + '</p>' : ''; })() +
       '<label>景色 ' + sel('mkS', MK.skin, [['grass', '草原'], ['forest', '森'], ['volcano', '火山'], ['village', '村'], ['desert', 'さばく'], ['snow', '雪山'], ['factory', '工場'], ['sky', '空の島'], ['ocean', '海'], ['castle', '城'], ['space', '宇宙']]) + '</label>';
   }
   $('mkTools').addEventListener('click', function (e) {
@@ -2963,6 +2987,7 @@
   });
   function makerStage() {
     var L = learned();
+    L.all = true; // 自分のステージでは、まだ習っていないブロックも使える
     function has(o) { return L.all || L.ops[o]; }
     function only(list, set) { return L.all ? list : list.filter(function (x) { return set[x] || set[x.replace('@', '')] || set['@' + x]; }); }
     var clear = [];
@@ -3155,6 +3180,45 @@
     if (document.hidden) { log({ e: 'hide', s: G.st.id, dur: Date.now() - G.t0 }); }
     else G.t0 = Date.now();
   });
+  // ほかのタブで遊んだとき：セーブを読みなおして、古い内容で上書きしないようにする
+  window.addEventListener('storage', function (e) {
+    if (e.key === LS_SAVE || e.key === null) {
+      save = loadSave();
+      if (screen === 'scTitle') showTitle();
+      else if (screen === 'scSolo') showSolo();
+      else if (screen === 'scSelect') showSelect();
+      else if (screen === 'scStory') showStory();
+      else if (screen === 'scArena') showArena();
+    }
+    if (e.key === LS_MAKER && screen !== 'scMake') { try { var m = JSON.parse(e.newValue || 'null'); if (m && m.v === 1 && m.h) MK = m; } catch (x) {} }
+  });
+  // 3Dの表示が消えたとき（タブをたくさん開くと、スマホでは起きやすい）：もどったら作りなおす
+  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); }, false);
+  canvas.addEventListener('webglcontextrestored', function () {
+    try {
+      if (screen === 'scGame' && G.st && !G.running) resetWorld(true);
+      else if (screen === 'scTitle') showTitle();
+    } catch (x) {}
+  }, false);
+  // 思いがけないエラー：あそべなくなったままにしないで、読みこみなおしを出す
+  var errShown = false;
+  function showCrash(msg) {
+    if (errShown) return; errShown = true;
+    try {
+      var d = document.createElement('div');
+      d.id = 'crash';
+      d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(10,16,32,.85);padding:20px';
+      d.innerHTML = '<div style="background:#fff;color:#222;border-radius:16px;padding:18px;max-width:340px;font-size:15px;line-height:1.6">' +
+        '<b>うまく動かなくなりました</b><p style="margin:8px 0">読みこみなおすと、セーブしたところから続けられます。</p>' +
+        '<p style="font-size:11px;color:#777;word-break:break-all;margin:0 0 10px">' + String(msg).replace(/[<&]/g, '').slice(0, 200) + '</p>' +
+        '<button style="font-size:16px;padding:10px 18px;border-radius:12px;border:0;background:#2d7ff9;color:#fff" onclick="location.reload()">読みこみなおす</button> ' +
+        '<button style="font-size:14px;padding:10px 14px;border-radius:12px;border:0;background:#ddd" onclick="this.closest(\'#crash\').remove()">とじる</button></div>';
+      document.body.appendChild(d);
+      log({ e: 'error', v: String(msg).slice(0, 120) });
+    } catch (x) {}
+  }
+  window.addEventListener('error', function (e) { if (e.error || e.message) showCrash((e.message || '') + (e.lineno ? ' @' + e.lineno : '')); });
+  window.addEventListener('unhandledrejection', function (e) { showCrash(e.reason && e.reason.message || e.reason); });
   AUDIO.setOn('se', save.se);
   AUDIO.setOn('bgm', save.bgm);
   $('ver').textContent = 'ROBOTS CODE ' + VERSION;

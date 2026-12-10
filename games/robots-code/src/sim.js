@@ -46,6 +46,8 @@
     noTurret: 'もうタレットを受け取れない',
     leftCoin: 'まだコインが残っている',
     magma: 'マグマに入ってしまった',
+    baseMagma: 'マグマがきょてんに入ってしまった',
+    noJar: 'つぼ置き場に、つぼがのこっていない',
     laser: 'レーザーに当たった',
     tooMuch: '1回にためられるエネルギーの数をこえた（減らして、ためたよ）',
     crash: 'ロボットどうしがぶつかった',
@@ -65,7 +67,7 @@
     limit: 'くり返しが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
-  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1, noPoints: 1, noTurret: 1 };
+  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1, noPoints: 1, noTurret: 1, noJar: 1 };
 
   /* ---------- 実践モード：コスト・ポイント・タレット ---------- */
   // ブロックのコスト（作るときに払う）。「前に進む 5」も1つ分。くり返しや関数でまとめると安くなる
@@ -272,10 +274,16 @@
     (st.rocks || []).forEach(function (c, i) { w.rocks.push({ id: i, x: c[0], y: top(c[0], c[1]), z: c[1], hp: c[2], max: c[2], exact: !!c[3], hidden: !!c[4], left: c[4] || 0, alive: true }); });
     (st.marks || []).forEach(function (c) { w.marks[c[0] + ',' + c[1]] = c[2]; });
     (st.build || []).forEach(function (c) { w.ghosts.push({ x: c[0], y: c[1], z: c[2] }); });
-    if (st.magma) {
-      w.magmaCfg = { max: st.magma.max || 12, dmg: st.magma.dmg || 10 };
-      (st.magma.pool || []).forEach(function (c) { delete w.blocks[K(c[0], c[1], c[2])]; w.magma[K(c[0], c[1], c[2])] = 1; });
-      w.magmaCount = (st.magma.pool || []).length;
+    if (st.magma || st.jarAt) {
+      // マグマ：source ごとに広がれるマス数（left）がある。0番はステージのマグマだまり、ほかは運ぶロボが下ろしたつぼ
+      var mg = st.magma || {};
+      w.magmaCfg = { max: mg.max || 12, dmg: mg.dmg || 10, jar: mg.jar || 5, cost: mg.cost || 0 };
+      w.mpool = {}; w.mborn = {}; // mborn：マグマだまりから流れ出たマグマが出たターン（3ターンで固まる）
+      (mg.pool || []).forEach(function (c) { delete w.blocks[K(c[0], c[1], c[2])]; w.magma[K(c[0], c[1], c[2])] = 1; w.mpool[K(c[0], c[1], c[2])] = 1; });
+      w.magmaCount = (mg.pool || []).length;
+      w.msrc = [{ left: w.magmaCount ? (mg.max || 12) - w.magmaCount : 0, pool: true }];
+      w.jarStock = st.jars || 0; w.jarUsed = 0; w.jarGot = 0;
+      if (st.jarAt) w.jarAt = { x: st.jarAt[0], z: st.jarAt[1] };
     }
     if (st.base) w.base = st.base;
     (st.doors || []).forEach(function (d, i) {
@@ -329,7 +337,8 @@
     return w;
   }
 
-  function breakable(t) { if (t === 'door' || t === 'panel') return false; return t === 'grass' || t === 'dirt' || t === 'placed' || t === 'wood' || t === 'sand' || t === 'snow'; }
+  var MAGMA_COOL = 3;
+  function breakable(t) { if (t === 'door' || t === 'panel') return false; return t === 'grass' || t === 'dirt' || t === 'placed' || t === 'wood' || t === 'sand' || t === 'snow' || t === 'cooled'; }
 
   /* ---------- 実行 ---------- */
   function run(st0, project, vi, prior) {
@@ -372,7 +381,7 @@
     }
     function turretAt(x, y, z) {
       if (!w.turrets) return null;
-      for (var i = 0; i < w.turrets.length; i++) { var t = w.turrets[i]; if (t.x === x && t.z === z && (y === t.y || y === t.y + 1)) return t; }
+      for (var i = 0; i < w.turrets.length; i++) { var t = w.turrets[i]; if (t.alive !== false && t.x === x && t.z === z && (y === t.y || y === t.y + 1)) return t; }
       return null;
     }
     function depotAt(x, y, z) {
@@ -623,6 +632,7 @@
       }
       act.fail = code; act.reason = REASONS[code];
       if (w.vs && act.rid != null && w.robots[act.rid]) { act.retire = 1; throw RETIRE; } // 対戦：そのロボットだけリタイア
+      if (w.arena && code === 'magma' && act.rid != null && w.robots[act.rid]) { act.broken = 1; w.robots[act.rid].broken = true; w.robots[act.rid].carry = null; throw RETIRE; } // じっせん：マグマに入ったロボットはこわれる（そのステージだけ）
       result = { status: 'fail', code: code, reason: REASONS[code], nodeId: act.nodeId, tab: act.tab, rid: act.rid };
       throw STOP;
     }
@@ -668,6 +678,22 @@
         act.kind = 'pick';
         var f = front(r);
         if (r.carry !== null) fail(act, 'already');
+        if (w.magmaCfg && inMap(f.x, f.z)) {
+          // マグマをつぼにくむ（マグマだまりから）／とっておいたつぼを持つ（つぼ置き場から）
+          var py = [r.y, r.y - 1].filter(function (y) { return w.mpool[K(f.x, y, f.z)]; })[0];
+          if (py != null) {
+            if (w.arena && w.magmaCfg.cost) { if (w.points < w.magmaCfg.cost) fail(act, 'noPoints'); w.points -= w.magmaCfg.cost; w.spent += w.magmaCfg.cost; }
+            r.carry = 'M'; w.jarGot++;
+            act.events.push({ type: 'pickJar', from: { x: f.x, y: py, z: f.z }, cost: w.arena ? w.magmaCfg.cost : 0, pts: w.points });
+            return;
+          }
+          if (w.jarAt && f.x === w.jarAt.x && f.z === w.jarAt.z) {
+            if (w.jarStock <= 0) fail(act, 'noJar');
+            w.jarStock--; r.carry = 'M';
+            act.events.push({ type: 'pickJar', from: { x: f.x, y: r.y, z: f.z }, stock: w.jarStock });
+            return;
+          }
+        }
         var dp = w.arena && inMap(f.x, f.z) ? depotAt(f.x, r.y, f.z) : null;
         if (dp) {
           // タレット置き場：ポイントを払ってタレットを受け取る
@@ -688,6 +714,23 @@
         var f = front(r);
         if (r.carry === null) fail(act, 'nothing');
         if (!inMap(f.x, f.z) || solid(f.x, r.y, f.z) || robotAt(f.x, r.y, f.z, r) || enemyAt(f.x, r.y, f.z)) fail(act, 'blocked');
+        if (r.carry === 'M' && w.jarAt && f.x === w.jarAt.x && f.z === w.jarAt.z) {
+          // つぼ置き場にもどす（ストーリーでは次のステージへ持っていける）
+          r.carry = null; w.jarStock++;
+          act.events.push({ type: 'storeJar', to: { x: f.x, y: r.y, z: f.z }, stock: w.jarStock });
+          return;
+        }
+        if (r.carry === 'M') {
+          // マグマを流す：下ろしたところから、決まったマス数まで広がる
+          var my = landY(f.x, r.y, f.z);
+          if (my === null) my = 0;
+          r.carry = null; w.jarUsed++;
+          var sid = w.msrc.length; w.msrc.push({ left: w.magmaCfg.jar - 1, grew: true, pool: true });
+          w.mpool[K(f.x, my, f.z)] = 1; // 下ろしたところはマグマだまりになる（またくめる）
+          act.events.push({ type: 'dropJar', to: { x: f.x, y: my, z: f.z } });
+          magmaAt(f.x, my, f.z, sid + 1, cur.ev);
+          return;
+        }
         if (r.carry === 'T') {
           var ty = landY(f.x, r.y, f.z);
           if (ty === null || w.magma[K(f.x, ty, f.z)]) { r.carry = null; act.events.push({ type: 'turretVoid', to: { x: f.x, y: r.y, z: f.z } }); fail(act, 'cargoVoid'); }
@@ -719,7 +762,7 @@
           act.events.push({ type: 'buy', cost: w.bcost, pts: w.points });
         }
         w.blocks[K(f.x, y, f.z)] = 'placed';
-        if (w.magma[K(f.x, y, f.z)]) { delete w.magma[K(f.x, y, f.z)]; act.events.push({ type: 'unmagma', x: f.x, y: y, z: f.z }); }
+        if (w.magma[K(f.x, y, f.z)]) { delete w.magma[K(f.x, y, f.z)]; if (w.mpool) { delete w.mpool[K(f.x, y, f.z)]; delete w.mborn[K(f.x, y, f.z)]; } act.events.push({ type: 'unmagma', x: f.x, y: y, z: f.z }); }
         w.inv--;
         if (w.vs) w.invT[r.team] = w.inv;
         act.events.push({ type: 'place', x: f.x, y: y, z: f.z, block: 'placed', inv: w.inv });
@@ -846,7 +889,7 @@
       var ly = landY(x, e.y, z);
       return ly === null ? -1 : ly;
     }
-    function bfsStep(e, r) {
+    function bfsStep(e, r, hot) {
       var goal = r.x + ',' + r.z, seen = {}, q = [{ x: e.x, z: e.z, y: e.y, first: null, len: 0 }];
       seen[e.x + ',' + e.z] = 1;
       while (q.length) {
@@ -858,7 +901,7 @@
           if (seen[kk]) continue;
           var ny = canEnemyEnter({ x: c.x, y: c.y, z: c.z, heavy: e.heavy, fly: e.fly }, nx, nz);
           if (ny === null || ny < 0) continue;
-          if (w.magma[K(nx, ny, nz)] && !e.heat) continue;
+          if (w.magma[K(nx, ny, nz)] && !e.heat && !e.fly && !hot) continue;
           seen[kk] = 1;
           q.push({ x: nx, z: nz, y: ny, first: c.first || { x: nx, z: nz }, len: c.len + 1 });
         }
@@ -886,7 +929,7 @@
             ny = c.y + 1; cost = 2;
           }
           if (ny < 0) continue;
-          if (w.magma[K(nx, ny, nz)] && !e.heat) continue;
+          if (w.magma[K(nx, ny, nz)] && !e.heat && !e.fly) continue;
           var nc = c.c + cost;
           if (best[kk] != null && best[kk] <= nc) continue;
           best[kk] = nc;
@@ -903,7 +946,8 @@
         return bd;
       }
       if (e.toBase && w.defend) {
-        var pb = bfsStep(e, { x: w.defend.x, z: w.defend.z });
+        // マグマをよけて行けないときは、マグマの中を進む（そしてダメージを受ける）
+        var pb = bfsStep(e, { x: w.defend.x, z: w.defend.z }) || (w.magmaCfg ? bfsStep(e, { x: w.defend.x, z: w.defend.z }, true) : null);
         return pb ? { x: pb.x, z: pb.z } : null;
       }
       if (e.chase) {
@@ -1013,13 +1057,13 @@
     function stepTurrets() {
       if (!w.turrets || !w.turrets.length) return;
       w.turrets.forEach(function (t) {
-        if (t.born === w.turn) return; // 置いたターンはまだ動かない
+        if (t.born === w.turn || t.alive === false) return; // 置いたターンはまだ動かない・マグマでこわれたタレット
         if (t.ctx) { var tn = nextAction(t.ctx); if (tn) turretAct(t, tn); return; }
         var best = null, bd = 1e9;
         w.enemies.forEach(function (e) {
           if (!e.alive) return;
           var d = Math.max(Math.abs(e.x - t.x), Math.abs(e.z - t.z));
-          if (d > w.tcfg.range || Math.abs(e.y - t.y) > 1) return;
+          if (d > w.tcfg.range || Math.abs(e.y - t.y) > 3) return; // 高いところからは2だん下までうてる
           var sc = d * 100 + e.hp;
           if (sc < bd) { bd = sc; best = e; }
         });
@@ -1046,24 +1090,54 @@
         cur.ev.push({ type: 'spawn', e: { id: en.id, t: en.t, x: en.x, y: en.y, z: en.z, d: en.d, hp: en.hp } });
       });
     }
+    // マグマが入ったマスのもの：じっせん・ストーリーでは、ロボットはこわれる（そのステージだけ）・タレットとコインもこわれる・きょてんに入ったら負け
+    function magmaAt(x, y, z, sid, evs) {
+      var kk = K(x, y, z);
+      w.magma[kk] = sid; w.magmaCount++;
+      if (!w.mpool[kk]) w.mborn[kk] = w.turn;
+      evs.push({ type: 'magma', x: x, y: y, z: z });
+      if (w.arena) {
+        (w.turrets || []).forEach(function (t) { if (t.alive && t.x === x && t.z === z && t.y === y) { t.alive = false; evs.push({ type: 'tburn', id: t.id }); } });
+        (w.coins || []).forEach(function (k) { if (!k.got && !k.burnt && k.x === x && k.z === z && k.y === y) { k.burnt = true; k.got = true; evs.push({ type: 'coinBurn', id: k.id }); } });
+        if (w.defend && w.defend.x === x && w.defend.z === z) { result = { status: 'fail', code: 'baseMagma', reason: REASONS.baseMagma }; throw STOP; }
+      }
+      var r = robotAt(x, y, z);
+      if (r) {
+        if (w.arena) { r.alive = false; r.broken = true; r.carry = null; evs.push({ type: 'rburn', rid: r.id }); }
+        else { result = { status: 'fail', code: 'magma', reason: REASONS.magma, rid: r.id }; throw STOP; }
+      }
+    }
     function stepMagma() {
-      if (!w.magmaCfg || w.magmaCount >= w.magmaCfg.max) return;
-      var add = [];
-      Object.keys(w.magma).forEach(function (k) {
+      if (!w.magmaCfg) return;
+      // 流れ出たマグマは3ターンで固まって、こわせる岩（cooled）になる。マグマだまりは固まらない
+      var solidN = [];
+      Object.keys(w.mborn).forEach(function (k) {
+        if (w.turn - w.mborn[k] < MAGMA_COOL) return;
         var p = k.split(',').map(Number);
-        [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]].forEach(function (d) {
-          var x = p[0] + d[0], y = p[1] + d[1], z = p[2] + d[2], kk = K(x, y, z);
-          if (y < 0 || !inMap(x, z) || w.magma[kk] || solid(x, y, z) || add.indexOf(kk) >= 0) return;
-          add.push(kk);
-        });
+        if (enemyAt(p[0], p[1], p[2]) || robotAt(p[0], p[1], p[2])) return; // 上にだれかいるときは待つ
+        delete w.mborn[k]; delete w.magma[k]; w.blocks[k] = 'cooled';
+        solidN.push({ x: p[0], y: p[1], z: p[2] });
       });
-      add.forEach(function (kk) {
-        if (w.magmaCount >= w.magmaCfg.max) return;
-        w.magma[kk] = 1; w.magmaCount++;
-        var p = kk.split(',').map(Number);
-        cur.ev.push({ type: 'magma', x: p[0], y: p[1], z: p[2] });
-        var r = robotAt(p[0], p[1], p[2]);
-        if (r) { result = { status: 'fail', code: 'magma', reason: REASONS.magma, rid: r.id }; throw STOP; }
+      if (solidN.length) cur.ev.push({ type: 'cool', cells: solidN });
+      w.msrc.forEach(function (src, si) {
+        src.grew = false;
+        if (src.left <= 0) return;
+        var add = [];
+        Object.keys(w.magma).forEach(function (k) {
+          if (w.magma[k] !== si + 1) return;
+          var p = k.split(',').map(Number);
+          [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]].forEach(function (d) {
+            var x = p[0] + d[0], y = p[1] + d[1], z = p[2] + d[2], kk = K(x, y, z);
+            if (y < 0 || !inMap(x, z) || w.magma[kk] || solid(x, y, z) || add.indexOf(kk) >= 0) return;
+            add.push(kk);
+          });
+        });
+        add.forEach(function (kk) {
+          if (src.left <= 0) return;
+          src.left--; src.grew = true;
+          var p = kk.split(',').map(Number);
+          magmaAt(p[0], p[1], p[2], si + 1, cur.ev);
+        });
       });
     }
 
@@ -1138,7 +1212,7 @@
       if ((w.spawns || []).some(function (sp) { return !sp.done; })) return true;
       if (w.turrets && w.turrets.length && w.enemies.some(function (e) { return e.alive; })) return true;
       if (w.enemies.some(function (e) { return e.alive && !e.stuck && (e.path || e.chase); })) return true;
-      if (w.magmaCfg && w.magmaCount < w.magmaCfg.max) return true;
+      if (w.magmaCfg && w.msrc.some(function (m) { return m.left > 0 && (m.pool || m.grew); })) return true;
       return false;
     }
 
@@ -1336,6 +1410,7 @@
       if (cur && result && result.status !== 'clear') cur.fail = result.code;
       if (cur && w.arena) cur.pts = w.points;
     }
+    if (w.arena && w.magmaCfg) result.jars = w.jarStock + w.robots.filter(function (r) { return r.alive && r.carry === 'M'; }).length;
     if (w.arena) result.arena = { start: w.start, cost: w.cost, spent: w.spent, earned: w.earned, final: w.points, coins: w.coinN, kills: w.kills, broke: w.broke, turrets: w.turrets.length, bought: w.bought, roundCost: w.roundCost, owned: w.owned };
     result.round = result.round != null ? result.round : R;
     if (w.vs) {
@@ -1370,6 +1445,7 @@
       }
     }
     if (outs.length === 1 && outs[0].result.arena) res.arena = outs[0].result.arena;
+    if (outs.length === 1 && outs[0].result.jars != null) res.jars = outs[0].result.jars;
     if (outs.length === 1) res.round = outs[0].result.round;
     return { outs: outs, result: res };
   }
