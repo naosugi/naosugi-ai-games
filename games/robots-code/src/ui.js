@@ -464,7 +464,20 @@
     return st.palette[t.type] || st.palette[t.key] || [];
   }
   function projSpecStr() { return JSON.stringify({ p: SIM.projectSpec(G.proj), t: G.tab }); }
+  // 3Dの画面が作れないとき（Safari でタブをたくさん開いているときなど）の案内
+  function glNotice() {
+    modal('<h3>3Dの画面が作れませんでした</h3><p>iPad や iPhone の Safari では、タブをたくさん開いていると作れないことがあります。ほかのタブ（とくに、このゲームを開いているほかのタブ）を閉じてから「もう一度」をタップしてね。</p><p class="small">それでもだめなときは、Safari をいったん終わらせてから開きなおしてね。セーブは消えません。</p><div class="mrow"><button class="btn primary" data-act="glTry">もう一度</button><button class="btn" data-act="glReload">読みこみなおす</button></div>');
+    modalActs.glTry = function () {
+      if (VIEW.glRetry()) { closeModal(); toast('3Dの画面が作れたよ'); log({ e: 'gl', v: 'retry-ok' }); if (screen === 'scTitle' || !screen) showTitle(); }
+      else toast('まだ作れない。ほかのタブを閉じてみてね', 2600);
+    };
+    modalActs.glReload = function () { location.reload(); };
+  }
+  function glReady() { if (VIEW.glOk() || VIEW.glRetry()) return true; glNotice(); return false; }
+  window.addEventListener('pagehide', function () { VIEW.glRelease(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !VIEW.glOk() && VIEW.glRetry() && screen === 'scTitle') showTitle(); });
   function openStage(id, opt) {
+    if (!glReady()) return;
     var st = typeof id === 'string' ? (BY_ID[id] || AR_ID[id] || CO_ID[id] || PR_ID[id]) : id;
     id = st.id;
     opt = opt || {};
@@ -3314,6 +3327,7 @@
     } catch (x) {}
   }, false);
   crashLog = function (m) { log({ e: 'error', v: m }); };
+  if (!VIEW.glOk()) { log({ e: 'gl', v: 'fail' }); setTimeout(glNotice, 300); }
   AUDIO.setOn('se', save.se);
   AUDIO.setOn('bgm', save.bgm);
   $('ver').textContent = 'ROBOTS CODE ' + VERSION;

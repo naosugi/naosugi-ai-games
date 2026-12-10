@@ -8598,10 +8598,25 @@ var VIEW = (function () {
 
   /* ---------- 初期化 ---------- */
   var magmaMat = null, ghostMat = null, ghostLine = null;
+  // 3Dの表示を作る。Safari などで、タブをたくさん開いていると作れないことがある（そのときは false を返す。止まらないようにする）
+  var glCanvas = null;
+  function makeRenderer() {
+    if (renderer) return true;
+    try {
+      var r = new T.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: false, powerPreference: 'default' });
+      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      r.outputColorSpace = T.SRGBColorSpace;
+      renderer = r; lastW = lastH = -1;
+      return true;
+    } catch (e) { renderer = null; return false; }
+  }
+  function glOk() { return !!renderer; }
+  function glRetry() { var ok = makeRenderer(); if (ok) { resize(); kick(300); } return ok; }
+  // ページをはなれるときは3Dの表示を返す（Safari で読みこみなおしをくり返すと、たまって作れなくなるのをふせぐ）
+  function glRelease() { try { if (renderer) { renderer.dispose(); renderer.forceContextLoss(); } } catch (e) {} }
   function init(canvas) {
-    renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'default' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputColorSpace = T.SRGBColorSpace;
+    glCanvas = canvas;
+    makeRenderer();
     bindGestures(canvas);
     scene = new T.Scene();
     camera = new T.PerspectiveCamera(30, 1, 0.1, 400);
@@ -9436,7 +9451,7 @@ var VIEW = (function () {
   var tapCb = null, tapGroup = null;
   function onTap(cb) { tapCb = cb; }
   function pickCell(e) {
-    if (!tapCb || titleMode) return;
+    if (!tapCb || titleMode || !renderer) return;
     var cv = renderer.domElement, rect = cv.getBoundingClientRect();
     var v = new T.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     var rc = new T.Raycaster(); rc.setFromCamera(v, camera);
@@ -10070,7 +10085,7 @@ var VIEW = (function () {
   window.addEventListener('resize', function () { setTimeout(resize, 60); });
 
   return {
-    init: init, setHost: setHost, resize: resize, build: build, play: play, rotate: rotate,
+    init: init, glOk: glOk, glRetry: glRetry, glRelease: glRelease, setHost: setHost, resize: resize, build: build, play: play, rotate: rotate,
     setCutaway: setCutaway, isCutaway: isCutaway, celebrate: celebrate, setRobotSkin: setRobotSkin,
     kick: kick, getRobotPos: getRobotPos, fitCamera: fitCamera, stopTitle: stopTitle, setInteractive: setInteractive, resetView: resetView,
     setFocus: setFocus, flashRobot: flashRobot, onTap: onTap, cellInfo: cellInfo, markTap: markTap, clearTap: clearTap
@@ -10542,7 +10557,20 @@ var VIEW = (function () {
     return st.palette[t.type] || st.palette[t.key] || [];
   }
   function projSpecStr() { return JSON.stringify({ p: SIM.projectSpec(G.proj), t: G.tab }); }
+  // 3Dの画面が作れないとき（Safari でタブをたくさん開いているときなど）の案内
+  function glNotice() {
+    modal('<h3>3Dの画面が作れませんでした</h3><p>iPad や iPhone の Safari では、タブをたくさん開いていると作れないことがあります。ほかのタブ（とくに、このゲームを開いているほかのタブ）を閉じてから「もう一度」をタップしてね。</p><p class="small">それでもだめなときは、Safari をいったん終わらせてから開きなおしてね。セーブは消えません。</p><div class="mrow"><button class="btn primary" data-act="glTry">もう一度</button><button class="btn" data-act="glReload">読みこみなおす</button></div>');
+    modalActs.glTry = function () {
+      if (VIEW.glRetry()) { closeModal(); toast('3Dの画面が作れたよ'); log({ e: 'gl', v: 'retry-ok' }); if (screen === 'scTitle' || !screen) showTitle(); }
+      else toast('まだ作れない。ほかのタブを閉じてみてね', 2600);
+    };
+    modalActs.glReload = function () { location.reload(); };
+  }
+  function glReady() { if (VIEW.glOk() || VIEW.glRetry()) return true; glNotice(); return false; }
+  window.addEventListener('pagehide', function () { VIEW.glRelease(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !VIEW.glOk() && VIEW.glRetry() && screen === 'scTitle') showTitle(); });
   function openStage(id, opt) {
+    if (!glReady()) return;
     var st = typeof id === 'string' ? (BY_ID[id] || AR_ID[id] || CO_ID[id] || PR_ID[id]) : id;
     id = st.id;
     opt = opt || {};
@@ -13392,6 +13420,7 @@ var VIEW = (function () {
     } catch (x) {}
   }, false);
   crashLog = function (m) { log({ e: 'error', v: m }); };
+  if (!VIEW.glOk()) { log({ e: 'gl', v: 'fail' }); setTimeout(glNotice, 300); }
   AUDIO.setOn('se', save.se);
   AUDIO.setOn('bgm', save.bgm);
   $('ver').textContent = 'ROBOTS CODE ' + VERSION;
