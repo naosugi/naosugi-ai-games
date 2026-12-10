@@ -200,14 +200,35 @@
     return tabs;
   }
   // ノードの並び（id あり）はそのまま、短い書き方や保存した形はノードにする
+  // こわれた保存データ（null・数・形のちがうもの）がまざっていても動くように、おかしなブロックはすてる
+  function okNode(n) {
+    if (Array.isArray(n)) return typeof n[0] === 'string' && n[0] !== '';
+    return !!n && typeof n === 'object' && typeof n.op === 'string' && n.op !== '';
+  }
+  function cleanSpec(l) {
+    if (!Array.isArray(l)) return [];
+    return l.filter(okNode).map(function (n) {
+      if (Array.isArray(n)) {
+        var c = n.slice();
+        if ((c[0] === 'rep' || c[0] === 'if' || c[0] === 'while') && c[2] != null) c[2] = cleanSpec(c[2]);
+        if (c[0] === 'if' && c[3] != null) c[3] = Array.isArray(c[3]) ? cleanSpec(c[3]) : null;
+        return c;
+      }
+      var o = {}; for (var k in n) o[k] = n[k];
+      if (o.body != null) o.body = cleanSpec(o.body);
+      if (o.els != null) o.els = Array.isArray(o.els) ? cleanSpec(o.els) : null;
+      return o;
+    });
+  }
   function listOf(l) {
-    if (!l || !l.length) return [];
-    return l[0] && l[0].id ? l : fromSpec(l);
+    if (!Array.isArray(l) || !l.length) return [];
+    if (l[0] && l[0].id) return l;
+    try { return fromSpec(cleanSpec(l)); } catch (e) { return []; }
   }
   function normProject(st, p) {
     var out = {};
     if (Array.isArray(p)) out.r0 = listOf(p);
-    else if (p) for (var k in p) out[k] = listOf(p[k]);
+    else if (p && typeof p === 'object') for (var k in p) out[k] = listOf(p[k]);
     tabsFor(st).forEach(function (t) { if (!out[t.key]) out[t.key] = []; });
     return out;
   }
