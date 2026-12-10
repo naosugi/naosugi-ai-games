@@ -565,6 +565,9 @@ async function onDigTap(lx, ly) {
 
 // ================= 3D：再構成された場所 =================
 let renderer = null, R3 = null, R3fail = false;
+// ページをはなれるときは3Dの画面を返す（Safari で読みこみなおしをくり返すと、たまって作れなくなるのをふせぐ）。戻るボタンでもどったときは読みこみなおす
+addEventListener('pagehide', () => { try { if (renderer) { renderer.dispose(); renderer.forceContextLoss(); } } catch (_) {} });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 const ray = new Raycaster();
 function ensureRenderer() {
   if (!renderer && !R3fail) {

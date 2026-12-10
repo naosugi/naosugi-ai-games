@@ -2699,10 +2699,24 @@ function viewportSize() {
     return { w: Math.max(1, c.clientWidth), h: Math.max(1, c.clientHeight) };
 }
 
+// WebGL がちゃんと使えるかを先に確かめる（iPad・iPhone の Safari でタブが多いと、作れても使えないことがある）。使えなければ Canvas で描く
+function webglUsable() {
+    try {
+        const c = document.createElement('canvas');
+        const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+        if (!gl || gl.isContextLost()) return false;
+        const p = gl.getShaderPrecisionFormat(gl.VERTEX_SHADER, gl.HIGH_FLOAT);
+        const ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); // ためしに作った分はすぐ返す
+        return !!p;
+    } catch (e) { return false; }
+}
+addEventListener('pagehide', () => { try { if (game) game.destroy(true); } catch (_) {} });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
 function startGame() {
     const { w, h } = viewportSize();
     game = new Phaser.Game({
-        type: Phaser.AUTO,
+        type: webglUsable() ? Phaser.AUTO : Phaser.CANVAS,
         parent: 'game-container',
         backgroundColor: '#87CEEB',
         // キャンバスは端末の解像度で描き、CSS上は画面ぴったりに縮める
