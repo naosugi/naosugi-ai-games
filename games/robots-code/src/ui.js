@@ -176,7 +176,7 @@
     wallF: ['前がかべ', '前がかべじゃない'],
     holeF: ['前があな', '前があなじゃない'],
     pathF: ['前に道がある', '前に道がない'],
-    enemyF: ['前に敵がいる', '前に敵がいない'],
+    enemyF: ['前（5マス以内）に敵がいる', '前（5マス以内）に敵がいない'],
     rockF: ['前に岩がある', '前に岩がない'],
     targetF: ['前にねらえるものがある', '前にねらえるものがない'],
     cargoF: ['前に荷物がある', '前に荷物がない'],
@@ -840,9 +840,17 @@
     if (G.tabs.length > 1 && t.kind === 'robot' && !t.shared) return tabLabel(t) + 'は' + ROBOT_ROLE[t.type] + '。下のブロックをタップして入れよう';
     return '下のブロックをタップして入れよう';
   }
+  // ⚡ビームのタブがなく、強さが決まっているとき（ストーリー・じっせん・対戦）：武器ロボのタブに、いまの強さを出す
+  function powerCard() {
+    var t = tabInfo(G.tab);
+    if (!G.st || !G.st.power || t.kind !== 'robot' || t.type !== 'weapon') return '';
+    var p = G.st.power, hp = (SIM.ENEMY.normal || {}).hp || 6;
+    return '<div class="pw-card">⚡ビームの強さ <b>' + p + '</b>' + (G.st.story ? '（お店で上げられる）' : '') +
+      '<small>ふつうの敵（強さ' + hp + '）は' + Math.ceil(hp / p) + '回でたおせる。ビームがとどくのは、前の5マスまで</small></div>';
+  }
   function renderProg() {
     var tk0 = tabInfo(G.tab).kind;
-    gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : '') + renderList(G.prog, null, null);
+    gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : powerCard()) + renderList(G.prog, null, null);
     var total = SIM.projectBlocks(G.st, G.proj);
     if (G.st.arena) { $('gCount').textContent = (G.rounds && G.rounds.length ? '追加コスト' : 'コスト') + arCost(); renderGoals(); }
     else if (G.st.lesson) $('gCount').textContent = 'ブロック' + total + '個';
