@@ -5047,7 +5047,7 @@ void main() {
       enemies: [{ t: 'normal', at: [5, 2], d: 3, path: [[5, 2], [4, 2], [3, 2], [2, 2]] }],
       palette: ['fwd', 'right', 'left', 'jump', 'place', 'dig', 'wait', 'rep'], wheres: ['front', 'below', 'above'],
       model: [['fwd', 3], ['left'], ['dig', 'below'], ['wait', 1], ['place', 'below'], ['fwd', 3]],
-      intro: '工事ロボは武器を持っていない。土をこわしてマグマを流し、みぞの敵をたおそう。マグマにはブロックを置ける。ロボットがマグマに入るとおしまい。'
+      intro: '工事ロボは武器を持っていない。土をこわしてマグマを流し、みぞの敵をたおそう。マグマにはブロックを置ける。流れたマグマは3ターンで固まって岩になる。ロボットがマグマに入るとおしまい。'
     },
     {
       id: 'n4a', ch: 4, name: '横を向いてかべを作る', robot: 'builder', practice: true,
@@ -5256,7 +5256,7 @@ void main() {
       palette: ['fwd', 'right', 'left', 'pick', 'drop', 'wait', 'rep'],
       model: [['fwd', 3], ['pick'], ['left'], ['drop'], ['left'], ['fwd', 6], ['pick'], ['right'], ['drop']],
       ng: [[[['right'], ['right'], ['fwd', 3], ['pick'], ['right'], ['drop']], '自分の前の高いところに流す（自分にかかる）'], [[['fwd', 3], ['pick'], ['left'], ['drop']], 'かたほうだけ']],
-      intro: '運ぶロボは「持つ」でマグマをつぼにくめる。「下ろす」と、そこからマグマが5マスまで広がる。下のみぞに流せば、自分のいる高いところには来ない。同じ高さに流すと、自分にかかってしまうよ。'
+      intro: '運ぶロボは「持つ」でマグマをつぼにくめる。「下ろす」と、そこがマグマだまりになってマグマが広がり、流れたマグマは3ターンで固まって岩になる。下のみぞに流せば、自分のいる高いところには来ない。同じ高さに流すと、自分にかかってしまうよ。'
     },
     {
       id: 'm6b', ch: 6, name: '空飛ぶ敵', robot: 'weapon', power: 2,
@@ -6065,34 +6065,35 @@ void main() {
       unlock: '6-6',
       name: 'マグマの谷',
       points: 40,
-      h: ['4444444444444',
-        '3333333233333',
-        '3333333333333',
-        '3333333333333',
-        '3111111111111',
-        '3333333333333',
-        '3333333333333',
-        '3333333233333',
-        '4444444444444'],
+      h: ['5555555555555',
+        '4444444344444',
+        '4444444444444',
+        '4444444444444',
+        '4111111111111',
+        '4444444444444',
+        '4444444444444',
+        '4444444344444',
+        '5555555555555'],
       robots: [{ t: 'carrier', at: [7, 2, 0] }, { t: 'carrier', at: [3, 5, 3] }],
       start: [7, 2, 0],
       defend: [1, 4],
       clear: ['defend'],
-      magma: { pool: [[7, 2, 1], [7, 2, 7]], max: 2, jar: 5, cost: 3 },
+      magma: { pool: [[7, 3, 1], [7, 3, 7]], max: 2, jar: 5, cost: 3 },
       depots: [[2, 5]],
       coins: [[9, 4, 5], [11, 2], [11, 6]],
       waves: [{ spawns: [[6, 12, 4], [9, 12, 4], [12, 12, 4], [15, 12, 4]] },
-        { spawns: [[2, 12, 4], [4, 12, 2, 'fly'], [6, 12, 4], [8, 12, 6, 'fly'], [10, 12, 4, 'swarm'], [12, 12, 4]] },
-        { spawns: [[2, 12, 4], [3, 12, 2, 'fly'], [5, 12, 4, 'swarm'], [6, 12, 6, 'fly'], [8, 12, 4], [10, 12, 2, 'fly'], [11, 12, 4], [13, 12, 6, 'fly'], [15, 12, 4]] }],
+        { spawns: [[2, 12, 4, null, 12], [4, 12, 2, 'fly'], [6, 12, 4, null, 12], [8, 12, 6, 'fly'], [10, 12, 4, 'swarm'], [12, 12, 4, null, 12]] },
+        { spawns: [[2, 12, 4, null, 12], [3, 12, 2, 'fly'], [5, 12, 4, 'swarm'], [6, 12, 6, 'fly'], [8, 12, 4, null, 12], [10, 12, 2, 'fly'], [11, 12, 4, null, 12], [13, 12, 6, 'fly'], [15, 12, 4, null, 12]] }],
       palette: ['fwd', 'right', 'left', 'jump', 'pick', 'drop', 'wait', 'rep'],
-      model: [{ r0: [['pick'], ['right'], ['right'], ['fwd', 1], ['drop']], r1: [['pick'], ['left'], ['drop']] },
-        { r0: [], r1: [] },
+      // 早めにマグマを流すと、下ろしたところがマグマだまりになって、そのあとも歩く敵をたおし続ける（空飛ぶ敵はタレットで）
+      model: [{ r0: [['wait', 3], ['pick'], ['right'], ['right'], ['fwd', 1], ['drop']], r1: [] },
+        { r0: [], r1: [['pick'], ['right'], ['right'], ['drop']] },
         { r0: [], r1: [] }],
-      modelNoMagma: [{ r0: [], r1: [['pick'], ['left'], ['drop'], ['right'], ['pick'], ['right'], ['right'], ['drop']] },
-        { r0: [], r1: [] },
-        { r0: [], r1: [] }],
+      modelNoMagma: [{ r0: [], r1: [['pick'], ['left'], ['drop']] },
+        { r0: [], r1: [['right'], ['pick'], ['left'], ['left'], ['drop']] },
+        { r0: [], r1: [['left'], ['left'], ['pick'], ['right'], ['wait', 3], ['drop']] }],
       ng: [[[{ r0: [['pick'], ['left'], ['fwd', 4], ['left'], ['fwd', 1], ['drop']], r1: [] }], 'きょてんの近くにマグマを流す']],
-      intro: '谷のみぞを、敵が右から来る。運ぶロボは「持つ」でマグマだまりからマグマをくめる（3ポイント）。みぞに下ろすと、そこから5マス広がって、地面を歩く敵をたおす。きょてんの近くに流すとマグマがきょてんに入って負け。コインやタレットやロボットもこわれる。空飛ぶ敵にはマグマが効かないので、タレットも使おう。'
+      intro: '谷のみぞを、敵が右から来る。運ぶロボは「持つ」でマグマだまりからマグマをくめる（3ポイント）。みぞに下ろすと、そこがマグマだまりになって広がり、地面を歩く敵をたおす。流れたマグマは3ターンで固まって岩になる。きょてんの近くに流すとマグマがきょてんに入って負け。コインやタレットやロボットもこわれる。空飛ぶ敵にはマグマが効かないので、タレットも使おう。'
     },
     {
       id: 'a8',
@@ -6550,18 +6551,18 @@ void main() {
       },
       {
         id: 's7', skin: 'volcano', name: 'マグマの谷', stipend: 40, reward: 'weapon',
-        story: '火山の谷。運ぶロボは「持つ」でマグマをつぼにくめる（3ポイント）。みぞに流すと、歩いてくる敵をたおせる。きょてんの近くに流すとマグマが入って負け。空飛ぶ敵にはマグマが効かない。くんだつぼを、きょてんのそばのつぼ置き場にもどしておくと、次のステージへ持っていけるよ（5こまで）。',
-        h: ['4444444444444', '3333333233333', '3333333333333', '3333333333333', '3111111111111', '3333333333333', '3333333333333', '3333333233333', '4444444444444'],
+        story: '火山の谷。運ぶロボは「持つ」でマグマをつぼにくめる（3ポイント）。みぞに流すと、歩いてくる敵をたおせる。下ろしたところはマグマだまりになり、流れたマグマは3ターンで固まる。きょてんの近くに流すとマグマが入って負け。空飛ぶ敵にはマグマが効かない。くんだつぼを、きょてんのそばのつぼ置き場にもどしておくと、次のステージへ持っていけるよ（5こまで）。',
+        h: ['5555555555555', '4444444344444', '4444444444444', '4444444444444', '4111111111111', '4444444444444', '4444444444444', '4444444344444', '5555555555555'],
         slots: [[7, 2, 0], [3, 5, 3], [7, 6, 2], [3, 3, 3]],
         defend: [1, 4], depots: [[2, 5]], coins: [[9, 4, 5], [11, 2], [11, 6]], jarAt: [2, 3],
-        magma: { pool: [[7, 2, 1], [7, 2, 7]], max: 2, jar: 5, cost: 3 },
+        magma: { pool: [[7, 3, 1], [7, 3, 7]], max: 2, jar: 5, cost: 3 },
         waves: [{ spawns: [[6, 12, 4], [9, 12, 4], [12, 12, 4], [15, 12, 4]] },
-          { spawns: [[3, 12, 4], [4, 12, 2, 'fly'], [6, 12, 4], [8, 12, 6, 'fly'], [10, 12, 4, 'swarm'], [12, 12, 4]] },
-          { spawns: [[2, 12, 4], [3, 12, 2, 'fly'], [5, 12, 4, 'swarm'], [6, 12, 6, 'fly'], [8, 12, 4], [10, 12, 2, 'fly'], [11, 12, 4], [13, 12, 6, 'fly'], [15, 12, 4], [8, 12, 4]] },
-          { spawns: [[2, 12, 4], [3, 12, 4], [4, 12, 2, 'fly'], [6, 12, 4, 'swarm'], [7, 12, 6, 'fly'], [9, 12, 4], [10, 12, 4], [12, 12, 2, 'fly'], [13, 12, 6, 'fly'], [15, 12, 4], [17, 12, 4], [8, 12, 4]] }],
+          { spawns: [[3, 12, 4, null, 10], [4, 12, 2, 'fly'], [6, 12, 4, null, 10], [8, 12, 6, 'fly'], [10, 12, 4, 'swarm'], [12, 12, 4, null, 10]] },
+          { spawns: [[2, 12, 4, null, 10], [3, 12, 2, 'fly'], [5, 12, 4, 'swarm'], [6, 12, 6, 'fly'], [8, 12, 4, null, 10], [10, 12, 2, 'fly'], [11, 12, 4, null, 10], [13, 12, 6, 'fly'], [15, 12, 4, null, 10], [8, 12, 4, null, 10]] },
+          { spawns: [[2, 12, 4, null, 10], [3, 12, 4, null, 10], [4, 12, 2, 'fly'], [6, 12, 4, 'swarm'], [7, 12, 6, 'fly'], [9, 12, 4, null, 10], [10, 12, 4, null, 10], [12, 12, 2, 'fly'], [13, 12, 6, 'fly'], [15, 12, 4, null, 10], [17, 12, 4, null, 10], [8, 12, 4, null, 10]] }],
         modelRobots: ['carrier', 'carrier'],
         model: [{ r0: [['pick'], ['left'], ['fwd', 2], ['left'], ['fwd', 1], ['drop']], r1: [['pick'], ['left'], ['drop']] }, { r0: [], r1: [] }, { r0: [], r1: [] }, { r0: [], r1: [] }],
-        modelNoMagma: [{ r0: [], r1: [['pick'], ['left'], ['drop'], ['right'], ['pick'], ['right'], ['right'], ['drop']] }, { r0: [], r1: [] }, { r0: [], r1: [] }, { r0: [], r1: [] }]
+        modelNoMagma: [{ r0: [], r1: [['pick'], ['left'], ['drop']] }, { r0: [], r1: [['right'], ['pick'], ['left'], ['left'], ['drop']] }, { r0: [], r1: [['left'], ['left'], ['pick'], ['right'], ['wait', 3], ['drop']] }, { r0: [], r1: [] }]
       },
       {
         id: 's5', skin: 'snow', name: '最後の夜', stipend: 45, inventory: 6, blockCost: 1, wheres: ['front', 'below', 'above'],
@@ -7003,7 +7004,7 @@ void main() {
       // マグマ：source ごとに広がれるマス数（left）がある。0番はステージのマグマだまり、ほかは運ぶロボが下ろしたつぼ
       var mg = st.magma || {};
       w.magmaCfg = { max: mg.max || 12, dmg: mg.dmg || 10, jar: mg.jar || 5, cost: mg.cost || 0 };
-      w.mpool = {};
+      w.mpool = {}; w.mborn = {}; // mborn：マグマだまりから流れ出たマグマが出たターン（3ターンで固まる）
       (mg.pool || []).forEach(function (c) { delete w.blocks[K(c[0], c[1], c[2])]; w.magma[K(c[0], c[1], c[2])] = 1; w.mpool[K(c[0], c[1], c[2])] = 1; });
       w.magmaCount = (mg.pool || []).length;
       w.msrc = [{ left: w.magmaCount ? (mg.max || 12) - w.magmaCount : 0, pool: true }];
@@ -7062,7 +7063,8 @@ void main() {
     return w;
   }
 
-  function breakable(t) { if (t === 'door' || t === 'panel') return false; return t === 'grass' || t === 'dirt' || t === 'placed' || t === 'wood' || t === 'sand' || t === 'snow'; }
+  var MAGMA_COOL = 3;
+  function breakable(t) { if (t === 'door' || t === 'panel') return false; return t === 'grass' || t === 'dirt' || t === 'placed' || t === 'wood' || t === 'sand' || t === 'snow' || t === 'cooled'; }
 
   /* ---------- 実行 ---------- */
   function run(st0, project, vi, prior) {
@@ -7449,7 +7451,8 @@ void main() {
           var my = landY(f.x, r.y, f.z);
           if (my === null) my = 0;
           r.carry = null; w.jarUsed++;
-          var sid = w.msrc.length; w.msrc.push({ left: w.magmaCfg.jar - 1, grew: true });
+          var sid = w.msrc.length; w.msrc.push({ left: w.magmaCfg.jar - 1, grew: true, pool: true });
+          w.mpool[K(f.x, my, f.z)] = 1; // 下ろしたところはマグマだまりになる（またくめる）
           act.events.push({ type: 'dropJar', to: { x: f.x, y: my, z: f.z } });
           magmaAt(f.x, my, f.z, sid + 1, cur.ev);
           return;
@@ -7485,7 +7488,7 @@ void main() {
           act.events.push({ type: 'buy', cost: w.bcost, pts: w.points });
         }
         w.blocks[K(f.x, y, f.z)] = 'placed';
-        if (w.magma[K(f.x, y, f.z)]) { delete w.magma[K(f.x, y, f.z)]; act.events.push({ type: 'unmagma', x: f.x, y: y, z: f.z }); }
+        if (w.magma[K(f.x, y, f.z)]) { delete w.magma[K(f.x, y, f.z)]; if (w.mpool) { delete w.mpool[K(f.x, y, f.z)]; delete w.mborn[K(f.x, y, f.z)]; } act.events.push({ type: 'unmagma', x: f.x, y: y, z: f.z }); }
         w.inv--;
         if (w.vs) w.invT[r.team] = w.inv;
         act.events.push({ type: 'place', x: f.x, y: y, z: f.z, block: 'placed', inv: w.inv });
@@ -7786,7 +7789,7 @@ void main() {
         w.enemies.forEach(function (e) {
           if (!e.alive) return;
           var d = Math.max(Math.abs(e.x - t.x), Math.abs(e.z - t.z));
-          if (d > w.tcfg.range || Math.abs(e.y - t.y) > 2) return; // 高いところからは2だん下までうてる
+          if (d > w.tcfg.range || Math.abs(e.y - t.y) > 3) return; // 高いところからは2だん下までうてる
           var sc = d * 100 + e.hp;
           if (sc < bd) { bd = sc; best = e; }
         });
@@ -7817,6 +7820,7 @@ void main() {
     function magmaAt(x, y, z, sid, evs) {
       var kk = K(x, y, z);
       w.magma[kk] = sid; w.magmaCount++;
+      if (!w.mpool[kk]) w.mborn[kk] = w.turn;
       evs.push({ type: 'magma', x: x, y: y, z: z });
       if (w.arena) {
         (w.turrets || []).forEach(function (t) { if (t.alive && t.x === x && t.z === z && t.y === y) { t.alive = false; evs.push({ type: 'tburn', id: t.id }); } });
@@ -7831,6 +7835,16 @@ void main() {
     }
     function stepMagma() {
       if (!w.magmaCfg) return;
+      // 流れ出たマグマは3ターンで固まって、こわせる岩（cooled）になる。マグマだまりは固まらない
+      var solidN = [];
+      Object.keys(w.mborn).forEach(function (k) {
+        if (w.turn - w.mborn[k] < MAGMA_COOL) return;
+        var p = k.split(',').map(Number);
+        if (enemyAt(p[0], p[1], p[2]) || robotAt(p[0], p[1], p[2])) return; // 上にだれかいるときは待つ
+        delete w.mborn[k]; delete w.magma[k]; w.blocks[k] = 'cooled';
+        solidN.push({ x: p[0], y: p[1], z: p[2] });
+      });
+      if (solidN.length) cur.ev.push({ type: 'cool', cells: solidN });
       w.msrc.forEach(function (src, si) {
         src.grew = false;
         if (src.left <= 0) return;
@@ -8554,7 +8568,8 @@ var VIEW = (function () {
       grass: [mSide, mSide, mTop, mDirt, mSide, mSide],
       dirt: mDirt, stone: mStone, placed: mPlank, wood: mPlank, sand: lam(sand), snow: lam(snow),
       crate: lam(crate), rock: lam(rock), door: lam(door), panel: lam(panel),
-      colors: { grass: S.grass, dirt: S.dirt, stone: S.stone, placed: 0xe0a24a, wood: 0xe0a24a, sand: 0xe6c46e, snow: 0xf6f9ff, door: 0x5a6478, panel: 0x23305a }
+      cooled: new T.MeshLambertMaterial({ map: stone, color: 0x7a4a3e }),
+      colors: { grass: S.grass, dirt: S.dirt, stone: S.stone, cooled: 0x5a3a32, placed: 0xe0a24a, wood: 0xe0a24a, sand: 0xe6c46e, snow: 0xf6f9ff, door: 0x5a6478, panel: 0x23305a }
     };
     return S;
   }
@@ -9578,6 +9593,17 @@ var VIEW = (function () {
         ps.push(tween(dur * 0.5, function () {}, dur * 0.3).then(function () {
           var m = addMagmaMesh(ev.x, ev.y, ev.z), s0 = 0.2;
           return tween(dur * 0.4, function (q) { var s = s0 + (1 - s0) * q; m.scale.set(s, 0.86 * s, s); });
+        }));
+      } else if (ev.type === 'cool') {
+        // 流れたマグマが固まって岩になる
+        ps.push(tween(dur * 0.4, function () {}, dur * 0.2).then(function () {
+          ev.cells.forEach(function (c) {
+            var ck = c.x + ',' + c.y + ',' + c.z, cm = magmaMeshes[ck];
+            if (cm) { markerGroup.remove(cm); delete magmaMeshes[ck]; }
+            blocks[ck] = 'cooled';
+            burst(c.x + 0.5, c.y + 1, c.z + 0.5, [0xcfd3da, 0xffffff], 4, { speed: 0.6, up: 2.2, life: 0.7, size: 0.09 });
+          });
+          rebuildBlocks();
         }));
       }
     });
@@ -11791,7 +11817,7 @@ var VIEW = (function () {
   }
 
   /* ---------- マスをタップしてしらべる ---------- */
-  var CELL_NAME = { grass: '草', dirt: '土', stone: '石（こわせない）', sand: '砂（工事ロボでこわせる）', snow: '雪のかべ（こわせる）', wood: '木の板（工事ロボでこわせる）', placed: '置いたブロック（工事ロボでこわせる）' };
+  var CELL_NAME = { grass: '草', dirt: '土', stone: '石（こわせない）', sand: '砂（工事ロボでこわせる）', snow: '雪のかべ（こわせる）', wood: '木の板（工事ロボでこわせる）', placed: '置いたブロック（工事ロボでこわせる）', cooled: '固まったマグマ（工事ロボでこわせる）' };
   var OBJ_NAME = { me: 'このロボット', robot: 'ほかのロボット', enemy: '敵', rock: '岩（こうげきでこわせる）', crystal: 'クリスタル', vt: '相手の的', coin: 'コイン（上に乗ると取れる）', treasure: '宝のうまった砂の山（こわすと出てくる）', goal: 'ゴール', base: 'きょてん（守るところ。敵が入ったら負け）', cargo: '荷物' };
   VIEW.onTap(function (x, z) {
     if (!G.st || $('scGame').classList.contains('hidden') || G.running) return;
@@ -12629,7 +12655,7 @@ var VIEW = (function () {
       ['🏅 バッジ', ['✓クリア：ゴールなどの目的をはたす', '◆短い：ブロックの数がめやす以下', '⚡速い：ターンの数がめやす以下', 'できなかった命令があると、◆と⚡はもらえない']],
       ['💡 こまったら', ['ヒントは5つ：しらべ方 → 使うブロック → 形 → 並べかえ → 答えの動き', 'まず「しらべ方」で、まちがえたところの少し前から1ターンずつ見よう']],
       ['⚔️ じっせんモード', ['3章のチャレンジをクリアすると開く。そのあとも、章のチャレンジをクリアするたびに1つずつふえる（14章まで）', '広いマップで、答えはいくつもある', 'ブロックにはコストがある。コインを拾ったり敵をたおしたりするとポイントがふえる', '敵は何回かのウェーブで来る。ウェーブのあいだにプログラムを書きかえられる', 'ブロックは持ち物。一度買ったブロックは手元に残り、次のウェーブでは足りない分だけポイントがへる', 'ミッションをクリアしたときに、のこったポイントがスコア。ランキングはこの端末の中だけ']],
-      ['マグマと空飛ぶ敵', ['マグマは、ブロックのないところへ1ターンに1まわりずつ広がる。地面を歩く敵には大ダメージ', '工事ロボで土をこわすと、マグマだまりから流れ出す。ブロックを置くと止められる', '運ぶロボは「持つ」でマグマをつぼにくめる（じっせん・ストーリーではポイントがいる）。「下ろす」と、そこから5マス広がる', 'マグマが入ったマスのロボット・タレット・コインはこわれる。きょてんに入ったら負け。流す場所に気をつけよう', '空飛ぶ敵は、穴にもマグマにも落ちない。タレットや武器ロボでうとう', 'ストーリーでは、くんだつぼを「つぼ置き場」にもどすと、次のステージへ持っていける（5こまで）']],
+      ['マグマと空飛ぶ敵', ['マグマは、ブロックのないところへ1ターンに1まわりずつ広がる。地面を歩く敵には大ダメージ', '流れ出たマグマは3ターンで固まって岩になる（工事ロボでこわせる）。マグマだまりは固まらない', '工事ロボで土をこわすと、マグマだまりから流れ出す。ブロックを置くと止められる', '運ぶロボは「持つ」でマグマをつぼにくめる（じっせん・ストーリーではポイントがいる）。「下ろす」と、そこがマグマだまりになって、まわりへ広がる。そこからまたくめる', 'マグマが入ったマスのロボット・タレット・コインはこわれる。きょてんに入ったら負け。流す場所に気をつけよう', '空飛ぶ敵は、穴にもマグマにも落ちない。タレットや武器ロボでうとう', 'ストーリーでは、くんだつぼを「つぼ置き場」にもどすと、次のステージへ持っていける（5こまで）']],
       ['ストーリーモード', ['1人モードの中。3章のチャレンジをクリアすると開く', 'ロボット村を守る7つのステージを続けて遊ぶ。ステージの前に、どのロボットをどこに出すかをえらぶ', 'のこったポイント・ロボットとそのプログラム・使ったブロックは、次のステージへ持っていける', 'お店で、ポイントを使ってロボットをふやしたり、武器を強くしたりできる（そのぶんスコアはへる）', 'ウェーブをのりきるたびに自動でセーブ。とちゅうでやめても「続きから」遊べる', '最後にのこったポイントがスコア']],
       ['2人モード', ['タイトルの「2人モード」から。同じ端末で2人であそぶ。最初から遊べる', '🔰 れんしゅう：はじめての人は、ここから。光るところを見ながら、やり方を1つずつおぼえられる', '🤝 協力：1人1台ずつ受け持つ', '⚔️ 対戦：交代で、相手に見えないようにプログラムを作り、同時に動かす', 'ハンデは「おたすけロボ」。1人なら CPU と対戦できる']],
       ['🎒 そのほか', ['上のタブ：ロボットごとのプログラム、⚡ビーム、関数', '📖 ずかん、🎨 着せかえ', '🛠 ステージを作る：はじめから使える。まだ習っていないものは、何章で習うかが出る']]

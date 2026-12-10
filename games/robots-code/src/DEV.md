@@ -37,7 +37,7 @@
 - `robot` か `robots:[{t,at:[x,z,d]}]`（t は carrier / builder / weapon）、`shared:true` で全員が1つのプログラム、`mode:'sim'` で同時に動く（ふつうは1台ずつ順番）
 - `goal` / `goals:[[x,z,y,rid]]`、`stopGoal:true` はゴールで止まって終わったときだけクリア
 - `cargos:[[x,z,数]]` `targets` `switches` `rocks:[[x,z,強さ,ぴったり]]` `enemies:[{t,at,d,path,wait,hp}]`
-- `magma:{pool,max,jar,cost}`（jar はつぼ1つで広がるマス数、cost はくむときのポイント）`jarAt:[x,z]`（ストーリーのつぼ置き場）`modelNoMagma`（マグマを使わない模範解答。verify が比べる） `build`（青い見本）`base`（きょてん）`defend` `gates` `lasers:[[x,z,割る数,余り]]`
+- `magma:{pool,max,jar,cost}`（jar はつぼ1つで広がるマス数、cost はくむときのポイント）`jarAt:[x,z]`（ストーリーのつぼ置き場）。流れ出たマグマは `MAGMA_COOL`（3）ターンで `cooled` ブロックになる（`w.mborn`）。つぼを下ろしたマスは `w.mpool` に入る`modelNoMagma`（マグマを使わない模範解答。verify が比べる） `build`（青い見本）`base`（きょてん）`defend` `gates` `lasers:[[x,z,割る数,余り]]`
 - `tests:[{...}]` パターン（ここに書いた項目だけ上書き）
 - 画面で使えるもの：`palette`（ロボットごとにするときは `{carrier:[...]}`）`wpalette`（武器）`fpalette`（関数）`conds`（条件）`vals` `toks`（ことば）`vars`（変数）`ops`（計算）`fops`（関数のタブだけで使える計算。あるとき関数のタブは ops のかわりにこれを使う）`funcs:[{name,params}]` `fcalls`（式の中で使える関数）`signals` `wheres` `ranges` `emax`
 - `required:'short'|'fast'` そのバッジがないと次に進めない

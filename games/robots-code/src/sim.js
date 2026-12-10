@@ -278,7 +278,7 @@
       // マグマ：source ごとに広がれるマス数（left）がある。0番はステージのマグマだまり、ほかは運ぶロボが下ろしたつぼ
       var mg = st.magma || {};
       w.magmaCfg = { max: mg.max || 12, dmg: mg.dmg || 10, jar: mg.jar || 5, cost: mg.cost || 0 };
-      w.mpool = {};
+      w.mpool = {}; w.mborn = {}; // mborn：マグマだまりから流れ出たマグマが出たターン（3ターンで固まる）
       (mg.pool || []).forEach(function (c) { delete w.blocks[K(c[0], c[1], c[2])]; w.magma[K(c[0], c[1], c[2])] = 1; w.mpool[K(c[0], c[1], c[2])] = 1; });
       w.magmaCount = (mg.pool || []).length;
       w.msrc = [{ left: w.magmaCount ? (mg.max || 12) - w.magmaCount : 0, pool: true }];
@@ -337,7 +337,8 @@
     return w;
   }
 
-  function breakable(t) { if (t === 'door' || t === 'panel') return false; return t === 'grass' || t === 'dirt' || t === 'placed' || t === 'wood' || t === 'sand' || t === 'snow'; }
+  var MAGMA_COOL = 3;
+  function breakable(t) { if (t === 'door' || t === 'panel') return false; return t === 'grass' || t === 'dirt' || t === 'placed' || t === 'wood' || t === 'sand' || t === 'snow' || t === 'cooled'; }
 
   /* ---------- 実行 ---------- */
   function run(st0, project, vi, prior) {
@@ -724,7 +725,8 @@
           var my = landY(f.x, r.y, f.z);
           if (my === null) my = 0;
           r.carry = null; w.jarUsed++;
-          var sid = w.msrc.length; w.msrc.push({ left: w.magmaCfg.jar - 1, grew: true });
+          var sid = w.msrc.length; w.msrc.push({ left: w.magmaCfg.jar - 1, grew: true, pool: true });
+          w.mpool[K(f.x, my, f.z)] = 1; // 下ろしたところはマグマだまりになる（またくめる）
           act.events.push({ type: 'dropJar', to: { x: f.x, y: my, z: f.z } });
           magmaAt(f.x, my, f.z, sid + 1, cur.ev);
           return;
@@ -760,7 +762,7 @@
           act.events.push({ type: 'buy', cost: w.bcost, pts: w.points });
         }
         w.blocks[K(f.x, y, f.z)] = 'placed';
-        if (w.magma[K(f.x, y, f.z)]) { delete w.magma[K(f.x, y, f.z)]; act.events.push({ type: 'unmagma', x: f.x, y: y, z: f.z }); }
+        if (w.magma[K(f.x, y, f.z)]) { delete w.magma[K(f.x, y, f.z)]; if (w.mpool) { delete w.mpool[K(f.x, y, f.z)]; delete w.mborn[K(f.x, y, f.z)]; } act.events.push({ type: 'unmagma', x: f.x, y: y, z: f.z }); }
         w.inv--;
         if (w.vs) w.invT[r.team] = w.inv;
         act.events.push({ type: 'place', x: f.x, y: y, z: f.z, block: 'placed', inv: w.inv });
@@ -1061,7 +1063,7 @@
         w.enemies.forEach(function (e) {
           if (!e.alive) return;
           var d = Math.max(Math.abs(e.x - t.x), Math.abs(e.z - t.z));
-          if (d > w.tcfg.range || Math.abs(e.y - t.y) > 2) return; // 高いところからは2だん下までうてる
+          if (d > w.tcfg.range || Math.abs(e.y - t.y) > 3) return; // 高いところからは2だん下までうてる
           var sc = d * 100 + e.hp;
           if (sc < bd) { bd = sc; best = e; }
         });
@@ -1092,6 +1094,7 @@
     function magmaAt(x, y, z, sid, evs) {
       var kk = K(x, y, z);
       w.magma[kk] = sid; w.magmaCount++;
+      if (!w.mpool[kk]) w.mborn[kk] = w.turn;
       evs.push({ type: 'magma', x: x, y: y, z: z });
       if (w.arena) {
         (w.turrets || []).forEach(function (t) { if (t.alive && t.x === x && t.z === z && t.y === y) { t.alive = false; evs.push({ type: 'tburn', id: t.id }); } });
@@ -1106,6 +1109,16 @@
     }
     function stepMagma() {
       if (!w.magmaCfg) return;
+      // 流れ出たマグマは3ターンで固まって、こわせる岩（cooled）になる。マグマだまりは固まらない
+      var solidN = [];
+      Object.keys(w.mborn).forEach(function (k) {
+        if (w.turn - w.mborn[k] < MAGMA_COOL) return;
+        var p = k.split(',').map(Number);
+        if (enemyAt(p[0], p[1], p[2]) || robotAt(p[0], p[1], p[2])) return; // 上にだれかいるときは待つ
+        delete w.mborn[k]; delete w.magma[k]; w.blocks[k] = 'cooled';
+        solidN.push({ x: p[0], y: p[1], z: p[2] });
+      });
+      if (solidN.length) cur.ev.push({ type: 'cool', cells: solidN });
       w.msrc.forEach(function (src, si) {
         src.grew = false;
         if (src.left <= 0) return;

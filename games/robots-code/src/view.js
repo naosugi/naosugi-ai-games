@@ -145,7 +145,8 @@ var VIEW = (function () {
       grass: [mSide, mSide, mTop, mDirt, mSide, mSide],
       dirt: mDirt, stone: mStone, placed: mPlank, wood: mPlank, sand: lam(sand), snow: lam(snow),
       crate: lam(crate), rock: lam(rock), door: lam(door), panel: lam(panel),
-      colors: { grass: S.grass, dirt: S.dirt, stone: S.stone, placed: 0xe0a24a, wood: 0xe0a24a, sand: 0xe6c46e, snow: 0xf6f9ff, door: 0x5a6478, panel: 0x23305a }
+      cooled: new T.MeshLambertMaterial({ map: stone, color: 0x7a4a3e }),
+      colors: { grass: S.grass, dirt: S.dirt, stone: S.stone, cooled: 0x5a3a32, placed: 0xe0a24a, wood: 0xe0a24a, sand: 0xe6c46e, snow: 0xf6f9ff, door: 0x5a6478, panel: 0x23305a }
     };
     return S;
   }
@@ -1169,6 +1170,17 @@ var VIEW = (function () {
         ps.push(tween(dur * 0.5, function () {}, dur * 0.3).then(function () {
           var m = addMagmaMesh(ev.x, ev.y, ev.z), s0 = 0.2;
           return tween(dur * 0.4, function (q) { var s = s0 + (1 - s0) * q; m.scale.set(s, 0.86 * s, s); });
+        }));
+      } else if (ev.type === 'cool') {
+        // 流れたマグマが固まって岩になる
+        ps.push(tween(dur * 0.4, function () {}, dur * 0.2).then(function () {
+          ev.cells.forEach(function (c) {
+            var ck = c.x + ',' + c.y + ',' + c.z, cm = magmaMeshes[ck];
+            if (cm) { markerGroup.remove(cm); delete magmaMeshes[ck]; }
+            blocks[ck] = 'cooled';
+            burst(c.x + 0.5, c.y + 1, c.z + 0.5, [0xcfd3da, 0xffffff], 4, { speed: 0.6, up: 2.2, life: 0.7, size: 0.09 });
+          });
+          rebuildBlocks();
         }));
       }
     });
