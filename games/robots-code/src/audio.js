@@ -18,7 +18,7 @@ var AUDIO = (function () {
       var d = noiseBuf.getChannelData(0);
       for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+    if (ctx.state === 'suspended') { try { var pr = ctx.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
     return ctx;
   }
   function tone(type, f, t, dur, vol, dest, f2) {
@@ -191,7 +191,7 @@ var AUDIO = (function () {
   document.addEventListener('visibilitychange', function () {
     if (!ctx) return;
     if (document.hidden) { try { ctx.suspend(); } catch (e) {} }
-    else { try { ctx.resume(); } catch (e) {} }
+    else { try { var pr = ctx.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
   });
   return { sfx: sfx, mute: mute, playBgm: playBgm, stopBgm: stopBgm, setOn: setOn, unlock: unlock, isOn: function (k) { return on[k]; } };
 })();
