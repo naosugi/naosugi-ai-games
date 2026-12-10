@@ -511,7 +511,7 @@
   function glNotice() {
     modal('<h3>3Dの画面が作れませんでした</h3><p>iPad や iPhone の Safari では、タブをたくさん開いていると作れないことがあります。ほかのタブ（とくに、このゲームを開いているほかのタブ）を閉じてから「もう一度」をタップしてね。</p><p class="small">それでもだめなときは、Safari をいったん終わらせてから開きなおしてね。セーブは消えません。</p><div class="mrow"><button class="btn primary" data-act="glTry">もう一度</button><button class="btn" data-act="glReload">読みこみなおす</button></div>');
     modalActs.glTry = function () {
-      if (VIEW.glRetry()) { closeModal(); toast('3Dの画面が作れたよ'); log({ e: 'gl', v: 'retry-ok' }); if (screen === 'scTitle' || !screen) showTitle(); }
+      if (VIEW.glRetry()) { closeModal(); toast('3Dの画面が作れたよ'); log({ e: 'gl', v: 'retry-ok' }); glRedraw(); }
       else toast('まだ作れない。ほかのタブを閉じてみてね', 2600);
     };
     modalActs.glReload = function () { location.reload(); };
@@ -519,7 +519,22 @@
   function glReady() { if (VIEW.glOk() || VIEW.glRetry()) return true; glNotice(); return false; }
   window.addEventListener('pagehide', function () { VIEW.glRelease(); });
   window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); }); // 「もどる」でページにもどったとき（3Dの画面は返してある）
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && !VIEW.glOk() && VIEW.glRetry() && screen === 'scTitle') showTitle(); });
+  // 3Dを作りなおしたあと、いまの画面をかきなおす
+  function glRedraw() {
+    try {
+      if (screen === 'scGame' && G.st && !G.running) resetWorld(true);
+      else if (screen === 'scTitle' || !screen) showTitle();
+    } catch (x) {}
+  }
+  // タブにもどったとき：作れていない、または中身がなくなったままなら、作りなおす
+  function glCheck() {
+    if (document.hidden || (G && G.running)) return;
+    if (VIEW.glOk() && !VIEW.glLost()) return;
+    var was = VIEW.glOk() ? 'lost' : 'none';
+    if (VIEW.glReset()) { log({ e: 'gl', v: was + '-reset-ok' }); glRedraw(); }
+    else log({ e: 'gl', v: was + '-reset-fail' });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(glCheck, 800); });
   function openStage(id, opt) {
     if (!glReady()) return;
     var st = typeof id === 'string' ? (BY_ID[id] || AR_ID[id] || CO_ID[id] || PR_ID[id]) : id;
@@ -3374,15 +3389,25 @@
     if (e.key === LS_MAKER && screen !== 'scMake') { try { MK = cleanMaker(JSON.parse(e.newValue || 'null')); } catch (x) {} }
   });
   // 3Dの表示が消えたとき（タブをたくさん開くと、スマホでは起きやすい）：もどったら作りなおす
-  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); }, false);
-  canvas.addEventListener('webglcontextrestored', function () {
-    try {
-      if (screen === 'scGame' && G.st && !G.running) resetWorld(true);
-      else if (screen === 'scTitle') showTitle();
-    } catch (x) {}
-  }, false);
+  function bindGl(cv) {
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); log({ e: 'gl', v: 'lost' }); setTimeout(glCheck, 3000); }, false);
+    cv.addEventListener('webglcontextrestored', function () { log({ e: 'gl', v: 'restored' }); glRedraw(); }, false);
+  }
+  bindGl(canvas);
+  VIEW.onCanvas(function (nc) { canvas = nc; bindGl(nc); });
   crashLog = function (m) { log({ e: 'error', v: m }); };
-  if (!VIEW.glOk()) { log({ e: 'gl', v: 'fail' }); setTimeout(glNotice, 300); }
+  // 起動で作れなかったときは、少し待って新しい canvas で2回までためす（前のページの分が返されるのを待つ）。それでもだめなら案内を出す
+  if (!VIEW.glOk()) {
+    log({ e: 'gl', v: 'fail' });
+    var glTry = 0;
+    (function again() {
+      setTimeout(function () {
+        if (VIEW.glOk()) return;
+        if (VIEW.glRetry()) { log({ e: 'gl', v: 'auto-ok' }); glRedraw(); return; }
+        if (++glTry < 2) again(); else glNotice();
+      }, glTry ? 2000 : 800);
+    })();
+  }
   AUDIO.setOn('se', save.se);
   AUDIO.setOn('bgm', save.bgm);
   $('ver').textContent = 'ROBOTS CODE ' + VERSION;
