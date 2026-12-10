@@ -154,19 +154,34 @@ var VIEW = (function () {
   /* ---------- 初期化 ---------- */
   var magmaMat = null, ghostMat = null, ghostLine = null;
   // 3Dの表示を作る。Safari などで、タブをたくさん開いていると作れないことがある（そのときは false を返す。止まらないようにする）
-  var glCanvas = null;
+  // 一度うまく作れなかった canvas は、同じこわれた中身を返しつづける（Safari）。作りなおすときは新しい canvas に取りかえる
+  var glCanvas = null, glTried = false, canvasCb = null;
+  function freshCanvas() {
+    var nc = glCanvas.cloneNode(false);
+    glCanvas.parentNode.replaceChild(nc, glCanvas);
+    glCanvas = nc; bindGestures(nc);
+    if (canvasCb) canvasCb(nc);
+  }
   function makeRenderer() {
     if (renderer) return true;
+    if (glTried) freshCanvas();
+    glTried = true;
     try {
       var r = new T.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: false, powerPreference: 'default' });
       r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       r.outputColorSpace = T.SRGBColorSpace;
+      if (r.getContext().isContextLost()) { try { r.dispose(); } catch (x) {} throw new Error('lost'); }
       renderer = r; lastW = lastH = -1;
       return true;
     } catch (e) { renderer = null; return false; }
   }
   function glOk() { return !!renderer; }
+  // 作れているが、中身がなくなったまま（もどってこない）か
+  function glLost() { try { return !!renderer && renderer.getContext().isContextLost(); } catch (e) { return true; } }
   function glRetry() { var ok = makeRenderer(); if (ok) { resize(); kick(300); } return ok; }
+  // 中身がなくなった3Dの表示をすてて、新しい canvas で作りなおす
+  function glReset() { try { if (renderer) renderer.dispose(); } catch (e) {} renderer = null; return glRetry(); }
+  function onCanvas(cb) { canvasCb = cb; }
   // ページをはなれるときは3Dの表示を返す（Safari で読みこみなおしをくり返すと、たまって作れなくなるのをふせぐ）
   function glRelease() { try { if (renderer) { renderer.dispose(); renderer.forceContextLoss(); } } catch (e) {} }
   function init(canvas) {
@@ -1640,7 +1655,7 @@ var VIEW = (function () {
   window.addEventListener('resize', function () { setTimeout(resize, 60); });
 
   return {
-    init: init, glOk: glOk, glRetry: glRetry, glRelease: glRelease, setHost: setHost, resize: resize, build: build, play: play, rotate: rotate,
+    init: init, glOk: glOk, glLost: glLost, glRetry: glRetry, glReset: glReset, glRelease: glRelease, onCanvas: onCanvas, setHost: setHost, resize: resize, build: build, play: play, rotate: rotate,
     setCutaway: setCutaway, isCutaway: isCutaway, celebrate: celebrate, setRobotSkin: setRobotSkin,
     kick: kick, getRobotPos: getRobotPos, fitCamera: fitCamera, stopTitle: stopTitle, setInteractive: setInteractive, resetView: resetView,
     setFocus: setFocus, flashRobot: flashRobot, onTap: onTap, cellInfo: cellInfo, markTap: markTap, clearTap: clearTap
