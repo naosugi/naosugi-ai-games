@@ -109,6 +109,8 @@ i.px svg{width:100%;height:100%;display:block}
 .tab.rc{box-shadow:inset 0 -4px 0 var(--rc)}
 .tab.rc.on{box-shadow:inset 0 -4px 0 var(--rc),0 0 0 3px var(--rc)}
 .tab .rcd{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--rc);margin-right:5px;vertical-align:middle;border:2px solid #fff}
+.blk.nomove{outline:3px dashed #ff4d4d;outline-offset:2px}
+.ex-card b{font-size:15px}
 .pw-card{margin:6px 8px 8px;padding:8px 10px;border-radius:12px;background:rgba(255,211,77,.16);border:1px solid rgba(255,211,77,.5);color:#ffe9a8;font-size:14px;line-height:1.5}
 .pw-card b{font-size:18px;color:#ffd34d}
 .pw-card small{display:block;font-size:12px;color:#e8eefc;opacity:.9}
@@ -5844,12 +5846,12 @@ void main() {
       intro: '関数の中で、その関数自身を呼んでもいい（再帰）。「A(n)：もし n＞0 なら 1歩進んで A(n−1)」。左のはこの数だけ進んで止まろう。'
     },
     {
-      id: '14-2', ch: 14, name: '再帰のうずまき', robot: 'carrier',
+      id: '14-2', ch: 14, name: '再帰のうずまき', robot: 'carrier', stopGoal: true,
       h: ['.......', '.22222.', '.2...2.', '.2.2.2.', '.2.222.', '.2.....', '.2.....', '.......'], start: [1, 6, 0], goal: [3, 3], clear: ['goal'],
       funcs: [{ name: 'A', params: ['n'] }],
       palette: ['fwd', 'right', 'left', 'call'], fpalette: ['fwd', 'right', 'left', 'if', 'call'], conds: ['cmp'], ops: ['+', '-'],
       model: { r0: [['call', 'A', [5]]], A: [['if', ['>', 'n', 0], [['fwd', 'n'], ['right'], ['call', 'A', [['-', 'n', 1]]]]]] },
-      intro: '5、4、3、2、1とみじかくなるうずまき。A(n) の中で「n マス進んで右を向き、A(n−1)」。くり返すを使わずに作ってみよう。'
+      intro: '5、4、3、2、1とみじかくなるうずまき。A(n) の中で「n マス進んで右を向き、A(n−1)」。くり返すを使わずに作ってみよう。ゴールで止まったらクリア。止まる条件を忘れると、A がずっと自分を呼びつづけてしまうよ。'
     },
     {
       id: 'n14a', ch: 14, name: '答えを返す関数', robot: 'weapon', practice: true,
@@ -5880,7 +5882,7 @@ void main() {
       intro: '1、1、2、3、5、8、13…と、前の2つを足してできる数（フィボナッチ数）。F(n) = F(n−1) + F(n−2)。クリスタルは5番目・6番目・7番目だよ。'
     },
     {
-      id: '14-5', ch: 14, name: 'フラクタルの道', robot: 'carrier',
+      id: '14-5', ch: 14, name: 'フラクタルの道', robot: 'carrier', stopGoal: true,
       h: ['............', '.....22.....', '....2222....', '...22..22...', '..222..222..', '.2222..2222.', '............'], start: [1, 5, 1], goal: [10, 5], clear: ['goal'],
       funcs: [{ name: 'K', params: ['n'] }],
       palette: ['fwd', 'right', 'left', 'call'], fpalette: ['fwd', 'right', 'left', 'if', 'call'], conds: ['cmp'], ops: ['+', '-'],
@@ -5888,13 +5890,13 @@ void main() {
       intro: '小さな形の中に、同じ形がまた入っている道（フラクタル）。K(0) は1歩、K(n) は「K(n−1)・左・K(n−1)・右・K(n−1)・右・K(n−1)・左・K(n−1)」。K(2) で進もう。'
     },
     {
-      id: '14-6', ch: 14, name: 'チャレンジ：2倍のうずまき', robot: 'weapon', challenge: true,
+      id: '14-6', ch: 14, name: 'チャレンジ：2倍のうずまき', robot: 'weapon', challenge: true, stopGoal: true,
       h: ['.......', '.22222.', '.....2.', '...2.2.', '...222.', '.......'], start: [1, 1, 1], goal: [3, 3], clear: ['goal'],
       rocks: [[5, 1, 16, 1], [5, 4, 8, 1], [3, 4, 4, 1], [3, 3, 2, 1]],
-      funcs: [{ name: 'A', params: ['n'] }, { name: 'P', params: ['n'] }], fcalls: ['P'],
+      funcs: [{ name: 'A', params: ['n'] }, { name: 'P', params: ['n'], palette: ['if', 'ret', 'call'] }], fcalls: ['P'],
       palette: ['fwd', 'right', 'left', 'attack', 'call'], wpalette: ['energy'], fpalette: ['fwd', 'right', 'left', 'attack', 'if', 'ret', 'call'], conds: ['cmp'], toks: ['@dist'], ops: ['+', '-', '×'],
       model: { r0: [['call', 'A', [4]]], A: [['if', ['>', 'n', 0], [['attack'], ['fwd', 'n'], ['right'], ['call', 'A', [['-', 'n', 1]]]]]], P: [['if', ['=', 'n', 0], [['ret', 1]]], ['ret', ['×', 2, ['call', 'P', [['-', 'n', 1]]]]]], weapon: [['energy', '+', ['call', 'P', ['@dist']]]] },
-      intro: 'チャレンジ！ うずまきの曲がり角にクリスタル。数は「2を、クリスタルまでのきょりの数だけかけた数」（きょり3なら 2×2×2）。うずまきも、2倍の計算も、再帰で作ろう。'
+      intro: 'チャレンジ！ うずまきの曲がり角にクリスタル。数は「2を、クリスタルまでのきょりの数だけかけた数」（きょり3なら 2×2×2）。うずまきも、2倍の計算も、再帰で作ろう。P は答えを返す関数なので、動くブロックは入れられない。ゴールで止まったらクリア。'
     },
     /* ---------- おまけ 15 AIラボ ---------- */
     {
@@ -6815,7 +6817,7 @@ void main() {
     noPanel: '前に暗号のパネルがない',
     noDim: 'ここでは4次元の移動ができない',
     divZero: '0では割れない（答えは0にしたよ）',
-    exprMove: '式の中の関数では、ロボットは動けない',
+    exprMove: '答えを返す関数（式の中で使う関数）の中では、ロボットは動けない。動くブロックを外そう',
     enemyHit: '敵にぶつかった',
     enemyReach: '敵にきょてんまで来られてしまった',
     noPoints: 'ポイントが足りない',
@@ -6829,7 +6831,7 @@ void main() {
     tooMuch: '1回にためられるエネルギーの数をこえた（減らして、ためたよ）',
     crash: 'ロボットどうしがぶつかった',
     stunned: 'しびれて動けない',
-    deep: '関数の呼び出しが深すぎる',
+    deep: '関数の呼び出しが深すぎる（終わる条件がないかも）',
     noTries: 'ためせる回数をこえてしまった',
     wrongCode: '暗号の答えがちがった',
     incomplete: 'プログラムが終わったけど、まだクリアしていない',
@@ -6844,7 +6846,7 @@ void main() {
     limit: 'くり返しが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
-  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, exprMove: 1, tooMuch: 1, noPoints: 1, noTurret: 1, noJar: 1 };
+  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, tooMuch: 1, noPoints: 1, noTurret: 1, noJar: 1 };
 
   /* ---------- 実践モード：コスト・ポイント・タレット ---------- */
   // ブロックのコスト（作るときに払う）。「前に進む 5」も1つ分。くり返しや関数でまとめると安くなる
@@ -7384,9 +7386,15 @@ void main() {
       ctx.frames.pop();
       return 0;
     }
+    // 式の中で呼んだ関数（答えを返す関数）は、ターンを使えない。動くブロックに来たら、そこで止めて知らせる
+    //   （前は 0 を返して続けていたので、なぜうまくいかないか分からなかった）
     function syncCall(ctx, f, args, node) {
       var it = gCall(ctx, f, args, node), r = it.next();
-      if (!r.done) { warnOnce(node, 'exprMove'); return 0; }
+      if (!r.done) {
+        var mv = r.value || node;
+        result = { status: 'fail', code: 'exprMove', reason: REASONS.exprMove, nodeId: mv.id, tab: f, rid: ctx.r && ctx.r.id };
+        throw STOP;
+      }
       return r.value || 0;
     }
     function runWeapon(ctx, tgt) {
@@ -11043,6 +11051,13 @@ var VIEW = (function () {
     return '下のブロックをタップして入れよう';
   }
   // ⚡ビームのタブがなく、強さが決まっているとき（ストーリー・じっせん・対戦）：武器ロボのタブに、いまの強さを出す
+  // 答えを返す関数（式の中で使う関数）のタブ：ターンを使えないので、動くブロックは使えない
+  var MOVE_OPS = { fwd: 1, right: 1, left: 1, jump: 1, pick: 1, drop: 1, place: 1, dig: 1, wait: 1, attack: 1, swap: 1, say: 1, write: 1, wd: 1, until: 1, waitSig: 1, signal: 1 };
+  function exprTab() { var t = G.st && G.tab && tabInfo(G.tab); return !!(t && t.kind === 'func' && (G.st.fcalls || []).indexOf(t.key) >= 0); }
+  function exprCard() {
+    if (!exprTab()) return '';
+    return '<div class="pw-card ex-card">📦 ' + esc(G.tab) + ' は<b>答えを返す関数</b><small>式の中で使うので、すぐに答えを出す。ターンを使えないので、進む・こうげきなどの動くブロックは入れられない（入れると、そこで止まる）</small></div>';
+  }
   function powerCard() {
     var t = tabInfo(G.tab);
     if (!G.st || !G.st.power || t.kind !== 'robot' || t.type !== 'weapon') return '';
@@ -11052,7 +11067,7 @@ var VIEW = (function () {
   }
   function renderProg() {
     var tk0 = tabInfo(G.tab).kind;
-    gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : powerCard()) + renderList(G.prog, null, null);
+    gProg.innerHTML = (tk0 === 'weapon' ? weaponCard() : tk0 === 'turret' ? turretCard() : powerCard() + exprCard()) + renderList(G.prog, null, null);
     var total = SIM.projectBlocks(G.st, G.proj);
     if (G.st.arena) { $('gCount').textContent = (G.rounds && G.rounds.length ? '追加コスト' : 'コスト') + arCost(); renderGoals(); }
     else if (G.st.lesson) $('gCount').textContent = 'ブロック' + total + '個';
@@ -11188,7 +11203,7 @@ var VIEW = (function () {
       if (d.where) inner += whereSelect(n);
       if (d.num) inner += exprField(n.id, 'n', n.n, range(G.st, n.op, tab), 'n') + (n.op === 'fwd' ? '' : '<span class="num">' + d.unit + '</span>');
     }
-    var cls = 'blk op-' + n.op + markCls(n.id) + (G.moving === n.id ? ' moving' : '');
+    var cls = 'blk op-' + n.op + markCls(n.id) + (G.moving === n.id ? ' moving' : '') + (exprTab() && MOVE_OPS[n.op] ? ' nomove' : '');
     if (d.cont) {
       var save0 = MV_IN; if (G.moving === n.id) MV_IN = true;
       var h = '<div class="cont c-' + n.op + (G.moving === n.id ? ' moving' : '') + '"><div class="' + cls + '" data-id="' + n.id + '">' + inner + itbHtml(n.id) + '</div><div class="body">' + renderList(n.body, n.id, 'body') + '</div>';
