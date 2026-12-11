@@ -111,6 +111,18 @@ i.px svg{width:100%;height:100%;display:block}
 .tab .rcd{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--rc);margin-right:5px;vertical-align:middle;border:2px solid #fff}
 .blk.nomove{outline:3px dashed #ff4d4d;outline-offset:2px}
 .ex-card b{font-size:15px}
+.mkc{position:relative}
+.mkc .fl{position:absolute;top:2px;right:2px;min-width:16px;padding:0 3px;border-radius:5px;background:#c9772a;color:#fff;font-size:11px;font-weight:900;line-height:16px;box-shadow:0 2px 0 #7a4413}
+.mkc.void.hasfl{background:repeating-linear-gradient(45deg,#2a2f3a 0 6px,#3a3f4a 6px 12px)}
+.mks-new{display:flex;gap:8px;margin:6px 0}
+.mks-new input{flex:1;min-width:0;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid #b9c3d9}
+.mks-list{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.mks-row{display:flex;align-items:center;gap:6px;background:#f2f5fb;color:#13204a;border-radius:12px;padding:6px 8px}
+.mks-row .mks-n{flex:1;min-width:0}
+.mks-row .mks-n b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mks-row .mks-n small{font-size:11px;color:#667}
+.mks-row .btn{padding:6px 8px;font-size:13px}
+.mks-row .btn:not(.primary){color:#fff}
 .pw-card{margin:6px 8px 8px;padding:8px 10px;border-radius:12px;background:rgba(255,211,77,.16);border:1px solid rgba(255,211,77,.5);color:#ffe9a8;font-size:14px;line-height:1.5}
 .pw-card b{font-size:18px;color:#ffd34d}
 .pw-card small{display:block;font-size:12px;color:#e8eefc;opacity:.9}
@@ -538,6 +550,7 @@ ul.help li{margin:2px 0}
     <button class="btn icon" id="mkBack" aria-label="ステージ一覧へ">◀</button>
     <div class="ttl">🛠 ステージを作る</div>
     <div class="sp"></div>
+    <button class="btn" id="mkSlots">💾 保存</button>
     <button class="btn" id="mkCopy">📋 コード</button>
     <button class="btn" id="mkLoad">📥 読みこむ</button>
   </div>
@@ -7063,6 +7076,8 @@ void main() {
       }
     }
     (st.extra || []).forEach(function (e) { if (e[3] === 'air') delete w.blocks[K(e[0], e[1], e[2])]; else w.blocks[K(e[0], e[1], e[2])] = e[3]; });
+    // 浮いているブロックのあるマス（自分で作るステージ）：上に置く物やロボットは、いちばん上のブロックの上に乗せる
+    if (st.floatTop) (st.extra || []).forEach(function (e) { if (e[3] !== 'air' && e[1] + 1 > w.heights[e[2]][e[0]]) w.heights[e[2]][e[0]] = e[1] + 1; });
     function top(x, z) { var h = w.heights[z][x]; return h < 0 ? 0 : h; }
     w.top = top;
     (st.cargos || []).forEach(function (c, i) { w.cargos.push({ id: i, x: c[0], y: c[3] != null ? c[3] : top(c[0], c[1]), z: c[1], num: c[2] }); });
@@ -13250,7 +13265,7 @@ var VIEW = (function () {
   var LS_MAKER = 'robocode_maker';
   function defMaker() {
     var h = []; for (var z = 0; z < 6; z++) { h.push([]); for (var x = 0; x < 6; x++) h[z].push(1); }
-    return { v: 1, w: 6, d: 6, h: h, start: [0, 5, 0], goal: [5, 0], cargos: [], targets: [], rocks: [], enemies: [], robot: 'carrier', inv: 4, hp: 6, et: 'normal', skin: 'grass' };
+    return { v: 1, w: 6, d: 6, h: h, start: [0, 5, 0], goal: [5, 0], cargos: [], targets: [], rocks: [], enemies: [], floats: [], robot: 'carrier', inv: 4, hp: 6, et: 'normal', skin: 'grass', name: '' };
   }
   // 作ったステージの形をととのえる（形のちがうところは、はじめの値にもどす）
   function cleanMaker(m) {
@@ -13272,12 +13287,53 @@ var VIEW = (function () {
     d.inv = n(m.inv, 0, 99, 4); d.hp = n(m.hp, 1, 99, 6);
     if (typeof m.et === 'string') d.et = m.et;
     if (typeof m.skin === 'string') d.skin = m.skin;
+    // 浮いているブロック [x, z, y]（y はブロックの下の段。地面より上、9段まで）
+    var seen = {};
+    d.floats = (Array.isArray(m.floats) ? m.floats : []).filter(function (f) {
+      if (!inside(f) || typeof f[2] !== 'number' || f[2] < 0 || f[2] > 9) return false;
+      var k = f[0] + ',' + f[1]; if (seen[k]) return false; seen[k] = 1; return true;
+    }).map(function (f) { return [f[0], f[1], Math.floor(f[2])]; });
+    if (typeof m.name === 'string') d.name = m.name.slice(0, 20);
     return d;
   }
   var MK = (function () { try { return cleanMaker(JSON.parse(localStorage.getItem(LS_MAKER) || 'null')); } catch (e) {} return defMaker(); })();
   var mkTool = 'up';
   function saveMaker() { try { localStorage.setItem(LS_MAKER, JSON.stringify(MK)); } catch (e) {} }
-  var MK_TOOLS = [['up', '⬆ 高く'], ['down', '⬇ 低く'], ['void', '⬛ あな'], ['robot', '🤖 ロボット'], ['goal', '🏁 ゴール'], ['cargo', '📦 荷物'], ['target', '🎯 置き場'], ['rock', '💎 クリスタル'], ['enemy', '👾 敵'], ['erase', '🧽 消す']];
+  // 作ったステージをいくつも取っておく（robocode_maker_slots：[{ n: 名前, t: 保存した時刻, m: ステージ }]、30こまで）
+  var LS_MKSLOTS = 'robocode_maker_slots', MK_SLOT_MAX = 30;
+  function mkSlots() {
+    try { var a = JSON.parse(localStorage.getItem(LS_MKSLOTS) || '[]'); if (Array.isArray(a)) return a.filter(function (x) { return isObj(x) && isObj(x.m); }).slice(0, MK_SLOT_MAX); } catch (e) {}
+    return [];
+  }
+  function mkSlotsSave(a) { try { localStorage.setItem(LS_MKSLOTS, JSON.stringify(a)); return true; } catch (e) { toast('保存できなかった（いっぱいかも）'); return false; } }
+  function mkDate(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function openMkSlots() {
+    var a = mkSlots(), h = '<h3>💾 作ったステージ</h3>';
+    h += '<div class="mks-new"><input id="mksName" maxlength="20" placeholder="名前（例：ジャンプの道）" value="' + esc(MK.name || '') + '"><button class="btn primary" data-act="mksAdd">いまのを保存</button></div>';
+    h += '<p class="small">' + a.length + ' / ' + MK_SLOT_MAX + 'こ。「よびだす」と、いま作っているステージとおきかわるよ（先に保存しておこう）。</p><div class="mks-list">';
+    if (!a.length) h += '<p class="small" style="opacity:.8">まだ保存したステージはないよ。</p>';
+    a.forEach(function (x, i) {
+      h += '<div class="mks-row"><div class="mks-n"><b>' + esc(x.n || ('ステージ' + (i + 1))) + '</b><small>' + mkDate(x.t || 0) + '　' + (x.m.w || 6) + '×' + (x.m.d || 6) + '</small></div>' +
+        '<button class="btn primary" data-mks="load" data-i="' + i + '">よびだす</button><button class="btn" data-mks="over" data-i="' + i + '">上書き</button><button class="btn" data-mks="del" data-i="' + i + '">消す</button></div>';
+    });
+    h += '</div><div class="mrow"><button class="btn" data-act="close">とじる</button></div>';
+    modal(h);
+    modalActs.close = closeModal;
+    modalActs.mksAdd = function () {
+      var a = mkSlots(); if (a.length >= MK_SLOT_MAX) { toast(MK_SLOT_MAX + 'こまで。いらないものを消してね'); return; }
+      MK.name = ($('mksName').value || '').trim().slice(0, 20) || ('ステージ' + (a.length + 1));
+      a.unshift({ n: MK.name, t: Date.now(), m: JSON.parse(JSON.stringify(MK)) });
+      if (mkSlotsSave(a)) { saveMaker(); AUDIO.sfx('ok'); toast('「' + MK.name + '」を保存したよ'); openMkSlots(); renderMaker(); }
+    };
+    $('mbox').onclick = function (e) {
+      var b = e.target.closest('[data-mks]'); if (!b) return;
+      var a = mkSlots(), i = +b.dataset.i, x = a[i]; if (!x) return;
+      if (b.dataset.mks === 'load') { MK = cleanMaker(x.m); MK.name = x.n || MK.name; saveMaker(); closeModal(); renderMaker(); AUDIO.sfx('ok'); toast('「' + (x.n || '') + '」をよびだしたよ'); }
+      else if (b.dataset.mks === 'over') { if (!confirmTwice('mksOver' + i)) return; MK.name = x.n; x.m = JSON.parse(JSON.stringify(MK)); x.t = Date.now(); if (mkSlotsSave(a)) { saveMaker(); toast('上書きしたよ'); openMkSlots(); } }
+      else if (b.dataset.mks === 'del') { if (!confirmTwice('mksDel' + i)) return; a.splice(i, 1); if (mkSlotsSave(a)) { toast('消したよ'); openMkSlots(); } }
+    };
+  }
+  var MK_TOOLS = [['up', '⬆ 高く'], ['down', '⬇ 低く'], ['void', '⬛ あな'], ['float', '🟫 うくブロック'], ['robot', '🤖 ロボット'], ['goal', '🏁 ゴール'], ['cargo', '📦 荷物'], ['target', '🎯 置き場'], ['rock', '💎 クリスタル'], ['enemy', '👾 敵'], ['erase', '🧽 消す']];
   // ステージを作るは最初から開いている。全部のロボット・ブロック・置ける物が使える。まだ習っていないものには、何章で習うかを出す
   function makerOpen() { return true; }
   // それぞれのものを、本編の何章で初めて使うか
@@ -13349,8 +13405,8 @@ var VIEW = (function () {
       else if (mkFind(MK.targets, x, z) >= 0) o = '🎯';
       else if (mkFind(MK.rocks, x, z) >= 0) o = '💎' + MK.rocks[mkFind(MK.rocks, x, z)][2];
       else if (mkFind(MK.enemies, x, z) >= 0) o = (ZUKAN.filter(function (q) { return q.t === MK.enemies[mkFind(MK.enemies, x, z)][2]; })[0] || ZUKAN[0]).ic;
-      var light = 92 - Math.min(9, v) * 6;
-      h += '<button class="mkc' + (v < 0 ? ' void' : '') + '" data-x="' + x + '" data-z="' + z + '" style="' + (v < 0 ? '' : 'background:hsl(105,45%,' + light + '%)') + '"><span class="o">' + o + '</span>' + (v < 0 ? '' : v) + '</button>';
+      var light = 92 - Math.min(9, v) * 6, fi = mkFind(MK.floats, x, z), fl = fi >= 0 ? '<span class="fl">' + (MK.floats[fi][2] + 1) + '</span>' : '';
+      h += '<button class="mkc' + (v < 0 ? ' void' : '') + (fi >= 0 ? ' hasfl' : '') + '" data-x="' + x + '" data-z="' + z + '" style="' + (v < 0 ? '' : 'background:hsl(105,45%,' + light + '%)') + '"><span class="o">' + o + '</span>' + fl + (v < 0 ? '' : v) + '</button>';
     }
     g.innerHTML = h;
     function sel(id, val, opts) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
@@ -13361,7 +13417,7 @@ var VIEW = (function () {
       '<label>置けるブロック ' + sel('mkI', MK.inv, [0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map(function (n) { return [n, n]; })) + '</label>' +
       (A.tools.rock ? '<label>クリスタルの数 ' + sel('mkH', MK.hp, [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 20].map(function (n) { return [n, n]; })) + '</label>' : '') +
       '<label>敵 ' + sel('mkE', MK.et, ZUKAN.filter(function (q) { return q.t !== 'sapper'; }).map(function (q) { var c = chTag(L, 'enemies', q.t); return [q.t, q.ic + q.name + (c ? '（' + c + '章）' : '')]; })) + '</label>' +
-      '<p class="small mkhelp">どうぐをえらんで、マスをタップ。「▶ 遊ぶ」で自分のステージをためせるよ。まだ習っていないロボットやブロックも使える。</p>' +
+      '<p class="small mkhelp">どうぐをえらんで、マスをタップ。「▶ 遊ぶ」で自分のステージをためせるよ。まだ習っていないロボットやブロックも使える。🟫 うくブロックは、タップするたびに1段ずつ高くなる（オレンジの数字がブロックの上の高さ）。下をくぐったり、あなの上に橋をかけたりできるよ。</p>' +
       (function () { var ny = mkNotYet(L); return ny.length ? '<p class="small mkhelp mknot"><b>まだ習っていないもの</b>（本編の何章で習うか）<br>' + ny.map(function (x) { return esc(x[1]) + ' <b>' + x[0] + '章</b>'; }).join('・') + '</p>' : ''; })() +
       '<label>景色 ' + sel('mkS', MK.skin, [['grass', '草原'], ['forest', '森'], ['volcano', '火山'], ['village', '村'], ['desert', 'さばく'], ['snow', '雪山'], ['factory', '工場'], ['sky', '空の島'], ['ocean', '海'], ['castle', '城'], ['space', '宇宙']]) + '</label>';
   }
@@ -13377,8 +13433,16 @@ var VIEW = (function () {
     var isStart = MK.start[0] === x && MK.start[1] === z;
     if (mkTool === 'up') MK.h[z][x] = Math.min(9, v < 0 ? 1 : v + 1);
     else if (mkTool === 'down') MK.h[z][x] = Math.max(1, v - 1);
-    else if (mkTool === 'void') { if (isStart) { toast('ロボットのいる場所はあなにできないよ'); return; } MK.h[z][x] = -1; clearAt(); }
-    else if (v < 0) { toast('あなの上には置けないよ'); return; }
+    else if (mkTool === 'void') { if (isStart && mkFind(MK.floats, x, z) < 0) { toast('ロボットのいる場所はあなにできないよ'); return; } MK.h[z][x] = -1; clearAt(); }
+    else if (mkTool === 'float') {
+      // タップするたびに1段ずつ上げる。いちばん上（9段）の次は消える。地面とのあいだは1段以上あける（あなの上なら地面と同じ高さから）
+      var fi = mkFind(MK.floats, x, z), base = v < 0 ? 0 : v + 1;
+      if (fi < 0) MK.floats.push([x, z, Math.min(9, base)]);
+      else if (MK.floats[fi][2] >= 9) MK.floats.splice(fi, 1);
+      else MK.floats[fi][2]++;
+      if (fi < 0 && base > 9) { toast('ここは高すぎて、上にうかせられないよ'); MK.floats.pop(); return; }
+    }
+    else if (v < 0 && mkFind(MK.floats, x, z) < 0) { toast('あなの上には置けないよ'); return; }
     else if (mkTool === 'robot') { if (isStart) MK.start[2] = (MK.start[2] + 1) % 4; else { clearAt(); MK.start = [x, z, MK.start[2]]; } }
     else if (isStart && mkTool !== 'erase') { toast('ロボットの場所には置けないよ（もう一度🤖でタップすると向きがかわる）'); return; }
     else if (mkTool === 'goal') { clearAt(); MK.goal = [x, z]; }
@@ -13386,7 +13450,8 @@ var VIEW = (function () {
     else if (mkTool === 'target') { clearAt(); MK.targets.push([x, z]); }
     else if (mkTool === 'rock') { clearAt(); MK.rocks.push([x, z, MK.hp]); }
     else if (mkTool === 'enemy') { clearAt(); MK.enemies.push([x, z, MK.et]); }
-    else if (mkTool === 'erase') clearAt();
+    else if (mkTool === 'erase') { var fe = mkFind(MK.floats, x, z); if (fe >= 0 && !(MK.goal && MK.goal[0] === x && MK.goal[1] === z) && [MK.cargos, MK.targets, MK.rocks, MK.enemies].every(function (l) { return mkFind(l, x, z) < 0; })) MK.floats.splice(fe, 1); else clearAt(); }
+    if ((mkTool === 'up' || mkTool === 'down') && mkFind(MK.floats, x, z) >= 0) { var ff = MK.floats[mkFind(MK.floats, x, z)]; if (ff[2] <= MK.h[z][x]) ff[2] = MK.h[z][x] + 1; if (ff[2] > 9) MK.floats.splice(mkFind(MK.floats, x, z), 1); }
     AUDIO.sfx('tap'); saveMaker(); renderMaker();
   });
   $('mkOpts').addEventListener('change', function (e) {
@@ -13396,7 +13461,7 @@ var VIEW = (function () {
       for (var z = 0; z < nd; z++) { h.push([]); for (var x = 0; x < nw; x++) h[z].push(MK.h[z] && MK.h[z][x] != null ? MK.h[z][x] : 1); }
       MK.h = h; MK.w = nw; MK.d = nd;
       function inside(p) { return p[0] < nw && p[1] < nd; }
-      MK.cargos = MK.cargos.filter(inside); MK.targets = MK.targets.filter(inside); MK.rocks = MK.rocks.filter(inside); MK.enemies = MK.enemies.filter(inside);
+      MK.cargos = MK.cargos.filter(inside); MK.targets = MK.targets.filter(inside); MK.rocks = MK.rocks.filter(inside); MK.enemies = MK.enemies.filter(inside); MK.floats = MK.floats.filter(inside);
       if (MK.goal && !inside(MK.goal)) MK.goal = null;
       if (!inside(MK.start)) MK.start = [0, 0, MK.start[2]];
     }
@@ -13432,8 +13497,10 @@ var VIEW = (function () {
       conds: ['wallF', 'holeF', 'pathF', 'cargoF', 'carry', 'enemyF', 'rockF', 'safeF', 'atGoal', 'enemyLeft', 'cmp'], vals: ['hp', 'energy', 'x', 'z'],
       vars: ['apple', 'banana', 'grape'], toks: ['apple', 'banana', 'grape', '@x', '@z', '@hp', '@energy'], ops: ['+', '-', '×', '÷', '%'],
       wheres: ['front', 'below', 'above'], ranges: { energy: [1, 9], wrep: [1, 9], rep: [1, 20] },
+      extra: MK.floats.map(function (f) { return [f[0], f[2], f[1], 'wood']; }), floatTop: true,
       model: [], intro: '自分で作ったステージ。どんなプログラムでクリアできるかな？'
     };
+    if (MK.name) st.name = MK.name;
     // ここまでに習ったものだけにする
     st.palette = st.palette.filter(has);
     st.fpalette = st.fpalette.filter(has);
@@ -13453,6 +13520,7 @@ var VIEW = (function () {
     AUDIO.sfx('tap'); openStage(st);
   });
   $('mkClear').addEventListener('click', function () { if (!confirmTwice('mkClear')) return; MK = defMaker(); saveMaker(); renderMaker(); });
+  $('mkSlots').addEventListener('click', function () { AUDIO.sfx('tap'); openMkSlots(); });
   $('mkBack').addEventListener('click', function () { AUDIO.sfx('tap'); showSolo(); });
   function mkCode() { return 'RC1:' + btoa(unescape(encodeURIComponent(JSON.stringify(MK)))); }
   $('mkCopy').addEventListener('click', function () {
