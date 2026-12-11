@@ -401,6 +401,13 @@ ul.help li{margin:2px 0}
 .mk-tools .btn{flex:0 0 auto;padding:8px 10px;font-size:13px;white-space:nowrap}
 .mk-tools .btn.on{background:var(--yellow);color:#3a2400}
 .mk-wrap{padding:0 10px;display:flex;justify-content:center}
+#mkView{display:none;position:relative;border-radius:14px;margin:0 10px;background:rgba(0,0,0,.18)}
+.mkv-hint{position:absolute;left:8px;bottom:6px;font-size:11px;color:#fff;opacity:.75;z-index:4;pointer-events:none}
+#scMake.mk3d #mkView{display:block;height:min(58vh,520px)}
+#scMake.mk3d:not(.mkwide) .mk-wrap{display:none}
+#scMake.mkwide .mk-main{display:flex;gap:10px;align-items:flex-start;padding:0 10px}
+#scMake.mkwide .mk-wrap{flex:1;padding:0}
+#scMake.mkwide #mkView{flex:1;margin:0;height:auto;aspect-ratio:1/1;max-height:70vh}
 #mkGrid{display:grid;gap:3px;width:min(100%,460px)}
 .mkc{aspect-ratio:1;border-radius:6px;font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;color:#10204a;position:relative;padding:0}
 .mkc .o{font-size:17px}
@@ -555,9 +562,10 @@ ul.help li{margin:2px 0}
     <button class="btn" id="mkLoad">📥 読みこむ</button>
   </div>
   <div class="mk-tools" id="mkTools"></div>
-  <div class="mk-wrap"><div id="mkGrid"></div></div>
+  <div class="mk-main"><div class="mk-wrap"><div id="mkGrid"></div></div><div id="mkView"><span class="mkv-hint">指でなぞると回せる</span></div></div>
   <div class="mk-opts" id="mkOpts"></div>
   <div class="mk-foot">
+    <button class="btn" id="mk3dBtn">👀 立体で見る</button>
     <button class="btn green" id="mkPlay">▶ 遊ぶ</button>
     <button class="btn" id="mkClear">🗑 全部消す</button>
   </div>
@@ -10487,6 +10495,7 @@ var VIEW = (function () {
   function show(name) {
     screen = name;
     ['scTitle', 'scSolo', 'scStory', 'scSelect', 'scGame', 'scMake', 'scArena', 'scParty'].forEach(function (id) { $(id).classList.toggle('hidden', id !== name); });
+    canvas.style.zIndex = '';
     canvas.style.visibility = name === 'scSelect' || name === 'scMake' || name === 'scArena' || name === 'scParty' || name === 'scSolo' || name === 'scStory' ? 'hidden' : 'visible';
     VIEW.setInteractive(name === 'scGame');
     $('ver').classList.toggle('hidden', name === 'scGame' || name === 'scMake');
@@ -13282,7 +13291,7 @@ var VIEW = (function () {
     d.goal = m.goal === null ? null : inside(m.goal) ? [m.goal[0], m.goal[1]] : null;
     ['cargos', 'targets', 'rocks', 'enemies'].forEach(function (k) { d[k] = Array.isArray(m[k]) ? m[k].filter(inside) : []; });
     d.rocks.forEach(function (r) { if (typeof r[2] !== 'number') r[2] = 6; });
-    d.enemies.forEach(function (e) { if (typeof e[2] !== 'string') e[2] = 'normal'; });
+    d.enemies.forEach(function (e) { if (typeof e[2] !== 'string') e[2] = 'normal'; e[3] = typeof e[3] === 'number' && e[3] >= 0 && e[3] <= 3 ? Math.floor(e[3]) : 0; });
     d.robot = { carrier: 1, builder: 1, weapon: 1 }[m.robot] ? m.robot : 'carrier';
     d.inv = n(m.inv, 0, 99, 4); d.hp = n(m.hp, 1, 99, 6);
     if (typeof m.et === 'string') d.et = m.et;
@@ -13387,6 +13396,35 @@ var VIEW = (function () {
     AUDIO.playBgm('grass');
     renderMaker();
   }
+  // 作っているステージを立体で見る。横長の画面では図のとなりにいつも出す。縦長の画面では「👀 立体で見る」で切りかえる
+  //   3Dの描き場所はゲームと同じ canvas を使い回す（Safari で3Dの画面をふやさないため）
+  var mk3d = false, mk3dTm = 0;
+  function mkWide() { return window.matchMedia && window.matchMedia('(min-width: 860px) and (min-aspect-ratio: 1/1)').matches; }
+  function mk3dOn() { return screen === 'scMake' && (mkWide() || mk3d); }
+  function mkView() {
+    var on = mk3dOn();
+    $('scMake').classList.toggle('mk3d', on);
+    $('scMake').classList.toggle('mkwide', mkWide());
+    $('mk3dBtn').classList.toggle('hidden', mkWide());
+    $('mk3dBtn').textContent = mk3d ? '🗺 図にもどる' : '👀 立体で見る';
+    if (!on) { canvas.style.zIndex = ''; canvas.style.visibility = 'hidden'; VIEW.setInteractive(false); return; }
+    if (!glReady()) return;
+    canvas.style.zIndex = '3'; canvas.style.visibility = 'visible';
+    VIEW.setInteractive(true);
+    clearTimeout(mk3dTm);
+    mk3dTm = setTimeout(function () {
+      if (!mk3dOn()) return;
+      try {
+        var st = makerStage(), w = SIM.load(st);
+        VIEW.setRobotTags([]);
+        VIEW.setHost($('mkView'));
+        VIEW.build(st, w, { skin: MK.skin });
+      } catch (e) { log({ e: 'error', v: 'mk3d ' + String(e && e.message).slice(0, 80) }); }
+    }, 60);
+  }
+  $('scMake').addEventListener('scroll', function () { if (mk3dOn()) VIEW.setHost($('mkView')); });
+  window.addEventListener('resize', function () { if (screen === 'scMake') mkView(); });
+  $('mk3dBtn').addEventListener('click', function () { AUDIO.sfx('tap'); mk3d = !mk3d; mkView(); });
   function renderMaker() {
     var L = learned(), A = mkAllowed(L);
     if ((MK.robot === 'builder' && !A.builder) || (MK.robot === 'weapon' && !A.weapon)) MK.robot = 'carrier';
@@ -13404,7 +13442,7 @@ var VIEW = (function () {
       else if (mkFind(MK.cargos, x, z) >= 0) o = '📦';
       else if (mkFind(MK.targets, x, z) >= 0) o = '🎯';
       else if (mkFind(MK.rocks, x, z) >= 0) o = '💎' + MK.rocks[mkFind(MK.rocks, x, z)][2];
-      else if (mkFind(MK.enemies, x, z) >= 0) o = (ZUKAN.filter(function (q) { return q.t === MK.enemies[mkFind(MK.enemies, x, z)][2]; })[0] || ZUKAN[0]).ic;
+      else if (mkFind(MK.enemies, x, z) >= 0) { var en0 = MK.enemies[mkFind(MK.enemies, x, z)]; o = (ZUKAN.filter(function (q) { return q.t === en0[2]; })[0] || ZUKAN[0]).ic + arrows[en0[3] || 0]; }
       var light = 92 - Math.min(9, v) * 6, fi = mkFind(MK.floats, x, z), fl = fi >= 0 ? '<span class="fl">' + (MK.floats[fi][2] + 1) + '</span>' : '';
       h += '<button class="mkc' + (v < 0 ? ' void' : '') + (fi >= 0 ? ' hasfl' : '') + '" data-x="' + x + '" data-z="' + z + '" style="' + (v < 0 ? '' : 'background:hsl(105,45%,' + light + '%)') + '"><span class="o">' + o + '</span>' + fl + (v < 0 ? '' : v) + '</button>';
     }
@@ -13417,9 +13455,10 @@ var VIEW = (function () {
       '<label>置けるブロック ' + sel('mkI', MK.inv, [0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map(function (n) { return [n, n]; })) + '</label>' +
       (A.tools.rock ? '<label>クリスタルの数 ' + sel('mkH', MK.hp, [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 20].map(function (n) { return [n, n]; })) + '</label>' : '') +
       '<label>敵 ' + sel('mkE', MK.et, ZUKAN.filter(function (q) { return q.t !== 'sapper'; }).map(function (q) { var c = chTag(L, 'enemies', q.t); return [q.t, q.ic + q.name + (c ? '（' + c + '章）' : '')]; })) + '</label>' +
-      '<p class="small mkhelp">どうぐをえらんで、マスをタップ。「▶ 遊ぶ」で自分のステージをためせるよ。まだ習っていないロボットやブロックも使える。🟫 うくブロックは、タップするたびに1段ずつ高くなる（オレンジの数字がブロックの上の高さ）。下をくぐったり、あなの上に橋をかけたりできるよ。</p>' +
+      '<p class="small mkhelp">どうぐをえらんで、マスをタップ。「▶ 遊ぶ」で自分のステージをためせるよ。まだ習っていないロボットやブロックも使える。🟫 うくブロックは、タップするたびに1段ずつ高くなる（オレンジの数字がブロックの上の高さ）。下をくぐったり、あなの上に橋をかけたりできるよ。🤖と👾は、もう一度タップすると向きがかわる（たて持ちは前からのこうげきをふせぐ）。</p>' +
       (function () { var ny = mkNotYet(L); return ny.length ? '<p class="small mkhelp mknot"><b>まだ習っていないもの</b>（本編の何章で習うか）<br>' + ny.map(function (x) { return esc(x[1]) + ' <b>' + x[0] + '章</b>'; }).join('・') + '</p>' : ''; })() +
       '<label>景色 ' + sel('mkS', MK.skin, [['grass', '草原'], ['forest', '森'], ['volcano', '火山'], ['village', '村'], ['desert', 'さばく'], ['snow', '雪山'], ['factory', '工場'], ['sky', '空の島'], ['ocean', '海'], ['castle', '城'], ['space', '宇宙']]) + '</label>';
+    mkView();
   }
   $('mkTools').addEventListener('click', function (e) {
     var b = e.target.closest('[data-tool]'); if (!b) return;
@@ -13449,7 +13488,12 @@ var VIEW = (function () {
     else if (mkTool === 'cargo') { clearAt(); MK.cargos.push([x, z]); }
     else if (mkTool === 'target') { clearAt(); MK.targets.push([x, z]); }
     else if (mkTool === 'rock') { clearAt(); MK.rocks.push([x, z, MK.hp]); }
-    else if (mkTool === 'enemy') { clearAt(); MK.enemies.push([x, z, MK.et]); }
+    else if (mkTool === 'enemy') {
+      // もういる敵をタップすると、向きがかわる（たて持ちは前からのこうげきをふせぐので、向きが大事）
+      var ei = mkFind(MK.enemies, x, z);
+      if (ei >= 0 && MK.enemies[ei][2] === MK.et) MK.enemies[ei][3] = ((MK.enemies[ei][3] || 0) + 1) % 4;
+      else { clearAt(); MK.enemies.push([x, z, MK.et, 2]); }
+    }
     else if (mkTool === 'erase') { var fe = mkFind(MK.floats, x, z); if (fe >= 0 && !(MK.goal && MK.goal[0] === x && MK.goal[1] === z) && [MK.cargos, MK.targets, MK.rocks, MK.enemies].every(function (l) { return mkFind(l, x, z) < 0; })) MK.floats.splice(fe, 1); else clearAt(); }
     if ((mkTool === 'up' || mkTool === 'down') && mkFind(MK.floats, x, z) >= 0) { var ff = MK.floats[mkFind(MK.floats, x, z)]; if (ff[2] <= MK.h[z][x]) ff[2] = MK.h[z][x] + 1; if (ff[2] > 9) MK.floats.splice(mkFind(MK.floats, x, z), 1); }
     AUDIO.sfx('tap'); saveMaker(); renderMaker();
@@ -13489,7 +13533,7 @@ var VIEW = (function () {
       start: MK.start.slice(), goal: MK.goal ? MK.goal.slice() : null, robot: MK.robot, inventory: MK.inv,
       cargos: MK.cargos.map(function (c) { return [c[0], c[1]]; }), targets: MK.targets.map(function (c) { return [c[0], c[1]]; }),
       rocks: MK.rocks.map(function (c) { return [c[0], c[1], c[2], 1]; }),
-      enemies: MK.enemies.map(function (c) { return { t: c[2], at: [c[0], c[1]], d: 0 }; }),
+      enemies: MK.enemies.map(function (c) { return { t: c[2], at: [c[0], c[1]], d: c[3] || 0 }; }),
       clear: clear,
       palette: ['fwd', 'right', 'left', 'jump'].concat(MK.robot === 'carrier' ? ['pick', 'drop'] : MK.robot === 'builder' ? ['place', 'dig'] : ['attack']).concat(['wait', 'rep', 'if', 'while', 'until', 'set', 'add', 'call']),
       wpalette: weapon ? ['energy', 'rep', 'if', 'while', 'set', 'add'] : null,
