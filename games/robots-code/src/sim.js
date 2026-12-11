@@ -284,6 +284,8 @@
       }
     }
     (st.extra || []).forEach(function (e) { if (e[3] === 'air') delete w.blocks[K(e[0], e[1], e[2])]; else w.blocks[K(e[0], e[1], e[2])] = e[3]; });
+    // 浮いているブロックのあるマス（自分で作るステージ）：上に置く物やロボットは、いちばん上のブロックの上に乗せる
+    if (st.floatTop) (st.extra || []).forEach(function (e) { if (e[3] !== 'air' && e[1] + 1 > w.heights[e[2]][e[0]]) w.heights[e[2]][e[0]] = e[1] + 1; });
     function top(x, z) { var h = w.heights[z][x]; return h < 0 ? 0 : h; }
     w.top = top;
     (st.cargos || []).forEach(function (c, i) { w.cargos.push({ id: i, x: c[0], y: c[3] != null ? c[3] : top(c[0], c[1]), z: c[1], num: c[2] }); });
