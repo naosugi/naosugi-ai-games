@@ -372,6 +372,19 @@ export function makeAnims(H) {
   const how = {
     title: 'あそびかた',
     shots: [
+      { dur: 6, cap: '', draw: t => { // だれが、なにをする：調査官 →報告→ 母星AI →要約→ 局 →依頼・帰還→ 調査官
+        R(0, 0, PW, PH, '#101624');
+        const c2 = g();
+        c2.save(); c2.translate(96, 42); c2.scale(.55, .55); H.drawHQ(0, 0, t); c2.restore();
+        c2.save(); c2.translate(156, 90); c2.scale(.55, .55); H.drawMother(0, 0, t); c2.restore();
+        me(14, 78, 'normal', 1);
+        c2.save(); c2.translate(66, 118); c2.scale(.42, .42); H.drawLocalAI(0, 0, t); c2.restore();
+        const arrow = (x1, y1, x2, y2, k, col) => { wire(x1, y1, x2, y2, '#3a4660', 0); pulse(x1, y1, x2, y2, k, col, 0); const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L; for (let i = 0; i < 5; i++) { const w = Math.floor(i * .8); for (let j = -w; j <= w; j++) R(Math.round(x2 - ux * i - uy * j * .8), Math.round(y2 - uy * i + ux * j * .8), 1, 1, col); } };
+        const k = (t % 3) / 3;
+        arrow(58, 92, 128, 92, k, '#7fe8ff');          // 報告
+        arrow(146, 70, 114, 48, k, '#ffd76a');         // 要約
+        arrow(78, 48, 42, 74, k, '#9fe28a');           // 依頼・帰還
+      } },
       { dur: 4, cap: '', draw: t => { // 掘る：となりをタップ → 穴がのびる → 光る記録
         const k = t % 4, T = 32, ox = 0, oy = 16;
         const cols = ['#6a5638', '#5a4a34', '#4a3e30', '#3a3228'];
