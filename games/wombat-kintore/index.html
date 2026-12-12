@@ -289,6 +289,7 @@ button,.chip,.dx,.skill,.tab{user-select:none;-webkit-user-select:none}
 .wonbat .rays{position:absolute;width:160vmax;height:160vmax;background:repeating-conic-gradient(rgba(255,255,255,.25) 0 8deg,transparent 8deg 22deg);animation:spin 10s linear infinite}
 .wonbat .rays[hidden],.wonbat [hidden]{display:none}
 .wonbat .btn{position:relative;width:auto;padding:12px 40px;margin-top:22px}
+.btn.sm{white-space:nowrap;flex:none}
 
 </style>
 </head>
@@ -1126,7 +1127,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const header=(title,back)=>`<div class="top">${back?`<a href="#" data-go="${back===true?'home':back}">← もどる</a>`:`<a href="../../trial/">← ゲーム一覧</a>`}<span class="muted">Lv.${SV.level}</span></div>${title?`<h1>${title}</h1>`:''}`;
 document.addEventListener('click',e=>{ if(e.target.closest('.btn,.tab,.chip,.cbtn,.feel button,.skill.pick')) buzz(8);
   const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); ac(); go(g.dataset.go); } });
-function go(scr){ if(scr==='home') home(); else if(scr==='dex') dexScreen(); else if(scr==='skills') skillScreen(); else if(scr==='report') reportScreen(); else if(scr==='settings') settingsScreen(); else if(scr==='pre') preScreen(); else if(scr==='sound') soundScreen(); }
+function go(scr){ if(scr==='home') home(); else if(scr==='dex') dexScreen(); else if(scr==='skills') skillScreen(); else if(scr==='report') reportScreen(); else if(scr==='settings') settingsScreen(); else if(scr==='pre') (loadRun()?resumeSheet():preScreen()); else if(scr==='sound') soundScreen(); }
 
 // ================= レベル =================
 const expNeed=L=>150+12*L;
@@ -1142,6 +1143,7 @@ function home(){
   const st=[...Array(7)].map((_,i)=>{ const d=addDays(ws,i), k=dkey(d), on=wk.some(s=>s.date===k);
     return `<div class="stamp">${'月火水木金土日'[i]}<b class="${on?'on':''} ${k===today()?'today':''} ${on&&k===today()&&just?'pop':''}">${on?'🐾':''}</b></div>`; }).join('');
   const done=SV.sessions.some(s=>s.date===today()&&s.reward);
+  const sr=loadRun(), sri=sr&&runInfo(sr);
   const slot=slotOfNow();
   const line=done?'今日のトレーニングは終わったね。また明日！':days>=SV.goal?`今週の目標は達成ずみ！ ${slot==='夜'?'今夜':'今日'}もやる？`:(slot==='朝'?'おはよう！ ':slot==='夜'?'おつかれさま。 ':'')+pick(COACH_LINES.home);
   const pct=Math.round(SV.exp/expNeed(SV.level)*100);
@@ -1152,10 +1154,12 @@ function home(){
     <div class="bar"><i id="expBar" style="width:0%"></i></div>
     <div class="stat" style="margin-top:10px"><div><b>${days}<small style="font-size:12px">/${SV.goal}</small></b><span>今週の回数</span></div><div><b>${dexCount()}</b><span>図鑑 /${TOTAL_DEX}</span></div><div><b>${SV.sessions.filter(rewarded).length}</b><span>累計の回数</span></div></div>
     <div class="stamps">${st}</div></div>
+  ${sr?`<div class="card row" style="justify-content:space-between;padding:8px 12px"><span class="small">⏸ 途中のトレーニングあり（${sri.when}・${sri.where}）${sri.other?'<br>日付が変わっています':''}</span><button class="btn sm sub" id="clrRun">消す</button></div>`:''}
   ${SV.sp>0?`<button class="btn acc" id="spBtn">✨ スキルを覚える（あと${SV.sp}回）</button>`:''}
   ${SAVE_OK?'':'<p class="small" style="color:var(--warn)">このブラウザでは記録を保存できないようです。設定のバックアップで記録を書き出してください。</p>'}
   <p class="small" style="text-align:center">ウォンバット☆きんトレ探検隊（試作中）</p>`,
-  {tab:'home',cta:`<button class="btn ${done?'sub':'pulse'}" data-go="pre">${done?'もう一度やる（報酬なし）':'▶ トレーニング開始（約10分）'}</button>`});
+  {tab:'home',cta:sr?`<button class="btn pulse" data-go="pre">▶ 続きから（${sri.where}）</button>`:`<button class="btn ${done?'sub':'pulse'}" data-go="pre">${done?'もう一度やる（報酬なし）':'▶ トレーニング開始（約10分）'}</button>`});
+  const cr=$('#clrRun'); if(cr) cr.onclick=()=>{ modal(`<p><b>途中のトレーニングの記録を消しますか？</b><br>消すと、次は最初からになります。</p><div class="row"><button class="btn sub" id="cN">やめる</button><button class="btn warn" id="cY">消す</button></div>`); $('#cN').onclick=closeModal; $('#cY').onclick=()=>{ clearRun(); closeModal(); toast('途中の記録を消しました'); home(); }; };
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ const e=$('#expBar'); if(e) e.style.width=pct+'%'; }));
   const b=$('#spBtn'); if(b) b.onclick=()=>skillChoice(()=>home());
 }
@@ -1274,9 +1278,38 @@ function preScreen(){
 
 // ================= セッション =================
 let RUN=null;
-function startSession(){
-  const tl=buildTimeline(PLAN.menu); tl.unshift({kind:'ready',dur:3.6});
-  RUN={tl,bi:-1,t0:0,elapsed:0,paused:false,raf:0,timer:0,last:{},log:{reps:{},holds:{},active:0,move:0},startTs:Date.now(),aborted:false};
+// ---- トレーニングの途中保存 ----
+// ブロック（準備運動・休けい・種目…）が切りかわるたびと、一時停止したときに保存する。
+// 続きからは「いまのブロックの最初」から。種目の途中だった場合は、その前の休けい（お手本）からやり直す。
+const RUN_KEY='wbkintore_run_v1';
+function saveRun(){ if(!RUN||RUN.aborted) return; try{
+  const tl=RUN.tl.filter(b=>b.kind!=='ready'); const idx=RUN.tl.slice(0,Math.max(0,RUN.bi)).filter(b=>b.kind!=='ready').length;
+  localStorage.setItem(RUN_KEY,JSON.stringify({v:1,date:today(),savedAt:Date.now(),plan:PLAN,tl,idx,log:RUN.log,startTs:RUN.startTs,az:AZ})); }catch(e){} }
+function loadRun(){ try{ const r=JSON.parse(localStorage.getItem(RUN_KEY)||'null');
+  if(!r||r.v!==1||!Array.isArray(r.tl)||!r.plan) return null;
+  if(r.tl.some(b=>(b.kind==='ex'&&!(EX[b.m.id]&&POSES3[EX[b.m.id].pose]))||(b.kind==='rest'&&!(EX[b.next.id]&&POSES3[EX[b.next.id].pose])))) { clearRun(); return null; } // 種目が変わった古い保存は使わない
+  return r; }catch(e){ return null; } }
+function clearRun(){ try{ localStorage.removeItem(RUN_KEY); }catch(e){} }
+function runInfo(r){ const ex=r.tl.filter(b=>b.kind==='ex').length; const cur=r.tl[r.idx]||{}; const k=cur.kind==='ex'||cur.kind==='rest'?(cur.idx||0)+1:(cur.kind==='cool'?ex:0);
+  const d=new Date(r.savedAt); const when=`${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const where=cur.kind==='warm'?'準備運動':cur.kind==='cool'?'整理運動':`種目 ${k} / ${ex}`; return {when,where,other:r.date!==today()}; }
+function resumeSheet(){ const r=loadRun(); if(!r) return preScreen(); const I=runInfo(r);
+  const m=modal(`<h2 style="margin-top:0">トレーニングの途中です</h2>
+    <div class="kv"><span>保存した時刻</span><b>${I.when}</b></div><div class="kv"><span>ここまで</span><b>${I.where}</b></div>
+    ${I.other?'<p class="small" style="color:var(--warn)">日付が変わっています。続きからやると、今日の分として記録されます。</p>':''}
+    <p class="small">続きからは、いまの運動（種目の途中なら、その前の休けい）からやり直します。</p>
+    <button class="btn" id="rsY">▶ 続きから</button><button class="btn sub" id="rsN">途中の記録を消して最初から</button><button class="btn sub" id="rsC">とじる</button>`);
+  $('#rsY').onclick=()=>{ closeModal(); ac(); resumeRun(r); };
+  $('#rsN').onclick=()=>{ clearRun(); closeModal(); toast('途中の記録を消しました'); preScreen(); };
+  $('#rsC').onclick=()=>{ closeModal(); home(); }; }
+function resumeRun(r){
+  PLAN=r.plan; PLAN.again=SV.sessions.some(s=>s.date===today()&&s.reward); // 日付が変わったら、その日の分として扱う
+  let i=r.idx; if(r.tl[i]&&r.tl[i].kind==='ex'&&i>0&&r.tl[i-1].kind==='rest') i--; i=Math.min(i,r.tl.length-1);
+  AZ=r.az||0; startSession({tl:r.tl,idx:i,log:r.log,startTs:r.startTs});
+}
+function startSession(res){
+  const tl=res?res.tl.slice():buildTimeline(PLAN.menu); const at=res?res.idx:0; tl.splice(at,0,{kind:'ready',dur:3.6});
+  RUN={tl,bi:at-1,skipLog:true,t0:0,elapsed:0,paused:false,raf:0,timer:0,last:{},log:res?res.log:{reps:{},holds:{},active:0,move:0},startTs:res?res.startTs:Date.now(),aborted:false};
   const d=document.createElement('div'); d.id='sess'; d.innerHTML=`<div class="in">
     <div class="row" style="justify-content:space-between"><span class="small" id="sTime"></span><span class="small" id="sStep"></span></div>
     <div class="prog" id="sProg">${tl.filter(b=>b.kind!=='rest'&&b.kind!=='ready').map(()=>'<i></i>').join('')}</div>
@@ -1288,8 +1321,13 @@ function startSession(){
     <div class="ctrl"><button class="cbtn" id="sQuit"><span class="ic">✕</span>やめる</button><button class="cbtn main" id="sPause"><span class="ic">⏸</span>停止</button><button class="cbtn" id="sSkip"><span class="ic">⏭</span>次へ</button></div></div>`;
   document.body.appendChild(d); document.body.style.overflow='hidden';
   $('#sPause').onclick=togglePause; $('#sSkip').onclick=()=>nextBlock(true);
-  $('#sQuit').onclick=()=>{ if(!RUN.paused) togglePause(); modal(`<p>トレーニングをやめますか？ ここまでの運動は記録されますが、経験値はもらえません。</p><div class="row"><button class="btn sub" id="qN">つづける</button><button class="btn warn" id="qY">やめる</button></div>`);
-    $('#qN').onclick=()=>{ closeModal(); togglePause(); }; $('#qY').onclick=()=>{ closeModal(); RUN.aborted=true; finishSession(); }; };
+  $('#sQuit').onclick=()=>{ if(!RUN.paused) togglePause(); modal(`<h2 style="margin-top:0">トレーニングを中断しますか？</h2>
+    <button class="btn" id="qS">あとで続ける（途中を保存）</button>
+    <button class="btn sub" id="qY">ここで終わる（記録だけ・経験値なし）</button>
+    <button class="btn sub" id="qN">つづける</button>`);
+    $('#qN').onclick=()=>{ closeModal(); togglePause(); };
+    $('#qS').onclick=()=>{ saveRun(); closeModal(); endRun(); RUN=null; toast('途中を保存しました'); home(); };
+    $('#qY').onclick=()=>{ closeModal(); RUN.aborted=true; finishSession(); }; };
   // 指でドラッグして見る向きを変える
   const cv=$('#sCv'); let dx=null;
   cv.addEventListener('pointerdown',e=>{ dx=e.clientX; cv.setPointerCapture(e.pointerId); });
@@ -1306,7 +1344,7 @@ function setNum(v,unit,f){ const n=$('#sNum'); if(!n) return; v=String(v); if(n.
 function setMode(m){ const s=$('#sess'); if(s&&s.className!==m) s.className=m; }
 function phaseFlash(){ const p=$('#sPh'); if(!p||REDUCE) return; p.classList.add('flash'); setTimeout(()=>p.classList.remove('flash'),150); }
 function togglePause(){ if(!RUN) return; RUN.paused=!RUN.paused; $('#sPause').innerHTML=RUN.paused?'<span class="ic">▶</span>再開':'<span class="ic">⏸</span>停止'; $('#sCover').hidden=!RUN.paused;
-  if(RUN.paused){ RUN.elapsed+=(performance.now()-RUN.t0)/1000*SPEED; shutUp(); bgmStop(); }
+  if(RUN.paused){ saveRun(); RUN.elapsed+=(performance.now()-RUN.t0)/1000*SPEED; shutUp(); bgmStop(); }
   else { RUN.t0=performance.now(); startBgmFor(RUN.tl[RUN.bi]); } }
 const SPEED=/fast/.test(location.hash)?25:1; // 確認用：#fast で早送り
 const blockT=()=>RUN.paused?RUN.elapsed:RUN.elapsed+(performance.now()-RUN.t0)/1000*SPEED;
@@ -1314,9 +1352,10 @@ function startBgmFor(b){ if(!b) return; if(b.kind==='ex'){ const e=EX[b.m.id]; i
   else if(b.kind==='rest') bgmPlay('rest'); else bgmPlay('home',0.25); }
 function nextBlock(skipped){
   const prev=RUN.tl[RUN.bi];
-  if(prev) logBlock(prev, skipped?blockT():prev.dur);
+  if(prev&&!RUN.skipLog) logBlock(prev, skipped?blockT():prev.dur); RUN.skipLog=false;
   RUN.bi++; RUN.elapsed=0; RUN.t0=performance.now(); RUN.last={};
   const b=RUN.tl[RUN.bi]; if(!b) return finishSession();
+  saveRun();
   startBgmFor(b); shutUp();
   const segs=[...document.querySelectorAll('#sProg i')]; const pi=RUN.tl.slice(0,RUN.bi+1).filter(x=>x.kind!=='rest'&&x.kind!=='ready').length-1;
   segs.forEach((s,i)=>{ s.className=i<pi?'done':(i===pi&&b.kind!=='rest')?'cur':(i===pi?'done':''); });
@@ -1407,6 +1446,7 @@ function loopDraw(){ if(!RUN) return; RUN.raf=requestAnimationFrame(loopDraw); c
 }
 function endRun(){ if(!RUN) return; clearInterval(RUN.timer); cancelAnimationFrame(RUN.raf); shutUp(); bgmStop(); wakeOff(); const s=$('#sess'); if(s) s.remove(); document.body.style.overflow=''; }
 function finishSession(){
+  clearRun();
   const L=RUN.log, aborted=RUN.aborted; const b=RUN.tl[RUN.bi]; if(aborted&&b) logBlock(b,blockT());
   endRun();
   const reward=!PLAN.again&&!aborted;
@@ -1638,6 +1678,7 @@ function settingsScreen(){
   <div class="sw"><span>効果音</span><button class="btn sm ${SV.se?'':'sub'}" id="sS">${SV.se?'ON':'OFF'}</button></div>
   <div class="sw"><span>運動の強さ（自動調整）<br><span class="small">いま：強さ${Math.floor(SV.d)}・キープ${holdFor()}秒・休けい${previewLv(SV.d).rest}秒・経験値${100+lvBonus(SV.d)}</span></span><button class="btn sm sub" id="sD">選び直す</button></div>
   </div>
+  ${loadRun()?`<div class="card sw" style="padding:8px 12px"><span>途中のトレーニング<br><span class="small">${runInfo(loadRun()).when}に保存・${runInfo(loadRun()).where}</span></span><button class="btn sm warn" id="sRun">消す</button></div>`:''}
   <button class="btn sub" data-go="sound">音のチェックをやり直す</button>
   <div class="card"><h3 style="margin-top:0">バックアップ</h3><p class="small">記録はこのブラウザの中に保存されています。ブラウザのデータを消すと記録も消えるので、ときどき書き出しておくと安心です。</p>
   <button class="btn sub" id="bE">記録を書き出す（ファイル）</button>
@@ -1650,13 +1691,14 @@ function settingsScreen(){
   $('#sS').onclick=()=>{ SV.se=!SV.se; save(); settingsScreen(); };
   $('#sVb').onclick=()=>{ SV.vib=SV.vib===false; save(); if(SV.vib) buzz(60); settingsScreen(); };
   $('#sD').onclick=()=>levelScreen(false);
+  if($('#sRun')) $('#sRun').onclick=()=>{ clearRun(); toast('途中の記録を消しました'); settingsScreen(); };
   $('#bE').onclick=()=>{ const blob=new Blob([JSON.stringify(SV,null,1)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`wombat-kintore-${today()}.json`; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); };
   $('#bI').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const s=JSON.parse(r.result); if(!s||s.v!==1||!Array.isArray(s.sessions)) throw 0;
       modal(`<p>読み込んだ記録（トレーニング${s.sessions.length}回・Lv.${s.level}）で、いまの記録を置きかえますか？</p><div class="row"><button class="btn sub" id="iN">やめる</button><button class="btn" id="iY">置きかえる</button></div>`);
       $('#iN').onclick=closeModal; $('#iY').onclick=()=>{ SV=Object.assign(defSave(),s); save(); closeModal(); toast('記録を読み込みました'); home(); };
     }catch(err){ toast('このファイルは読み込めませんでした'); } }; r.readAsText(f); };
   $('#bR').onclick=()=>{ modal(`<p><b>すべての記録を消しますか？</b><br>レベル・図鑑・レポートがすべて消え、元にもどせません。</p><div class="row"><button class="btn sub" id="rN">やめる</button><button class="btn warn" id="rY">消す</button></div>`);
-    $('#rN').onclick=closeModal; $('#rY').onclick=()=>{ SV=defSave(); save(); closeModal(); home(); }; };
+    $('#rN').onclick=closeModal; $('#rY').onclick=()=>{ SV=defSave(); save(); clearRun(); closeModal(); home(); }; };
 }
 
 // ================= 起動 =================
