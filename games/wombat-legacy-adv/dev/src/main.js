@@ -565,9 +565,6 @@ async function onDigTap(lx, ly) {
 
 // ================= 3D：再構成された場所 =================
 let renderer = null, R3 = null, R3fail = false;
-// ページをはなれるときは3Dの画面を返す（Safari で読みこみなおしをくり返すと、たまって作れなくなるのをふせぐ）。戻るボタンでもどったときは読みこみなおす
-addEventListener('pagehide', () => { try { if (renderer) { renderer.dispose(); renderer.forceContextLoss(); } } catch (_) {} });
-addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 const ray = new Raycaster();
 function ensureRenderer() {
   if (!renderer && !R3fail) {
@@ -1389,7 +1386,7 @@ function earthAt(cx, cy, s) { // 明かされたあとの星の姿を、中心�
 }
 const ANIMS = makeAnims({
   get ctx() { return ctx; }, PW, PH, hash, drawStars, planetAt, earthAt, blit, frontSprite, faceOpts: f => frontOpts(f),
-  drawLocalAI, wombatInHole, bgCourt, trueEmblem, sideSprite,
+  drawLocalAI, drawMother, drawHQ, wombatInHole, bgCourt, trueEmblem, sideSprite,
 });
 let ANIM = null; // { id, shot, t0 }
 function drawAnim() {
@@ -1640,6 +1637,7 @@ $('howclose').addEventListener('click', closeHow);
 $('tlclose').addEventListener('click', () => $('tlmodal').classList.remove('on'));
 // ---------- あそびかた：3枚の動く絵と一言 ----------
 const HOW = [
+  { h: '0　だれが、なにをする？', t: '調査官は記録を掘って、母星AIに報告します。母星AIは審査をして、要約を母星報告局（局）へ。次の調査や帰還を決めるのは、局です。ローカルAIは、調査船のAI。調査官のそばで手伝います。', who: 1 },
   { h: '1　掘る', t: '掘った穴のとなりをタップして掘ります。光る記録が、証拠になります。' },
   { h: '2　調べる', t: '光る枠の部屋に入ると、現場が3Dでよみがえります。光る印をタップ。左右にスワイプで向きを変えます。' },
   { h: '3　審査', t: '食い違う記録を「提出する」と、証言が崩れます。「掘り下げ」で、証言をくわしく聞けます。まちがえると、信頼度（左上の印）が減ります。' },
@@ -1660,7 +1658,7 @@ function openHow() {
 function closeHow() { $('howmodal').classList.remove('on'); cancelAnimationFrame(howRaf); }
 function renderHow() {
   const c = HOW[howPage];
-  $('howlist').innerHTML = `<div class="howpic"><canvas id="howcv" width="${PW}" height="${PH}"></canvas>${howPage === 2 ? '<span class="hl a">掘り下げ</span><span class="hl b">提出する</span>' : ''}</div>
+  $('howlist').innerHTML = `<div class="howpic"><canvas id="howcv" width="${PW}" height="${PH}"></canvas>${howPage === 3 ? '<span class="hl a">掘り下げ</span><span class="hl b">提出する</span>' : ''}${howPage === 0 ? '<span class="wl w1">調査官</span><span class="wl w2">ローカルAI</span><span class="wl w3">母星AI<br>（審査）</span><span class="wl w4">局<br>（母星報告局）</span><span class="wl a1">報告</span><span class="wl a2">要約</span><span class="wl a3">依頼・帰還</span>' : ''}</div>
     <h3 class="howh">${c.h}</h3><p class="howt">${c.t}</p>
     <div class="hownav"><button data-d="-1" ${howPage === 0 ? 'disabled' : ''}>◀</button><span>${HOW.map((_, i) => `<i class="${i === howPage ? 'on' : ''}"></i>`).join('')}</span><button data-d="1" ${howPage === HOW.length - 1 ? 'disabled' : ''}>▶</button></div>
     <p class="hownote">こまったら、証拠を開いて「ローカルAIに見せる」と、ヒントがもらえます。</p>`;
