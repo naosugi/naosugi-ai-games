@@ -3190,15 +3190,16 @@
   }
   // 作っているステージを立体で見る。横長の画面では図のとなりにいつも出す。縦長の画面では「👀 立体で見る」で切りかえる
   //   3Dの描き場所はゲームと同じ canvas を使い回す（Safari で3Dの画面をふやさないため）
-  var mk3d = false, mk3dTm = 0;
+  //   オン・オフはどの画面でもえらべる（save.mk3d に覚える。はじめは横長の画面ならオン）
+  var mk3dTm = 0;
   function mkWide() { return window.matchMedia && window.matchMedia('(min-width: 860px) and (min-aspect-ratio: 1/1)').matches; }
-  function mk3dOn() { return screen === 'scMake' && (mkWide() || mk3d); }
+  function mk3dPref() { return save.mk3d == null ? mkWide() : !!save.mk3d; }
+  function mk3dOn() { return screen === 'scMake' && mk3dPref(); }
   function mkView() {
     var on = mk3dOn();
     $('scMake').classList.toggle('mk3d', on);
     $('scMake').classList.toggle('mkwide', mkWide());
-    $('mk3dBtn').classList.toggle('hidden', mkWide());
-    $('mk3dBtn').textContent = mk3d ? '🗺 図にもどる' : '👀 立体で見る';
+    $('mk3dBtn').textContent = on ? (mkWide() ? '🚫 立体をけす' : '🗺 図にもどる') : '👀 立体で見る';
     if (!on) { canvas.style.zIndex = ''; canvas.style.visibility = 'hidden'; VIEW.setInteractive(false); return; }
     if (!glReady()) return;
     canvas.style.zIndex = '3'; canvas.style.visibility = 'visible';
@@ -3206,6 +3207,7 @@
     clearTimeout(mk3dTm);
     mk3dTm = setTimeout(function () {
       if (!mk3dOn()) return;
+      VIEW.setHost($('mkView'));
       try {
         var st = makerStage(), w = SIM.load(st);
         VIEW.setRobotTags([]);
@@ -3216,7 +3218,9 @@
   }
   $('scMake').addEventListener('scroll', function () { if (mk3dOn()) VIEW.setHost($('mkView')); });
   window.addEventListener('resize', function () { if (screen === 'scMake') mkView(); });
-  $('mk3dBtn').addEventListener('click', function () { AUDIO.sfx('tap'); mk3d = !mk3d; mkView(); });
+  $('mk3dBtn').addEventListener('click', function () { AUDIO.sfx('tap'); save.mk3d = !mk3dPref(); writeSave(); mkView(); });
+  // 3Dの枠が動いたり大きさがかわったら、canvas もそこへ合わせる（ずれて図の上にかぶらないように）
+  if (window.ResizeObserver) new ResizeObserver(function () { if (mk3dOn()) VIEW.setHost($('mkView')); }).observe($('mkView'));
   function renderMaker() {
     var L = learned(), A = mkAllowed(L);
     if ((MK.robot === 'builder' && !A.builder) || (MK.robot === 'weapon' && !A.weapon)) MK.robot = 'carrier';
