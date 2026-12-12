@@ -7,6 +7,7 @@ collections.json に載っているフォルダ（samples/、events/<id>/ など
   - 各ゲームの index.html にSNS共有用のOGPタグ（タイトル・説明・サムネイル）を入れる
     （<!-- OGP --> 〜 <!-- /OGP --> の間を毎回書き換える）
   - assets/og.jpg（トップと一覧ページの共有用画像。サムネイルを並べたもの）を作る
+  - トップのカード画像を "<一覧>/thumb.jpg" にした一覧（サンプル）は、その画像も一覧の上位9本を並べて作る
 
 使い方:  pip install segno pillow  →  python3 tools/build.py
 """
@@ -140,18 +141,22 @@ def put_ogp(path, block):
         open(path, 'w', encoding='utf8').write(t)
 
 
-def make_og_image(thumbs):
-    """サムネイルを3×3に並べた 1200×630 の共有用画像を作る"""
-    W, H, cols, rows = 1200, 630, 3, 3
-    tw, th = W // cols, H // rows
+def make_grid(thumbs, out_rel, W, H, gap=0):
+    """サムネイルを3×3に並べた画像を作る（共有用画像・トップの一覧カード用）"""
+    cols, rows = 3, 3
+    tw, th = (W - gap * (cols - 1)) // cols, (H - gap * (rows - 1)) // rows
     out = Image.new('RGB', (W, H), (16, 20, 40))
     for i, f in enumerate(thumbs[:cols * rows]):
         im = Image.open(os.path.join(ROOT, f)).convert('RGB')
         sc = max(tw / im.width, th / im.height)
         im = im.resize((round(im.width * sc), round(im.height * sc)), Image.LANCZOS)
         l, t = (im.width - tw) // 2, (im.height - th) // 2
-        out.paste(im.crop((l, t, l + tw, t + th)), ((i % cols) * tw, (i // cols) * th))
-    out.save(os.path.join(ROOT, OG_IMAGE), quality=85, optimize=True, progressive=True)
+        out.paste(im.crop((l, t, l + tw, t + th)), ((i % cols) * (tw + gap), (i // cols) * (th + gap)))
+    out.save(os.path.join(ROOT, out_rel), quality=85, optimize=True, progressive=True)
+
+
+def make_og_image(thumbs):
+    make_grid(thumbs, OG_IMAGE, 1200, 630)
 
 
 def qr(url, path):
@@ -170,7 +175,11 @@ def main():
             gs.sort(key=lambda g: (g.get('rating') or 0, g.get('added', '')), reverse=True)
         elif c.get('kind') != 'event':
             gs.sort(key=lambda g: g.get('added', ''), reverse=True)
-        thumbs += [posixpath.normpath(rel + '/' + g['thumbnail']) for g in gs]
+        mine = [posixpath.normpath(rel + '/' + g['thumbnail']) for g in gs]
+        thumbs += mine
+        # トップのカード画像に "<一覧>/thumb.jpg" を指定した一覧は、その一覧の上位9本を並べて作る
+        if mine and c.get('thumbnail') == rel + '/thumb.jpg':
+            make_grid(mine, c['thumbnail'], 960, 540, gap=4)
     if thumbs:
         make_og_image(thumbs)
     put_ogp(os.path.join(ROOT, 'index.html'),
