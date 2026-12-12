@@ -1809,7 +1809,7 @@
         if (res.rid != null && (res.code === 'magma' || res.code === 'enemyHit')) VIEW.flashRobot(res.rid);
         AUDIO.sfx('fail');
         if (st.arena && G.rounds.length) patTxt = roundWord(st) + (G.rounds.length + 1) + 'で：';
-        showBubble('⚠ ' + patTxt + '<b>' + esc(res.reason) + '</b><br>' + (res.code === 'noPointsStart' ? 'ブロックをへらすか、「くり返す」でまとめて、コストを ' + (st.arena ? arBasePts() : st.points) + ' 以下にしよう。' : res.nodeId ? '赤くなったブロックを見直そう。' : 'タイミングや順番を見直そう。') + warnLine(res) + condTip(), 'warn', [{ t: '最初にもどす', act: 'reset' }, { t: st.arena ? '📖 しらべ方' : '💡 ヒント', act: 'hint' }]);
+        showBubble('⚠ ' + patTxt + '<b>' + esc(res.reason) + '</b><br>' + (res.code === 'noPointsStart' ? 'ブロックをへらすか、「くり返す」でまとめて、コストを ' + (st.arena ? arBasePts() : st.points) + ' 以下にしよう。' : res.code === 'tooManyBlocks' ? '「くり返す」でまとめたりして、ブロックをへらそう。' : res.code === 'tooManyTurns' ? 'もっと近い道や、むだのない動きをさがそう。' : res.nodeId ? '赤くなったブロックを見直そう。' : 'タイミングや順番を見直そう。') + warnLine(res) + condTip(), 'warn', [{ t: '最初にもどす', act: 'reset' }, { t: st.arena ? '📖 しらべ方' : '💡 ヒント', act: 'hint' }]);
         if (!save.seen.hint && !st.custom) $('pHint').classList.add('pulse');
       } else if (res.status === 'limit') {
         if (res.nodeId) setMark(res.nodeId, 'err');
@@ -2541,7 +2541,7 @@
   function arenaRec(a) { return passed(a.unlock) || !!(save.st[a.id] && save.st[a.id].c); } // おすすめの順番
   function arenaModeRec() { return arenaRec(ARENAS[0]); }
   function unlockText(a) { var s = BY_ID[a.unlock]; return s ? s.ch + '章が終わってからがおすすめ' : ''; }
-  var MISSION = { goal: 'ゴールへ行く', coins: 'コインを全部集める', enemies: '敵を全部たおす', cargo: '荷物を全部、印まで運ぶ' };
+  var MISSION = { goal: 'ゴールへ行く', coins: 'コインを全部集める', enemies: '敵を全部たおす', cargo: '荷物を全部、印まで運ぶ', rocks: 'クリスタルを全部こわす' };
   function missionText(st) { return st.clear.map(function (c) { return c === 'defend' ? (st.waves ? 'きょてんを' + st.waves.length + 'つのウェーブから守る（敵が入ったら負け）' : 'きょてんを' + st.defend[2] + 'ターン守る（敵が入ったら負け）') : c === 'sorted' ? 'はこを並べる' : MISSION[c] || c; }).join('・'); }
   function missionShort(st) { var c = st.clear[0]; return c === 'defend' ? (st.waves ? 'きょてんを守る' : st.defend[2] + 'ターン守る') : c === 'goal' ? 'ゴールへ' : c === 'coins' ? 'コイン全部' : c === 'enemies' ? '敵を全部' : c === 'cargo' ? '荷物を運ぶ' : ''; }
   // 持ち物式：のりきったラウンドで使ったブロックは手元にある。足りない分だけ払う
@@ -3089,6 +3089,12 @@
       var k = f[0] + ',' + f[1]; if (seen[k]) return false; seen[k] = 1; return true;
     }).map(function (f) { return [f[0], f[1], Math.floor(f[2])]; });
     if (typeof m.name === 'string') d.name = m.name.slice(0, 20);
+    if (isObj(m.cond)) {
+      var ok = { goal: 1, cargo: 1, enemies: 1, rocks: 1 };
+      d.cond = { clear: Array.isArray(m.cond.clear) ? m.cond.clear.filter(function (c) { return ok[c]; }) : null, stop: !!m.cond.stop, warn: !!m.cond.warn,
+        turns: n(m.cond.turns, 0, 99, 0), blocks: n(m.cond.blocks, 0, 99, 0) };
+      if (d.cond.clear && !d.cond.clear.length) d.cond.clear = null;
+    }
     return d;
   }
   var MK = (function () { try { return cleanMaker(JSON.parse(localStorage.getItem(LS_MAKER) || 'null')); } catch (e) {} return defMaker(); })();
@@ -3241,6 +3247,7 @@
       '<label>置けるブロック ' + sel('mkI', MK.inv, [0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map(function (n) { return [n, n]; })) + '</label>' +
       (A.tools.rock ? '<label>クリスタルの数 ' + sel('mkH', MK.hp, [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 20].map(function (n) { return [n, n]; })) + '</label>' : '') +
       '<label>敵 ' + sel('mkE', MK.et, ZUKAN.filter(function (q) { return q.t !== 'sapper'; }).map(function (q) { var c = chTag(L, 'enemies', q.t); return [q.t, q.ic + q.name + (c ? '（' + c + '章）' : '')]; })) + '</label>' +
+      mkCondHtml() +
       '<p class="small mkhelp">どうぐをえらんで、マスをタップ。「▶ 遊ぶ」で自分のステージをためせるよ。まだ習っていないロボットやブロックも使える。🟫 うくブロックは、タップするたびに1段ずつ高くなる（オレンジの数字がブロックの上の高さ）。下をくぐったり、あなの上に橋をかけたりできるよ。🤖と👾は、もう一度タップすると向きがかわる（たて持ちは前からのこうげきをふせぐ）。</p>' +
       (function () { var ny = mkNotYet(L); return ny.length ? '<p class="small mkhelp mknot"><b>まだ習っていないもの</b>（本編の何章で習うか）<br>' + ny.map(function (x) { return esc(x[1]) + ' <b>' + x[0] + '章</b>'; }).join('・') + '</p>' : ''; })() +
       '<label>景色 ' + sel('mkS', MK.skin, [['grass', '草原'], ['forest', '森'], ['volcano', '火山'], ['village', '村'], ['desert', 'さばく'], ['snow', '雪山'], ['factory', '工場'], ['sky', '空の島'], ['ocean', '海'], ['castle', '城'], ['space', '宇宙']]) + '</label>';
@@ -3286,6 +3293,18 @@
   });
   $('mkOpts').addEventListener('change', function (e) {
     var id = e.target.id, v = e.target.value;
+    var ckey = e.target.dataset && e.target.dataset.cond;
+    if (ckey) {
+      var cd = mkCond(), k = { clear: cd.clear.slice(), stop: cd.stop, warn: cd.warn, turns: cd.turns, blocks: cd.blocks };
+      if (ckey === 'turns' || ckey === 'blocks') k[ckey] = +v || 0;
+      else if (ckey === 'stop' || ckey === 'warn') k[ckey] = e.target.checked;
+      else {
+        var i = k.clear.indexOf(ckey);
+        if (e.target.checked && i < 0) k.clear.push(ckey);
+        if (!e.target.checked && i >= 0) { if (k.clear.length === 1) { toast('クリアの条件は1つ以上えらんでね'); renderMaker(); return; } k.clear.splice(i, 1); }
+      }
+      MK.cond = k; AUDIO.sfx('tap'); saveMaker(); renderMaker(); return;
+    }
     if (id === 'mkW' || id === 'mkD') {
       var nw = id === 'mkW' ? +v : MK.w, nd = id === 'mkD' ? +v : MK.d, h = [];
       for (var z = 0; z < nd; z++) { h.push([]); for (var x = 0; x < nw; x++) h[z].push(MK.h[z] && MK.h[z][x] != null ? MK.h[z][x] : 1); }
@@ -3302,16 +3321,51 @@
     if (id === 'mkS') MK.skin = v;
     saveMaker(); renderMaker();
   });
+  function mkCondHtml() {
+    var a = mkCondAvail(), cd = mkCond(), ck = function (key, on, dis, label) { return '<label class="mkck' + (dis ? ' dis' : '') + '"><input type="checkbox" data-cond="' + key + '"' + (on ? ' checked' : '') + (dis ? ' disabled' : '') + '>' + label + '</label>'; };
+    var lim = function (key, val, list, unit) { return '<select data-cond="' + key + '"><option value="0">なし</option>' + list.map(function (n) { return '<option value="' + n + '"' + (n === val ? ' selected' : '') + '>' + n + unit + '</option>'; }).join('') + '</select>'; };
+    return '<div class="mk-cond"><b>🎯 クリアするには</b><div class="mkck-row">' +
+      ck('goal', cd.clear.indexOf('goal') >= 0, !a.goal, 'ゴールに着く') +
+      ck('stop', cd.stop, cd.clear.indexOf('goal') < 0, 'ゴールで止まる') +
+      ck('cargo', cd.clear.indexOf('cargo') >= 0, !a.cargo, '荷物を全部運ぶ') +
+      ck('enemies', cd.clear.indexOf('enemies') >= 0, !a.enemies, '敵を全部たおす') +
+      ck('rocks', cd.clear.indexOf('rocks') >= 0, !a.rocks, 'クリスタルを全部') +
+      '</div><b>❌ 失敗になること</b><div class="mkck-row">' +
+      ck('warn', cd.warn, false, '黄色の注意が出たら') +
+      '<label class="mkck">ターンの上限 ' + lim('turns', cd.turns, [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60], 'ターン') + '</label>' +
+      '<label class="mkck">ブロックの上限 ' + lim('blocks', cd.blocks, [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30], '個') + '</label>' +
+      '</div></div>';
+  }
+  // クリア条件：作る人がえらぶ（MK.cond）。えらんでいないときは、置いた物から決める（今までと同じ）
+  //   clear：goal・cargo・enemies・rocks、stop：ゴールで止まる、warn：黄色の注意で失敗、turns・blocks：上限（0 はなし）
+  function mkCondAvail() { return { goal: !!MK.goal, cargo: MK.targets.length > 0 && MK.cargos.length > 0, enemies: MK.enemies.length > 0, rocks: MK.rocks.length > 0 }; }
+  function mkCondAuto() {
+    var a = mkCondAvail(), c = [];
+    if (a.goal) c.push('goal');
+    if (a.cargo) c.push('cargo');
+    if (!c.length && a.enemies) c.push('enemies');
+    if (!c.length && a.rocks) c.push('rocks');
+    return c;
+  }
+  function mkCond() {
+    var a = mkCondAvail(), k = MK.cond || {}, clear = (k.clear || mkCondAuto()).filter(function (c) { return a[c]; });
+    if (!clear.length) clear = mkCondAuto();
+    return { clear: clear, stop: !!k.stop && clear.indexOf('goal') >= 0, warn: !!k.warn, turns: k.turns || 0, blocks: k.blocks || 0 };
+  }
+  function mkCondText(cd) {
+    var t = 'クリア：' + cd.clear.map(function (c) { return c === 'goal' && cd.stop ? 'ゴールで止まる' : MISSION[c]; }).join('・') + '。';
+    var ng = [];
+    if (cd.warn) ng.push('黄色の注意が出たら');
+    if (cd.turns) ng.push(cd.turns + 'ターンをこえたら');
+    if (cd.blocks) ng.push('ブロックを' + cd.blocks + '個より多く使ったら');
+    return t + (ng.length ? '失敗：' + ng.join('・') + '。' : '');
+  }
   function makerStage() {
     var L = learned();
     L.all = true; // 自分のステージでは、まだ習っていないブロックも使える
     function has(o) { return L.all || L.ops[o]; }
     function only(list, set) { return L.all ? list : list.filter(function (x) { return set[x] || set[x.replace('@', '')] || set['@' + x]; }); }
-    var clear = [];
-    if (MK.goal) clear.push('goal');
-    if (MK.targets.length) clear.push('cargo');
-    if (!clear.length && MK.enemies.length) clear.push('enemies');
-    if (!clear.length && MK.rocks.length) clear.push('rocks');
+    var cd = mkCond(), clear = cd.clear.slice();
     var weapon = MK.robot === 'weapon';
     var st = {
       id: 'my', ch: 0, name: '自分のステージ', custom: true, skin: MK.skin,
@@ -3328,7 +3382,8 @@
       vars: ['apple', 'banana', 'grape'], toks: ['apple', 'banana', 'grape', '@x', '@z', '@hp', '@energy'], ops: ['+', '-', '×', '÷', '%'],
       wheres: ['front', 'below', 'above'], ranges: { energy: [1, 9], wrep: [1, 9], rep: [1, 20] },
       extra: MK.floats.map(function (f) { return [f[0], f[2], f[1], 'wood']; }), floatTop: true,
-      model: [], intro: '自分で作ったステージ。どんなプログラムでクリアできるかな？'
+      stopGoal: cd.stop || undefined, strictWarn: cd.warn || undefined, maxTurns: cd.turns || undefined, maxBlocks: cd.blocks || undefined,
+      model: [], intro: '自分で作ったステージ。' + mkCondText(cd) + 'どんなプログラムでクリアできるかな？'
     };
     if (MK.name) st.name = MK.name;
     // ここまでに習ったものだけにする
