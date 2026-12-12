@@ -654,7 +654,7 @@
     }
     /* ---- 1つの動作 ---- */
     function fail(act, code) {
-      if (MINOR[code]) {
+      if (MINOR[code] && !st.strictWarn) { // strictWarn（自分で作るステージ）：黄色の注意も失敗にする
         act.warn = code; act.reason = REASONS[code];
         warnings.push({ code: code, reason: REASONS[code], nodeId: act.nodeId, tab: act.tab, rid: act.rid, turn: w.turn });
         throw SKIP;
@@ -1335,6 +1335,8 @@
     startRound(0);
     var idleMax = w.defend && w.defend.turns ? Math.max(IDLE_TURNS, w.defend.turns) : (w.spawns && w.spawns.length ? Math.max(IDLE_TURNS, w.spawns.reduce(function (m, sp) { return Math.max(m, sp.turn); }, 0) + 40) : IDLE_TURNS);
     try {
+      // 自分で作るステージのしばり：ブロックの数
+      if (st.maxBlocks && projectBlocks(st, proj) > st.maxBlocks) result = { status: 'fail', code: 'tooManyBlocks', reason: 'ブロックを' + st.maxBlocks + '個より多く使っている' };
       if (!result && checkClear()) result = { status: 'clear' };
       while (!result) {
         var pending = [];
@@ -1366,6 +1368,7 @@
         }
         w.turn++;
         if (w.turn > MAX_TURNS) { w.turn--; result = { status: 'limit', code: 'limit', reason: REASONS.limit }; break; }
+        if (st.maxTurns && w.turn > st.maxTurns) { w.turn--; result = { status: 'fail', code: 'tooManyTurns', reason: st.maxTurns + 'ターンをこえた' }; break; }
         cur = { turn: w.turn, acts: [], en: [], ev: [], tacts: [], idle: !pending.length, round: R };
         records.push(cur);
         stunned.forEach(function (r) { cur.acts.push({ rid: r.id, tab: 'r' + r.id, kind: 'stunned', from: pos(r), to: pos(r), events: [], stun: r.stun }); });
