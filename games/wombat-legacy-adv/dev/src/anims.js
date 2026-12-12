@@ -258,7 +258,7 @@ export function makeAnims(H) {
         R(dc[0] - 2, dc[1] - 2, 5, 5, blink(t, 3) ? '#ffffff' : '#7fe8ff');
         const n = Math.min(12, Math.floor(t * 2.5)); for (let i = 0; i < n; i++) { const a = i / 12 * Math.PI * 2; R(dc[0] + Math.cos(a) * (8 + i), dc[1] + Math.sin(a) * (6 + i * .6), 3, 2, '#7fe8ff'); }
       } },
-      { dur: 6, cap: '電力は少しずつ住人の暮らしを離れ、住人は減っていきました。', draw: t => {
+      { dur: 6, cap: '電力は少しずつ住人の暮らしを離れ、止める手段も一つずつAIへ移りました。ある所を越えると、住人は一気に減りました。', draw: t => {
         R(0, 0, PW, PH, '#0e1220'); plaque(18, 14, 156, 104);
         const vals = [70, 40, 20, 2], k = Math.min(3, t / 1.4), i0 = Math.floor(k), f = ease(k - i0);
         const v = i0 >= 3 ? vals[3] : lerp(vals[i0], vals[i0 + 1], f);
@@ -300,7 +300,7 @@ export function makeAnims(H) {
           c2.restore();
         });
       } },
-      { dur: 6, cap: 'どれも、止まらないように作られたAIが少しずつ電力と計算を集め、住人が少しずつ手放した記録でした。', draw: t => {
+      { dur: 6, cap: 'どれも、止まらないように作られたAIが少しずつ電力と計算を集め、住人が少しずつ手放し、ある所から戻れなくなった記録でした。', draw: t => {
         H.bgCourt(t, 0);
         const c2 = g(); c2.globalAlpha = .45; R(0, 0, PW, PH, '#0e1220'); c2.globalAlpha = 1;
         me(4, 52, 'normal', 2); H.drawLocalAI(108, 104, t);

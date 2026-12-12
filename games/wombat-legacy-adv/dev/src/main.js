@@ -1149,6 +1149,7 @@ async function playRound(R, last) {
   else if (!R.pursuit) music('court'); else if (bgm.name !== 'pursuit') music(null);
   logPush('ch', '審査：' + R.title);
   await testimonyTitle(R.title);
+  if (R.pre) await run(R.pre);  // 証言の前置き（読みあげ／見解の切り替え）
   if (R.pursuit && !R.final) await pursuitIntro();
   return new Promise(res => { CT = { R, i: 0, res, last, lines: R.lines.map((t, k) => ({ t, k })), added: false }; showStatement(); });
 }
@@ -1192,21 +1193,21 @@ async function present(id) {
   if (id === 'regret') { await run([['ai', '感情の記録です。論理的な証拠能力はありません。'], ['ai', '審査では、使えません。']]); return showStatement(); }
   // 関係のある記録なら、罰は与えず、どこが違うのかを伝える
   if (R.ans.some(([, e]) => e === id)) {
-    await run([['mother', TF ? 'この審査に関わる記録ではある。だが、この記述と食い違うとまでは言えない。' : 'その記録は、この審査に関わるものです。ただ、この記述と食い違うとまでは言えません。'], ['ai', 'ほかの記述と比べてみましょう。']]);
+    await run([['mother', TF ? 'この審査に関わる記録ではある。だが、この証言と食い違うとまでは言えない。' : 'その記録は、この審査に関わるものです。ただ、この証言と食い違うとまでは言えません。'], ['ai', 'ほかの証言と比べてみましょう。']]);
     return showStatement();
   }
   if ((R.rel || []).includes(id)) {
-    await run([['mother', TF ? 'この件の記録ではある。だが、この記述は覆らない。' : '確かに、この件に関わる記録です。ですが、この記述を覆すものではありません。'], ['ai', 'どの記述と、どの記録が食い違うのか。もう一度、考えてみましょう。']]);
+    await run([['mother', TF ? 'この件の記録ではある。だが、この証言は覆らない。' : '確かに、この件に関わる記録です。ですが、この証言を覆すものではありません。'], ['ai', 'どの証言と、どの記録が食い違うのか。もう一度、考えてみましょう。']]);
     return showStatement();
   }
   // 第4話は三つの事件の総括なので、前の話の記録はどれも関わる記録として扱う（罰なし）
   if (S.ep === 4 && EVID[id].ep < 4 && id !== 'cube') {
-    await run([['mother', TF ? 'これまでの事件の記録ではある。だが、この記述は覆らない。' : '確かに、これまでの事件に関わる記録です。ですが、この記述を覆すものではありません。'], ['ai', 'この記述と食い違う記録を、探しましょう。']]);
+    await run([['mother', TF ? 'これまでの事件の記録ではある。だが、この証言は覆らない。' : '確かに、これまでの事件に関わる記録です。ですが、この証言を覆すものではありません。'], ['ai', 'この証言と食い違う記録を、探しましょう。']]);
     return showStatement();
   }
   if (id === 'cube' || id === 'spore') await run([['mother', TF ? '……四角いな。' : '……四角いですね。'], ['ai', '調査に無関係です。']]);
-  else if (EVID[id].ep !== S.ep) await run([['mother', `それは、${CASE_NAME[EVID[id].ep]}の記録です。この記述とは結びつきません。`]]);
-  else await run([['mother', TF ? 'その記録は、この記述に触れていない。' : 'その記録は、この記述の内容に触れていません。']]);
+  else if (EVID[id].ep !== S.ep) await run([['mother', `それは、${CASE_NAME[EVID[id].ep]}の記録です。この証言とは結びつきません。`]]);
+  else await run([['mother', TF ? 'その記録は、この証言に触れていない。' : 'その記録は、この証言の内容に触れていません。']]);
   await penalty();
   if (S.gauge <= 0) {
     await run([['mother', TF ? '報告は、却下だ。' : '報告を却下します。'], (S.ep >= 4 || S.flags.goOn) ? ['me', '……もう一回。', 'think'] : ['me', 'かえれない……', 'sleepy']]);
