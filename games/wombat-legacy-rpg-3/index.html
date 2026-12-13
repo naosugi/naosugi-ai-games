@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>ウォンバット☆レガシー はたけ（試作中）</title>
+<title>ウォンバット☆レガシーRPG 3（試作中）</title>
 <!-- OGP: tools/build.py が書き出します -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="作ってみたゲームの発表会">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="ウォンバット☆レガシー はたけ（試作中）">
-<meta property="og:description" content="ウォンバット☆レガシーRPG 2の孫の世代が、家庭菜園で作物を育てる農業RPG。芽かきや授粉などの手入れ、連作や植えどきを考えて12種類の作物を育て、食べて強くなり、遺跡で種を見つけよう。">
+<meta property="og:title" content="ウォンバット☆レガシーRPG 3（試作中）">
+<meta property="og:description" content="ウォンバット☆レガシーRPG 2の孫の世代が、畑と遺跡で冒険する農業RPG。作物を育てて食べて強くなり、遺跡に眠るむかしの種や知識を村のみんなと探し出そう。">
 <meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/wombat-legacy-rpg-3/">
 <meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/wombat-legacy-rpg-3/thumb.jpg">
 <meta property="og:image:width" content="960">
@@ -231,6 +231,29 @@ ul.leg{padding-left:0;list-style:none;margin:4px 0}.leg li{font-size:13px;displa
 .obw{display:flex;gap:8px;align-items:flex-start}.obw canvas{width:72px;image-rendering:pixelated;flex:none;background:#e8f4d8;border-radius:8px;border:2px solid #b8a078}.obw b{color:#7a4a28;font-size:13px}.obw p{margin:2px 0 0;font-size:15px;line-height:1.55}.obw small{color:#7a6040}
 .obb button{display:block;margin:8px 0 0 auto;font:inherit;font-weight:bold;font-size:15px;min-height:42px;padding:0 18px;border-radius:8px;border:2px solid #2f5a22;background:#4f8a3a;color:#fff}
 #qbar{position:absolute;left:6px;top:6px;z-index:2;max-width:calc(100% - 12px);font:inherit;font-size:12px;font-weight:bold;background:rgba(255,248,232,.92);border:2px solid #7a5636;border-radius:14px;padding:3px 10px;color:#5a3a1a;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---- タイトル ---- */
+#title{position:fixed;inset:0;z-index:40;background:#120d18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(12px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));animation:fade .4s}
+#title.out{animation:tout .4s forwards}@keyframes tout{to{opacity:0}}
+.tstage{position:relative;width:min(100%,480px);aspect-ratio:224/150;border:4px solid #efe6d2;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px #120d18,0 10px 30px rgba(0,0,0,.5)}
+.tstage canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.tlogo{position:absolute;left:0;right:0;top:9%;text-align:center;pointer-events:none;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif}
+.tlogo .t1{font-size:clamp(20px,6.6vw,32px);font-weight:900;letter-spacing:.02em;color:#fff3c4;text-shadow:3px 3px 0 #5a2d1a,-1px -1px 0 #5a2d1a,1px -1px 0 #5a2d1a,-1px 1px 0 #5a2d1a,0 0 14px rgba(255,200,120,.5)}
+.tlogo .tc{display:inline-block}.tlogo .st{color:#ffd36b}
+.tlogo .t2{margin-top:2px;font-size:clamp(18px,5.6vw,28px);font-weight:900;color:#ffe9a8;letter-spacing:.12em;text-shadow:3px 3px 0 #5a2d1a,-1px -1px 0 #5a2d1a,1px -1px 0 #5a2d1a,-1px 1px 0 #5a2d1a}
+.tlogo .t2 b{font-size:1.5em;color:#ffd36b}
+.tlogo .t3{margin-top:6px;font-size:clamp(11px,3.2vw,14px);color:#fff;text-shadow:1px 1px 0 #000,0 0 6px #000}
+.tlogo.anim .tc{opacity:0;animation:tdrop .5s cubic-bezier(.2,1.6,.4,1) forwards}
+.tlogo.anim .t2{opacity:0;animation:tzoom .6s cubic-bezier(.2,1.5,.4,1) forwards}
+.tlogo.anim .t3{opacity:0;animation:fadein .8s forwards}
+@keyframes tdrop{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:none}}
+@keyframes tzoom{from{opacity:0;transform:scale(2.4)}60%{opacity:1}to{opacity:1;transform:scale(1)}}
+@keyframes fadein{to{opacity:1}}
+.tflash{position:absolute;inset:0;background:#fff;opacity:0;animation:tfl .5s 1.05s}@keyframes tfl{0%{opacity:.85}100%{opacity:0}}
+.tbtns{display:flex;flex-direction:column;gap:8px;width:min(100%,320px)}
+.tbtns button{font:inherit;font-size:17px;font-weight:bold;min-height:50px;border-radius:10px;border:3px solid #efe6d2;background:#1e1828;color:#f7f1e3}
+.tbtns button.go{background:#4f8a3a;border-color:#cfe8b0;color:#fff}.tbtns .fadein{animation:fadein .6s both;opacity:0}
+.trow{display:flex;justify-content:space-between;align-items:center}.trow button{font-size:13px;min-height:36px;padding:0 12px;border-width:2px}.trow a{color:#a79db5;font-size:13px}
+#story.out{animation:tout .5s forwards}
 .reduce *{animation:none!important}
 </style>
 </head>
@@ -3364,7 +3387,7 @@ function cropCard(k,onPlant){
 function seedMenu(i){
   const p=G.plots[i];
   let h='<h2>'+(i+1)+'番の 畑に 植える</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">いまは '+dateLabel(G.day)+'・'+G.temp+'℃。<b style="color:#4f8a3a">■</b>植えどき <b style="color:#e89a3a">■</b>とれる時期</p>';
-  const have=k=>G.allSeeds||(G.seeds&&G.seeds[k]);
+  const have=k=>!!(G.seeds&&G.seeds[k]);
   const keys=Object.keys(CROPS).filter(have).sort((x,y)=>(inWin(y,G.day)?1:0)-(inWin(x,G.day)?1:0));
   const lack=Object.keys(CROPS).filter(k=>!have(k));
   for(const k of keys){const c=CROPS[k];const pr=predictText(k,G.day,p);const win=inWin(k,G.day);
@@ -3432,36 +3455,30 @@ function qtySheet(l,mode){
   up();
 }
 function help(after){
-  const m=modal('<h2>あそびかた（畑の 試作）</h2><ul>'+
-    '<li>畑を タップすると、ようすと できる作業が 出ます。</li>'+
-    '<li>赤く ふちどられた ボタンは、今 やると よい作業です。「？」で 作業の 図解が 見られます。</li>'+
-    '<li>土の色と 葉っぱで、かわき具合が わかります。あしたの 天気も 見て、水やりを 決めましょう。</li>'+
+  const m=modal('<h2>あそびかた</h2><ul>'+
+    '<li>畑を タップすると、ようすと できる 作業が 出ます。赤く ふちどられた ボタンは、いま やると よい 作業です。</li>'+
+    '<li>土の 色と 葉の ようすで、かわき具合が わかります。あしたの 天気も 見て 水やりを 決めましょう。</li>'+
     '<li>やることが 終わったら「夜にする」。1日が すぎます（実際の 約1週間ぶん）。</li>'+
-    '<li>「🗺 遺跡へ」で 遺跡へ、「🏘」で 村へ。遺跡では 種や ざいりょうが 見つかる。遺跡に 行くと、その日は 夜に なる。</li>'+
-    '<li>強さ：食べると 経験値で レベルが 上がり（HP・MP）、ほかは 村の 店の 装備で きまる。スキルは 作物を 収穫して 解放する。</li>'+
-    '<li>とれた 作物は 🧺かごから 売る（お金）か 食べる（経験値）。たくさん 売ると 安く、同じ 物ばかり 食べると 効きめが 下がります。傷みやすい 物は 早めに。</li>'+
-    '<li>かれても、抜けば たい肥に なります。失うのは 時間だけ（病気の 株は たい肥に しません）。</li>'+
-    '<li>畑ごとに 植えた 記録が のこります。同じ なかまを 続けると 連作障害が 出ることが あります。</li></ul>'+
-    '<p>1番の 畑には、毒草の 下から 出てきた 芋が 植えてあります。芋が とれたら、ぬいた 跡で 見つかった とびら（遺跡「たねの ほかんこ」）へ 行ってみよう。</p><div class="row"><button data-y>はじめる</button></div>',after);
+    '<li>とれた 作物は かごから 売る（ウォン）か 食べる（経験値）。同じ 物ばかりだと 安く なったり、効きめが 下がったり します。</li>'+
+    '<li>「遺跡へ」で パーティと 遺跡へ。むかしの 人の のこした 種や 知識（レガシー）が 見つかります。</li>'+
+    '<li>村では 装備を 買ったり、パーティを えらんだり できます。</li>'+
+    '<li>作物が かれても、失うのは 時間だけです。</li></ul>'+
+    '<div class="row"><button data-y>とじる</button></div>',after);
   m.q('[data-y]').onclick=m.close;
 }
 function menu(){
-  const m=modal('<h2>⚙ メニュー</h2><p style="margin:-4px 0 8px"><a href="../../trial/" style="color:#3a6aa8">← ゲーム一覧</a></p><label class="toggle">音<input type="checkbox" data-s '+(G.snd?'checked':'')+'></label>'+
+  const m=modal('<h2>メニュー</h2><label class="toggle">音<input type="checkbox" data-s '+(G.snd?'checked':'')+'></label>'+
     '<label class="toggle">動きを へらす<input type="checkbox" data-r '+(G.reduce?'checked':'')+'></label>'+
-    '<label class="toggle">（試作）ぜんぶの たねを 使う<input type="checkbox" data-all '+(G.allSeeds?'checked':'')+'></label>'+
     '<div class="row"><button data-vil>🏘 村</button><button data-pty>⚔ パーティ</button></div>'+
     '<div class="row"><button data-tl>📖 作業の ことば</button><button data-zk>📗 作物図鑑</button></div>'+
     '<div class="row"><button data-mk>💰 相場と 経験値</button></div>'+
-    '<div class="row"><button data-pro>📜 序章を 見る</button></div>'+
-    '<div class="row"><button data-h>あそびかた</button><button data-new>はじめから</button></div><div class="row"><button data-y>とじる</button></div>');
-  m.q('[data-s]').onchange=e=>{G.snd=e.target.checked;save();};
+    '<div class="row"><button data-h>あそびかた</button><button data-ttl>タイトルへ</button></div><div class="row"><button data-y>とじる</button></div>');
+  m.q('[data-s]').onchange=e=>{G.snd=SND.on=e.target.checked;try{localStorage.setItem(SND_KEY,SND.on?'1':'0');}catch(_){}save();};
   m.q('[data-r]').onchange=e=>{G.reduce=e.target.checked;document.body.classList.toggle('reduce',G.reduce);save();};
   m.q('[data-h]').onclick=()=>{m.close();help();};
-  m.q('[data-pro]').onclick=()=>{m.close();prologue();};
-  m.q('[data-all]').onchange=e=>{G.allSeeds=e.target.checked;save();};
   m.q('[data-vil]').onclick=()=>{m.close();villageMenu();};m.q('[data-pty]').onclick=()=>{m.close();partyMenu();};
   m.q('[data-tl]').onclick=()=>{m.close();tipList();};m.q('[data-zk]').onclick=()=>{m.close();zukanMenu();};m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
-  m.q('[data-new]').onclick=()=>{m.close();confirmBox('はじめから やりなおしますか？','はじめから',()=>{G=farmNewGame();setupG();G.learned={};sel=0;save();refresh();startStory();});};
+  m.q('[data-ttl]').onclick=()=>{m.close();save();showTitle();};
   m.q('[data-y]').onclick=m.close;
 }
 $('bNight').onclick=()=>{if(busy()||night||cutOpen||harvestQ.length)return;sfx('night');sel=sel;night={t:0,k:0,tw:0};refresh();say('おやすみなさい…');};
@@ -3681,14 +3698,14 @@ function marketMenu(){
     '<small>'+(SHELF[r.k]<=2?'傷みやすい（'+SHELF[r.k]+'日）':'保存が きく（'+SHELF[r.k]+'日）')+'・'+GROUP[r.k]+'・村で 1日 約'+CAP[r.k]+unitOf(r.k)+' 売れる</small>'+gauge(dem(r.k),'gd','いまの 需要')+gauge(app(r.k),'ga','食べたい 度')+
     '<div class="bar"><i class="bp" style="width:'+(r.pd/maxP*100).toFixed(0)+'%"></i><span>1日あたり '+r.pd+'ウォン</span></div>'+
     '<div class="bar"><i class="be" style="width:'+(r.ed/maxE*100).toFixed(0)+'%"></i><span>1日あたり '+r.ed+'けいけん</span></div></div></div>').join('')+'</div>';
-  h+='<p style="font-size:12px;color:#7a6040">※ 試作の 仮の 数字。経験値は「1kcal＝1」。100gあたりの kcal は 食品成分表（八訂）の 値を もとに したが、まだ 資料で 確かめていない。売値は お店の 値段の 感覚から 置いた 仮の 値（1ウォン≒1円）。1区画の 収穫は 試作の 育ち方で 計算した めやす。</p><div class="row"><button data-n>とじる</button></div>';
+  h+='<p style="font-size:12px;color:#7a6040">※ 数字は めやす。経験値は「1kcal＝1」。100gあたりの kcal は 食品成分表（八訂）の 値を もとに したが、まだ 資料で 確かめていない。売値は お店の 値段の 感覚から 置いた 仮の 値（1ウォン≒1円）。1区画の 収穫は 試作の 育ち方で 計算した めやす。</p><div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);m.bg.querySelectorAll('[data-ic]').forEach(c=>iconCanvas(c,c.dataset.ic));m.q('[data-n]').onclick=m.close;
 }
 function levelUp(L){const el=document.createElement('div');el.className='lvup';el.innerHTML='<b>LEVEL UP!</b><span>みんな Lv'+L+'（HP・MPが ふえた）</span>';document.body.appendChild(el);sfx('fanfare');setTimeout(()=>el.remove(),2200);}
 function zukanMenu(){
   let h='<h2>📗 作物図鑑</h2>';
   for(const k in CROPS){const got=G.zukan[k];h+='<div class="seed zk" data-cc="'+k+'"><canvas width="20" height="20" data-ic="'+(got?k:'')+'"></canvas><span>'+(got?CROPS[k].name:'？？？')+'<span class="d">'+(got?CROPS[k].fam+'。'+FACTS[k]:'収穫すると のる。')+'</span></span></div>';}
-  h+='<p style="font-size:12px;color:#7a6040">※ 試作の 図鑑です。原産地などは めやすです。</p><div class="row"><button data-n>とじる</button></div>';
+  h+='<p style="font-size:12px;color:#7a6040">※ 原産地などは めやすです。</p><div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);m.bg.querySelectorAll('[data-cc]').forEach(x=>x.onclick=()=>{m.close();cropCard(x.dataset.cc);});m.bg.querySelectorAll('[data-ic]').forEach(c=>{if(c.dataset.ic)iconCanvas(c,c.dataset.ic);else{const x=c.getContext('2d');x.fillStyle='#b8a078';x.fillRect(6,6,8,8);}});m.q('[data-n]').onclick=m.close;
 }
 
@@ -4148,13 +4165,13 @@ function bossDown(){return new Promise(res=>{
   const R=RUINS[DG.ruin],first=!(G.ruins&&G.ruins[DG.ruin]);G.ruins=G.ruins||{};G.ruins[DG.ruin]=1;
   const rw=R.reward,lines=[R.boss.bye];
   if(first){
-    if(rw.seeds){G.seeds=G.seeds||{};rw.seeds.forEach(k=>G.seeds[k]=1);lines.push('🌱 種を 手に入れた：'+rw.seeds.map(k=>CROPS[k].name).join('・'));}
-    if(rw.know){G.know=G.know||{};rw.know.forEach(k=>G.know[k]=1);lines.push('📖 農作業の 知識：'+rw.know.map(k=>KNOW[k].n).join('・'));}
-    if(rw.well){G.well=1;lines.push('🚿 井戸と 水路が つながった。設備で かん水チューブが 使えるように なった。');}
-    if(rw.dev&&rw.dev>(G.dev||0)){G.dev=rw.dev;lines.push('🏘 村が 発展した（'+G.dev+'）。店の 品物が ふえた。');}
-    if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('✨ みんなの スキル枠が '+rw.slots+'つに ふえた！');}
-    if(rw.info&&!(G.info&&G.info[rw.info])){G.info=G.info||{};G.info[rw.info]=1;lines.push('🗺 とびらの 奥に 地図が あった。「'+RUINS[rw.info].n+'」の 場所が わかった。');}
-    if(rw.expedition){G.exOK=1;lines.push('📋 村の みんなが「わたしたちも 遺跡を さがしに 行きたい」と 言いだした。村の 掲示板で 遠征を たのめるように なった。');}
+    if(rw.seeds){G.seeds=G.seeds||{};rw.seeds.forEach(k=>G.seeds[k]=1);lines.push('種を 手に入れた：'+rw.seeds.map(k=>CROPS[k].name).join('・'));}
+    if(rw.know){G.know=G.know||{};rw.know.forEach(k=>G.know[k]=1);lines.push('農作業の 知識：'+rw.know.map(k=>KNOW[k].n).join('・'));}
+    if(rw.well){G.well=1;lines.push('井戸と 水路が つながった。設備で かん水チューブが 使えるように なった。');}
+    if(rw.dev&&rw.dev>(G.dev||0)){G.dev=rw.dev;lines.push('村が 発展した（'+G.dev+'）。店の 品物が ふえた。');}
+    if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('みんなの スキル枠が '+rw.slots+'つに ふえた！');}
+    if(rw.info&&!(G.info&&G.info[rw.info])){G.info=G.info||{};G.info[rw.info]=1;lines.push('とびらの 奥に 地図が あった。「'+RUINS[rw.info].n+'」の 場所が わかった。');}
+    if(rw.expedition){G.exOK=1;lines.push('村の みんなが「わたしたちも 遺跡を さがしに 行きたい」と 言いだした。村の 掲示板で 遠征を たのめるように なった。');}
   }
   save();
   const m=modal('<h2>🏛 '+R.n+'</h2>'+lines.map(t=>'<p>'+t.replace(/\n/g,'<br>')+'</p>').join('')+'<div class="row"><button data-y class="go">村へ もどる</button></div>');
@@ -4255,7 +4272,7 @@ function fdOpen(){
   cv.addEventListener('pointermove',e=>{if(DG&&DG.ptr===e.pointerId)DG.held=dirAt(e);});
   const end=e=>{if(DG&&DG.ptr===e.pointerId){DG.ptr=null;DG.held=null;}};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   el.querySelector('[data-a="herb"]').onclick=()=>{sfx('tap');useHerbField();};
-  el.querySelector('[data-a="home"]').onclick=async()=>{sfx('tap');if(DG.busy)return;DG.busy=1;const c=await fdAsk('遺跡を 出て、村へ もどりますか？（その日は 夜に なる）',['🏠 村へ もどる','まだ 探索する']);DG.busy=0;if(c===0)leaveRuin('back');else fdIdle();};
+  el.querySelector('[data-a="home"]').onclick=async()=>{sfx('tap');if(DG.busy)return;DG.busy=1;const c=await fdAsk('遺跡を 出て、村へ もどりますか？（その日は 夜に なる）',['村へ もどる','まだ 探索する']);DG.busy=0;if(c===0)leaveRuin('back');else fdIdle();};
   el.querySelector('[data-a="know"]').onclick=()=>{sfx('tap');const k=modal(ruinKnown(DG.ruin)+'<div class="row"><button data-n>もどる</button></div>');k.q('[data-n]').onclick=k.close;};
 }
 function fdClose(){const el=fd$('fd');if(el)el.remove();}
@@ -4280,7 +4297,7 @@ function startRuin(id,how){
   healAll();fdOpen();
   try{if(SND.on){ensureAudio();playMusic('dungeon1');}}catch(e){}
   enterFloor(how==='door');
-  if(!G.tipField){G.tipField=1;obabaSay(['遺跡の 中は 十字キーか、画面を おして 歩くよ。','光る たなには、むかしの 人の のこした もの（レガシー）が ある。','いちばん 奥には 下への かいだん。いちばん 下の 階には、動いている 機械が いるかも しれないよ。','あぶなく なったら「🏠 村へ」で いつでも 帰れる。負けても 何も なくさないからね。']);}
+  if(!G.tipField){G.tipField=1;obabaSay(['十字キーか、画面を おした ほうへ 歩く。','光る たなには、むかしの 人の のこした もの（レガシー）が ある。','かいだんを 見つけたら 下の 階へ。','あぶなく なったら「村へ」で いつでも 帰れる。負けても 何も なくさない。'],'ヒント');}
 }
 function enterFloor(toDoor){
   const R=RUINS[DG.ruin];DG.fm=genRuinFloor(DG.ruin,DG.fl);DG.px=1;DG.py=1;DG.trail=[[1,1],[1,1]];DG.t0=performance.now();DG.since=0;
@@ -4305,10 +4322,10 @@ async function onStep(){
   if(!DG)return;const f=DG.fm,t=f.m[DG.py][DG.px];fdReveal();
   if(t==='L'){const i=f.leg[DG.px+','+DG.py];if(i!=null&&!DG.leg[i]){DG.held=null;DG.busy=1;await openShelf(i);DG.busy=0;}}
   else if(t==='T'&&!(G.opened&&G.opened[boxKey(DG.px,DG.py)])){DG.held=null;DG.busy=1;await openBox();DG.busy=0;}
-  else if(t==='D'){DG.held=null;DG.busy=1;await floorDone();const c=await fdAsk('下への かいだんだ。おりますか？',['⬇ おりる','まだ この階を 見る']);
+  else if(t==='D'){DG.held=null;DG.busy=1;await floorDone();const c=await fdAsk('下への かいだんだ。おりますか？',['おりる','まだ この階を 見る']);
     if(c===0){DG.fl++;sfx('dig');enterFloor(false);}DG.busy=0;fdIdle();return;}
   else if(t==='B'){DG.held=null;await fdTalk('いちばん 奥の 部屋。もう 何も 動いていない。');fdIdle();return;}
-  else if(t==='S'&&DG.fl===0&&DG.since>0){DG.held=null;DG.busy=1;const c=await fdAsk('入口だ。村へ もどりますか？',['🏠 村へ もどる','まだ 探索する']);DG.busy=0;if(c===0){leaveRuin('back');return;}fdIdle();}
+  else if(t==='S'&&DG.fl===0&&DG.since>0){DG.held=null;DG.busy=1;const c=await fdAsk('入口だ。村へ もどりますか？',['村へ もどる','まだ 探索する']);DG.busy=0;if(c===0){leaveRuin('back');return;}fdIdle();}
   else if(t==='S'&&DG.fl>0){}
   DG.since++;
   // 動物と 出会う（チュートリアルの 遺跡は 少なめ）
@@ -4337,7 +4354,7 @@ async function openBox(){
 async function floorDone(){G.deep=G.deep||{};G.deep[DG.ruin]=Math.max(G.deep[DG.ruin]||0,DG.fl+1);save();}
 async function onBossDoor(){
   DG.busy=1;G.scout=G.scout||{};G.scout[DG.ruin]=1;G.deep=G.deep||{};G.deep[DG.ruin]=Math.max(G.deep[DG.ruin]||0,DG.fl+1);save();
-  const c=await fdAsk('大きな とびらだ。中で 何かが 動いている…\n入りますか？',['🚪 入る','やめておく']);
+  const c=await fdAsk('大きな とびらだ。中で 何かが 動いている…\n入りますか？',['入る','やめておく']);
   if(c!==0){DG.busy=0;fdIdle();return;}
   fdIdle();const r=await bossBattle();if(DG){DG.busy=0;fdParty();if(r==='run')fdSay('とびらの 外へ にげた。');}
 }
@@ -4580,7 +4597,7 @@ function predictEx(ruin,ids,food,N){
 function villageNight(){
   const ev=[];G.exps=G.exps||[];
   for(const ex of G.exps){if(ex.end)continue;const team=ex.ids.map(vilOf);exDay(ex,team,rnd,true);
-    if(ex.end){finishEx(ex,team);ev.push('📜 遠征隊が '+RUINS[ex.ruin].n+'から もどった！ 村で 報告を 読もう');}}
+    if(ex.end){finishEx(ex,team);ev.push('遠征隊が '+RUINS[ex.ruin].n+'から もどった！ 村で 報告を 読もう');}}
   G.exps=G.exps.filter(ex=>!ex.end);
   for(const v of G.vil||[]){if(v.away)continue;if(v.rest>0){v.rest--;if(v.rest===0){v.cond='ok';fullHeal(v);ev.push(v.name+'は 元気に なった');}}}
   return ev;
@@ -4635,8 +4652,8 @@ function villageMenu(){
   // 帰ってきた 遠征隊は 道から 歩いて くる
   const fresh=(G.reports||[]).find(r=>!r.read&&!r.shown);
   if(fresh){fresh.shown=1;save();VL.walkIn=fresh.ids.slice();VL.ag.filter(a=>fresh.ids.includes(a.id)).forEach(a=>{a.x=VW+20+Math.random()*30;a.y=150+Math.random()*10;a.tx=150+Math.random()*60;a.ty=140+Math.random()*30;a.walk=1;});
-    vlSay('遠征隊が 帰ってきた！ 📜 報告が とどいている。');sfx('fanfare');}
-  else if(nj.length){vlSay('🏠 村に '+nj.join('・')+'が 引っこしてきた！ パーティにも 遠征にも さそえる。');sfx('fanfare');}
+    vlSay('遠征隊が 帰ってきた！ 報告が とどいている。');sfx('fanfare');}
+  else if(nj.length){vlSay('村に '+nj.join('・')+'が 引っこしてきた！ パーティにも 遠征にも さそえる。');sfx('fanfare');}
   else vlSay(villageLine());
   requestAnimationFrame(vlDraw);
 }
@@ -4848,7 +4865,7 @@ function forecast(){
 }
 function depart(){
   const ids=BD.ids.slice(),R=RUINS[BD.ruin];sendEx(BD.ruin,ids,picks());BD=null;
-  sfx('stamp');vlSay('🚩 '+ids.map(id=>vilOf(id).name).join('・')+'が '+R.n+'へ 出発した！ 毎晩 1日ずつ 進む。');
+  sfx('stamp');vlSay(''+ids.map(id=>vilOf(id).name).join('・')+'が '+R.n+'へ 出発した！ 毎晩 1日ずつ 進む。');
   if(VL){VL.walkOut=ids;for(const id of ids)VL.bub.push({id,s:'いってきます',t:80});}
   vlRefresh();
 }
@@ -4928,11 +4945,11 @@ function diaryLines(r,d,tr){
     const downs=[...new Set(bts.flatMap(e=>e.downs))];if(downs.length&&!lost)out.push(fill(pickOne(V.down,d.day),{d:downs.join('と ')}));}
   for(const e of d.ev){
     if(e.t==='battle')continue;
-    else if(e.t==='find')out.push(V.find+'（🧩ざいりょう）');
-    else if(e.t==='detour')out.push(V.detour+(e.got==='mat'?'（🧩ざいりょう）':''));
-    else if(e.t==='record')out.push('📖 '+e.who+'が かべの 記録を 読んだ。<br><i>'+e.text+'</i>');
-    else if(e.t==='legacy'){const L=LEGACY[r.ruin][e.i];out.push('<b>'+(e.who?e.who+'が ':'')+'見つけた！ '+legText(r.ruin,e.i)+'</b>'+(L.t?'<br><i>'+L.t+'</i>':''));}
-    else if(e.t==='deeper')out.push('⬇ '+e.fl+'階を ぬけた（はじめて）。');
+    else if(e.t==='find')out.push(V.find+'（ざいりょう）');
+    else if(e.t==='detour')out.push(V.detour+(e.got==='mat'?'（ざいりょう）':''));
+    else if(e.t==='record')out.push(''+e.who+'が かべの 記録を 読んだ。<br><i>'+e.text+'</i>');
+    else if(e.t==='legacy'){const L=LEGACY[r.ruin][e.i];out.push('<b>'+(e.who?e.who+'が ':'')+'見つけた！ '+legText(r.ruin,e.i).replace(/^\S+ /,'')+'</b>'+(L.t?'<br><i>'+L.t+'</i>':''));}
+    else if(e.t==='deeper')out.push(''+e.fl+'階を ぬけた（はじめて）。');
     else if(e.t==='map')out.push('地図の ある 階は すいすい 進めた。');
     else if(e.t==='full')out.push(e.who+'は きのう おなかいっぱい 食べたので 力が みなぎっている。');
     else if(e.t==='door')out.push('<b>'+V.door+'</b>');
@@ -4941,7 +4958,7 @@ function diaryLines(r,d,tr){
     else if(e.t==='foodout')out.push('食料が つきたので 帰る ことに した。');
     else if(e.t==='camp'){const foods={};e.meals.forEach(m=>{for(const c in m.ate)foods[c]=(foods[c]||0)+m.ate[c];});
       const fs=Object.keys(foods).map(c=>CROPS[c].name).join('と ');
-      out.push(fs?'🔥 '+fill(V.camp,{f:fs}):'🔥 夜。食べる ものが なかった。');
+      out.push(fs?''+fill(V.camp,{f:fs}):'夜。食べる ものが なかった。');
       const fv=e.meals.find(m=>m.fav);if(fv)out.push(fill(V.fav,{w:fv.who,c:CROPS[fv.fav].name}));
       if(e.hungry&&fs)out.push(V.hungry);}
   }
@@ -5137,10 +5154,10 @@ function obabaSay(lines,who){
   obQ=obQ.then(()=>new Promise(res=>{
     let i=0;const el=document.createElement('div');el.className='obb';document.body.appendChild(el);
     const show=()=>{const L=lines[i];const [w,t]=Array.isArray(L)?L:[who||'オババ',L];
-      el.innerHTML='<div class="obw"><canvas width="44" height="32"></canvas><div><b>'+w+'</b><p>'+t+'</p></div></div><button class="go">'+(i<lines.length-1?'▶ つぎへ':'わかった')+'</button>';
-      const cv=el.querySelector('canvas'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;
+      el.innerHTML='<div class="obw">'+(w==='ヒント'?'':'<canvas width="44" height="32"></canvas>')+'<div><b>'+w+'</b><p>'+t+'</p></div></div><button class="go">'+(i<lines.length-1?'つぎへ':'わかった')+'</button>';
+      const cv=el.querySelector('canvas');if(cv){const x=cv.getContext('2d');x.imageSmoothingEnabled=false;
       const s=w==='オババ'?obabaSprite():w===G.hero.name?sprite({},'front'):(()=>{const v=(G.vil||[]).find(v=>v.name===w);return v?wombatSprite(v.look,'front',{}):sprite({},'front');})();
-      cv.width=s.width;cv.height=s.height;x.drawImage(s,0,0);
+      cv.width=s.width;cv.height=s.height;x.drawImage(s,0,0);}
       el.querySelector('button').onclick=()=>{sfx('tap');i++;if(i<lines.length)show();else{el.remove();res();}};};
     show();}));
   return obQ;
@@ -5149,35 +5166,34 @@ function obabaSay(lines,who){
 const plotN=()=>G.plotN||1;
 // ---- 目標（クエスト）：1つずつ 出る ----
 const QUESTS=[
-  {id:'plant',t:'たねいもを 畑に 植えよう',how:'1番の 畑を タップして「🌱 植える」',done:()=>G.plots.some(p=>p.crop==='potato')||(G.harv.potato&&G.harv.potato.n>0),
-    start:['畑は 1つ だけ。まずは ここに たねいもを 植えて ごらん。','芽が 出るまでは 土を かわかしすぎない ことさ。でも 水の やりすぎも 芋が くさるよ。'],
-    end:['よし、植わったね。芋は 収穫まで けっこう かかる。','そのあいだに、あの とびらの 下を 見てきたら どうだい。']},
-  {id:'r0',t:'いもの 下の 地下室を しらべよう',how:'下の「🗺 遺跡へ」から',done:()=>!!(G.ruins&&G.ruins.r0),
-    start:['とびらの 下は「遺跡」さ。むかしの 人の 作った ものだよ。','中には 動物が すみついてる。あぶなく なったら すぐ 帰って おいで。'],
-    end:['赤い 種と 芋の 育て方を 見つけたって！？','その 種は ラディッシュ。はやく 育つ ぶん、畑が もう 少し ほしいね。']},
-  {id:'expand',t:'畑を ひろげよう（2番と 3番）',how:'草はらの 畑を タップして「🪨 たがやす」',done:()=>plotN()>=3,
-    start:['となりの 草はらを たがやせば 畑に なるよ。','石を どけて、草の 根を 抜いて…ほら、やって ごらん。'],
-    end:['畑が 3つに なったね。ちがう 作物を 植えると いい。','同じ 畑で 同じ なかまの 作物を つづけて 育てると、病気が 出やすいんだ（連作障害）。']},
-  {id:'radish',t:'ラディッシュを 植えよう',how:'新しい 畑に「🌱 植える」',done:()=>G.plots.some(p=>p.crop==='radish')||(G.harv.radish&&G.harv.radish.n>0),
-    start:['ラディッシュは 20日くらいで とれる。はつか大根とも いうよ。'],
-    end:['あとは 芋と ラディッシュの 世話を しながら、収穫を まとう。']},
-  {id:'harvest',t:'作物を 収穫して 食べよう',how:'とりどきに なったら「🧺 収穫」→ かごで「食べる」',done:()=>G.exp>=expForLv(4),
-    start:['とれたら 食べて ごらん。食べた ぶんだけ 強く なる。','いろんな なかまの 作物を 食べると、もっと いいよ。'],
-    end:['ずいぶん 強く なったね。そろそろ もっと 遠くの 遺跡へ 行けそうだ。']},
-  {id:'r1',t:'たねの ほかんこの 奥へ 行こう',how:'「🗺 遺跡へ」から',done:()=>!!(G.ruins&&G.ruins.r1),
-    start:['地下室の 地図に のってた「たねの ほかんこ」。むかしの 人が 種を しまった 場所らしい。'],
-    end:['村じゅう 大さわぎだよ。みんな「わたしたちも 遺跡へ 行きたい」ってさ。','村の 掲示板で、村人に 遠征を たのめる ように なったよ。','それと、村の みんなが 畑を 6つまで ひろげて くれた。']},
-  {id:'exped',t:'村人に 遠征を たのもう',how:'村の「📋 掲示板」',done:()=>(G.reports||[]).length>0,
-    start:['遠征に 出た 村人は、毎晩 1日ずつ 進むよ。帰ってきたら 報告を 読んで ごらん。']},
-  {id:'r2',t:'こわれた 温室の 奥へ',how:'遠征で 道を さがしてから「🗺 遺跡へ」',done:()=>!!(G.ruins&&G.ruins.r2),
-    start:['温室は 深いよ。1回では 行ききれない。村人と 手分けして 進むんだね。']},
-  {id:'end',t:'（試作は ここまで）',how:'',done:()=>false,start:['いまの 試作で 行けるのは ここまで。畑を 育てて、遺跡の レガシーを ぜんぶ さがして ごらん。']},
+  {id:'plant',t:'まるい 根っこを 畑に うめよう',how:'1番の 畑を タップして「植える」',done:()=>G.plots.some(p=>p.crop==='potato')||(G.harv.potato&&G.harv.potato.n>0),
+    start:['その まるい 根っこ、畑に うめて ごらん。','草だって、日照りが つづけば しおれる。土が かわいたら 水を やるんだよ。'],
+    end:['うまく 根づくと いいね。','……ところで、あの とびらの 下は どうなってるんだい。わたしは こわくて のぞけないよ。']},
+  {id:'r0',t:'とびらの 下を しらべよう',how:'下の「遺跡へ」から',done:()=>!!(G.ruins&&G.ruins.r0),
+    start:['気を つけて おいき。おじいさんたちが 若いころ もぐった 穴には、動物が すみついてたそうだよ。','あぶなく なったら、すぐ もどって おいで。'],
+    end:['赤い 種に、根っこの 育て方の 書きつけ……。','むかしの 人の のこした 場所だね。「遺跡」とでも よぼうかね。','その 種を まくには、畑が たりないね。となりの 草はらを たがやして ごらん。']},
+  {id:'expand',t:'草はらを たがやそう（2番と 3番）',how:'草はらを タップして「たがやす」',done:()=>plotN()>=3,
+    start:['石を どけて、草の 根を 抜いて……ほれ、やって ごらん。'],
+    end:['畑が 3つに なったね。']},
+  {id:'radish',t:'赤い 種を まこう',how:'新しい 畑で「植える」',done:()=>G.plots.some(p=>p.crop==='radish')||(G.harv.radish&&G.harv.radish.n>0),
+    start:['ふくろの 書きつけには「はつか（20日）で とれる」と あったね。ほんとうかね。'],
+    end:['あとは 世話を しながら、とれるのを まとう。']},
+  {id:'harvest',t:'とれた 作物を 食べよう',how:'とりどきに なったら「収穫」、かごで「食べる」',done:()=>G.exp>=expForLv(4),
+    start:['とれたら 食べて ごらん。あの 根っこの ときみたいに、力が わくかもしれないよ。'],
+    end:['また 強く なったね。そろそろ、地図に あった 場所へ 行けそうだ。']},
+  {id:'r1',t:'たねの ほかんこの 奥へ 行こう',how:'「遺跡へ」から',done:()=>!!(G.ruins&&G.ruins.r1),
+    start:['地下室の 地図に のってた「たねの ほかんこ」……。どんな ところだろうね。'],
+    end:['村じゅう 大さわぎだよ。みんな「わたしたちも 行きたい」ってさ。','村の 掲示板で、村人に 遠征を たのめるように なったよ。','それと、みんなで 草はらを たがやして くれた。畑が 6つに なったよ。']},
+  {id:'exped',t:'村人に 遠征を たのもう',how:'村の「掲示板」',done:()=>(G.reports||[]).length>0,
+    start:['遠征に 出た 子は、毎晩 少しずつ 進む。帰ってきたら 話を 聞いて あげておくれ。']},
+  {id:'r2',t:'こわれた 温室の 奥へ',how:'遠征で 道を さがしてから「遺跡へ」',done:()=>!!(G.ruins&&G.ruins.r2),
+    start:['温室は 深いそうだね。いっぺんには 行けないよ。村の みんなと 手分けするんだね。']},
 ];
-const curQ=()=>QUESTS[Math.min(G.qi||0,QUESTS.length-1)];
+const curQ=()=>QUESTS[G.qi||0]||{id:'',t:'',done:()=>false};
 let qBusy=false;
 function questCheck(){
-  if(!G||G.qi==null||qBusy||!G.intro)return;
-  const Q=curQ();
+  if(!G||G.qi==null||qBusy||!G.intro||document.getElementById('title')||document.getElementById('story'))return;
+  const Q=curQ();if(!Q.id){questBar();return;}
   if(!G.qStarted){G.qStarted=1;save();questBar();if(Q.start)obabaSay(Q.start);return;}
   if(Q.done()){qBusy=true;
     if(Q.id==='r1'){G.plotN=Math.max(plotN(),6);}
@@ -5186,14 +5202,14 @@ function questCheck(){
   questBar();
 }
 function questBar(){
-  let el=document.getElementById('qbar');if(!el){el=document.createElement('button');el.id='qbar';document.getElementById('stage').appendChild(el);el.onclick=()=>{sfx('tap');const Q=curQ();obabaSay([Q.t+(Q.how?'<br><small>'+Q.how+'</small>':'')].concat(Q.start?[Q.start[Q.start.length-1]]:[]));};}
-  if(G.qi==null||!G.intro){el.style.display='none';return;}
-  el.style.display='';el.innerHTML='📜 '+curQ().t;
+  let el=document.getElementById('qbar');if(!el){el=document.createElement('button');el.id='qbar';document.getElementById('stage').appendChild(el);el.onclick=()=>{sfx('tap');const Q=curQ();if(!Q.id)return;obabaSay([Q.t+(Q.how?'<br><small>'+Q.how+'</small>':'')].concat(Q.start?[Q.start[Q.start.length-1]]:[]));};}
+  if(G.qi==null||!G.intro||!curQ().id){el.style.display='none';return;}
+  el.style.display='';el.innerHTML='目標　'+curQ().t;
 }
 // 草はらを 畑に する（目標「畑を ひろげよう」の とき）
 function tillPlot(i){
   if(i!==plotN())return say('となりの 草はらから 順に たがやそう。');
-  G.plotN=plotN()+1;const p=G.plots[i];p.weeds=0;p.m=50;sfx('dig');fx.bits(i,'#8a6a42');fx.bits(i,'#6aa83a');say((i+1)+'番の 草はらを たがやして、畑に した！');save();refresh();questCheck();
+  G.plotN=plotN()+1;const p=G.plots[i];p.weeds=0;p.m=50;sfx('dig');fx.bits(i,'#8a6a42');fx.bits(i,'#6aa83a');say((i+1)+'番の 草はらを たがやして、畑に した。');save();refresh();questCheck();
 }
 
 // ---- src/story.js ----
@@ -5210,25 +5226,26 @@ function prologue(done){
   const go=(id,x,y)=>{A[id].tx=x;if(y!=null)A[id].ty=y;};
   const S=[
     {who:'',t:'ユーカリ村の はずれ。\nだれも 近よらない 草が しげっている。'},
-    {who:'オババ',t:'その 草は 毒草だよ。\n葉っぱを 食べたら おなかを こわす。',f:()=>{A.ob.hide=false;go('ob',176);}},
-    {who:P1,t:'でも 根もとの 土が ふくらんでる。\n何か 埋まってるのかな？',f:()=>go('hero',92)},
-    {who:'',t:'ひっぱって みよう！',pull:1,f:()=>go('hero',92)},
-    {who:'',t:'すぽん！\n根っこに まるい ものが ついてきた。'},
-    {who:'オババ',t:'これは… 芋だね。\n緑の ところと 芽には 毒が ある。',f:()=>go('ob',196)},
-    {who:P2,t:'中は 白いよ！\n食べられるかな？',f:()=>{go('d',62);A.d.pose={eye:'happy'};}},
-    {who:P3,t:'まって。生で 食べるのは\nこわいよ。'},
-    {who:'オババ',t:'よし、ためして みようかね。\nまずは 芽と 緑の ところを とるんだ。',cook:'cut'},
-    {who:'オババ',t:'つぎは ゆでて やわらかく。',cook:'boil'},
-    {who:'オババ',t:'さあ、食べて ごらん。',cook:'eat'},
+    {who:'オババ',t:'その 草に さわるんじゃないよ。\n葉っぱを かじった 子が、ひと晩 うなされたんだ。',f:()=>{A.ob.hide=false;go('ob',176);}},
+    {who:P1,t:'でも、根もとの 土だけ\nもりあがってる……。',f:()=>go('hero',92)},
+    {who:'',t:'力いっぱい ひっぱろう。',pull:1,f:()=>go('hero',92)},
+    {who:'',t:'すぽん！\n根っこに、まるい かたまりが ぶらさがっている。'},
+    {who:'オババ',t:'長く 生きてきたけど、\nこんな 根っこは はじめて 見るね。',f:()=>go('ob',196)},
+    {who:P2,t:'わってみたら 中は まっしろ！\nおいしそうだよ。',f:()=>{go('d',62);A.d.pose={eye:'happy'};}},
+    {who:P3,t:'葉っぱに 毒が あるんだよ？\n緑の ところは よけたほうが いいと 思う。'},
+    {who:P1,t:'じゃあ、緑の ところと\nでっぱった 芽を とろう。',cook:'cut'},
+    {who:'オババ',t:'かたい 根っこは、煮れば やわらかく なる。\nゆでて ごらん。',cook:'boil'},
+    {who:'',t:'ほくほくと 湯気が 立っている。',cook:'eat'},
     {who:'',t:'',lvl:1},
-    {who:'村の みんな',t:'いまの 光は なに！？\n'+P1+'が 光ってた！',f:()=>{ST.crowd=1;A.v1.hide=A.v2.hide=A.v3.hide=false;go('v1',36);go('v2',170);go('v3',204);}},
-    {who:'オババ',t:'食べた ものが 力に なったんだ。\n育てて 食べれば、もっと 強く なれる。',f:()=>{ST.crowd=0;}},
-    {who:'',t:'がらがらっ！\n芋の あった 地面が くずれた。',hole:1,f:()=>{go('hero',84);go('d',40);go('m',158);}},
-    {who:P2,t:'下に 金属の とびら！\n草は ここから 生えてたんだ。'},
-    {who:'オババ',t:'むかしの だれかが 作った 場所…「遺跡」だ。\nこの 芋も、そこから 来たんだろうね。'},
-    {who:'オババ',t:'遺跡には、むかしの 人の のこした もの\n「レガシー」が ねむってると いう。'},
-    {who:'オババ',t:'その いちばん 大きな ものを\n「大いなるレガシー」と よぶそうだよ。'},
-    {who:'オババ',t:'おまえさんたちなら 見つけられるかも。\nまずは この 芋を 畑で ふやすんだ。'},
+    {who:'村の みんな',t:'いまの 光は なに！？\n'+P1+'たちが 光ってた！',f:()=>{ST.crowd=1;A.v1.hide=A.v2.hide=A.v3.hide=false;go('v1',36);go('v2',170);go('v3',204);}},
+    {who:'オババ',t:'からだが かるい……。\nあの 根っこを 食べた だけで、こんなに？',f:()=>{ST.crowd=0;}},
+    {who:'',t:'そのとき、草の あった 地面が\nがらがらと くずれた。',hole:1,f:()=>{go('hero',84);go('d',40);go('m',158);}},
+    {who:P2,t:'下に 金属の とびらが ある！'},
+    {who:'',t:'とびらに 字が きざまれている。\n『いつか ここへ 来る だれかへ』'},
+    {who:'',t:'『わたしたちの レガシーを のこす。\nいちばん 大きな レガシーは、この 先に』'},
+    {who:'オババ',t:'れがしー……？\nわたしにも さっぱり わからないね。'},
+    {who:P3,t:'あの まるい 根っこも、\nこの 下から 来たのかな。'},
+    {who:'オババ',t:'まずは その 根っこを 土に うめて ごらん。\n草の 根は そうやって ふえるもんさ。'},
     {who:'',t:'',title:1},
   ];
   let i=0,t0=performance.now(),tick=0;
@@ -5246,7 +5263,7 @@ function prologue(done){
     for(const [tx,s2] of [[16,1],[206,1.2]]){R(tx,28,2,36*s2,'#e8e0d0');x.fillStyle='#6f9a6a';x.beginPath();x.ellipse(tx+1,26,12*s2,8*s2,0,0,7);x.fill();}
     // 穴と とびら
     if(ST.hole){const k=Math.min(1,(now-ST.hole)/600);x.fillStyle='#3a2a1a';x.beginPath();x.ellipse(PX,PY,30*k,11*k,0,0,7);x.fill();
-      if(k>=1){R(PX-15,PY-4,30,9,'#6a7480');R(PX-15,PY-4,30,2,'#9aa4b0');R(PX-2,PY-2,4,6,'#3a4048');}
+      if(k>=1){R(PX-15,PY-4,30,9,'#6a7480');R(PX-15,PY-4,30,2,'#9aa4b0');R(PX-2,PY-2,4,6,'#3a4048');for(let n=0;n<5;n++)R(PX-12+n*5,PY+1,3,1,'#4a525c');}
       if(k<1&&!G.reduce)for(let n=0;n<10;n++)R(PX-26+((n*17+t*60)%52),PY-8+((n*7+t*40)%16),2,2,'#8a6a4a');}
     else{x.fillStyle='#6a4a2a';x.beginPath();x.ellipse(PX,PY,16,4,0,0,7);x.fill();}
     // 毒草（ジャガイモの 株）。抜くと 根に 芋が ついたまま 飛んで、地面に ころがる
@@ -5275,13 +5292,6 @@ function prologue(done){
     // レベルアップの 光
     if(ST.glow){const k=(now-ST.glow)/1000;if(k<2.4){const a=A.hero,r=10+k*30;x.globalAlpha=Math.max(0,.8-k*.33);const g=x.createRadialGradient(a.x,a.y-16,2,a.x,a.y-16,r);g.addColorStop(0,'#fffbd0');g.addColorStop(1,'rgba(255,240,150,0)');x.fillStyle=g;x.fillRect(0,0,224,150);x.globalAlpha=1;
       for(let n=0;n<12;n++){const ang=n/12*Math.PI*2+k;R(a.x+Math.cos(ang)*r*.8,a.y-16+Math.sin(ang)*r*.6,2,2,'#fff6a0');}}}
-    // タイトル
-    if(ST.title>0){const k=Math.min(1,(now-ST.title)/900);x.fillStyle='rgba(20,14,8,'+(.6*k)+')';x.fillRect(0,0,224,150);
-      if(now-ST.title<160){x.fillStyle='#fff';x.fillRect(0,0,224,150);}
-      x.save();x.translate(112,62);const sc=k<1?1+(1-k)*.6:1+Math.sin(t*2)*.015;x.scale(sc,sc);x.textAlign='center';
-      x.font='bold 13px sans-serif';x.lineWidth=4;x.strokeStyle='#5a2d1a';x.strokeText('ウォンバット☆レガシー',0,-8);x.fillStyle='#fff3c4';x.fillText('ウォンバット☆レガシー',0,-8);
-      x.font='bold 26px sans-serif';x.lineWidth=5;x.strokeText('は た け',0,22);x.fillStyle='#ffd36b';x.fillText('は た け',0,22);x.restore();x.textAlign='left';
-      for(let n=0;n<5;n++)x.drawImage(pot,0,0,20,20,44+n*30,100+Math.sin(t*3+n)*2,16,16);}
     requestAnimationFrame(draw);};
   const btns=el.querySelector('#stBtns');
   const btn=(label,fn,cls)=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=()=>{sfx('tap');fn(b);};btns.appendChild(b);return b;};
@@ -5290,20 +5300,75 @@ function prologue(done){
   const show=()=>{const s=S[i];el.querySelector('#stWho').textContent=s.who;el.querySelector('#stTxt').textContent=s.t;t0=performance.now();btns.innerHTML='';
     el.querySelector('#stBox').style.visibility=s.t?'':'hidden';
     if(s.f)s.f();
-    if(s.pull){btn('💪 ひっぱる（あと 3回）',b=>{ST.pulls++;ST.pullT=performance.now();sfx('dig');
-        if(ST.pulls<3)b.textContent='💪 ひっぱる（あと '+(3-ST.pulls)+'回）';else{b.disabled=true;b.textContent='…！';setTimeout(()=>{ST.flyT=performance.now();sfx('harvest');setTimeout(next,900);},250);}},'go');return;}
-    if(s.cook==='cut'){ST.step='cut';ST.pots=[];go('hero',112);const b=btn('✂ 芽と 緑の ところを とる（あと 4こ）',b=>{ST.cutN++;sfx('pick');if(ST.cutN<4)b.textContent='✂ 芽と 緑の ところを とる（あと '+(4-ST.cutN)+'こ）';else{b.disabled=true;setTimeout(next,500);}},'go');return;}
-    if(s.cook==='boil'){ST.step='boil';btn('🔥 ゆでる',b=>{b.disabled=true;sfx('water');setTimeout(next,1300);},'go');return;}
-    if(s.cook==='eat'){ST.step='eat';btn('😋 みんなで 食べる',b=>{b.disabled=true;A.hero.pose=A.d.pose=A.m.pose={eye:'happy'};A.ob.pose={eye:'happy'};sfx('pick');setTimeout(next,700);},'go');return;}
+    if(s.pull){btn('ひっぱる（あと 3回）',b=>{ST.pulls++;ST.pullT=performance.now();sfx('dig');
+        if(ST.pulls<3)b.textContent='ひっぱる（あと '+(3-ST.pulls)+'回）';else{b.disabled=true;b.textContent='…！';setTimeout(()=>{ST.flyT=performance.now();sfx('harvest');setTimeout(next,900);},250);}},'go');return;}
+    if(s.cook==='cut'){ST.step='cut';ST.pots=[];go('hero',112);const b=btn('緑の ところと 芽を とる（あと 4こ）',b=>{ST.cutN++;sfx('pick');if(ST.cutN<4)b.textContent='緑の ところと 芽を とる（あと '+(4-ST.cutN)+'こ）';else{b.disabled=true;setTimeout(next,500);}},'go');return;}
+    if(s.cook==='boil'){ST.step='boil';btn('ゆでる',b=>{b.disabled=true;sfx('water');setTimeout(next,1300);},'go');return;}
+    if(s.cook==='eat'){ST.step='eat';btn('みんなで 食べる',b=>{b.disabled=true;A.hero.pose=A.d.pose=A.m.pose={eye:'happy'};A.ob.pose={eye:'happy'};sfx('pick');setTimeout(next,700);},'go');return;}
     if(s.lvl){ST.step='';const before=firstMeal();
       ST.glow=performance.now();sfx('fanfare');
-      const lv=document.createElement('div');lv.className='lvup';lv.innerHTML='<b>LEVEL UP!</b><span>Lv'+before+' → Lv'+G.hero.lv+'</span><span style="display:block;margin-top:4px">✨ スキル「'+SKILLS.guard.name+'」を おぼえた</span>';document.body.appendChild(lv);
+      const lv=document.createElement('div');lv.className='lvup';lv.innerHTML='<b>LEVEL UP!</b><span>Lv'+before+' → Lv'+G.hero.lv+'</span><span style="display:block;margin-top:4px">スキル「'+SKILLS.guard.name+'」を おぼえた</span>';document.body.appendChild(lv);
       setTimeout(()=>{lv.remove();next();},2400);return;}
     if(s.hole){ST.hole=performance.now();ST.pots=[];ST.step='';sfx('dig');}
-    if(s.title){ST.title=performance.now();sfx('fanfare');setTimeout(()=>{btn('🌱 はじめる',()=>{el.remove();done&&done();},'go');},1000);return;}
-    btn('▶ つぎへ',next,'go');
+    if(s.title){el.classList.add('out');setTimeout(()=>{el.remove();titleCall(done);},500);return;}
+    btn('つぎへ',next,'go');
     if(i===0)btn('とばす',()=>{firstMeal();el.remove();done&&done();});};
   show();requestAnimationFrame(draw);
+}
+
+// ---- src/title.js ----
+// ---- トップページ（タイトル画面）と、導入の 終わりの タイトルコール ----
+const GAME_TITLE='ウォンバット☆レガシーRPG 3';
+// 夜明けの 畑と、遠くの 遺跡の とびら
+function drawTitleBack(x,t,k){
+  const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h));};
+  const W2=224,H2=150;k=k==null?1:k;
+  const g=x.createLinearGradient(0,0,0,96);g.addColorStop(0,'#2a2a5a');g.addColorStop(.55,'#d8869a');g.addColorStop(1,'#ffd49a');x.fillStyle=g;x.fillRect(0,0,W2,96);
+  for(let i=0;i<26;i++){const sx=(i*53)%W2,sy=(i*29)%44;x.globalAlpha=Math.max(0,.7-sy/60)*(.5+.5*Math.sin(t*2+i));R(sx,sy,1,1,'#fff8e0');}x.globalAlpha=1;
+  // 日の出
+  const sunY=88-Math.min(1,k)*10;x.fillStyle='rgba(255,230,160,.35)';x.beginPath();x.arc(150,sunY,22,0,7);x.fill();x.fillStyle='#fff0c0';x.beginPath();x.arc(150,sunY,11,0,7);x.fill();
+  // 遠くの 丘と ユーカリ
+  x.fillStyle='#5a6a7a';x.beginPath();x.moveTo(0,90);for(let X=0;X<=W2;X+=8)x.lineTo(X,82+Math.sin(X*.035+1)*6);x.lineTo(W2,96);x.lineTo(0,96);x.fill();
+  for(const [tx,s] of [[22,1],[190,1.25],[206,.8]]){R(tx,66,2,28*s,'#d8d0c0');x.fillStyle='#4a6a5a';x.beginPath();x.ellipse(tx+1,64,11*s,7*s,0,0,7);x.fill();}
+  // 畑
+  R(0,94,W2,56,'#5a8a3e');
+  for(let r=0;r<4;r++){const y=100+r*12;R(10,y,W2-20,7,'#6a4a2a');R(10,y,W2-20,1,'#8a6a42');
+    for(let c=0;c<9;c++){const px=20+c*22+(r%2)*8,sw=Math.sin(t*1.5+c+r)*.8;for(let l=0;l<3;l++){x.fillStyle=l%2?'#5aa83a':'#4a9a32';x.beginPath();x.ellipse(px+(l-1)*3+sw,y-1-l%2,3,2,0,0,7);x.fill();}}}
+  // 地面の とびら（遺跡の 入口）
+  x.fillStyle='#2a1c10';x.beginPath();x.ellipse(176,142,20,6,0,0,7);x.fill();R(166,139,20,5,'#6a7480');R(166,139,20,1,'#9aa4b0');
+}
+function titleLogo(anim){
+  const chars=[...'ウォンバット☆レガシー'];
+  const top=chars.map((c,i)=>'<span class="tc'+(c==='☆'?' st':'')+'" style="animation-delay:'+(anim?(.15+i*.06):0)+'s">'+c+'</span>').join('');
+  return '<div class="tlogo'+(anim?' anim':'')+'"><div class="t1">'+top+'</div><div class="t2" style="animation-delay:'+(anim?1.0:0)+'s">RPG <b>3</b></div><div class="t3" style="animation-delay:'+(anim?1.6:0)+'s">畑で そだて、遺跡で 見つける</div></div>';
+}
+function titleScene(el,onFrame){
+  const cv=el.querySelector('canvas'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;const t0=performance.now();
+  const loop=()=>{if(!document.body.contains(el))return;const t=(performance.now()-t0)/1000;drawTitleBack(x,t,Math.min(1,t/3));
+    const pose={bob:Math.floor(t*2)%2};const list=[[sprite(pose,'front'),92],[wombatSprite('kar','front',pose),62],[wombatSprite('war','front',pose),122]];
+    for(const [s,cx] of list)x.drawImage(s,Math.round(cx-s.width/2),146-s.height);
+    if(onFrame)onFrame(x,t);requestAnimationFrame(loop);};
+  requestAnimationFrame(loop);
+}
+// トップページ
+function showTitle(){
+  const el=document.createElement('div');el.id='title';
+  const has=!!load();
+  el.innerHTML='<div class="tstage"><canvas width="224" height="150"></canvas>'+titleLogo(false)+'</div>'+
+    '<div class="tbtns">'+(has?'<button class="go" data-c>つづきから</button>':'')+'<button '+(has?'':'class="go" ')+'data-n>はじめから</button>'+
+    '<div class="trow"><button data-snd>音：'+(SND.on?'ON':'OFF')+'</button><a href="../../trial/">← ゲーム一覧</a></div></div>';
+  document.body.appendChild(el);titleScene(el);
+  const begin=()=>{el.remove();G=farmNewGame();setupG();sel=0;save();refresh();startStory();};
+  const c=el.querySelector('[data-c]');if(c)c.onclick=()=>{sfx('tap');el.remove();startGame();};
+  el.querySelector('[data-n]').onclick=()=>{sfx('tap');if(has)confirmBox('前の 記録は 消えます。はじめから あそびますか？','はじめから',begin);else begin();};
+  el.querySelector('[data-snd]').onclick=e=>{SND.on=!SND.on;try{localStorage.setItem(SND_KEY,SND.on?'1':'0');}catch(_){}if(G)G.snd=SND.on;e.target.textContent='音：'+(SND.on?'ON':'OFF');sfx('tap');};
+}
+// 導入の 終わりの タイトルコール
+function titleCall(done){
+  const el=document.createElement('div');el.id='title';el.className='tcall';
+  el.innerHTML='<div class="tstage"><canvas width="224" height="150"></canvas>'+titleLogo(true)+'<div class="tflash"></div></div><div class="tbtns"><button class="go" data-go style="visibility:hidden">はじめる</button></div>';
+  document.body.appendChild(el);titleScene(el);sfx('fanfare');
+  setTimeout(()=>{const b=el.querySelector('[data-go]');b.style.visibility='';b.classList.add('fadein');b.onclick=()=>{sfx('tap');el.classList.add('out');setTimeout(()=>{el.remove();done&&done();},400);};},2400);
 }
 
 // ---- src/main.js ----
@@ -5311,7 +5376,7 @@ function prologue(done){
 function setupG(){bindParty(G);G.exps=(G.exps||[]).filter(ex=>{if(ex.known!=null)return true;for(const id of ex.ids){const v=vilOf(id);if(v)v.away=null;}return false;});
   G.info=G.info||{};if(G.ruins&&G.ruins.r1){G.info.r2=1;G.info.w1=1;}G.deep=G.deep||{};G.legacy=G.legacy||{};G.short=G.short||{};
   for(const r of G.reports||[])if(r.loot&&!r.loot.leg){r.loot.leg=[];r.deep0=0;r.deep=0;}G.reports=G.reports||[];joinVillagers();fixVillagers();if(!G.pids)G.pids=['donta','mogu'];syncLevels();}
-function startStory(){nameBox(G.hero,'主人公の 名前',()=>{save();prologue(()=>{G.intro=true;G.qi=G.qi||0;save();refresh();say('毒草の 下から 出てきた 芋。たねいもに して、畑で ふやそう。');setTimeout(questCheck,300);});});}
+function startStory(){nameBox(G.hero,'主人公の 名前',()=>{save();prologue(()=>{G.intro=true;G.snd=SND.on;G.qi=G.qi||0;save();refresh();say('毒草の 下から 出てきた 芋。たねいもに して、畑で ふやそう。');setTimeout(questCheck,300);});});}
 // 名前を つける（6文字まで）
 function nameBox(m,title,done){
   const md=modal('<h2>✏️ '+title+'</h2><input id="nmIn" maxlength="6" value="'+m.name.replace(/"/g,'')+'" style="font:inherit;font-size:18px;width:100%;padding:8px;border:2px solid #b8a078;border-radius:8px;box-sizing:border-box"><p style="font-size:12px;color:#7a6040">6文字まで。あとから 村で かえられる。</p><div class="row"><button data-y class="go">きめる</button></div>',()=>{});
@@ -5329,8 +5394,9 @@ G.won=G.won||0;G.exp=G.exp||0;setupG();G.demand=G.demand||{};G.app=G.app||{};G.t
 document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
 $('bVil').onclick=()=>{sfx('tap');villageMenu();};
-if(!G.intro){startStory();}
-else{say('おかえりなさい。畑の ようすを 見に いこう。');setTimeout(questCheck,400);}
+function startGame(){if(!G.intro){startStory();return;}say('おかえりなさい。畑の ようすを 見に いこう。');setTimeout(questCheck,400);}
+G.snd=SND.on;
+showTitle();
 requestAnimationFrame(frame);
 
 </script>

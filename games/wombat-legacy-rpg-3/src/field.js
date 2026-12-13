@@ -74,7 +74,7 @@ function fdOpen(){
   cv.addEventListener('pointermove',e=>{if(DG&&DG.ptr===e.pointerId)DG.held=dirAt(e);});
   const end=e=>{if(DG&&DG.ptr===e.pointerId){DG.ptr=null;DG.held=null;}};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   el.querySelector('[data-a="herb"]').onclick=()=>{sfx('tap');useHerbField();};
-  el.querySelector('[data-a="home"]').onclick=async()=>{sfx('tap');if(DG.busy)return;DG.busy=1;const c=await fdAsk('遺跡を 出て、村へ もどりますか？（その日は 夜に なる）',['🏠 村へ もどる','まだ 探索する']);DG.busy=0;if(c===0)leaveRuin('back');else fdIdle();};
+  el.querySelector('[data-a="home"]').onclick=async()=>{sfx('tap');if(DG.busy)return;DG.busy=1;const c=await fdAsk('遺跡を 出て、村へ もどりますか？（その日は 夜に なる）',['村へ もどる','まだ 探索する']);DG.busy=0;if(c===0)leaveRuin('back');else fdIdle();};
   el.querySelector('[data-a="know"]').onclick=()=>{sfx('tap');const k=modal(ruinKnown(DG.ruin)+'<div class="row"><button data-n>もどる</button></div>');k.q('[data-n]').onclick=k.close;};
 }
 function fdClose(){const el=fd$('fd');if(el)el.remove();}
@@ -99,7 +99,7 @@ function startRuin(id,how){
   healAll();fdOpen();
   try{if(SND.on){ensureAudio();playMusic('dungeon1');}}catch(e){}
   enterFloor(how==='door');
-  if(!G.tipField){G.tipField=1;obabaSay(['遺跡の 中は 十字キーか、画面を おして 歩くよ。','光る たなには、むかしの 人の のこした もの（レガシー）が ある。','いちばん 奥には 下への かいだん。いちばん 下の 階には、動いている 機械が いるかも しれないよ。','あぶなく なったら「🏠 村へ」で いつでも 帰れる。負けても 何も なくさないからね。']);}
+  if(!G.tipField){G.tipField=1;obabaSay(['十字キーか、画面を おした ほうへ 歩く。','光る たなには、むかしの 人の のこした もの（レガシー）が ある。','かいだんを 見つけたら 下の 階へ。','あぶなく なったら「村へ」で いつでも 帰れる。負けても 何も なくさない。'],'ヒント');}
 }
 function enterFloor(toDoor){
   const R=RUINS[DG.ruin];DG.fm=genRuinFloor(DG.ruin,DG.fl);DG.px=1;DG.py=1;DG.trail=[[1,1],[1,1]];DG.t0=performance.now();DG.since=0;
@@ -124,10 +124,10 @@ async function onStep(){
   if(!DG)return;const f=DG.fm,t=f.m[DG.py][DG.px];fdReveal();
   if(t==='L'){const i=f.leg[DG.px+','+DG.py];if(i!=null&&!DG.leg[i]){DG.held=null;DG.busy=1;await openShelf(i);DG.busy=0;}}
   else if(t==='T'&&!(G.opened&&G.opened[boxKey(DG.px,DG.py)])){DG.held=null;DG.busy=1;await openBox();DG.busy=0;}
-  else if(t==='D'){DG.held=null;DG.busy=1;await floorDone();const c=await fdAsk('下への かいだんだ。おりますか？',['⬇ おりる','まだ この階を 見る']);
+  else if(t==='D'){DG.held=null;DG.busy=1;await floorDone();const c=await fdAsk('下への かいだんだ。おりますか？',['おりる','まだ この階を 見る']);
     if(c===0){DG.fl++;sfx('dig');enterFloor(false);}DG.busy=0;fdIdle();return;}
   else if(t==='B'){DG.held=null;await fdTalk('いちばん 奥の 部屋。もう 何も 動いていない。');fdIdle();return;}
-  else if(t==='S'&&DG.fl===0&&DG.since>0){DG.held=null;DG.busy=1;const c=await fdAsk('入口だ。村へ もどりますか？',['🏠 村へ もどる','まだ 探索する']);DG.busy=0;if(c===0){leaveRuin('back');return;}fdIdle();}
+  else if(t==='S'&&DG.fl===0&&DG.since>0){DG.held=null;DG.busy=1;const c=await fdAsk('入口だ。村へ もどりますか？',['村へ もどる','まだ 探索する']);DG.busy=0;if(c===0){leaveRuin('back');return;}fdIdle();}
   else if(t==='S'&&DG.fl>0){}
   DG.since++;
   // 動物と 出会う（チュートリアルの 遺跡は 少なめ）
@@ -156,7 +156,7 @@ async function openBox(){
 async function floorDone(){G.deep=G.deep||{};G.deep[DG.ruin]=Math.max(G.deep[DG.ruin]||0,DG.fl+1);save();}
 async function onBossDoor(){
   DG.busy=1;G.scout=G.scout||{};G.scout[DG.ruin]=1;G.deep=G.deep||{};G.deep[DG.ruin]=Math.max(G.deep[DG.ruin]||0,DG.fl+1);save();
-  const c=await fdAsk('大きな とびらだ。中で 何かが 動いている…\n入りますか？',['🚪 入る','やめておく']);
+  const c=await fdAsk('大きな とびらだ。中で 何かが 動いている…\n入りますか？',['入る','やめておく']);
   if(c!==0){DG.busy=0;fdIdle();return;}
   fdIdle();const r=await bossBattle();if(DG){DG.busy=0;fdParty();if(r==='run')fdSay('とびらの 外へ にげた。');}
 }

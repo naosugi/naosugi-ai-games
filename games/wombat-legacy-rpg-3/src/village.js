@@ -22,8 +22,8 @@ function villageMenu(){
   // 帰ってきた 遠征隊は 道から 歩いて くる
   const fresh=(G.reports||[]).find(r=>!r.read&&!r.shown);
   if(fresh){fresh.shown=1;save();VL.walkIn=fresh.ids.slice();VL.ag.filter(a=>fresh.ids.includes(a.id)).forEach(a=>{a.x=VW+20+Math.random()*30;a.y=150+Math.random()*10;a.tx=150+Math.random()*60;a.ty=140+Math.random()*30;a.walk=1;});
-    vlSay('遠征隊が 帰ってきた！ 📜 報告が とどいている。');sfx('fanfare');}
-  else if(nj.length){vlSay('🏠 村に '+nj.join('・')+'が 引っこしてきた！ パーティにも 遠征にも さそえる。');sfx('fanfare');}
+    vlSay('遠征隊が 帰ってきた！ 報告が とどいている。');sfx('fanfare');}
+  else if(nj.length){vlSay('村に '+nj.join('・')+'が 引っこしてきた！ パーティにも 遠征にも さそえる。');sfx('fanfare');}
   else vlSay(villageLine());
   requestAnimationFrame(vlDraw);
 }
@@ -235,7 +235,7 @@ function forecast(){
 }
 function depart(){
   const ids=BD.ids.slice(),R=RUINS[BD.ruin];sendEx(BD.ruin,ids,picks());BD=null;
-  sfx('stamp');vlSay('🚩 '+ids.map(id=>vilOf(id).name).join('・')+'が '+R.n+'へ 出発した！ 毎晩 1日ずつ 進む。');
+  sfx('stamp');vlSay(''+ids.map(id=>vilOf(id).name).join('・')+'が '+R.n+'へ 出発した！ 毎晩 1日ずつ 進む。');
   if(VL){VL.walkOut=ids;for(const id of ids)VL.bub.push({id,s:'いってきます',t:80});}
   vlRefresh();
 }
@@ -315,11 +315,11 @@ function diaryLines(r,d,tr){
     const downs=[...new Set(bts.flatMap(e=>e.downs))];if(downs.length&&!lost)out.push(fill(pickOne(V.down,d.day),{d:downs.join('と ')}));}
   for(const e of d.ev){
     if(e.t==='battle')continue;
-    else if(e.t==='find')out.push(V.find+'（🧩ざいりょう）');
-    else if(e.t==='detour')out.push(V.detour+(e.got==='mat'?'（🧩ざいりょう）':''));
-    else if(e.t==='record')out.push('📖 '+e.who+'が かべの 記録を 読んだ。<br><i>'+e.text+'</i>');
-    else if(e.t==='legacy'){const L=LEGACY[r.ruin][e.i];out.push('<b>'+(e.who?e.who+'が ':'')+'見つけた！ '+legText(r.ruin,e.i)+'</b>'+(L.t?'<br><i>'+L.t+'</i>':''));}
-    else if(e.t==='deeper')out.push('⬇ '+e.fl+'階を ぬけた（はじめて）。');
+    else if(e.t==='find')out.push(V.find+'（ざいりょう）');
+    else if(e.t==='detour')out.push(V.detour+(e.got==='mat'?'（ざいりょう）':''));
+    else if(e.t==='record')out.push(''+e.who+'が かべの 記録を 読んだ。<br><i>'+e.text+'</i>');
+    else if(e.t==='legacy'){const L=LEGACY[r.ruin][e.i];out.push('<b>'+(e.who?e.who+'が ':'')+'見つけた！ '+legText(r.ruin,e.i).replace(/^\S+ /,'')+'</b>'+(L.t?'<br><i>'+L.t+'</i>':''));}
+    else if(e.t==='deeper')out.push(''+e.fl+'階を ぬけた（はじめて）。');
     else if(e.t==='map')out.push('地図の ある 階は すいすい 進めた。');
     else if(e.t==='full')out.push(e.who+'は きのう おなかいっぱい 食べたので 力が みなぎっている。');
     else if(e.t==='door')out.push('<b>'+V.door+'</b>');
@@ -328,7 +328,7 @@ function diaryLines(r,d,tr){
     else if(e.t==='foodout')out.push('食料が つきたので 帰る ことに した。');
     else if(e.t==='camp'){const foods={};e.meals.forEach(m=>{for(const c in m.ate)foods[c]=(foods[c]||0)+m.ate[c];});
       const fs=Object.keys(foods).map(c=>CROPS[c].name).join('と ');
-      out.push(fs?'🔥 '+fill(V.camp,{f:fs}):'🔥 夜。食べる ものが なかった。');
+      out.push(fs?''+fill(V.camp,{f:fs}):'夜。食べる ものが なかった。');
       const fv=e.meals.find(m=>m.fav);if(fv)out.push(fill(V.fav,{w:fv.who,c:CROPS[fv.fav].name}));
       if(e.hungry&&fs)out.push(V.hungry);}
   }

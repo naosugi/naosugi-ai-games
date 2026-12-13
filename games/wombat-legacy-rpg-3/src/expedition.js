@@ -114,7 +114,7 @@ function predictEx(ruin,ids,food,N){
 function villageNight(){
   const ev=[];G.exps=G.exps||[];
   for(const ex of G.exps){if(ex.end)continue;const team=ex.ids.map(vilOf);exDay(ex,team,rnd,true);
-    if(ex.end){finishEx(ex,team);ev.push('📜 遠征隊が '+RUINS[ex.ruin].n+'から もどった！ 村で 報告を 読もう');}}
+    if(ex.end){finishEx(ex,team);ev.push('遠征隊が '+RUINS[ex.ruin].n+'から もどった！ 村で 報告を 読もう');}}
   G.exps=G.exps.filter(ex=>!ex.end);
   for(const v of G.vil||[]){if(v.away)continue;if(v.rest>0){v.rest--;if(v.rest===0){v.cond='ok';fullHeal(v);ev.push(v.name+'は 元気に なった');}}}
   return ev;

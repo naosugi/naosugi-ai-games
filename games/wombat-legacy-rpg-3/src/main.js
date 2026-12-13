@@ -2,7 +2,7 @@
 function setupG(){bindParty(G);G.exps=(G.exps||[]).filter(ex=>{if(ex.known!=null)return true;for(const id of ex.ids){const v=vilOf(id);if(v)v.away=null;}return false;});
   G.info=G.info||{};if(G.ruins&&G.ruins.r1){G.info.r2=1;G.info.w1=1;}G.deep=G.deep||{};G.legacy=G.legacy||{};G.short=G.short||{};
   for(const r of G.reports||[])if(r.loot&&!r.loot.leg){r.loot.leg=[];r.deep0=0;r.deep=0;}G.reports=G.reports||[];joinVillagers();fixVillagers();if(!G.pids)G.pids=['donta','mogu'];syncLevels();}
-function startStory(){nameBox(G.hero,'主人公の 名前',()=>{save();prologue(()=>{G.intro=true;G.qi=G.qi||0;save();refresh();say('毒草の 下から 出てきた 芋。たねいもに して、畑で ふやそう。');setTimeout(questCheck,300);});});}
+function startStory(){nameBox(G.hero,'主人公の 名前',()=>{save();prologue(()=>{G.intro=true;G.snd=SND.on;G.qi=G.qi||0;save();refresh();say('毒草の 下から 出てきた 芋。たねいもに して、畑で ふやそう。');setTimeout(questCheck,300);});});}
 // 名前を つける（6文字まで）
 function nameBox(m,title,done){
   const md=modal('<h2>✏️ '+title+'</h2><input id="nmIn" maxlength="6" value="'+m.name.replace(/"/g,'')+'" style="font:inherit;font-size:18px;width:100%;padding:8px;border:2px solid #b8a078;border-radius:8px;box-sizing:border-box"><p style="font-size:12px;color:#7a6040">6文字まで。あとから 村で かえられる。</p><div class="row"><button data-y class="go">きめる</button></div>',()=>{});
@@ -20,6 +20,7 @@ G.won=G.won||0;G.exp=G.exp||0;setupG();G.demand=G.demand||{};G.app=G.app||{};G.t
 document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
 $('bVil').onclick=()=>{sfx('tap');villageMenu();};
-if(!G.intro){startStory();}
-else{say('おかえりなさい。畑の ようすを 見に いこう。');setTimeout(questCheck,400);}
+function startGame(){if(!G.intro){startStory();return;}say('おかえりなさい。畑の ようすを 見に いこう。');setTimeout(questCheck,400);}
+G.snd=SND.on;
+showTitle();
 requestAnimationFrame(frame);

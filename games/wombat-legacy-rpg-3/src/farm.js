@@ -1030,7 +1030,7 @@ function cropCard(k,onPlant){
 function seedMenu(i){
   const p=G.plots[i];
   let h='<h2>'+(i+1)+'番の 畑に 植える</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">いまは '+dateLabel(G.day)+'・'+G.temp+'℃。<b style="color:#4f8a3a">■</b>植えどき <b style="color:#e89a3a">■</b>とれる時期</p>';
-  const have=k=>G.allSeeds||(G.seeds&&G.seeds[k]);
+  const have=k=>!!(G.seeds&&G.seeds[k]);
   const keys=Object.keys(CROPS).filter(have).sort((x,y)=>(inWin(y,G.day)?1:0)-(inWin(x,G.day)?1:0));
   const lack=Object.keys(CROPS).filter(k=>!have(k));
   for(const k of keys){const c=CROPS[k];const pr=predictText(k,G.day,p);const win=inWin(k,G.day);
@@ -1098,36 +1098,30 @@ function qtySheet(l,mode){
   up();
 }
 function help(after){
-  const m=modal('<h2>あそびかた（畑の 試作）</h2><ul>'+
-    '<li>畑を タップすると、ようすと できる作業が 出ます。</li>'+
-    '<li>赤く ふちどられた ボタンは、今 やると よい作業です。「？」で 作業の 図解が 見られます。</li>'+
-    '<li>土の色と 葉っぱで、かわき具合が わかります。あしたの 天気も 見て、水やりを 決めましょう。</li>'+
+  const m=modal('<h2>あそびかた</h2><ul>'+
+    '<li>畑を タップすると、ようすと できる 作業が 出ます。赤く ふちどられた ボタンは、いま やると よい 作業です。</li>'+
+    '<li>土の 色と 葉の ようすで、かわき具合が わかります。あしたの 天気も 見て 水やりを 決めましょう。</li>'+
     '<li>やることが 終わったら「夜にする」。1日が すぎます（実際の 約1週間ぶん）。</li>'+
-    '<li>「🗺 遺跡へ」で 遺跡へ、「🏘」で 村へ。遺跡では 種や ざいりょうが 見つかる。遺跡に 行くと、その日は 夜に なる。</li>'+
-    '<li>強さ：食べると 経験値で レベルが 上がり（HP・MP）、ほかは 村の 店の 装備で きまる。スキルは 作物を 収穫して 解放する。</li>'+
-    '<li>とれた 作物は 🧺かごから 売る（お金）か 食べる（経験値）。たくさん 売ると 安く、同じ 物ばかり 食べると 効きめが 下がります。傷みやすい 物は 早めに。</li>'+
-    '<li>かれても、抜けば たい肥に なります。失うのは 時間だけ（病気の 株は たい肥に しません）。</li>'+
-    '<li>畑ごとに 植えた 記録が のこります。同じ なかまを 続けると 連作障害が 出ることが あります。</li></ul>'+
-    '<p>1番の 畑には、毒草の 下から 出てきた 芋が 植えてあります。芋が とれたら、ぬいた 跡で 見つかった とびら（遺跡「たねの ほかんこ」）へ 行ってみよう。</p><div class="row"><button data-y>はじめる</button></div>',after);
+    '<li>とれた 作物は かごから 売る（ウォン）か 食べる（経験値）。同じ 物ばかりだと 安く なったり、効きめが 下がったり します。</li>'+
+    '<li>「遺跡へ」で パーティと 遺跡へ。むかしの 人の のこした 種や 知識（レガシー）が 見つかります。</li>'+
+    '<li>村では 装備を 買ったり、パーティを えらんだり できます。</li>'+
+    '<li>作物が かれても、失うのは 時間だけです。</li></ul>'+
+    '<div class="row"><button data-y>とじる</button></div>',after);
   m.q('[data-y]').onclick=m.close;
 }
 function menu(){
-  const m=modal('<h2>⚙ メニュー</h2><p style="margin:-4px 0 8px"><a href="../../trial/" style="color:#3a6aa8">← ゲーム一覧</a></p><label class="toggle">音<input type="checkbox" data-s '+(G.snd?'checked':'')+'></label>'+
+  const m=modal('<h2>メニュー</h2><label class="toggle">音<input type="checkbox" data-s '+(G.snd?'checked':'')+'></label>'+
     '<label class="toggle">動きを へらす<input type="checkbox" data-r '+(G.reduce?'checked':'')+'></label>'+
-    '<label class="toggle">（試作）ぜんぶの たねを 使う<input type="checkbox" data-all '+(G.allSeeds?'checked':'')+'></label>'+
     '<div class="row"><button data-vil>🏘 村</button><button data-pty>⚔ パーティ</button></div>'+
     '<div class="row"><button data-tl>📖 作業の ことば</button><button data-zk>📗 作物図鑑</button></div>'+
     '<div class="row"><button data-mk>💰 相場と 経験値</button></div>'+
-    '<div class="row"><button data-pro>📜 序章を 見る</button></div>'+
-    '<div class="row"><button data-h>あそびかた</button><button data-new>はじめから</button></div><div class="row"><button data-y>とじる</button></div>');
-  m.q('[data-s]').onchange=e=>{G.snd=e.target.checked;save();};
+    '<div class="row"><button data-h>あそびかた</button><button data-ttl>タイトルへ</button></div><div class="row"><button data-y>とじる</button></div>');
+  m.q('[data-s]').onchange=e=>{G.snd=SND.on=e.target.checked;try{localStorage.setItem(SND_KEY,SND.on?'1':'0');}catch(_){}save();};
   m.q('[data-r]').onchange=e=>{G.reduce=e.target.checked;document.body.classList.toggle('reduce',G.reduce);save();};
   m.q('[data-h]').onclick=()=>{m.close();help();};
-  m.q('[data-pro]').onclick=()=>{m.close();prologue();};
-  m.q('[data-all]').onchange=e=>{G.allSeeds=e.target.checked;save();};
   m.q('[data-vil]').onclick=()=>{m.close();villageMenu();};m.q('[data-pty]').onclick=()=>{m.close();partyMenu();};
   m.q('[data-tl]').onclick=()=>{m.close();tipList();};m.q('[data-zk]').onclick=()=>{m.close();zukanMenu();};m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
-  m.q('[data-new]').onclick=()=>{m.close();confirmBox('はじめから やりなおしますか？','はじめから',()=>{G=farmNewGame();setupG();G.learned={};sel=0;save();refresh();startStory();});};
+  m.q('[data-ttl]').onclick=()=>{m.close();save();showTitle();};
   m.q('[data-y]').onclick=m.close;
 }
 $('bNight').onclick=()=>{if(busy()||night||cutOpen||harvestQ.length)return;sfx('night');sel=sel;night={t:0,k:0,tw:0};refresh();say('おやすみなさい…');};
@@ -1347,14 +1341,14 @@ function marketMenu(){
     '<small>'+(SHELF[r.k]<=2?'傷みやすい（'+SHELF[r.k]+'日）':'保存が きく（'+SHELF[r.k]+'日）')+'・'+GROUP[r.k]+'・村で 1日 約'+CAP[r.k]+unitOf(r.k)+' 売れる</small>'+gauge(dem(r.k),'gd','いまの 需要')+gauge(app(r.k),'ga','食べたい 度')+
     '<div class="bar"><i class="bp" style="width:'+(r.pd/maxP*100).toFixed(0)+'%"></i><span>1日あたり '+r.pd+'ウォン</span></div>'+
     '<div class="bar"><i class="be" style="width:'+(r.ed/maxE*100).toFixed(0)+'%"></i><span>1日あたり '+r.ed+'けいけん</span></div></div></div>').join('')+'</div>';
-  h+='<p style="font-size:12px;color:#7a6040">※ 試作の 仮の 数字。経験値は「1kcal＝1」。100gあたりの kcal は 食品成分表（八訂）の 値を もとに したが、まだ 資料で 確かめていない。売値は お店の 値段の 感覚から 置いた 仮の 値（1ウォン≒1円）。1区画の 収穫は 試作の 育ち方で 計算した めやす。</p><div class="row"><button data-n>とじる</button></div>';
+  h+='<p style="font-size:12px;color:#7a6040">※ 数字は めやす。経験値は「1kcal＝1」。100gあたりの kcal は 食品成分表（八訂）の 値を もとに したが、まだ 資料で 確かめていない。売値は お店の 値段の 感覚から 置いた 仮の 値（1ウォン≒1円）。1区画の 収穫は 試作の 育ち方で 計算した めやす。</p><div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);m.bg.querySelectorAll('[data-ic]').forEach(c=>iconCanvas(c,c.dataset.ic));m.q('[data-n]').onclick=m.close;
 }
 function levelUp(L){const el=document.createElement('div');el.className='lvup';el.innerHTML='<b>LEVEL UP!</b><span>みんな Lv'+L+'（HP・MPが ふえた）</span>';document.body.appendChild(el);sfx('fanfare');setTimeout(()=>el.remove(),2200);}
 function zukanMenu(){
   let h='<h2>📗 作物図鑑</h2>';
   for(const k in CROPS){const got=G.zukan[k];h+='<div class="seed zk" data-cc="'+k+'"><canvas width="20" height="20" data-ic="'+(got?k:'')+'"></canvas><span>'+(got?CROPS[k].name:'？？？')+'<span class="d">'+(got?CROPS[k].fam+'。'+FACTS[k]:'収穫すると のる。')+'</span></span></div>';}
-  h+='<p style="font-size:12px;color:#7a6040">※ 試作の 図鑑です。原産地などは めやすです。</p><div class="row"><button data-n>とじる</button></div>';
+  h+='<p style="font-size:12px;color:#7a6040">※ 原産地などは めやすです。</p><div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);m.bg.querySelectorAll('[data-cc]').forEach(x=>x.onclick=()=>{m.close();cropCard(x.dataset.cc);});m.bg.querySelectorAll('[data-ic]').forEach(c=>{if(c.dataset.ic)iconCanvas(c,c.dataset.ic);else{const x=c.getContext('2d');x.fillStyle='#b8a078';x.fillRect(6,6,8,8);}});m.q('[data-n]').onclick=m.close;
 }
 

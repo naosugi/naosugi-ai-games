@@ -10,7 +10,7 @@ index.html は直接編集しない（OGP の部分だけは tools/build.py が�
 import os, re
 D = os.path.dirname(os.path.abspath(__file__))
 def read(p): return open(os.path.join(D, p), encoding='utf-8').read()
-FILES = ['sim/core.js', 'src/render.js', 'src/render_back.js', 'src/rules3.js', 'src/farm.js', 'src/battle.js', 'src/dungeon.js', 'src/field.js', 'src/legacy.js', 'src/expedition.js', 'src/village.js', 'src/quest.js', 'src/story.js', 'src/main.js']
+FILES = ['sim/core.js', 'src/render.js', 'src/render_back.js', 'src/rules3.js', 'src/farm.js', 'src/battle.js', 'src/dungeon.js', 'src/field.js', 'src/legacy.js', 'src/expedition.js', 'src/village.js', 'src/quest.js', 'src/story.js', 'src/title.js', 'src/main.js']
 parts = [(f, read(f)) for f in FILES if os.path.exists(os.path.join(D, f))]
 js = '\n'.join(f'// ---- {name} ----\n{src}' for name, src in parts)
 tpl = read('src/template.html')
