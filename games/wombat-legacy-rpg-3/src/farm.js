@@ -86,7 +86,7 @@ function predict(k,start,p){
 }
 function predictText(k,start,p){
   const P=predict(k,start,p);
-  if(P.first){const n=P.first-start;return {ok:true,t:'いま 植えると：'+(k==='strawberry'?'来年の ':'')+'約'+n+'日後（'+SEASONS[seasonOf(P.first)]+'・'+realWhen(P.first)+'ごろ）から とれる'+(P.last&&P.last>P.first?'。'+SEASONS[seasonOf(P.last)]+'ごろまで':'')};}
+  if(P.first){const n=P.first-start;return {ok:true,t:'いま 植えると：'+(k==='strawberry'?'来年の ':'')+'約'+n+'日後（'+SEASONS[seasonOf(P.first)]+'）から とれる'+(P.last&&P.last>P.first?'。'+SEASONS[seasonOf(P.last)]+'ごろまで':'')};}
   if(P.frost)return {ok:false,t:'いま 植えると：育ちきる 前に 霜が きそう（'+SEASONS[seasonOf(P.frost)]+'）'};
   return {ok:false,t:'いま 植えると：寒すぎて ほとんど 育たない'};
 }
@@ -136,8 +136,6 @@ const ROT_NOTE={radish:'連作しても 害が 少ない',pumpkin:'連作に 強
 const DISEASE={'ナス科':{n:'青枯病',kind:'wilt'},'ウリ科':{n:'つる割病',kind:'wilt'},'バラ科':{n:'萎黄病',kind:'wilt'},'マメ科':{n:'センチュウの 害',kind:'nema'},'ヒルガオ科':{n:'センチュウの 害',kind:'nema'}};
 const YEAR=13*4;// 季節13日×4
 // ゲームの 1日は 本物の 畑の 約1週間（めやす）。1つの 季節が 13日＝約13週＝約3か月
-// 春＝3〜5月、夏＝6〜8月、秋＝9〜11月、冬＝12〜2月 として、いまが 本物の いつごろかを 出す
-function realWhen(d){const s=seasonOf(d),w=((d-1)%SEASON_LEN),mo=([3,6,9,12][s]+Math.floor(w/4.34)-1)%12+1,p=(w%4.34)/4.34;return mo+'月'+(p<.34?'はじめ':p<.67?'なかば':'おわり');}
 function dateLabel(d){return (Math.floor((d-1)/YEAR)+1)+'年目 '+SEASONS[Math.floor((d-1)/SEASON_LEN)%4]+' '+((d-1)%SEASON_LEN+1)+'日目';}
 function rotRisk(p,key){
   const Y=ROT[key],fam=CROPS[key].fam;
@@ -957,7 +955,7 @@ function iconCanvas(cvs,crop){
 }
 function refresh(){
   const s=season();
-  $('hDay').innerHTML=(Math.floor((G.day-1)/YEAR)+1)+'年目 '+SEASONS[s]+' '+dayIn()+'日目<small class="rw">'+realWhen(G.day)+'ごろ</small>';
+  $('hDay').innerHTML=(Math.floor((G.day-1)/YEAR)+1)+'年目 '+SEASONS[s]+' '+dayIn()+'日目';
   $('hWx').innerHTML=WX[G.wx].i+G.temp+'℃ <small>あした '+WX[G.fc].i+G.ftemp+'℃</small>';
   $('hBasket').textContent=basketTotal();$('fWal').innerHTML='<span class="pw">💰'+G.gold+'</span><br><span class="ex">⭐Lv'+G.party[0].lv+'</span>';
   const acts=$('acts');acts.innerHTML='';
@@ -1084,7 +1082,7 @@ function morning(ev){
   let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><p>天気：'+WX[G.wx].i+WX[G.wx].n+' '+G.temp+'℃　あした：'+WX[G.fc].i+WX[G.fc].n+' '+G.ftemp+'℃</p>';
   h+=ev.length?'<ul>'+ev.map(e=>'<li>'+e+'</li>').join('')+'</ul>':'<p>畑は しずかな 夜だった。</p>';
   h+='<div class="row"><button data-y>畑へ</button></div>';
-  const m=modal(h);m.q('[data-y]').onclick=()=>{m.close();if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ。日付の 下に、本物なら 何月ごろかが 出る。'],'ヒント');}};
+  const m=modal(h);m.q('[data-y]').onclick=()=>{m.close();if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
   say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
 }
 function gauge(v,cls,label){return '<div class="gg"><span>'+label+'</span><div class="ggb"><i class="'+cls+'" style="width:'+Math.round(v*100)+'%"></i></div></div>';}
