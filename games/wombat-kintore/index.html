@@ -298,6 +298,18 @@ button,.chip,.dx,.skill,.tab{user-select:none;-webkit-user-select:none}
 .stage.demo canvas{position:absolute;inset:0;width:100%;height:100%}
 .stage.demo .phase{font-size:16px}
 @media (max-height:720px){ .mi .pzc{height:44px;width:58px} .mi{padding:2px 6px 2px 3px} .chal{padding:6px 10px} .chal .row .btn{margin:4px 0 0;padding:6px 12px} #app h1{margin:0} }
+.trialbox{padding:8px 10px;margin:4px 0 6px;font-size:13px}
+.trialbox .row{margin-top:6px;gap:6px}
+.trialbox .chip{font-size:12.5px;padding:4px 10px}
+.hchart{position:relative}
+.hchart svg{display:block;width:100%;height:auto}
+.htip{position:absolute;background:#1e2b2f;color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;pointer-events:none;white-space:nowrap}
+.htip[hidden]{display:none}
+.hpt{cursor:pointer}
+.badges{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 8px}
+.bdg{background:#fff;border-radius:8px;text-align:center;padding:3px 0;font-size:10px;line-height:1.25;border:2px solid transparent}
+.bdg span{display:block;font-size:17px}.bdg b{display:block;font-size:11px}.bdg i{font-style:normal;color:var(--sub);font-size:9.5px}
+.bdg.f{border-color:#9fd0a8}.bdg.o{border-color:#e2b52a;background:#fff8df}
 
 </style>
 </head>
@@ -820,6 +832,9 @@ const POSES3={
                       B:{pel:[0,.22,-.1],pitch:84,head:-6,R:{leg:LIM([-.1,.09,-.93],[0,1,0],{toe:[0,-.09,.02]}),arm:LIM([-.24,.03,.55],[-1,.3,-.3])},L:{leg:LIM([.1,.09,-.93],[0,1,0],{toe:[0,-.09,.02]}),arm:LIM([.24,.03,.55],[1,.3,-.3])}}},
   hiplift:{view:'supine',A:{pel:[0,.11,.05],pitch:-90,head:0,R:{leg:LIM([-.13,.08,.5],[0,1,0]),arm:LIM([-.27,.03,-.06],[-1,.4,0])},L:{leg:LIM([.13,.08,.5],[0,1,0]),arm:LIM([.27,.03,-.06],[1,.4,0])}},
                       B:{pel:[0,.37,.05],pitch:-118,head:28,R:{leg:LIM([-.13,.08,.5],[0,1,0]),arm:LIM([-.27,.03,-.06],[-1,.4,0])},L:{leg:LIM([.13,.08,.5],[0,1,0]),arm:LIM([.27,.03,-.06],[1,.4,0])}}},
+  // 片脚ヒップリフト：右足で支え、左足をまっすぐのばす（左右交互は mirror）
+  singlebridge:{view:'supine',alt:'rep',A:{pel:[0,.11,.05],pitch:-90,R:{leg:LIM([-.13,.08,.5],[0,1,0]),arm:LIM([-.27,.03,-.06],[-1,.4,0])},L:{leg:LIM([.13,.42,.78],[0,1,0]),arm:LIM([.27,.03,-.06],[1,.4,0])}},
+                      B:{pel:[0,.36,.05],pitch:-118,head:28,R:{leg:LIM([-.13,.08,.5],[0,1,0]),arm:LIM([-.27,.03,-.06],[-1,.4,0])},L:{leg:LIM([.13,.62,.82],[0,1,0]),arm:LIM([.27,.03,-.06],[1,.4,0])}}},
   bridgehold:{view:'supine',A:{pel:[0,.36,.05],pitch:-118,head:28,R:{leg:LIM([-.13,.08,.5],[0,1,0]),arm:LIM([-.27,.03,-.06],[-1,.4,0])},L:{leg:LIM([.13,.08,.5],[0,1,0]),arm:LIM([.27,.03,-.06],[1,.4,0])}},
                       B:{pel:[0,.345,.05],pitch:-117,head:27,R:{leg:LIM([-.13,.08,.5],[0,1,0]),arm:LIM([-.27,.03,-.06],[-1,.4,0])},L:{leg:LIM([.13,.08,.5],[0,1,0]),arm:LIM([.27,.03,-.06],[1,.4,0])}}},
   birddog:{view:'floor',alt:'rep',A:{pel:[0,.5,0],pitch:90,R:{leg:LIM([-.1,.06,-.42],[0,-1,0],{toe:[0,-.02,-.13]}),arm:LIM([-.19,.03,.53],[0,0,-1])},L:{leg:LIM([.1,.06,-.42],[0,-1,0],{toe:[0,-.02,-.13]}),arm:LIM([.19,.03,.53],[0,0,-1])}},
@@ -876,9 +891,9 @@ const TOTAL_DEX=ANIMALS.filter(a=>a.id!=='himewombat').length; // 128
 
 // 種目。tempo=[下げる秒, 上げる秒]。alt=左右交互。sideSwitch=途中で左右を入れかえ
 const EX={
-  squat:{name:'スクワット',cat:'脚',type:'rep',tempo:[2,2],pose:'squat',down:'下ろす',up:'立つ',
+  squat:{name:'スクワット',cat:'脚',ecc:'first',type:'rep',tempo:[2,2],pose:'squat',down:'下ろす',up:'立つ',
     tips:['足は肩幅、つま先は少し外向き','ひざとつま先は同じ向きに（内側に入れない）','お尻を後ろに引く。つらくない深さでOK']},
-  split:{name:'スプリットスクワット',cat:'脚',type:'rep',tempo:[2,2],pose:'split',down:'下ろす',up:'上げる',sideSwitch:true,sides:['右足が前','左足が前'],
+  split:{name:'スプリットスクワット',cat:'脚',ecc:'first',type:'rep',tempo:[2,2],pose:'split',down:'下ろす',up:'上げる',sideSwitch:true,sides:['右足が前','左足が前'],
     tips:['足を前後に大きく開いて、まっすぐ腰を下ろす','前半は右足が前、後半は左足が前','ふらつくときは浅めに']},
   quadpush:{name:'四つんばい腕立て',cat:'押す',type:'rep',tempo:[2,2],pose:'quadpush',down:'下ろす',up:'押す',maxD:5,
     tips:['手は肩の下、ひざは腰の下','ひじを曲げて、胸を床に近づける','いちばんやさしい腕立て']},
@@ -886,9 +901,11 @@ const EX={
     tips:['ひざを床について、頭からひざまで一直線','胸を床に近づけて、押しもどす','きつければ浅めでOK']},
   pushup:{name:'腕立て伏せ',cat:'押す',type:'rep',tempo:[2,2],pose:'pushup',down:'下ろす',up:'押す',minD:9,
     tips:['つま先で支え、頭からかかとまで一直線','胸を床に近づけて、押しもどす','きつければひざをついてOK']},
-  hiplift:{name:'ヒップリフト',cat:'お尻・もも裏',type:'rep',tempo:[2,2],pose:'hiplift',down:'上げる',up:'下ろす',
+  hiplift:{name:'ヒップリフト',cat:'お尻・もも裏',ecc:'second',type:'rep',tempo:[2,2],pose:'hiplift',down:'上げる',up:'下ろす',maxD:5,
     tips:['あおむけで、ひざを立てる','お尻を上げて、肩からひざまで一直線に','腰をそらしすぎない']},
-  hinge:{name:'ヒップヒンジ',cat:'お尻・もも裏',type:'rep',tempo:[2,2],pose:'hinge',down:'たおす',up:'起こす',
+  singlebridge:{name:'片脚ヒップリフト',cat:'お尻・もも裏',ecc:'second',type:'rep',tempo:[2,2],pose:'singlebridge',down:'上げる',up:'下ろす',alt:true,minD:6,sides:['左足をのばす','右足をのばす'],
+    tips:['あおむけで片ひざを立て、反対の足はまっすぐのばす','立てた足でお尻を上げる。1回ごとに左右交代','腰をそらしすぎない']},
+  hinge:{name:'ヒップヒンジ',cat:'お尻・もも裏',ecc:'first',type:'rep',tempo:[2,2],pose:'hinge',down:'たおす',up:'起こす',
     tips:['ひざを軽く曲げ、お尻を後ろに引いておじぎ','背中は丸めずまっすぐ','太ももの裏がのびるところまで']},
   birddog:{name:'バードドッグ',cat:'体幹',type:'rep',tempo:[2,2],pose:'birddog',down:'のばす',up:'もどす',alt:true,sides:['右手と左足','左手と右足'],
     tips:['四つんばいから、対角の手と足をのばす','右手と左足、左手と右足を交互に','腰をそらさず、背中は水平に']},
@@ -902,11 +919,11 @@ const EX={
     tips:['お尻を上げて、肩からひざまで一直線で止まる','腰をそらしすぎない','息を止めず、ふつうに呼吸を続ける']},
   kneeplank:{name:'ひざつきプランク',cat:'キープ',type:'hold',pose:'kneeplank',
     tips:['ひじを肩の真下について、ひざは床に','頭からひざまで一直線','息を止めず、ふつうに呼吸を続ける']},
-  yraise:{name:'Y字レイズ',cat:'背中',type:'rep',tempo:[2,2],pose:'yraise',down:'上げる',up:'下ろす',
+  yraise:{name:'Y字レイズ',cat:'背中',ecc:'second',type:'rep',tempo:[2,2],pose:'yraise',down:'上げる',up:'下ろす',
     tips:['うつぶせで、腕をY字に前へのばす','親指を上に向け、腕を床から少しうかせる','首はそらさず、目線は床']},
-  traise:{name:'T字レイズ',cat:'背中',type:'rep',tempo:[2,2],pose:'traise',down:'上げる',up:'下ろす',
+  traise:{name:'T字レイズ',cat:'背中',ecc:'second',type:'rep',tempo:[2,2],pose:'traise',down:'上げる',up:'下ろす',
     tips:['うつぶせで、腕を横に広げてT字に','肩甲骨をよせるように、腕を少しうかせる','首はそらさず、目線は床']},
-  superman:{name:'スーパーマン',cat:'背中',type:'rep',tempo:[2,2],pose:'superman',down:'上げる',up:'下ろす',
+  superman:{name:'スーパーマン',cat:'背中',ecc:'second',type:'rep',tempo:[2,2],pose:'superman',down:'上げる',up:'下ろす',
     tips:['うつぶせで、手と足をまっすぐのばす','手と足を同時に、床から少しうかせる','腰が痛いときは低めに。痛ければやめる']},
   kneeside:{name:'ひざつきサイドプランク',cat:'キープ',type:'hold',pose:'kneeside',sideSwitch:true,sides:['右が下','左が下'],
     tips:['横向きで、ひじを肩の真下につき、ひざは曲げて床に','頭からひざまで一直線。お尻を落とさない','前半は右が下、後半は左が下。息を止めない']},
@@ -919,7 +936,7 @@ const EX={
 const PUSH=['quadpush','kneepush','pushup'];
 const BACK=['yraise','traise','superman'];
 // 2つ目の「押す」枠は「背中（引く筋肉）」、最後の体幹キープはプランクとサイドプランク（左右）の日替わり
-const SLOTS=[['squat','split'],PUSH,['hiplift','hinge'],['squathold','bridgehold'],['squat','split'],BACK,['birddog','kneeup','deadbug'],['kneeplank','plank','kneeside','sideplank']];
+const SLOTS=[['squat','split'],PUSH,['hiplift','hinge','singlebridge'],['squathold','bridgehold'],['squat','split'],BACK,['birddog','kneeup','deadbug'],['kneeplank','plank','kneeside','sideplank']];
 const SIDE_SWITCH_SEC=5; // サイドプランクで左右を入れかえる時間
 const OLD_EX={chairsquat:'椅子スクワット',wallpush:'壁腕立て',deskpush:'机腕立て',wallsit:'空気椅子'};
 Object.entries(OLD_EX).forEach(([k,n])=>{ if(!EX[k]) EX[k]={name:n,old:true,type:k==='wallsit'?'hold':'rep',tempo:[2,2]}; });
@@ -1032,7 +1049,7 @@ const PAIN={
 };
 const painEx=()=>new Set((SV.pain||[]).flatMap(k=>PAIN[k]?PAIN[k].ex:[]));
 // 外した枠に入れる種目（上から順に、使えるものを選ぶ）
-const FALLBACK_REP=['hiplift','deadbug','kneeup','hinge','squat','split','traise','yraise','birddog','superman','quadpush'];
+const FALLBACK_REP=['hiplift','singlebridge','deadbug','kneeup','hinge','squat','split','traise','yraise','birddog','superman','quadpush'];
 const FALLBACK_HOLD=['bridgehold','squathold','kneeplank','plank','kneeside','sideplank'];
 function buildMenu(){
   const r=seeded(today()+'|'+SV.sessions.filter(s=>s.date===today()).length);
@@ -1045,10 +1062,19 @@ function buildMenu(){
       else { const type=EX[pool[0]].type, fb=(type==='hold'?FALLBACK_HOLD:FALLBACK_REP).filter(id=>!bad.has(id)&&okD(id));
         const f2=fb.filter(id=>!used.has(id)); cand=f2.length?[f2[0]]:(fb.length?[fb[(SLOTS.indexOf(pool))%fb.length]]:cand); } }
     const id=cand[Math.floor(r()*cand.length)]; used.add(id);
-    const e=EX[id]; return e.type==='rep'?{id,reps:repsFor()}:{id,hold:e.sideSwitch?sideHoldFor():holdFor()};
+    const e=EX[id]; if(e.type==='rep'){ const tp=tempoForD(e,d); return tp?{id,reps:repsFor(),tempo:tp}:{id,reps:repsFor()}; } return {id,hold:e.sideSwitch?sideHoldFor():holdFor()};
   });
 }
-function blockSec(m){ const e=EX[m.id]; return e.type==='rep'?m.reps*(e.tempo[0]+e.tempo[1]):(e.sideSwitch?m.hold*2+SIDE_SWITCH_SEC:m.hold); }
+// テンポ [a, h, b]：最初の動き a 秒 → 止める h 秒 → もどす b 秒（1回はいつも4秒）
+function tempoOf(m){ const e=EX[m.id], t=(m&&m.tempo)||e.tempo; return t.length>2?t:[t[0],0,t[1]]; }
+const perOf=m=>{ const T=tempoOf(m); return T[0]+T[1]+T[2]; };
+const easeIO=x=>0.5-0.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
+function phaseAt(T,x){ if(x<T[0]) return {ph:'down',p:easeIO(x/T[0])}; if(x<T[0]+T[1]) return {ph:'hold',p:1}; return {ph:'up',p:1-easeIO((x-T[0]-T[1])/T[2])}; }
+// 脚・お尻・背中の種目は、強くなると「ゆっくりもどす（下ろす）」→「止める」になる（1回の長さは同じ）
+function tempoForD(e,d){ if(!e.ecc) return null; if(d>=7) return e.ecc==='first'?[2,1,1]:[1,1,2]; if(d>=4) return e.ecc==='first'?[3,0,1]:[1,0,3]; return null; }
+function tempoText(m){ const e=EX[m.id], T=tempoOf(m); return `🔵${e.down}${T[0]}秒${T[1]?`・止める${T[1]}秒`:''}・🟠${e.up}${T[2]}秒`; }
+function tempoVoice(m){ if(!m.tempo) return ''; const e=EX[m.id], T=tempoOf(m); return T[1]?`${e.ecc==='first'?'下':'上'}で1秒止める。`:`${T[0]>T[2]?T[0]+'秒かけて'+e.down:T[2]+'秒かけて'+e.up}。`; }
+function blockSec(m){ const e=EX[m.id]; return e.type==='rep'?m.reps*perOf(m):(e.sideSwitch?m.hold*2+SIDE_SWITCH_SEC:m.hold); }
 // 予定の筋トレ時間（入れかえの時間は除く）
 const plannedActive=menu=>menu.reduce((a,m)=>a+blockSec(m)-(EX[m.id].sideSwitch?SIDE_SWITCH_SEC:0),0);
 const MIN_ACTIVE_RATE=0.5; // 報酬には、予定の半分以上の筋トレ時間が要る
@@ -1316,10 +1342,10 @@ function skillScreen(){
 let PLAN=null;
 // ---- 種目のお手本（いつでも見られる） ----
 const CAT_ORDER=['脚','押す','お尻・もも裏','背中','体幹','キープ'];
-function demoSheet(id,amount){ const e=EX[id]; if(!e||e.old) return;
+function demoSheet(id,amount,mm){ const e=EX[id]; if(!e||e.old) return; const DM=mm||{id};
   const m=modal(`<div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">${e.name}</h2><span class="small">${amount||''}</span></div>
     <div class="stage demo"><canvas id="dCv"></canvas><div class="side" id="dSide"></div><div class="phase" id="dPh"></div><div class="hint">← ドラッグで向きを変える →</div></div>
-    ${e.type==='rep'?`<div class="small">🔵 低い音で${e.down}（${e.tempo[0]}秒）・🟠 高い音で${e.up}（${e.tempo[1]}秒）${e.alt?'・左右交互':e.sideSwitch?'・途中で左右交代':''}</div>`:`<div class="small">${e.sideSwitch?'左右それぞれキープ。途中で5秒の入れかえ':'動かずにキープ'}</div>`}
+    ${e.type==='rep'?`<div class="small">${tempoText(DM)}（🔵低い音・🟠高い音）${e.alt?'・左右交互':e.sideSwitch?'・途中で左右交代':''}</div>`:`<div class="small">${e.sideSwitch?'左右それぞれキープ。途中で5秒の入れかえ':'動かずにキープ'}</div>`}
     <ul class="tips">${e.tips.map(t=>`<li>${t}</li>`).join('')}</ul>
     <div class="row"><button class="btn sub" id="dSnd">${e.type==='rep'?'🔈 音あり':'🔈 音なし'}</button><button class="btn" id="dCl">とじる</button></div>`);
   const cv=$('#dCv'); let az=0, dx=null, snd=false, t0=performance.now(), last={};
@@ -1330,9 +1356,9 @@ function demoSheet(id,amount){ const e=EX[id]; if(!e||e.old) return;
   else $('#dSnd').disabled=true;
   const ease=x=>0.5-0.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
   let raf; const loop=now=>{ if(!cv.isConnected) return; raf=requestAnimationFrame(loop); const t=(now-t0)/1000; let p=0, side=0, lab='', ph='';
-    if(e.type==='rep'){ const per=e.tempo[0]+e.tempo[1], i=Math.floor(t/per), x=t-i*per, down=x<e.tempo[0];
-      p=down?ease(x/e.tempo[0]):1-ease((x-e.tempo[0])/e.tempo[1]); side=e.alt?i%2:e.sideSwitch?Math.floor(i/2)%2:0; ph=down?'🔵 '+e.down:'🟠 '+e.up;
-      const k=i+(down?'d':'u'); if(snd&&!last[k]){ last[k]=1; down?SE.down():SE.up(); } }
+    if(e.type==='rep'){ const T=tempoOf(DM), per=T[0]+T[1]+T[2], i=Math.floor(t/per), x=t-i*per, A=phaseAt(T,x);
+      p=A.p; side=e.alt?i%2:e.sideSwitch?Math.floor(i/2)%2:0; ph=A.ph==='down'?'🔵 '+e.down:A.ph==='hold'?'⏸ 止める':'🟠 '+e.up;
+      const k=i+A.ph; if(snd&&!last[k]){ last[k]=1; A.ph==='down'?SE.down():A.ph==='up'?SE.up():SE.pip(); } }
     else { p=(Math.sin(t*Math.PI)+1)/2; side=e.sideSwitch?Math.floor(t/4)%2:0; ph='キープ'; }
     if(e.sides) lab=e.sides[side];
     const sd=$('#dSide'); sd.textContent=lab; sd.className='side'+(lab?(side?' l':' r'):''); $('#dPh').textContent=ph;
@@ -1348,30 +1374,37 @@ function exListScreen(){
   <div class="mgrid" id="exl">${ids.map(id=>{ const e=EX[id]; return `<div class="mi" data-ex="${id}"><span class="pz" data-p="${e.pose}" data-t="0.85"></span><div><div class="nm">${e.name}</div><div class="small">${e.cat}${e.minD?`・強さ${e.minD}から`:''}${e.maxD!=null?`・強さ${e.maxD}まで`:''}${bad.has(id)?'・<span style="color:#c45a22">いまは外す</span>':''}</div></div></div>`; }).join('')}</div>`,{tab:'home'});
   $('#exl').onclick=ev=>{ const c=ev.target.closest('[data-ex]'); if(c) demoSheet(c.dataset.ex); };
 }
+// はじめての人には、約5分のお試し版（脚・押す・お尻・体幹キープの4種目、8回ずつ）をすすめる
+let TRIAL=null;
+const TRIAL_SLOTS=[0,1,2,7], TRIAL_REPS=8;
 function preScreen(){
   const again=SV.sessions.some(s=>s.date===today()&&s.reward);
-  const menu=buildMenu(), slot=slotOfNow();
-  const canChal=!again&&SV.lastFeel!=='hard';
+  const first=!again&&!SV.sessions.some(rewarded); if(!first) TRIAL=false; else if(TRIAL===null) TRIAL=true;
+  let menu=buildMenu(); const slot=slotOfNow();
+  if(TRIAL) menu=TRIAL_SLOTS.map(i=>menu[i]).map(m=>m.reps?Object.assign({},m,{reps:TRIAL_REPS}):m);
+  const canChal=!again&&!TRIAL&&SV.lastFeel!=='hard';
   let chal=null;
   if(canChal){ const r=seeded(today()+'c'); const i=Math.floor(r()*menu.length); const m=menu[i]; chal={idx:i, add:EX[m.id].type==='rep'?2:5}; }
-  PLAN={menu,slot,again,chal,accepted:false,d:SV.d};
+  PLAN={menu,slot,again,chal,accepted:false,d:SV.d,trial:!!TRIAL};
   const tl=buildTimeline(menu), total=tl.reduce((a,b)=>a+b.dur,0);
   const painRow=`<div class="painrow"><span class="small">いたいところ：</span>${Object.entries(PAIN).map(([k,v])=>`<span class="chip ${(SV.pain||[]).includes(k)?'on':''}" data-pain="${k}">${v.name}</span>`).join('')}</div>`;
   const list=menu.map((m,i)=>{ const e=EX[m.id];
     return `<div class="mi" data-i="${i}"><span class="pz" data-p="${e.pose}" data-t="0.85"></span><div><div class="nm">${i+1}. ${e.name}</div>
-    <div class="small">${e.type==='rep'?`${m.reps}回${e.alt?'・左右交互':e.sideSwitch?'・左右':''}`:amountText(m)}</div></div></div>`; }).join('');
+    <div class="small">${e.type==='rep'?`${m.reps}回${e.alt?'・左右交互':e.sideSwitch?'・左右':''}${m.tempo?(tempoOf(m)[1]?'・止める':'・ゆっくり'):''}`:amountText(m)}</div></div></div>`; }).join('');
   const cu=chal?(EX[menu[chal.idx].id].type==='rep'?'回':'秒'):'';
   render(`${header('今日のメニュー',true)}
   <p class="muted" style="margin:0 0 6px">${slot}のトレーニング・約${Math.round(total/60)}分（休けい${restFor(menu)}秒）・強さ${Math.floor(SV.d)}${!again&&lvBonus(SV.d)?`（経験値+${lvBonus(SV.d)}）`:''}・用意するのはマット（またはタオル）1枚</p>
   ${again?'<div class="card small" style="margin:6px 0">今日の分はもう終わっています。もう一度やっても経験値や探検はありません。</div>':''}
+  ${first?`<div class="card trialbox"><b>はじめての人へ</b>　まずは短いお試しで慣れよう<div class="row"><span class="chip ${TRIAL?'on':''}" data-trial="1">お試し 約5分（おすすめ）</span><span class="chip ${TRIAL?'':'on'}" data-trial="0">ふつう 約10分</span></div></div>`:''}
   ${painRow}${(SV.pain||[]).length?`<p class="small" style="margin:2px 2px 6px;color:#7a5a00">${SV.pain.map(k=>PAIN[k].why).join('、')}を外しています（目安）。痛みが強い・続くときは休んで受診を。</p>`:''}
   <div class="mgrid" id="mgrid">${list}</div>
   ${chal?`<div class="card chal" id="chalBox"><div><b>🔥 挑戦クエスト</b>　「${EX[menu[chal.idx].id].name}」を<b>+${chal.add}${cu}</b>。成功で経験値と探検＋1</div>
     <div class="row"><button class="btn sm acc" id="cY">挑戦する</button><button class="btn sm sub" id="cN">やめておく</button></div></div>`:''}
   <p class="small" style="margin:6px 2px">${(SV.pain||[]).length?'':'体調が悪い日は休もう。痛みが出たらすぐにやめてね。'}種目をタップでお手本。予定の半分以上やると経験値がもらえるよ。</p>`,
   {cta:'<button class="btn pulse" id="start">▶ スタート</button>'});
+  document.querySelectorAll('[data-trial]').forEach(c=>c.onclick=()=>{ TRIAL=c.dataset.trial==='1'; preScreen(); });
   document.querySelectorAll('[data-pain]').forEach(c=>c.onclick=()=>{ const k=c.dataset.pain, P=new Set(SV.pain||[]); P.has(k)?P.delete(k):P.add(k); SV.pain=[...P]; save(); preScreen(); });
-  $('#mgrid').onclick=ev=>{ const c=ev.target.closest('[data-i]'); if(c){ const m=PLAN.menu[+c.dataset.i]; demoSheet(m.id,amountText(m)); } };
+  $('#mgrid').onclick=ev=>{ const c=ev.target.closest('[data-i]'); if(c){ const m=PLAN.menu[+c.dataset.i]; demoSheet(m.id,amountText(m),m); } };
   if(chal){ const box=$('#chalBox');
     $('#cY').onclick=()=>{ PLAN.accepted=true; se('ok'); confetti(30); box.innerHTML=`<div><b>🔥 挑戦クエスト：受けた！</b>　「${EX[menu[chal.idx].id].name}」を+${chal.add}${cu}</div>`; };
     $('#cN').onclick=()=>{ PLAN.accepted=false; box.innerHTML='<div class="small">挑戦はお休み。いつものメニューでいこう。</div>'; }; }
@@ -1450,7 +1483,7 @@ function togglePause(){ if(!RUN) return; RUN.paused=!RUN.paused; $('#sPause').in
   else { RUN.t0=performance.now(); startBgmFor(RUN.tl[RUN.bi]); } }
 const SPEED=/fast/.test(location.hash)?25:1; // 確認用：#fast で早送り
 const blockT=()=>RUN.paused?RUN.elapsed:RUN.elapsed+(performance.now()-RUN.t0)/1000*SPEED;
-function startBgmFor(b){ if(!b) return; if(b.kind==='ex'){ const e=EX[b.m.id]; if(e.type==='rep') bgmPlay('rep',(e.tempo[0]+e.tempo[1])/16); else bgmPlay('hold'); }
+function startBgmFor(b){ if(!b) return; if(b.kind==='ex'){ const e=EX[b.m.id]; if(e.type==='rep') bgmPlay('rep',perOf(b.m)/16); else bgmPlay('hold'); }
   else if(b.kind==='rest') bgmPlay('rest'); else bgmPlay('home',0.25); }
 function nextBlock(skipped){
   const prev=RUN.tl[RUN.bi];
@@ -1466,8 +1499,8 @@ function nextBlock(skipped){
   if(b.kind==='ready'){ setMode('rest'); $('#sName').textContent='まもなくスタート'; sub.innerHTML=`<div class="sline">${wb('cheer')}<span id="sLine">いっしょにがんばろう！</span></div>`; mountWB(sub); say('準備はいい？ いくよ'); }
   else if(b.kind==='warm'||b.kind==='cool'){ const W=b.kind==='warm'?WARM:COOL; setMode('rest'); $('#sName').textContent=W.name; const l0=b.kind==='cool'?COOL.steps[0].line:W.lines[0]; sub.innerHTML=`<div class="sline">${wb(b.kind==='cool'?'happy':'')}<span id="sLine">${l0}</span></div>`; mountWB(sub); say(W.name+'。'+l0); if(b.kind==='cool') se('fanfare'); }
   else if(b.kind==='rest'){ const e=EX[b.next.id]; setMode('rest'); $('#sName').textContent='休けい　NEXT ▶ '+e.name;
-    sub.innerHTML=`<div class="nextcard"><b>${e.name}　${amountText(b.next)}</b>${e.type==='rep'?`<div class="small">🔵低い音で${e.down}・🟠高い音で${e.up}${e.alt?'・左右交互':e.sideSwitch?'・途中で左右交代':''}</div>`:''}<ul class="tips">${e.tips.slice(0,b.dur<16?2:3).map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
-    say(b.dur<16?`次は、${e.name}。${amountText(b.next)}`:`休けい。次は、${e.name}。${amountText(b.next)}。${e.tips[0]}`); }
+    sub.innerHTML=`<div class="nextcard"><b>${e.name}　${amountText(b.next)}</b>${e.type==='rep'?`<div class="small">${tempoText(b.next)}${e.alt?'・左右交互':e.sideSwitch?'・途中で左右交代':''}</div>`:''}<ul class="tips">${e.tips.slice(0,b.dur<16?2:3).map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
+    say(b.dur<16?`次は、${e.name}。${amountText(b.next)}。${tempoVoice(b.next)}`:`休けい。次は、${e.name}。${amountText(b.next)}。${tempoVoice(b.next)||e.tips[0]}`); }
   else { const e=EX[b.m.id]; $('#sName').textContent=e.name; setMode(e.type==='hold'?'hold':'down');
     sub.innerHTML=`<div class="sline">${wb('cheer')}<span id="sLine">${e.type==='hold'?e.tips[2]:e.tips[0]}</span></div>`; mountWB(sub); se('go'); buzz(120);
     setTimeout(()=>setMood($('#sSub'),''),2500);
@@ -1478,7 +1511,7 @@ function logBlock(b,sec){ sec=Math.max(0,Math.min(b.dur,sec)); const L=RUN.log;
     if(e.type==='hold'&&e.sideSwitch){ const ps=b.m.hold, a=Math.min(sec,ps), c=Math.max(0,Math.min(sec-ps-SIDE_SWITCH_SEC,ps)); // 入れかえの時間は数えない
       L.active+=a+c; L.move+=sec; L.holds[b.m.id]=(L.holds[b.m.id]||0)+Math.floor(a+c); L.holdMax=L.holdMax||{}; L.holdMax[b.m.id]=Math.max(L.holdMax[b.m.id]||0,Math.floor(Math.max(a,c))); return; }
     L.active+=sec; L.move+=sec;
-    if(e.type==='rep'){ const n=Math.floor(sec/(e.tempo[0]+e.tempo[1])+0.001); L.reps[b.m.id]=(L.reps[b.m.id]||0)+n; }
+    if(e.type==='rep'){ const n=Math.floor(sec/perOf(b.m)+0.001); L.reps[b.m.id]=(L.reps[b.m.id]||0)+n; }
     else { L.holds[b.m.id]=(L.holds[b.m.id]||0)+Math.floor(sec); L.holdMax=L.holdMax||{}; L.holdMax[b.m.id]=Math.max(L.holdMax[b.m.id]||0,Math.floor(sec)); } }
   else if(b.kind==='warm'||b.kind==='cool') L.move+=sec;
 }
@@ -1499,10 +1532,11 @@ function tick(){
   } else if(b.kind==='rest'){ const e=EX[b.next.id];
     setNum(Math.ceil(left),'秒 休けい',left/b.dur); ph.textContent='お手本'; ph.className='phase';
     // 音のお手本：説明のあと1回分
-    const da=demoAt(b); if(e.type==='rep'&&t>=da&&t<da+e.tempo[0]+e.tempo[1]){ if(once('demoD')) se('down'); if(t>=da+e.tempo[0]&&once('demoU')) se('up'); }
+    const da=demoAt(b), T=e.type==='rep'?tempoOf(b.next):null; if(T&&t>=da&&t<da+T[0]+T[1]+T[2]){ if(once('demoD')) se('down'); if(T[1]&&t>=da+T[0]&&once('demoH')) se('pip'); if(t>=da+T[0]+T[1]&&once('demoU')) se('up'); }
     if(left<=3&&left>0&&once('c'+Math.ceil(left))){ se('tick'); buzz(30); if(voice) say(String(Math.ceil(left))); }
   } else { const e=EX[b.m.id];
-    if(e.type==='rep'){ const per=e.tempo[0]+e.tempo[1], i=Math.floor(t/per), phs=(t-i*per)<e.tempo[0]?'down':'up', n=b.m.reps;
+    if(e.type==='rep'){ const T=tempoOf(b.m), per=T[0]+T[1]+T[2], i=Math.floor(t/per), phs=phaseAt(T,t-i*per).ph, n=b.m.reps;
+        if(phs==='hold'&&i<n&&once('h'+i)){ se('pip'); buzz(20); }
       if(i<n){
         if(phs==='down'&&once('d'+i)){ se('down'); buzz(40); phaseFlash(); if(e.sideSwitch&&i===Math.floor(n/2)){ say('足を入れかえて、左足を前に'); $('#sLine').textContent='足を入れかえて、左足を前に'; }
           else if(e.sideSwitch&&i===0&&voice) say('右足を前に');
@@ -1512,8 +1546,8 @@ function tick(){
           if(voice){ if(c===n-2&&n>4) say(`${c}、あと2回`); else if(c===n) say(`${c}、ここまで`); else say(String(c)); }
           else { if(c===n-2) { se('pip'); setTimeout(()=>se('pip'),120); setTimeout(()=>se('pip'),240); } else if(c%5===0){ se('pip'); setTimeout(()=>se('pip'),120); } } }
         const done=Math.min(n,i+(phs==='up'?1:0));
-        setNum(done,`/ ${n}回`,(t/per)/n); setMode(phs);
-        ph.textContent=(phs==='down'?'🔵 ':'🟠 ')+(phs==='down'?e.down:e.up); ph.className='phase '+phs;
+        setNum(done,`/ ${n}回`,(t/per)/n); setMode(phs==='hold'?'hold':phs);
+        ph.textContent=phs==='down'?'🔵 '+e.down:phs==='hold'?'⏸ 止める':'🟠 '+e.up; ph.className='phase '+(phs==='hold'?'':phs);
       }
     } else if(e.sideSwitch){ // サイドプランク：右→（入れかえ）→左
       const ps=b.m.hold, sw=SIDE_SWITCH_SEC; let seg,sl,sd; if(t<ps){ seg=0; sl=ps-t; sd=ps; } else if(t<ps+sw){ seg='sw'; sl=ps+sw-t; sd=sw; } else { seg=1; sl=b.dur-t; sd=ps; }
@@ -1553,8 +1587,8 @@ function loopDraw(){ if(!RUN) return; RUN.raf=requestAnimationFrame(loopDraw); c
     else { p=ease(Math.min(1,tt/1.5)); const nx=COOL.steps[k+1]; const end=nx?nx.at:b.dur; if(end-t<1) p=ease(Math.max(0,end-t)); // のばして止める→最後に戻す
       lab=(side?'左':'右')+'足'; } }
   else { const m=b.kind==='rest'?b.next:b.m, e=EX[m.id]; id=e.pose;
-    if(e.type==='rep'){ const per=e.tempo[0]+e.tempo[1], da=b.kind==='rest'?demoAt(b):0, tt=b.kind==='rest'?Math.max(0,t-da):t, i=Math.floor(tt/per), x=tt-i*per;
-      p=x<e.tempo[0]?ease(x/e.tempo[0]):1-ease((x-e.tempo[0])/e.tempo[1]); if(b.kind==='rest'&&t<da) p=0;
+    if(e.type==='rep'){ const T=tempoOf(m), per=T[0]+T[1]+T[2], da=b.kind==='rest'?demoAt(b):0, tt=b.kind==='rest'?Math.max(0,t-da):t, i=Math.floor(tt/per), x=tt-i*per;
+      p=phaseAt(T,x).p; if(b.kind==='rest'&&t<da) p=0;
       side=b.kind==='rest'?(e.alt?i%2:0):sideOf(e,Math.min(i,m.reps-1),m.reps);
       if(e.sides) lab=e.sides[side]; }
     else { p=(Math.sin(t*Math.PI)+1)/2; if(e.sideSwitch){ side=(b.kind==='ex'&&t>=m.hold+SIDE_SWITCH_SEC/2)?1:0; lab=e.sides[side]; } } }
@@ -1632,9 +1666,9 @@ function postScreen(rec){
     if(before<SV.goal&&after>=SV.goal){ gain+=50; notes.push('今週の目標達成 +50'); }
     rec.exp=gain; const ups=addExp(gain);
     const found=explore(1+(cok?1:0), rec.slot); rec.found=found.map(f=>f.id);
-    const facts=checkFacts();
+    const facts=checkFacts(), badges=checkBadges();
     SV._just=true; save();
-    resultScreen(rec,notes,ups,found,facts);
+    resultScreen(rec,notes,ups,found,facts,badges);
   };
 }
 const fmtMin=s=>s>=60?`${Math.floor(s/60)}分${s%60?pad(s%60)+'秒':''}`:`${s}秒`;
@@ -1645,7 +1679,8 @@ const RARW={1:10,2:6,3:3.5,4:2,5:1};
 function eligible(){ const n=dexCount(); return ANIMALS.filter(a=>a.id!=='himewombat'&&a.hab&&(SV.skills[a.hab]||0)>=reqOf(a)&&(!a.sp||n>=40)); }
 function weightOf(a,slot){ const lv=SV.skills[a.hab]||0; let w=RARW[a.rank]*(1+0.6*(lv-reqOf(a)));
   if(slot==='朝') w*=a.time==='d'?1.8:a.time==='n'?0.5:1; else if(slot==='夜') w*=a.time==='n'?1.8:a.time==='d'?0.5:1;
-  if(!SV.dex[a.id]) w*=2.5; return w; }
+  if(!SV.dex[a.id]) w*=2.5; else if(SV.dex[a.id].n<4) w*=1.6; // まだ説明が全部開いていない動物にも会いやすく
+  return w; }
 function wpick(list,wf){ const ws=list.map(wf), s=ws.reduce((a,b)=>a+b,0); let r=Math.random()*s; for(let i=0;i<list.length;i++){ r-=ws[i]; if(r<=0) return list[i]; } return list[list.length-1]; }
 function explore(tries,slot){
   const res=[]; let gotNew=false;
@@ -1683,7 +1718,17 @@ function levelUpFX(onDone){ se('fanfare'); buzz([100,60,100,60,200]); confetti(1
   const d=document.createElement('div'); d.className='lvup'; d.innerHTML=`<div class="rays"></div>${wb('cheer')}<h2>LEVEL UP!</h2><p>Lv.${SV.level} になった</p><button class="btn acc">スキルを選ぶ</button>`;
   document.body.appendChild(d); mountWB(d); say('レベルアップ！');
   d.querySelector('button').onclick=()=>{ d.remove(); onDone(); }; }
-function resultScreen(rec,notes,ups,found,facts){
+// ---- 図鑑の称号：生息地ごとに「全部見つけた」「説明を全部開いた（4回会った）」 ----
+const HAB_TITLE={sato:'里',forest:'森',grass:'草原',water:'水辺',sea:'海',cold:'雪山',fossil:'化石'};
+function habStat(h){ const all=ANIMALS.filter(a=>a.hab===h&&a.id!=='himewombat'); const f=all.filter(a=>SV.dex[a.id]).length, o=all.filter(a=>SV.dex[a.id]&&SV.dex[a.id].n>=4).length; return {all:all.length,f,o}; }
+const obsCount=()=>ANIMALS.filter(a=>a.id!=='himewombat'&&SV.dex[a.id]&&SV.dex[a.id].n>=4).length;
+function checkBadges(){ SV.badges=SV.badges||{}; const got=[];
+  Object.keys(HABS).forEach(h=>{ const st=habStat(h);
+    if(st.f===st.all&&!SV.badges['f_'+h]){ SV.badges['f_'+h]=today(); got.push({title:`${HAB_TITLE[h]}の発見者`,text:`${HABS[h].icon} ${HABS[h].name}の動物を全部見つけた！ 次は、何度も会って説明を全部開こう（観察コンプ）。`}); }
+    if(st.o===st.all&&!SV.badges['o_'+h]){ SV.badges['o_'+h]=today(); got.push({title:`${HAB_TITLE[h]}の観察名人`,text:`${HABS[h].icon} ${HABS[h].name}の動物の説明が全部開いた！`}); } });
+  if(obsCount()>=TOTAL_DEX&&!SV.badges.all){ SV.badges.all=today(); got.push({title:'名誉探検隊長',text:'全部の動物の説明が開いた！ ほんとうにおつかれさま。これからも体を動かす習慣を続けよう。'}); }
+  return got; }
+function resultScreen(rec,notes,ups,found,facts,badges){
   const steps=[];
   steps.push(()=>{ const m=modal(`<h2 style="margin-top:0;text-align:center">経験値 +<span id="expN">0</span></h2>${notes.map(n=>`<div class="kv"><span>${n}</span></div>`).join('')}<button class="btn" id="nx">つぎへ</button>`);
     let v=0; const tgt=rec.exp; const id=setInterval(()=>{ v=Math.min(tgt,v+Math.ceil(tgt/18)); const e=$('#expN'); if(!e) return clearInterval(id); e.textContent=v; if(v%3===0) tone(1000+v*3,0.03,'square',0.1); if(v>=tgt) clearInterval(id); },40); return m; });
@@ -1708,6 +1753,7 @@ function resultScreen(rec,notes,ups,found,facts){
         $('#nx').onclick=run; },700);
     },REDUCE?300:1800);
     return null; }));
+  (badges||[]).forEach(g=>steps.push(()=>{ se('fanfare'); confetti(120); return modal(`<div class="found"><div style="font-size:56px">🏅</div><h2 style="margin:4px 0">称号「${g.title}」</h2><p>${g.text}</p></div><button class="btn" id="nx">つぎへ</button>`); }));
   facts.forEach(f=>steps.push(()=>{ se('ok'); return modal(`<h2 style="margin-top:0">💡 ファクト解除</h2>${factHTML(f)}<button class="btn" id="nx">つぎへ</button>`); }));
   let i=0;
   function run(){ if(i>=steps.length){ closeModal(); return home(); } const m=steps[i++](); if(m){ const b=m.querySelector('#nx'); if(b) b.onclick=run; } }
@@ -1726,7 +1772,8 @@ function dexScreen(){
   const fl=list.filter(a=>DEXF==='all'||a.hab===DEXF||(DEXF==='fossil'&&a.ext)||(DEXF==='sp'&&a.id==='himewombat'));
   const sorted=fl.slice().sort((x,y)=>(Object.keys(HABS).indexOf(x.hab)-Object.keys(HABS).indexOf(y.hab))||(x.rank-y.rank));
   render(`<h1>どうぶつ図鑑</h1>
-  <p class="muted">${dexCount()} / ${TOTAL_DEX} 種</p>
+  <p class="muted">発見 ${dexCount()} / ${TOTAL_DEX} 種・観察コンプ ${obsCount()} / ${TOTAL_DEX} 種</p>
+  <div class="badges">${Object.keys(HABS).map(h=>{ const st=habStat(h), B=SV.badges||{}; return `<div class="bdg ${B['o_'+h]?'o':B['f_'+h]?'f':''}"><span>${HABS[h].icon}</span><b>${HAB_TITLE[h]}</b><i>${st.f}/${st.all}${st.o?`・★${st.o}`:''}</i></div>`; }).join('')}</div>
   <div class="filters" id="flt"><span class="chip ${DEXF==='all'?'on':''}" data-f="all">ぜんぶ</span>${Object.entries(HABS).map(([k,h])=>`<span class="chip ${DEXF===k?'on':''}" data-f="${k}">${h.icon}${h.name}</span>`).join('')}</div>
   <div class="dex" id="dexg">${sorted.map(a=>{ const d=SV.dex[a.id]; return `<div class="dx ${d?'':'no'} ${d&&d.first===today()?'newin':''}" data-id="${a.id}">${spr(a.id)}<div>${d?a.name:'？？？'}</div>${d&&d.n>=4?'<span class="st">★</span>':''}</div>`; }).join('')}</div>
   <p class="small">図鑑の説明は現実の動物の特徴です（大きさはめやす）。★の発見難度はゲーム上の設定です。動物のドット絵と説明は「ウォンバット☆どうぶつ陣取り」と共通です。</p>`,{tab:'dex'});
@@ -1758,6 +1805,32 @@ function aggHTML(r,{goalMin}={}){
     ${kc?`<div class="kv"><span>消費エネルギー（めやす）</span><b>約${kc[0]}〜${kc[1]}kcal</b></div>`:'<p class="small">設定で体重を入れると、消費エネルギーのめやすを表示します。</p>'}
     <p class="small">計算：運動ブロックと準備・整理運動の時間 × 体重 × 2.8〜3.8メッツ × 1.05。メッツは「2024 Adult Compendium of Physical Activities」の自重運動（軽め2.8／中くらい3.8）。1.05 は1メッツ＝酸素3.5mL/kg/分を熱量に直す係数。実際の消費は体格や動き方で変わります。</p></div>`;
 }
+// ---- キープの最長記録の推移（1回ごと） ----
+let HCX=null;
+function holdSeries(){ const by={}; SV.sessions.forEach(s=>{ for(const k in (s.holdMax||{})){ if(s.holdMax[k]>0) (by[k]=by[k]||[]).push({date:s.date,v:s.holdMax[k]}); } }); return by; }
+function holdChartHTML(){ const by=holdSeries(), keys=Object.keys(by).filter(k=>EX[k]).sort((a,b)=>by[b].length-by[a].length);
+  if(!keys.length) return '<p class="small">キープ種目の記録がたまると、ここに伸びが表示されます。</p>';
+  if(!HCX||!by[HCX]) HCX=keys[0]; const d=by[HCX].slice(-30), n=d.length, mx=Math.max(...d.map(x=>x.v)), top=Math.max(20,Math.ceil(mx*1.15/10)*10);
+  const W=320,H=150,L=30,Rr=10,T=14,B=22, X=i=>n===1?(L+W-Rr)/2:L+(W-L-Rr)*i/(n-1), Y=v=>T+(H-T-B)*(1-v/top);
+  const bi=d.reduce((b,x,i)=>x.v>d[b].v?i:b,0);
+  const grid=[0,top/2,top].map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4ebe6" stroke-width="1"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="#5b6b6f">${v}</text>`).join('');
+  const path=d.map((x,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(x.v).toFixed(1)}`).join('');
+  const dots=d.map((x,i)=>`<g class="hpt" data-k="${i}"><circle cx="${X(i)}" cy="${Y(x.v)}" r="12" fill="transparent"/><circle cx="${X(i)}" cy="${Y(x.v)}" r="4" fill="#3f8a57" stroke="#fff" stroke-width="2"/></g>`).join('');
+  const md=s=>s.slice(5).replace('-','/');
+  return `<div class="filters" id="hcx">${keys.map(k=>`<span class="chip ${k===HCX?'on':''}" data-hk="${k}">${EX[k].name}</span>`).join('')}</div>
+  <div class="hchart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${EX[HCX].name}の最長キープの推移">${grid}
+    <path d="${path}" fill="none" stroke="#3f8a57" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}
+    <text x="${Math.min(W-Rr,Math.max(L,X(bi)))}" y="${Y(d[bi].v)-9}" text-anchor="${bi>n*0.7?'end':bi<n*0.3?'start':'middle'}" font-size="11" font-weight="700" fill="#1e2b2f">最長 ${d[bi].v}秒</text>
+    <text x="${L}" y="${H-6}" font-size="10" fill="#5b6b6f">${md(d[0].date)}</text>${n>1?`<text x="${W-Rr}" y="${H-6}" text-anchor="end" font-size="10" fill="#5b6b6f">${md(d[n-1].date)}</text>`:''}
+    <text x="${L}" y="10" font-size="10" fill="#5b6b6f">秒</text></svg><div class="htip" id="htip" hidden></div></div>
+  <details class="small"><summary>表で見る</summary>${d.map(x=>`<div class="kv"><span>${x.date}</span><b>${x.v}秒</b></div>`).join('')}</details>
+  <p class="small">1回ごとのいちばん長いキープ（直近30回）。強さが上がると秒数の設定も伸びるので、記録はメニューにも左右されます。</p>`; }
+function bindHoldChart(){ const box=$('#hcx'); if(!box) return; const by=holdSeries(), d=by[HCX].slice(-30);
+  box.onclick=e=>{ const c=e.target.closest('[data-hk]'); if(c){ HCX=c.dataset.hk; $('#hcBox').innerHTML=holdChartHTML(); bindHoldChart(); } };
+  const tip=$('#htip'), show=g=>{ const i=+g.dataset.k, x=d[i], r=g.querySelector('circle').getBoundingClientRect(), pr=tip.parentElement.getBoundingClientRect();
+    tip.hidden=false; tip.textContent=`${x.date.slice(5).replace('-','/')}　${x.v}秒`; tip.style.left=Math.max(0,Math.min(pr.width-90,r.left-pr.left-40))+'px'; tip.style.top=(r.top-pr.top-30)+'px'; };
+  document.querySelectorAll('.hpt').forEach(g=>{ g.addEventListener('pointerenter',()=>show(g)); g.addEventListener('click',()=>show(g)); });
+  $('.hchart svg').addEventListener('pointerleave',()=>{ tip.hidden=true; }); }
 function reportScreen(){
   const now=new Date(); let title, list, extra='';
   if(REP.tab==='week'){ const ws=addDays(weekStart(now),7*REP.off); list=weekSessions(ws); title=`${ws.getMonth()+1}/${ws.getDate()}〜${addDays(ws,6).getMonth()+1}/${addDays(ws,6).getDate()} の週`;
@@ -1774,6 +1847,7 @@ function reportScreen(){
   } else { list=SV.sessions; title='累計';
     const first=list.length?list[0].date:'—';
     extra=`<div class="card"><div class="kv"><span>はじめた日</span><b>${first}</b></div><div class="kv"><span>レベル</span><b>Lv.${SV.level}</b></div><div class="kv"><span>図鑑</span><b>${dexCount()} / ${TOTAL_DEX}種</b></div></div>`+aggHTML(aggregate(list));
+    extra+=`<h3>キープの伸び</h3><div class="card" id="hcBox">${holdChartHTML()}</div>`;
     const fs=FACTS_CARD.filter(f=>SV.facts[f.id]);
     extra+=`<h3>解除したファクト（${fs.length}/${FACTS_CARD.length}）</h3>${fs.map(factHTML).join('')||'<p class="small">まだありません。</p>'}`;
     const lock=FACTS_CARD.filter(f=>!SV.facts[f.id]); if(lock.length) extra+=`<div class="card small">${lock.map(f=>`🔒 ${f.cond}`).join('<br>')}</div>`;
@@ -1782,6 +1856,7 @@ function reportScreen(){
   <div class="tabs" id="rt"><span class="chip ${REP.tab==='week'?'on':''}" data-t="week">週刊</span><span class="chip ${REP.tab==='month'?'on':''}" data-t="month">月刊</span><span class="chip ${REP.tab==='all'?'on':''}" data-t="all">累計</span></div>
   ${REP.tab!=='all'?`<div class="row" style="justify-content:space-between"><button class="btn sm sub" id="rp">◀</button><b>${title}</b><button class="btn sm sub" id="rn" ${REP.off>=0?'disabled':''}>▶</button></div>`:`<h2>${title}</h2>`}
   ${extra}`,{tab:'report'});
+  bindHoldChart();
   $('#rt').onclick=e=>{ const c=e.target.closest('[data-t]'); if(!c) return; REP={tab:c.dataset.t,off:0}; reportScreen(); };
   if($('#rp')){ $('#rp').onclick=()=>{ REP.off--; reportScreen(); }; $('#rn').onclick=()=>{ if(REP.off<0){ REP.off++; reportScreen(); } }; }
 }
