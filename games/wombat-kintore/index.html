@@ -290,6 +290,14 @@ button,.chip,.dx,.skill,.tab{user-select:none;-webkit-user-select:none}
 .wonbat .rays[hidden],.wonbat [hidden]{display:none}
 .wonbat .btn{position:relative;width:auto;padding:12px 40px;margin-top:22px}
 .btn.sm{white-space:nowrap;flex:none}
+.painrow{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:0 0 6px}
+.painrow .chip{padding:3px 10px;font-size:12.5px}
+.painrow .chip.on{background:#e2753f;border-color:#e2753f}
+.mi{cursor:pointer}
+.stage.demo{position:relative;height:min(42vh,300px);background:#fff;border-radius:14px;margin:8px 0;overflow:hidden;touch-action:none}
+.stage.demo canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage.demo .phase{font-size:16px}
+@media (max-height:720px){ .mi .pzc{height:44px;width:58px} .mi{padding:2px 6px 2px 3px} .chal{padding:6px 10px} .chal .row .btn{margin:4px 0 0;padding:6px 12px} #app h1{margin:0} }
 
 </style>
 </head>
@@ -878,9 +886,9 @@ const EX={
     tips:['ひざを床について、頭からひざまで一直線','胸を床に近づけて、押しもどす','きつければ浅めでOK']},
   pushup:{name:'腕立て伏せ',cat:'押す',type:'rep',tempo:[2,2],pose:'pushup',down:'下ろす',up:'押す',minD:9,
     tips:['つま先で支え、頭からかかとまで一直線','胸を床に近づけて、押しもどす','きつければひざをついてOK']},
-  hiplift:{name:'ヒップリフト',cat:'背面',type:'rep',tempo:[2,2],pose:'hiplift',down:'上げる',up:'下ろす',
+  hiplift:{name:'ヒップリフト',cat:'お尻・もも裏',type:'rep',tempo:[2,2],pose:'hiplift',down:'上げる',up:'下ろす',
     tips:['あおむけで、ひざを立てる','お尻を上げて、肩からひざまで一直線に','腰をそらしすぎない']},
-  hinge:{name:'ヒップヒンジ',cat:'背面',type:'rep',tempo:[2,2],pose:'hinge',down:'たおす',up:'起こす',
+  hinge:{name:'ヒップヒンジ',cat:'お尻・もも裏',type:'rep',tempo:[2,2],pose:'hinge',down:'たおす',up:'起こす',
     tips:['ひざを軽く曲げ、お尻を後ろに引いておじぎ','背中は丸めずまっすぐ','太ももの裏がのびるところまで']},
   birddog:{name:'バードドッグ',cat:'体幹',type:'rep',tempo:[2,2],pose:'birddog',down:'のばす',up:'もどす',alt:true,sides:['右手と左足','左手と右足'],
     tips:['四つんばいから、対角の手と足をのばす','右手と左足、左手と右足を交互に','腰をそらさず、背中は水平に']},
@@ -1016,18 +1024,34 @@ function sideHoldFor(d){ return Math.max(15,Math.round(holdFor(d)/2/5)*5); }
 function previewLv(d){ const k=Math.floor(d); const push=PUSH.filter(id=>!(EX[id].minD>k)&&!(EX[id].maxD<k)).map(id=>EX[id].name).join('・');
   const fake=SLOTS.map(p=>EX[p[0]].type==='rep'?{id:p[0],reps:REPS}:{id:p[0],hold:holdFor(d)});
   return {hold:holdFor(d),plank:k>=2?'プランク':'ひざつきプランク',push,rest:restFor(fake)}; }
+// 痛いところがある日に外す種目（負担がかかりやすいものを外す目安。医学的な判断ではない）
+const PAIN={
+  knee:{name:'ひざ',ex:['squat','split','squathold','quadpush','kneepush','birddog','kneeplank','kneeside'],why:'深く曲げる種目と、ひざを床につく種目'},
+  back:{name:'腰',ex:['superman','hinge'],why:'腰をそらす・前にたおす種目'},
+  shoulder:{name:'肩・手首',ex:['quadpush','kneepush','pushup','birddog','plank','kneeplank','sideplank','kneeside','yraise','traise','superman'],why:'手やひじで体を支える種目と、腕を上げる種目'}
+};
+const painEx=()=>new Set((SV.pain||[]).flatMap(k=>PAIN[k]?PAIN[k].ex:[]));
+// 外した枠に入れる種目（上から順に、使えるものを選ぶ）
+const FALLBACK_REP=['hiplift','deadbug','kneeup','hinge','squat','split','traise','yraise','birddog','superman','quadpush'];
+const FALLBACK_HOLD=['bridgehold','squathold','kneeplank','plank','kneeside','sideplank'];
 function buildMenu(){
   const r=seeded(today()+'|'+SV.sessions.filter(s=>s.date===today()).length);
-  const used=new Set(), d=dInt();
+  const used=new Set(), d=dInt(), bad=painEx(), okD=id=>!(EX[id].minD>d)&&!(EX[id].maxD<d);
   return SLOTS.map(pool=>{
-    let cand=pool.filter(id=>!(EX[id].minD>d)&&!(EX[id].maxD<d)&&!used.has(id));
+    let cand=pool.filter(id=>okD(id)&&!used.has(id));
     if(pool.includes('kneeplank')) cand=r()<0.5?[d>=2?'plank':'kneeplank']:[d>=5?'sideplank':'kneeside'];
-    if(!cand.length) cand=pool.filter(id=>!(EX[id].minD>d)&&!(EX[id].maxD<d));
+    if(!cand.length) cand=pool.filter(okD);
+    if(bad.size){ const keep=cand.filter(id=>!bad.has(id)); if(keep.length) cand=keep;
+      else { const type=EX[pool[0]].type, fb=(type==='hold'?FALLBACK_HOLD:FALLBACK_REP).filter(id=>!bad.has(id)&&okD(id));
+        const f2=fb.filter(id=>!used.has(id)); cand=f2.length?[f2[0]]:(fb.length?[fb[(SLOTS.indexOf(pool))%fb.length]]:cand); } }
     const id=cand[Math.floor(r()*cand.length)]; used.add(id);
     const e=EX[id]; return e.type==='rep'?{id,reps:repsFor()}:{id,hold:e.sideSwitch?sideHoldFor():holdFor()};
   });
 }
 function blockSec(m){ const e=EX[m.id]; return e.type==='rep'?m.reps*(e.tempo[0]+e.tempo[1]):(e.sideSwitch?m.hold*2+SIDE_SWITCH_SEC:m.hold); }
+// 予定の筋トレ時間（入れかえの時間は除く）
+const plannedActive=menu=>menu.reduce((a,m)=>a+blockSec(m)-(EX[m.id].sideSwitch?SIDE_SWITCH_SEC:0),0);
+const MIN_ACTIVE_RATE=0.5; // 報酬には、予定の半分以上の筋トレ時間が要る
 const amountText=m=>m.reps?m.reps+'回':(EX[m.id].sideSwitch?`左右${m.hold}秒ずつ`:m.hold+'秒キープ');
 function buildTimeline(menu,rest){ const R=rest||restFor(menu);
   const T=[{kind:'warm',dur:WARM.sec}];
@@ -1193,6 +1217,7 @@ function home(){
     <div class="stat" style="margin-top:10px"><div><b>${days}<small style="font-size:12px">/${SV.goal}</small></b><span>今週の回数</span></div><div><b>${dexCount()}</b><span>図鑑 /${TOTAL_DEX}</span></div><div><b>${SV.sessions.filter(rewarded).length}</b><span>累計の回数</span></div></div>
     <div class="stamps">${st}</div></div>
   ${sr?`<div class="card row" style="justify-content:space-between;padding:8px 12px"><span class="small">⏸ 途中のトレーニングあり（${sri.when}・${sri.where}）${sri.other?'<br>日付が変わっています':''}</span><button class="btn sm sub" id="clrRun">消す</button></div>`:''}
+  <button class="btn sub sm" id="exList" style="display:block;margin:6px auto">📋 種目のお手本を見る</button>
   ${SV.sp>0?`<button class="btn acc" id="spBtn">✨ スキルを覚える（あと${SV.sp}回）</button>`:''}
   ${SAVE_OK?'':'<p class="small" style="color:var(--warn)">このブラウザでは記録を保存できないようです。設定のバックアップで記録を書き出してください。</p>'}
   <p class="small" style="text-align:center">ウォンバット☆きんトレ探検隊（試作中）</p>`,
@@ -1200,6 +1225,7 @@ function home(){
   const cr=$('#clrRun'); if(cr) cr.onclick=()=>{ modal(`<p><b>途中のトレーニングの記録を消しますか？</b><br>消すと、次は最初からになります。</p><div class="row"><button class="btn sub" id="cN">やめる</button><button class="btn warn" id="cY">消す</button></div>`); $('#cN').onclick=closeModal; $('#cY').onclick=()=>{ clearRun(); closeModal(); toast('途中の記録を消しました'); home(); }; };
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ const e=$('#expBar'); if(e) e.style.width=pct+'%'; }));
   const b=$('#spBtn'); if(b) b.onclick=()=>skillChoice(()=>home());
+  $('#exList').onclick=exListScreen;
 }
 function intro(){
   bgmStop();
@@ -1288,6 +1314,40 @@ function skillScreen(){
 
 // ================= トレーニング前 =================
 let PLAN=null;
+// ---- 種目のお手本（いつでも見られる） ----
+const CAT_ORDER=['脚','押す','お尻・もも裏','背中','体幹','キープ'];
+function demoSheet(id,amount){ const e=EX[id]; if(!e||e.old) return;
+  const m=modal(`<div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">${e.name}</h2><span class="small">${amount||''}</span></div>
+    <div class="stage demo"><canvas id="dCv"></canvas><div class="side" id="dSide"></div><div class="phase" id="dPh"></div><div class="hint">← ドラッグで向きを変える →</div></div>
+    ${e.type==='rep'?`<div class="small">🔵 低い音で${e.down}（${e.tempo[0]}秒）・🟠 高い音で${e.up}（${e.tempo[1]}秒）${e.alt?'・左右交互':e.sideSwitch?'・途中で左右交代':''}</div>`:`<div class="small">${e.sideSwitch?'左右それぞれキープ。途中で5秒の入れかえ':'動かずにキープ'}</div>`}
+    <ul class="tips">${e.tips.map(t=>`<li>${t}</li>`).join('')}</ul>
+    <div class="row"><button class="btn sub" id="dSnd">${e.type==='rep'?'🔈 音あり':'🔈 音なし'}</button><button class="btn" id="dCl">とじる</button></div>`);
+  const cv=$('#dCv'); let az=0, dx=null, snd=false, t0=performance.now(), last={};
+  cv.addEventListener('pointerdown',ev=>{ dx=ev.clientX; cv.setPointerCapture(ev.pointerId); });
+  cv.addEventListener('pointermove',ev=>{ if(dx==null) return; az=Math.max(-150,Math.min(150,az+(ev.clientX-dx)*0.6)); dx=ev.clientX; });
+  cv.addEventListener('pointerup',()=>dx=null); cv.addEventListener('dblclick',()=>az=0);
+  if(e.type==='rep') $('#dSnd').onclick=()=>{ snd=!snd; ac(); $('#dSnd').textContent=snd?'🔇 音をとめる':'🔈 音あり'; };
+  else $('#dSnd').disabled=true;
+  const ease=x=>0.5-0.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
+  let raf; const loop=now=>{ if(!cv.isConnected) return; raf=requestAnimationFrame(loop); const t=(now-t0)/1000; let p=0, side=0, lab='', ph='';
+    if(e.type==='rep'){ const per=e.tempo[0]+e.tempo[1], i=Math.floor(t/per), x=t-i*per, down=x<e.tempo[0];
+      p=down?ease(x/e.tempo[0]):1-ease((x-e.tempo[0])/e.tempo[1]); side=e.alt?i%2:e.sideSwitch?Math.floor(i/2)%2:0; ph=down?'🔵 '+e.down:'🟠 '+e.up;
+      const k=i+(down?'d':'u'); if(snd&&!last[k]){ last[k]=1; down?SE.down():SE.up(); } }
+    else { p=(Math.sin(t*Math.PI)+1)/2; side=e.sideSwitch?Math.floor(t/4)%2:0; ph='キープ'; }
+    if(e.sides) lab=e.sides[side];
+    const sd=$('#dSide'); sd.textContent=lab; sd.className='side'+(lab?(side?' l':' r'):''); $('#dPh').textContent=ph;
+    drawPose(cv,e.pose,p,side,az); };
+  raf=requestAnimationFrame(loop);
+  $('#dCl').onclick=()=>{ cancelAnimationFrame(raf); closeModal(); };
+}
+function exListScreen(){
+  const ids=Object.keys(EX).filter(k=>!EX[k].old).sort((a,b)=>CAT_ORDER.indexOf(EX[a].cat)-CAT_ORDER.indexOf(EX[b].cat));
+  const bad=painEx();
+  render(`${header('種目のお手本',true)}
+  <p class="small" style="margin:0 0 6px">タップすると動くお手本が見られるよ。始める前のフォーム確認にどうぞ。</p>
+  <div class="mgrid" id="exl">${ids.map(id=>{ const e=EX[id]; return `<div class="mi" data-ex="${id}"><span class="pz" data-p="${e.pose}" data-t="0.85"></span><div><div class="nm">${e.name}</div><div class="small">${e.cat}${e.minD?`・強さ${e.minD}から`:''}${e.maxD!=null?`・強さ${e.maxD}まで`:''}${bad.has(id)?'・<span style="color:#c45a22">いまは外す</span>':''}</div></div></div>`; }).join('')}</div>`,{tab:'home'});
+  $('#exl').onclick=ev=>{ const c=ev.target.closest('[data-ex]'); if(c) demoSheet(c.dataset.ex); };
+}
 function preScreen(){
   const again=SV.sessions.some(s=>s.date===today()&&s.reward);
   const menu=buildMenu(), slot=slotOfNow();
@@ -1296,18 +1356,22 @@ function preScreen(){
   if(canChal){ const r=seeded(today()+'c'); const i=Math.floor(r()*menu.length); const m=menu[i]; chal={idx:i, add:EX[m.id].type==='rep'?2:5}; }
   PLAN={menu,slot,again,chal,accepted:false,d:SV.d};
   const tl=buildTimeline(menu), total=tl.reduce((a,b)=>a+b.dur,0);
+  const painRow=`<div class="painrow"><span class="small">いたいところ：</span>${Object.entries(PAIN).map(([k,v])=>`<span class="chip ${(SV.pain||[]).includes(k)?'on':''}" data-pain="${k}">${v.name}</span>`).join('')}</div>`;
   const list=menu.map((m,i)=>{ const e=EX[m.id];
-    return `<div class="mi"><span class="pz" data-p="${e.pose}" data-t="0.85"></span><div><div class="nm">${i+1}. ${e.name}</div>
+    return `<div class="mi" data-i="${i}"><span class="pz" data-p="${e.pose}" data-t="0.85"></span><div><div class="nm">${i+1}. ${e.name}</div>
     <div class="small">${e.type==='rep'?`${m.reps}回${e.alt?'・左右交互':e.sideSwitch?'・左右':''}`:amountText(m)}</div></div></div>`; }).join('');
   const cu=chal?(EX[menu[chal.idx].id].type==='rep'?'回':'秒'):'';
   render(`${header('今日のメニュー',true)}
   <p class="muted" style="margin:0 0 6px">${slot}のトレーニング・約${Math.round(total/60)}分（休けい${restFor(menu)}秒）・強さ${Math.floor(SV.d)}${!again&&lvBonus(SV.d)?`（経験値+${lvBonus(SV.d)}）`:''}・用意するのはマット（またはタオル）1枚</p>
   ${again?'<div class="card small" style="margin:6px 0">今日の分はもう終わっています。もう一度やっても経験値や探検はありません。</div>':''}
-  <div class="mgrid">${list}</div>
+  ${painRow}${(SV.pain||[]).length?`<p class="small" style="margin:2px 2px 6px;color:#7a5a00">${SV.pain.map(k=>PAIN[k].why).join('、')}を外しています（目安）。痛みが強い・続くときは休んで受診を。</p>`:''}
+  <div class="mgrid" id="mgrid">${list}</div>
   ${chal?`<div class="card chal" id="chalBox"><div><b>🔥 挑戦クエスト</b>　「${EX[menu[chal.idx].id].name}」を<b>+${chal.add}${cu}</b>。成功で経験値と探検＋1</div>
     <div class="row"><button class="btn sm acc" id="cY">挑戦する</button><button class="btn sm sub" id="cN">やめておく</button></div></div>`:''}
-  <p class="small" style="margin:6px 2px">体調が悪い日は休もう。痛みが出たらすぐにやめてね。運動中は音と声で進みます。</p>`,
+  <p class="small" style="margin:6px 2px">${(SV.pain||[]).length?'':'体調が悪い日は休もう。痛みが出たらすぐにやめてね。'}種目をタップでお手本。予定の半分以上やると経験値がもらえるよ。</p>`,
   {cta:'<button class="btn pulse" id="start">▶ スタート</button>'});
+  document.querySelectorAll('[data-pain]').forEach(c=>c.onclick=()=>{ const k=c.dataset.pain, P=new Set(SV.pain||[]); P.has(k)?P.delete(k):P.add(k); SV.pain=[...P]; save(); preScreen(); });
+  $('#mgrid').onclick=ev=>{ const c=ev.target.closest('[data-i]'); if(c){ const m=PLAN.menu[+c.dataset.i]; demoSheet(m.id,amountText(m)); } };
   if(chal){ const box=$('#chalBox');
     $('#cY').onclick=()=>{ PLAN.accepted=true; se('ok'); confetti(30); box.innerHTML=`<div><b>🔥 挑戦クエスト：受けた！</b>　「${EX[menu[chal.idx].id].name}」を+${chal.add}${cu}</div>`; };
     $('#cN').onclick=()=>{ PLAN.accepted=false; box.innerHTML='<div class="small">挑戦はお休み。いつものメニューでいこう。</div>'; }; }
@@ -1358,7 +1422,7 @@ function startSession(res){
     <div id="sSub"></div></div>
     <div class="ctrl"><button class="cbtn" id="sQuit"><span class="ic">✕</span>やめる</button><button class="cbtn main" id="sPause"><span class="ic">⏸</span>停止</button><button class="cbtn" id="sSkip"><span class="ic">⏭</span>次へ</button></div></div>`;
   document.body.appendChild(d); document.body.style.overflow='hidden';
-  $('#sPause').onclick=togglePause; $('#sSkip').onclick=()=>nextBlock(true);
+  $('#sPause').onclick=togglePause; $('#sSkip').onclick=()=>{ const b=RUN.tl[RUN.bi]; if(b&&b.kind==='ex'&&!RUN.skipWarned){ RUN.skipWarned=true; toast('とばした分は筋トレ時間に入りません'); } nextBlock(true); };
   $('#sQuit').onclick=()=>{ if(!RUN.paused) togglePause(); modal(`<h2 style="margin-top:0">トレーニングを中断しますか？</h2>
     <button class="btn" id="qS">あとで続ける（途中を保存）</button>
     <button class="btn sub" id="qY">ここで終わる（記録だけ・経験値なし）</button>
@@ -1502,10 +1566,11 @@ function finishSession(){
   clearRun();
   const L=RUN.log, aborted=RUN.aborted; const b=RUN.tl[RUN.bi]; if(aborted&&b) logBlock(b,blockT());
   endRun();
-  const reward=!PLAN.again&&!aborted;
-  const rec={date:today(),ts:RUN.startTs,slot:PLAN.slot,active:Math.round(L.active),move:Math.round(L.move),reps:L.reps,holds:L.holds,holdMax:L.holdMax||{},reward,aborted,exp:0,found:[]};
+  const plan=plannedActive(PLAN.menu), enough=L.active>=plan*MIN_ACTIVE_RATE;
+  const reward=!PLAN.again&&!aborted&&enough;
+  const rec={date:today(),ts:RUN.startTs,slot:PLAN.slot,active:Math.round(L.active),move:Math.round(L.move),reps:L.reps,holds:L.holds,holdMax:L.holdMax||{},reward,aborted,short:!enough,exp:0,found:[]};
   RUN=null;
-  if(!reward){ SV.sessions.push(rec); updBest(rec); save(); return aborted?home():wonbatFX(()=>afterNoReward(rec)); }
+  if(!reward){ SV.sessions.push(rec); updBest(rec); save(); return aborted?home():(enough?wonbatFX(()=>afterNoReward(rec)):afterNoReward(rec)); }
   wonbatFX(()=>postScreen(rec));
 }
 // 1日分が終わったときのかけ声：「ウォン……（ためて）バァーッット!!」
@@ -1534,7 +1599,9 @@ function wonbatFX(next){
   },REDUCE?600:charge*1000);
 }
 function updBest(rec){ for(const k in rec.holdMax){ SV.best[k]=Math.max(SV.best[k]||0,rec.holdMax[k]); } }
-function afterNoReward(rec){ bgmPlay('done'); render(`${header('おつかれさま',true)}${hero('2回目もおつかれさま。記録には残しておくね。今日はゆっくり休もう。','happy')}`,{cta:'<button class="btn" data-go="home">ホームへ</button>'}); }
+function afterNoReward(rec){ bgmPlay('done');
+  const msg=rec.short?`おつかれさま。今回はとばした所が多くて、筋トレの時間が予定の半分に届かなかったから、経験値と探検はお休みだよ（${fmtMin(rec.active)}／予定の半分は${fmtMin(Math.ceil(plannedActive(PLAN.menu)*MIN_ACTIVE_RATE))}）。記録には残しておくね。`:'2回目もおつかれさま。記録には残しておくね。今日はゆっくり休もう。';
+  render(`${header('おつかれさま',true)}${hero(msg,rec.short?'worry':'happy')}`,{cta:'<button class="btn" data-go="home">ホームへ</button>'}); }
 
 // ================= 終了後 =================
 function postScreen(rec){
