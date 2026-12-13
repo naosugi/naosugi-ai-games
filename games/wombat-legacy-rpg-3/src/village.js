@@ -280,13 +280,11 @@ function askMenu(){
 function shopMenu(){
   const dev=G.dev||0;G.owned=G.owned||{};
   let h='<h2>🏪 店</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン。村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。</p>';
-  h+='<div class="fc"><div class="fct">🌿 <b>やくそう</b> <small>'+ITEMS.herb.price+'ウォン</small></div><small>HPが '+ITEMS.herb.heal+' もどる（主人公が 使う）。もっている：'+(G.inv.herb||0)+'</small><div class="lb"><button data-herb'+(G.gold<ITEMS.herb.price?' disabled':'')+'>買う</button></div></div>';
   for(const id in EQUIP){const E=EQUIP[id];if(!E.price)continue;const locked=E.dev>dev;
     h+='<div class="fc'+(locked?' lk':'')+'"><div class="fct">'+SLOT_JP[E.slot]+'：<b>'+E.n+'</b> <small>'+E.price+'ウォン</small>'+(G.owned[id]?' <em class="tag">もっている '+G.owned[id]+'</em>':'')+'</div><small>'+eqStatText(E)+'</small>'+
       (locked?'<small class="png">村の 発展 '+E.dev+'で 店に ならぶ</small>':'<div class="lb"><button data-buy="'+id+'"'+(G.gold<E.price?' disabled':'')+'>買う</button></div>')+'</div>';}
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
-  m.q('[data-herb]').onclick=()=>{if(G.gold<ITEMS.herb.price)return;G.gold-=ITEMS.herb.price;G.inv.herb=(G.inv.herb||0)+1;save();refresh();m.close();shopMenu();};
   m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy;if(G.gold<EQUIP[id].price)return;G.gold-=EQUIP[id].price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();refresh();m.close();shopMenu();});
 }
 // 持っている 装備のうち、だれも つけていない 数（主人公と 村人 ぜんぶで 数える）
@@ -302,6 +300,7 @@ function partySwap(id,back){
 }
 // ---- パーティ：主人公＋村人 2匹。装備と スキル ----
 function teamMenu(){
+  if(!(G.flags&&G.flags.joined)){obabaSay(['いっしょに 遺跡へ 行く 仲間は、まだ いない。'],'ヒント');return;}
   G.owned=G.owned||{};const L=G.hero.lv;
   let h='<h2>⚔ パーティ</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">主人公と 村人 2匹で 遺跡の ボスに いどむ。レベルは 1匹ずつ。家で 作物を 食べると、家に いる みんなが 強く なる。HP・MPの のびと とくいな ことも 1匹ずつ ちがう。</p>';
   const mems=[G.hero].concat((G.pids||[]).map(vilOf).filter(Boolean));

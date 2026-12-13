@@ -29,6 +29,8 @@ V2_PATCH = [
      '2の セーブや 音の 設定を さわらない'),
     ('ui.js', "const spr=wombatSprite(m.job,'side',pose);", "const spr=memberSprite(m,'side',pose);",
      '戦いの 絵：3の 仲間には 職業が ないので、見た目（look）で かく'),
+    ('ui.js', "      {label:'🎒 どうぐ',sub:'やくそう など',fn:()=>itemMenu(i)},\n", "",
+     '3には やくそうなどの どうぐが ない（回復は いやしと 村へ もどる だけ）'),
 ]
 EXPORTS = ['enterTown','townMenu','startBattle','setMsg','setCmds','talk','talks','ask','banner','renderParty','updateTop','sparkle',
            'showPad','bwait','setMsgSpd','snd','jingle','pop','partySparkle','fieldEnter','fieldLeave','setMode','getMode','setF','getF','frameAlive']

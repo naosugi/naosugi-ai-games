@@ -155,7 +155,7 @@ const WX_P=[[.5,.3,.2],[.6,.2,.2],[.45,.3,.25],[.5,.35,.15]];
 function newPlot(){return {crop:null,age:0,m:55,hp:100,maxHp:100,q:80,fert:0,last:null,weeds:0,aphid:false,wet:0,dead:false,done:false,
   staked:false,shoots:0,r:0,stale:0,cracked:0,thinned:false,earthed:false,green:false,flower:false,flowerAge:0,nextFlower:5,poll:null};}
 function farmNewGame(){
-  const g={day:1,wx:'sun',fc:'cloud',temp:7,ftemp:8,hero:newHero(),pids:['donta','mogu'],inv:{herb:3},owned:{},skills:{},harv:{},slotMax:2,slv:1,dev:0,ruins:{},seeds:{potato:1},mat:0,ask:false,plotN:1,qi:0,know:{},info:{},plots:[],basket:{},lots:[],gold:0,flags:{},demand:{},app:{},today:{exp:0,groups:[]},compost:0,seen:{},zukan:{},learned:{},intro:false,reduce:false,snd:true};
+  const g={day:1,wx:'sun',fc:'cloud',temp:7,ftemp:8,hero:newHero(),pids:[],inv:{},flags:{},owned:{},skills:{},harv:{},slotMax:2,slv:1,dev:0,ruins:{},seeds:{potato:1},mat:0,ask:false,plotN:1,qi:0,know:{},info:{},plots:[],basket:{},lots:[],gold:0,flags:{},demand:{},app:{},today:{exp:0,groups:[]},compost:0,seen:{},zukan:{},learned:{},intro:false,reduce:false,snd:true};
   for(let i=0;i<6;i++)g.plots.push(newPlot());
   for(let i=1;i<6;i++)g.plots[i].weeds=2;   // 2番から先は まだ 草はら
   return g;

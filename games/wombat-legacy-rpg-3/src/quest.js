@@ -30,9 +30,9 @@ const plotN=()=>G.plotN||1;
 const QUESTS=[
   {id:'plant',t:'まるい 根っこを 畑に うめよう',how:'1番の 畑を タップして「植える」',done:()=>G.plots.some(p=>p.crop==='potato')||(G.harv.potato&&G.harv.potato.n>0),
     start:['その まるい 根っこ、畑に うめて ごらん。','草だって、日照りが つづけば しおれる。土が かわいたら 水を やるんだよ。'],
-    end:['うまく 根づくと いいね。','……ところで、あの とびらの 下は どうなってるんだい。わたしは こわくて のぞけないよ。']},
+    end:['うまく 根づくと いいね。','……ところで、あの とびらの 下は どうなってるんだい。わたしは こわくて のぞけないよ。'],after:joinScene},
   {id:'r0',t:'とびらの 下を しらべよう',how:'下の「遺跡へ」から',done:()=>!!(G.ruins&&G.ruins.r0),
-    start:['気を つけて おいき。おじいさんたちが 若いころ もぐった 穴には、動物が すみついてたそうだよ。','あぶなく なったら、すぐ もどって おいで。'],
+    start:['3匹なら 心強いね。','おじいさんたちが 若いころ もぐった 穴には、動物が すみついてたそうだよ。','あぶなく なったら、すぐ もどって おいで。'],
     end:['赤い 種に、根っこの 育て方の 書きつけ……。','むかしの 人の のこした 場所だね。「遺跡」とでも よぼうかね。','その 種を まくには、畑が たりないね。となりの 草はらを たがやして ごらん。']},
   {id:'expand',t:'となりの 草はらを たがやそう',how:'くいと なわの ところを タップして「たがやす」',done:()=>plotN()>=3,
     start:['石を どけて、草の 根を 抜いて……ほれ、やって ごらん。'],
@@ -60,7 +60,7 @@ function questCheck(){
   if(Q.done()){qBusy=true;
     if(Q.id==='r1'){G.plotN=Math.max(plotN(),6);}
     G.qi++;G.qStarted=0;save();layout();refresh();
-    sfx('fanfare');(Q.end?obabaSay(Q.end):Promise.resolve()).then(()=>{qBusy=false;questCheck();});}
+    sfx('fanfare');(Q.end?obabaSay(Q.end):Promise.resolve()).then(()=>Q.after&&Q.after()).then(()=>{qBusy=false;questCheck();});}
   questBar();
 }
 function questBar(){
@@ -73,3 +73,58 @@ function tillPlot(i){
   if(i!==plotN())return say('となりの 草はらから 順に たがやそう。');
   G.plotN=plotN()+1;const p=G.plots[i];p.weeds=0;p.m=50;sfx('dig');fx.bits(i,'#8a6a42');fx.bits(i,'#6aa83a');say('草はらを たがやして、畑に した。');save();layout();refresh();questCheck();layout();
 }
+// ---- 仲間が 加わる 場面（最初の 目標の あと。遺跡の 話を 聞いた 2匹が 手伝いに 来る）----
+// ドンタは せっかちで 走って くる、モグは しんちょうで あとから 歩いて くる
+function joinScene(){return new Promise(res=>{
+  const D=vilOf('donta'),M=vilOf('mogu');if(!D||!M){res();return;}
+  const P1=G.hero.name;
+  const A={hero:{x:70,y:122,s:()=>sprite(A.hero.pose||{},'front')},d:{x:260,y:124,s:()=>wombatSprite(D.look,'front',A.d.pose||{})},m:{x:280,y:124,s:()=>wombatSprite(M.look,'front',A.m.pose||{})}};
+  const ST={dust:[],jump:0,join:0};
+  const S=[
+    {who:'',t:'畑の 土を ならしていると、\nだれかが 走って きた。',f:()=>{A.d.tx=114;A.d.fast=1;}},
+    {who:D.name,t:'ねえ、きのう 光ってたの、\n'+P1+'だよね！',f:()=>{A.d.pose={eye:'happy'};}},
+    {who:D.name,t:'とびらの 下に 行くんでしょ？\nぼくも 行く！　いま すぐ 行こう！'},
+    {who:M.name,t:'まって、'+D.name+'。\n下に 何が いるか、まだ わからないよ。',f:()=>{A.m.tx=156;A.d.pose={};}},
+    {who:M.name,t:'でも、ひとりで もぐるのは もっと あぶない。\nわたしも 手伝う。'},
+    {who:P1,t:'ありがとう。\n3匹で 行こう。',f:()=>{A.hero.pose={eye:'happy'};}},
+    {who:'',t:'',join:1},
+  ];
+  let i=0;
+  const el=document.createElement('div');el.id='story';
+  el.innerHTML='<canvas id="stCv" width="224" height="150"></canvas><div id="stBox"><b id="stWho"></b><p id="stTxt"></p></div><div id="stBtns"></div>';
+  document.body.appendChild(el);
+  const cv=el.querySelector('#stCv'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;
+  const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h));};
+  const draw=()=>{if(!document.body.contains(el))return;const now=performance.now();
+    for(let y=0;y<62;y++){x.fillStyle=mix('#9fd4f0','#e8f4f8',y/62);x.fillRect(0,y,224,1);}
+    for(let X=0;X<224;X++){const h=54+Math.round(Math.sin(X*.04+1)*5);R(X,h,1,10,'#8aac6a');}
+    R(0,62,224,88,'#7cb256');for(let k=0;k<60;k++)R((k*53)%224,64+(k*29)%84,1,1,'#94c86a');
+    for(const [tx,s2] of [[200,1.1],[14,.9]]){R(tx,28,2,36*s2,'#e8e0d0');x.fillStyle='#6f9a6a';x.beginPath();x.ellipse(tx+1,26,12*s2,8*s2,0,0,7);x.fill();}
+    // 畑（1つ）と 芽
+    R(20,96,40,22,'#7a5232');for(let k=0;k<3;k++)R(22,99+k*7,36,2,'#5e3e24');for(let k=0;k<3;k++){R(28+k*12,92,1,5,'#3a7a2a');R(26+k*12,91,5,2,'#5aa83a');}
+    // とびら
+    R(164,100,30,9,'#6a7480');R(164,100,30,2,'#9aa4b0');R(177,102,4,6,'#3a4048');
+    for(const id of Object.keys(A).sort((p,q)=>A[p].y-A[q].y)){const a=A[id];
+      if(a.tx!=null){const sp=G.reduce?99:a.fast?3.2:1.1,d=a.tx-a.x;a.x+=Math.sign(d)*Math.min(Math.abs(d),sp);
+        if(a.fast&&!G.reduce&&Math.random()<.5)ST.dust.push({x:a.x+8,y:a.y-2,t:now});if(Math.abs(d)<.5)a.tx=null;}
+      const s=a.s(),walking=a.tx!=null,bob=walking&&!G.reduce?Math.abs(Math.sin(now/(a.fast?60:110)))*2:0;
+      const jump=ST.jump&&!G.reduce?Math.abs(Math.sin((now-ST.jump)/140+(id==='d'?0:id==='m'?1:2)))*7*Math.max(0,1-(now-ST.jump)/1800):0;
+      x.drawImage(s,Math.round(a.x-s.width/2),Math.round(a.y-s.height-bob-jump));}
+    ST.dust=ST.dust.filter(p=>now-p.t<500);for(const p of ST.dust){const k=(now-p.t)/500;x.globalAlpha=1-k;R(p.x+k*6,p.y-k*5,2,2,'#e8dcc0');x.globalAlpha=1;}
+    if(ST.join){const k=Math.min(1,(now-ST.join)/500);
+      for(let n=0;n<16;n++){const ang=n/16*Math.PI*2+(now-ST.join)/700,r=30+k*40;R(112+Math.cos(ang)*r,88+Math.sin(ang)*r*.5,2,2,n%2?'#fff6a0':'#a8ffb8');}
+      x.globalAlpha=k;R(0,8,224,26,'rgba(20,12,4,.72)');x.fillStyle='#ffe060';x.font='bold 13px sans-serif';x.textAlign='center';
+      x.fillText(D.name+'と '+M.name+'が 仲間に なった',112,26);x.textAlign='left';x.globalAlpha=1;}
+    requestAnimationFrame(draw);};
+  const btns=el.querySelector('#stBtns');
+  const finish=()=>{G.pids=['donta','mogu'];G.flags=G.flags||{};G.flags.joined=1;
+    if(!D.slots.length)D.slots=['guard','thunder'];if(!M.slots.length)M.slots=['heal','guard'];
+    fullHeal(D);fullHeal(M);save();el.classList.add('out');setTimeout(()=>{el.remove();refresh();res();},500);};
+  const show=()=>{const s=S[i];el.querySelector('#stWho').textContent=s.who;el.querySelector('#stTxt').textContent=s.t;btns.innerHTML='';
+    el.querySelector('#stBox').style.visibility=s.t?'':'hidden';if(s.f)s.f();
+    if(s.join){ST.join=ST.jump=performance.now();A.hero.pose=A.d.pose=A.m.pose={eye:'happy'};sfx('fanfare');
+      setTimeout(()=>{el.querySelector('#stBox').style.visibility='';el.querySelector('#stWho').textContent='';
+        el.querySelector('#stTxt').textContent='仲間にも わざを つけられる。\n（村の「パーティ」で かえられる）';
+        const b=document.createElement('button');b.className='go';b.textContent='つぎへ';b.onclick=()=>{sfx('tap');finish();};btns.appendChild(b);},1600);return;}
+    const b=document.createElement('button');b.className='go';b.textContent='つぎへ';b.onclick=()=>{sfx('tap');i++;show();};btns.appendChild(b);};
+  show();requestAnimationFrame(draw);});}

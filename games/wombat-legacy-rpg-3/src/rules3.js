@@ -49,9 +49,6 @@ function derived(m){
 // 条件の 種類は 作物ごとに だいたい 同じ：first＝はじめて 収穫 / n:数＝合計 収穫数 / A・S＝その できばえ 以上で 収穫
 // 同じ スキルを べつの 作物でも 取れるように して、育てない 作物が あっても 詰まらないように する
 const UNLOCK={
-  guard:[['potato','first'],['satsuma','first']],
-  heal:[['tomato','first'],['edamame','first'],['radish','first']],
-  thunder:[['radish','first'],['cucumber','first']],
   dig:[['potato','n:24'],['corn','first']],
   venom:[['shishito','first'],['eggplant','first']],
   kiai:[['corn','first'],['satsuma','n:10']],

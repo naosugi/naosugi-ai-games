@@ -36,7 +36,7 @@ const boxKey=(x,y)=>RU.ruin+'_'+RU.fl+'_'+x+'_'+y;
 // ---- 出発 ----
 function startRuin(id,how){
   const R=RUINS[id];
-  RU={ruin:id,fl:0,got:{gold:0,herb:0,mat:0},leg:Object.assign({},(G.legacy||{})[id]||{}),found:[],dir:'right',trail:[],since:0,busy:0,fx:[],t0:performance.now()};
+  RU={ruin:id,fl:0,got:{gold:0,mat:0},leg:Object.assign({},(G.legacy||{})[id]||{}),found:[],dir:'right',trail:[],since:0,busy:0,fx:[],t0:performance.now()};
   if(how==='door')RU.fl=R.floors.length-1;
   if(how==='short')RU.fl=G.short[id];
   healAll();V2.setF({f:R.floors[RU.fl]});V2.fieldEnter();V2.renderParty();
@@ -71,7 +71,6 @@ function ruinMenu(text){
   V2.setMsg(text||(R.n+'　'+(RU.fl+1)+'階'));
   V2.setCmds([
     {label:'⬆ 進む',sub:where||'この 階は もう 見た',fn:advance,cls:'wide hi',dis:!tgt},
-    {label:'🌿 やくそう',sub:'×'+(G.inv.herb||0)+'　いちばん へっている 仲間に',fn:useHerbField,dis:!(G.inv.herb>0)},
     {label:'🏠 村へ もどる',sub:'その日は 夜に なる',fn:async()=>{const c=await V2.ask('遺跡を 出て、村へ もどりますか？',[{label:'🏠 村へ もどる',cls:'wide hi'},'まだ 探索する']);if(c===0)leaveRuin('back');else ruinMenu();}},
     {label:'📖 この 遺跡',sub:'わかっていること',fn:()=>{const k=modal(ruinKnown(RU.ruin)+'<div class="row"><button data-n>もどる</button></div>');k.q('[data-n]').onclick=k.close;}},
   ]);
@@ -122,12 +121,10 @@ async function openShelf(i){
 }
 async function openBox(x,y){
   G.opened=G.opened||{};if(G.opened[boxKey(x,y)]){await V2.talk('からっぽの 箱だ。');return;}G.opened[boxKey(x,y)]=1;V2.snd('chest');
-  if(Math.random()<.7){G.inv.herb=(G.inv.herb||0)+1;RU.got.herb++;await V2.talk('小さな 箱に やくそうが 入っていた。');}
-  else{G.mat=(G.mat||0)+1;RU.got.mat++;await V2.talk('小さな 箱に ビニールの きれはしが 入っていた。（ざいりょう）');}
+  const n=Math.random()<.3?2:1;G.mat=(G.mat||0)+n;RU.got.mat+=n;
+  await V2.talk('小さな 箱に '+['ビニールの きれはし','さびた はりがね','やぶれた あみ'][Math.floor(Math.random()*3)]+'が 入っていた。\n（ざいりょう ＋'+n+'）');
   save();
 }
-function useHerbField(){const m=G.party.filter(x=>x.hp>0).sort((a,b)=>a.hp/derived(a).maxhp-b.hp/derived(b).maxhp)[0];if(!m||!(G.inv.herb>0))return;
-  G.inv.herb--;const d=derived(m);const h0=m.hp;m.hp=Math.min(d.maxhp,m.hp+ITEMS.herb.heal);V2.renderParty();V2.snd('heal');save();ruinMenu(m.name+'は やくそうを 食べた。HPが '+(m.hp-h0)+' もどった。');}
 // ---- 絵：2の ダンジョンと 同じ タイル・同じ 小さな ウォンバット。3匹が 1列に 歩く ----
 function walkWombat(dir,frame,look){
   return cached('ww|'+dir+frame+'|'+(look||''),()=>{

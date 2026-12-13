@@ -1,10 +1,12 @@
 // ---- 導入：毒草の 下の 芋 → オババと 試しに 食べる → 強く なって 村が おどろく → 遺跡と 大いなるレガシー → タイトル ----
 // 葉や 芽、日に あたって 緑に なった ところに 毒が 多い（ジャガイモの 実際の 性質）。ウォンバットたちは 毒草として 近よらない
 // 根もとの 芋は、遺跡から こぼれた 種から 育った もの、という 設定（DESIGN.md 2章）。文は 1回 2行まで。見せて わからせる
+// 序章で おぼえる 3つの わざ。仲間が 加わったら、仲間にも つけられる
+const FIRST_SKILLS=['guard','thunder','heal'];
 function prologue(done){
-  const P1=G.hero.name,V1=vilOf('donta'),V2=vilOf('mogu'),P2=V1?V1.name:'ドンタ',P3=V2?V2.name:'モグ';
+  const P1=G.hero.name;
   // 登場人物：x は 足もとの 中心、y は 足もと
-  const A={hero:{x:44,y:122,s:()=>sprite(A.hero.pose||{},'front')},d:{x:20,y:124,s:()=>wombatSprite('kar','front',A.d.pose||{})},m:{x:68,y:124,s:()=>wombatSprite('war','front',A.m.pose||{})},
+  const A={hero:{x:44,y:122,s:()=>sprite(A.hero.pose||{},'front')},
     ob:{x:260,y:120,s:()=>obabaSprite(A.ob.pose||{}),hide:true},
     v1:{x:-30,y:98,s:()=>wombatSprite('pri','front',{}),hide:true},v2:{x:260,y:96,s:()=>wombatSprite('sin','front',{}),hide:true},v3:{x:290,y:100,s:()=>wombatSprite('poi','front',{}),hide:true}};
   const ST={plant:1,pullT:0,pulls:0,flyT:-1,pots:[],hole:0,step:'',cutN:0,glow:0,title:-1,crowd:0};
@@ -16,20 +18,20 @@ function prologue(done){
     {who:'',t:'力いっぱい ひっぱろう。',pull:1,f:()=>go('hero',92)},
     {who:'',t:'すぽん！\n根っこに、まるい かたまりが ぶらさがっている。'},
     {who:'オババ',t:'長く 生きてきたけど、\nこんな 根っこは はじめて 見るね。',f:()=>go('ob',196)},
-    {who:P2,t:'わってみたら 中は まっしろ！\nおいしそうだよ。',f:()=>{go('d',62);A.d.pose={eye:'happy'};}},
-    {who:P3,t:'葉っぱに 毒が あるんだよ？\n緑の ところは よけたほうが いいと 思う。'},
+    {who:P1,t:'わってみたら、中は まっしろだ。\nいい においが する。',f:()=>{A.hero.pose={eye:'happy'};}},
+    {who:'オババ',t:'葉っぱと 同じ 色の ところは、\nやめておきな。毒かも しれないよ。',f:()=>{A.hero.pose={};}},
     {who:P1,t:'じゃあ、緑の ところと\nでっぱった 芽を とろう。',cook:'cut'},
     {who:'オババ',t:'かたい 根っこは、煮れば やわらかく なる。\nゆでて ごらん。',cook:'boil'},
     {who:'',t:'ほくほくと 湯気が 立っている。',cook:'eat'},
     {who:'',t:'',lvl:1},
-    {who:'村の みんな',t:'いまの 光は なに！？\n'+P1+'たちが 光ってた！',f:()=>{ST.crowd=1;A.v1.hide=A.v2.hide=A.v3.hide=false;go('v1',36);go('v2',170);go('v3',204);}},
-    {who:'オババ',t:'からだが かるい……。\nあの 根っこを 食べた だけで、こんなに？',f:()=>{ST.crowd=0;}},
-    {who:'',t:'そのとき、草の あった 地面が\nがらがらと くずれた。',hole:1,f:()=>{go('hero',84);go('d',40);go('m',158);}},
-    {who:P2,t:'下に 金属の とびらが ある！'},
+    {who:'村の みんな',t:'いまの 光は なに！？\n'+P1+'が 光ってた！',f:()=>{ST.crowd=1;A.v1.hide=A.v2.hide=A.v3.hide=false;go('v1',36);go('v2',170);go('v3',204);}},
+    {who:P1,t:'からだが かるい……。\nあの 根っこを 食べた だけなのに。',f:()=>{ST.crowd=0;}},
+    {who:'',t:'そのとき、草の あった 地面が\nがらがらと くずれた。',hole:1,f:()=>{go('hero',84);}},
+    {who:P1,t:'下に、金属の とびらが ある。'},
     {who:'',t:'とびらに 字が きざまれている。\n『いつか ここへ 来る だれかへ』'},
     {who:'',t:'『わたしたちの レガシーを のこす。\nいちばん 大きな レガシーは、この 先に』'},
     {who:'オババ',t:'れがしー……？\nわたしにも さっぱり わからないね。'},
-    {who:P3,t:'あの まるい 根っこも、\nこの 下から 来たのかな。'},
+    {who:P1,t:'あの まるい 根っこも、\nこの 下から 来たのかな。'},
     {who:'オババ',t:'まずは その 根っこを 土に うめて ごらん。\n草の 根は そうやって ふえるもんさ。'},
     {who:'',t:'',title:1},
   ];
@@ -81,7 +83,7 @@ function prologue(done){
   const btns=el.querySelector('#stBtns');
   const btn=(label,fn,cls)=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=()=>{sfx('tap');fn(b);};btns.appendChild(b);return b;};
   const next=()=>{i++;show();};
-  const firstMeal=()=>{if(G.skills&&G.skills.guard)return G.hero.lv;const before=G.hero.lv;feedAll(expOf('potato')*4);G.skills=G.skills||{};G.skills.guard=1;if(!G.hero.slots.includes('guard'))G.hero.slots.push('guard');save();return before;};
+  const firstMeal=()=>{if(G.skills&&G.skills.guard)return G.hero.lv;const before=G.hero.lv;feedAll(expOf('potato')*4);G.skills=G.skills||{};for(const k of FIRST_SKILLS)G.skills[k]=1;G.hero.slots=['thunder','heal'];save();return before;};
   const show=()=>{const s=S[i];el.querySelector('#stWho').textContent=s.who;el.querySelector('#stTxt').textContent=s.t;t0=performance.now();btns.innerHTML='';
     el.querySelector('#stBox').style.visibility=s.t?'':'hidden';
     if(s.f)s.f();
@@ -89,10 +91,10 @@ function prologue(done){
         if(ST.pulls<3)b.textContent='ひっぱる（あと '+(3-ST.pulls)+'回）';else{b.disabled=true;b.textContent='…！';setTimeout(()=>{ST.flyT=performance.now();sfx('harvest');setTimeout(next,900);},250);}},'go');return;}
     if(s.cook==='cut'){ST.step='cut';ST.pots=[];go('hero',112);const b=btn('緑の ところと 芽を とる（あと 4こ）',b=>{ST.cutN++;sfx('pick');if(ST.cutN<4)b.textContent='緑の ところと 芽を とる（あと '+(4-ST.cutN)+'こ）';else{b.disabled=true;setTimeout(next,500);}},'go');return;}
     if(s.cook==='boil'){ST.step='boil';btn('ゆでる',b=>{b.disabled=true;sfx('water');setTimeout(next,1300);},'go');return;}
-    if(s.cook==='eat'){ST.step='eat';btn('みんなで 食べる',b=>{b.disabled=true;A.hero.pose=A.d.pose=A.m.pose={eye:'happy'};A.ob.pose={eye:'happy'};sfx('pick');setTimeout(next,700);},'go');return;}
+    if(s.cook==='eat'){ST.step='eat';btn('食べる',b=>{b.disabled=true;A.hero.pose={eye:'happy'};A.ob.pose={eye:'happy'};sfx('pick');setTimeout(next,700);},'go');return;}
     if(s.lvl){ST.step='';const before=firstMeal();
       ST.glow=performance.now();sfx('fanfare');
-      const lv=document.createElement('div');lv.className='lvup';lv.innerHTML='<b>LEVEL UP!</b><span>Lv'+before+' → Lv'+G.hero.lv+'</span><span style="display:block;margin-top:4px">スキル「'+SKILLS.guard.name+'」を おぼえた</span>';document.body.appendChild(lv);
+      const lv=document.createElement('div');lv.className='lvup';lv.innerHTML='<b>LEVEL UP!</b><span>Lv'+before+' → Lv'+G.hero.lv+'</span><span style="display:block;margin-top:4px">わざを おぼえた</span><span style="display:block;font-size:15px;font-weight:bold;color:#fff6a0">'+FIRST_SKILLS.map(k=>SKILLS[k].name).join('・')+'</span>';document.body.appendChild(lv);
       setTimeout(()=>{lv.remove();next();},2400);return;}
     if(s.hole){ST.hole=performance.now();ST.pots=[];ST.step='';sfx('dig');}
     if(s.title){el.classList.add('out');setTimeout(()=>{el.remove();titleCall(done);},500);return;}

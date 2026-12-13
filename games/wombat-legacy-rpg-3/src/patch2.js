@@ -55,7 +55,7 @@ function townMenu(){
     {label:'🌱 畑へ もどる',sub:'作物の 世話を する',fn:()=>globalThis.goFarm(),cls:'wide hi'},
     {label:'📋 掲示板',sub:G.exOK?'村人に 遠征を たのむ':'まだ たのめない',fn:()=>globalThis.boardMenu()},
     {label:'📜 報告'+(ur?'（新しい '+ur+'）':''),sub:(G.reports||[]).length?'遠征の 日記':'まだ ない',fn:()=>globalThis.reportList(),dis:!(G.reports||[]).length},
-    {label:'🏪 店',sub:'装備・やくそう',fn:()=>globalThis.shopMenu()},
+    {label:'🏪 店',sub:'装備',fn:()=>globalThis.shopMenu()},
     {label:'⚔ パーティ',sub:'えらぶ・装備・スキル',fn:()=>globalThis.teamMenu()},
     {label:'🐾 村人',sub:'ようすを 見る',fn:()=>globalThis.villagerList()},
     {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
