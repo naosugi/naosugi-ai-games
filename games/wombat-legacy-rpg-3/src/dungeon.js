@@ -111,15 +111,18 @@ function departMenu(){
   for(const id in RUINS){const R=RUINS[id];const open=ruinOpen(id),done=G.ruins&&G.ruins[id];
     h+='<div class="fc'+(done?' on':'')+'"><div class="fct">'+(R.sub?'⛏':'🏛')+' <b>'+R.n+'</b> '+(done?'<em class="tag">止めた</em>':'')+'</div><small>'+R.floors.length+'階＋ボス・'+R.days+'日がかり'+(R.sub?'（寄り道）':'（'+R.ch+'章）')+
       (R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
-      (open?'<div class="lb"><button data-go="'+id+'"'+(R.days>1&&!G.ask?' disabled':'')+'>行く</button></div>':'<small class="png">'+RUINS[R.need].n+'を 止めると 行ける</small>')+'</div>';}
+      (open?'<div class="lb">'+(G.scout&&G.scout[id]&&!done?'<button data-dr="'+id+'"'+(R.days>1&&!G.ask?' disabled':'')+'>🚪 とびらへ 直行</button>':'')+'<button data-go="'+id+'"'+(R.days>1&&!G.ask?' disabled':'')+'>行く</button></div>':'<small class="png">'+RUINS[R.need].n+'を 止めると 行ける</small>')+'</div>';}
   h+='<div class="row"><button data-vil>🏘 村へ</button><button data-n>やめる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;m.q('[data-vil]').onclick=()=>{m.close();villageMenu();};
   m.bg.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{m.close();startRuin(b.dataset.go);});
+  m.bg.querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{m.close();startRuin(b.dataset.dr,true);});
 }
-function startRuin(id){
+function startRuin(id,direct){
   const R=RUINS[id];DG={ruin:id,fl:0,step:0,scene:'walk',got:{won:0,herb:0,mat:0}};
+  if(direct){DG.fl=R.floors.length-1;DG.step=R.steps-1;}
   healAll();dgOpen();dgParty();requestAnimationFrame(dgDraw);
   playMusic&&TRACKS&&TRACKS.dungeon1&&SND.on&&(ensureAudio(),playMusic('dungeon1'));
+  if(direct){dgSay('村人たちが 見つけた 道を とおって、いちばん 奥まで 来た。');walkMenu();setTimeout(()=>{if(DG&&DG.scene==='walk')step();},600);return;}
   dgSay(R.n+'に 入った。\nこわれた 明かりが またたいている。');walkMenu();
 }
 function walkMenu(){

@@ -511,6 +511,7 @@ function endDay(){
   }
   // かん水チューブ
   G.plots.forEach((p,i)=>{if(facOf(p).tube&&p.m<45){p.m=62;p.tubed=1;}else p.tubed=0;});
+  ev.push(...villageNight());
   save();
   return [...new Set(ev)];
 }
@@ -1355,7 +1356,7 @@ G=load()||farmNewGame();G.zukan=G.zukan||{};G.learned=G.learned||{};
 if(!G.lots){G.lots=[];for(const k in (G.basket||{})){const [c,r]=k.split('|');if(G.basket[k]>0)G.lots.push({c,r,n:G.basket[k],d:G.day});}G.basket={};}
 if(G.temp==null){G.temp=rollTemp(G.day,G.wx);G.ftemp=rollTemp(G.day+1,G.fc);}
 if(!G.party){G.party=newParty();}G.inv=G.inv||{herb:3};G.owned=G.owned||{};G.skills=G.skills||{};G.harv=G.harv||{};G.slotMax=G.slotMax||3;G.dev=G.dev||0;G.ruins=G.ruins||{};G.seeds=G.seeds||{potato:1,radish:1};G.mat=G.mat||0;
-G.won=G.won||0;G.exp=G.exp||0;syncLevels();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
+G.won=G.won||0;G.exp=G.exp||0;syncLevels();G.exps=G.exps||[];G.reports=G.reports||[];joinVillagers();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
 document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
 if(!G.intro){G.intro=true;save();prologue(()=>help(()=>say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。')));}

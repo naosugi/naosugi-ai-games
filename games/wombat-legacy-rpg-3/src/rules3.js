@@ -93,8 +93,37 @@ function syncLevels(){
 function healAll(){for(const m of G.party){const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;}}
 // スキル枠：3から はじまり、大きな 村の 発展で 3つずつ ふえる（最大12）
 const slotMax=()=>G.slotMax||3;
-function setSkill(mi,k,on){
-  for(const m of G.party)m.slots=m.slots.filter(x=>x!==k); // 1つの スキルは 1匹だけ
-  if(on){const m=G.party[mi];if(m.slots.length>=slotMax())return false;m.slots.push(k);}
+// ---- 村人：一匹ずつ 性格・好物・見た目が ちがう。レベルは それぞれ 食べた ぶんで 上がる ----
+const TRAITS={
+  sekkachi:{n:'せっかち',d:'どんどん 先へ 進む。戦う 回数と ひろいものが 多いが、けがも 多い。'},
+  shincho:{n:'しんちょう',d:'あぶないと 思ったら すぐ 引き返す。けがは 少ないが、奥まで 行きにくい。'},
+  nonbiri:{n:'のんびり',d:'ゆっくり 進む。戦う 回数は 少なめで、野営で よく 回復する。'},
+  monoshiri:{n:'ものしり',d:'かべの 字や たなを よく 見る。記録や ざいりょうを 見つけやすい。'},
+  kuishinbo:{n:'くいしんぼう',d:'食料を 2倍 食べる。そのぶん 経験値も 2倍 入って よく 育つ。'},
+  hoko:{n:'ほうこうおんち',d:'よく 道に まよう。遠まわりで 日数が のびるが、思わぬ ものを 見つける。'},
+};
+const VIL_DEFS=[
+  {id:'donta',n:'ドンタ',look:'kar',trait:'sekkachi',fav:'corn',lv:5,join:0},
+  {id:'mogu',n:'モグ',look:'war',trait:'shincho',fav:'potato',lv:5,join:0},
+  {id:'pipi',n:'ピピ',look:'pri',trait:'nonbiri',fav:'strawberry',lv:4,join:0},
+  {id:'kurumi',n:'クルミ',look:'mag',trait:'monoshiri',fav:'edamame',lv:6,join:1},
+  {id:'gabu',n:'ガブ',look:'sin',trait:'kuishinbo',fav:'pumpkin',lv:8,join:2},
+  {id:'nono',n:'ノノ',look:'poi',trait:'hoko',fav:'tomato',lv:8,join:2},
+];
+const VIL_SLOTS=2;
+// 村が 発展すると 住人が ふえる
+function joinVillagers(){G.vil=G.vil||[];const out=[];for(const D of VIL_DEFS){if(D.join>(G.dev||0)||G.vil.some(v=>v.id===D.id))continue;G.vil.push(newVillager(D));out.push(D.n);}return out;}
+function newVillager(D){const m=newMember('farm',D.n);Object.assign(m,{vil:1,id:D.id,look:D.look,trait:D.trait,fav:D.fav,cond:'ok',rest:0,away:null,xp:expForLv(D.lv),diary:''});
+  m.lv=lvFromExp(m.xp);m.eq={w:'w0',a:'a0',x:null};m.slots=[];const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;return m;}
+const allChars=()=>G.party.concat(G.vil||[]);
+const slotCap=m=>m.vil?VIL_SLOTS:slotMax();
+function syncChar(m){const L=lvFromExp(m.vil?m.xp:(G.exp||0));if(m.lv===L)return 0;const b=derived(m);m.lv=L;const a=derived(m);m.hp=Math.max(1,Math.min(a.maxhp,m.hp+(a.maxhp-b.maxhp)));m.mp=Math.min(a.maxmp,m.mp+(a.maxmp-b.maxmp));return L;}
+function fullHeal(m){const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;}
+
+// 1つの スキルは 村ぜんたいで 1匹だけ（主人公も 村人も）
+function setSkill(m,k,on){
+  if(typeof m==='number')m=G.party[m];
+  for(const c of allChars())c.slots=c.slots.filter(x=>x!==k);
+  if(on){if(m.slots.length>=slotCap(m))return false;m.slots.push(k);}
   return true;
 }
