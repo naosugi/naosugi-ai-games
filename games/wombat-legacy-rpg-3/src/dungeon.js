@@ -7,7 +7,7 @@ const RUINS={
       moves:[{n:'つめたい いき',k:'all',pow:.55,w:2},{n:'アームで なぐる',k:'atk',pow:1.2,w:3},{n:'とびらを しめる',k:'eguard',w:1}],
       hello:'「…シンニュウシャ ヲ カクニン。タネ ヲ マモレ。」',
       bye:'ばんにんは 止まった。奥の とびらが ひらき、冷たい 空気の 中に 小さな ふくろが ならんでいる。\n『種を まもれ。いつか、だれかが 来るまで』 ― かべの 記録'},
-    reward:{seeds:['tomato','cucumber','edamame'],dev:1},need:null},
+    reward:{seeds:['tomato','cucumber','edamame'],dev:1,slots:3},need:null},
   w1:{n:'ふるい 井戸',ch:1,days:1,floors:[2,3],steps:4,col:['#3a5a5a','#5a8a88','#8ac0c0'],
     boss:{n:'ポンプの ロボット',kind:'pump',f:5,size:'mid',weak:['thunder'],
       moves:[{n:'みずを ふきだす',k:'magic',pow:1,w:2},{n:'ぶつかる',k:'atk',w:3}],
@@ -19,7 +19,7 @@ const RUINS={
       moves:[{n:'くさとり（よわった ものを ねらう）',k:'snipe',pow:1.3,w:3},{n:'せんていばさみ',k:'atk',pow:1.1,w:3},{n:'じゅふんドローンの むれ',k:'all',pow:.6,w:2},{n:'みずまき',k:'healAllE',w:1}],
       hello:'「サギョウ ヲ サイカイ シマス。ジャマナ 草 ヲ トリノゾキマス」',
       bye:'ロボットは 止まった。たなには、何年ぶんもの 栽培日誌が のこっていた。\n『春に まき、夏に とり、秋に 種を とる。それを くりかえせば、また 春が 来る』'},
-    reward:{seeds:['eggplant','shishito'],dev:2,slots:6},need:'r1'},
+    reward:{seeds:['eggplant','shishito'],dev:2,slots:4},need:'r1'},
 };
 const ruinOpen=id=>{const R=RUINS[id];return !R.need||!!(G.ruins&&G.ruins[R.need]);};
 
@@ -93,7 +93,7 @@ function dgDraw(){
         if(DG.pick==='enemy'){x.strokeStyle='#fff060';x.lineWidth=1;x.strokeRect(Math.round(cx-w/2)-1,Math.round(by-h)-1,Math.round(w)+2,Math.round(h)+2);}}
     });}
   else if(DG&&DG.scene==='walk'){ // 探索中：足もとに ウォンバットの 後ろ姿
-    for(let k=0;k<3;k++){const s=sprite({},'back');x.drawImage(s,62+k*36,104-(G.reduce?0:Math.abs(Math.sin(dgT*6+k))*2),40,32);}
+    const PN=G.party.length;for(let k=0;k<PN;k++){const s=sprite({},'back');x.drawImage(s,112-PN*18+k*36,104-(G.reduce?0:Math.abs(Math.sin(dgT*6+k))*2),40,32);}
     if(DG.item){x.fillStyle='#e8c040';x.fillRect(108,92,10,8);x.fillStyle='#a87a28';x.fillRect(108,92,10,2);}
     if(DG.stairs){x.fillStyle='#111';x.fillRect(96,70,32,24);for(let i=0;i<4;i++){x.fillStyle='#555';x.fillRect(98,72+i*5,28-i*4,3);}}
   }
@@ -167,8 +167,8 @@ async function battle(enemies,opt){
 function nextCmd(cmds){
   if(!DG||!DG.B)return;const B=DG.B;const i=G.party.findIndex((m,j)=>j>=cmds.length&&m.hp>0)<0?-1:cmds.length;
   // つぎに 指示する 仲間（たおれている 仲間は とばす）
-  let j=cmds.length;while(j<3&&G.party[j].hp<=0){cmds[j]=null;j++;}
-  if(j>=3||DG.auto){for(let k=0;k<3;k++)if(cmds[k]===undefined)cmds[k]=G.party[k].hp>0?autoCmd(B,k):null;DG.cur=-1;dgParty();runTurn(cmds);return;}
+  const P=G.party,N=P.length;let j=cmds.length;while(j<N&&P[j].hp<=0){cmds[j]=null;j++;}
+  if(j>=N||DG.auto){for(let k=0;k<N;k++)if(cmds[k]===undefined)cmds[k]=G.party[k].hp>0?autoCmd(B,k):null;DG.cur=-1;dgParty();runTurn(cmds);return;}
   DG.cur=j;dgParty();const m=G.party[j];
   dgSay(m.name+'は どうする？');
   const sk=skillsOf(m).filter(k=>SKILLS[k].kind!=='passive');
@@ -177,9 +177,9 @@ function nextCmd(cmds){
     {n:'✨ スキル',dis:!sk.length,f:()=>skillMenu(j,cmds)},
     {n:'🛡 ぼうぎょ',f:()=>{cmds[j]={k:'defend'};nextCmd(cmds);}},
     {n:'🌿 やくそう',dis:!(G.inv.herb>0),f:()=>pickAlly(false,t=>{cmds[j]={k:'item',item:'herb',t};nextCmd(cmds);},()=>nextCmd(cmds))},
-    {n:'🤖 おまかせ',f:()=>{for(let k=j;k<3;k++)cmds[k]=G.party[k].hp>0?autoCmd(B,k):null;DG.cur=-1;runTurn(cmds);}},
+    {n:'🤖 おまかせ',f:()=>{for(let k=j;k<N;k++)cmds[k]=G.party[k].hp>0?autoCmd(B,k):null;DG.cur=-1;runTurn(cmds);}},
     {n:DG.autoAll?'⏸ ずっと おまかせ 中':'⏩ ずっと おまかせ',f:()=>{DG.autoAll=!DG.autoAll;DG.auto=DG.autoAll;nextCmd(cmds);}},
-    DG.opt.boss?{n:'―',dis:true,f:()=>{}}:{n:'🏃 にげる',f:()=>{for(let k=0;k<3;k++)cmds[k]=G.party[k].hp>0?{k:'run'}:null;runTurn(cmds);}},
+    DG.opt.boss?{n:'―',dis:true,f:()=>{}}:{n:'🏃 にげる',f:()=>{for(let k=0;k<N;k++)cmds[k]=G.party[k].hp>0?{k:'run'}:null;runTurn(cmds);}},
     ...(j>0?[{n:'↩ もどる',f:()=>{cmds.length=Math.max(0,j-1);while(cmds.length>0&&G.party[cmds.length].hp<=0)cmds.length--;nextCmd(cmds);}}]:[]),
   ]);
 }
@@ -247,7 +247,7 @@ async function bossDown(){
     if(rw.seeds){G.seeds=G.seeds||{};rw.seeds.forEach(k=>G.seeds[k]=1);lines.push('🌱 たねを 手に入れた：'+rw.seeds.map(k=>CROPS[k].name).join('・'));}
     if(rw.well){G.well=1;lines.push('🚿 井戸と 水路が つながった。村で かん水チューブが 使えるように なった。');}
     if(rw.dev&&rw.dev>(G.dev||0)){G.dev=rw.dev;lines.push('🏘 村が 発展した（'+G.dev+'）。店の 品物が ふえた。');}
-    if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('✨ スキル枠が '+rw.slots+'つに ふえた！');}
+    if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('✨ みんなの スキル枠が '+rw.slots+'つに ふえた！');}
   }
   save();
   const m=modal('<h2>🏛 '+R.n+'</h2>'+lines.map(t=>'<p>'+t.replace(/\n/g,'<br>')+'</p>').join('')+'<div class="row"><button data-y class="go">村へ もどる</button></div>');

@@ -161,7 +161,7 @@ body{display:flex;justify-content:center}
 #vlCmd button.go{background:#4f8a3a;color:#fff;border-color:#2f5a22}#vlCmd button:disabled{opacity:.45}#vlCmd small{font-weight:normal;font-size:11px}
 .badge{display:inline-block;background:#d8463a;color:#fff;font-style:normal;border-radius:9px;padding:0 6px;font-size:12px}
 .vcard{display:flex;gap:10px;align-items:center}.vcard canvas{width:80px;image-rendering:pixelated;background:#e8f4d8;border-radius:10px;border:2px solid #b8a078}
-.tag.tr{background:#e8e0ff;border-color:#8a7ad8}.tag.ng{background:#ffe0d8;border-color:#d8463a}
+.tag.tr{background:#e8e0ff;border-color:#8a7ad8;color:#4a2a98}.tag.ng{background:#ffe0d8;border-color:#d8463a}
 .fic{width:28px;height:28px;image-rendering:pixelated;vertical-align:middle}
 .meter{height:10px;background:#e0d4b8;border-radius:5px;overflow:hidden;display:flex;margin:4px 0}.meter i{display:block;height:100%}
 .fr{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed #d8c49a}.fr span{flex:1;font-size:13px;line-height:1.3}.fr small{font-size:11px;color:#7a6040}.fr button{min-width:38px;min-height:36px!important;padding:0}.qn{min-width:24px;text-align:center}
@@ -173,6 +173,8 @@ body{display:flex;justify-content:center}
 .rv{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.rv th{color:#7a6040;font-weight:normal;text-align:left}.rv td{padding:3px 2px;border-top:1px dashed #d8c49a;white-space:nowrap}
 .bar{display:inline-block;height:7px;background:#5ab84a;border-radius:3px;margin-right:3px;vertical-align:middle}.bar.rd{background:#e0703a}
 .hi{background:#fff0c0;border:2px solid #e8b040;border-radius:8px;padding:5px 8px;font-size:13px}
+.grow{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin:2px 0 4px}.grow b{color:#5a8a3a}
+.fc.uq{border-color:#b8a0e8}
 .reduce *{animation:none!important}
 </style>
 </head>
@@ -2168,10 +2170,10 @@ function eqStatText(E){const t=[];for(const [k,n] of [['atk','こうげき'],['d
   for(const [k,n] of [['hp','HP'],['mp','MP']])if(E[k])t.push(n+(E[k]>0?'+':'')+Math.round(E[k]*100)+'%');return t.join(' ');}
 // 2の derived を 上書き：職業の 倍率と レベルの 伸びの かわりに、装備で きめる
 function derived(m){
-  const p=passives(m),L=m.lv;let atk=5,def=3,mag=5,spd=6,hpP=0,mpP=0;
+  const p=passives(m),L=m.lv,B=m.bon||{};let atk=5+(B.atk||0),def=3+(B.def||0),mag=5+(B.mag||0),spd=6+(B.spd||0),hpP=0,mpP=0;
   for(const s of ['w','a','x']){const E=EQUIP[m.eq&&m.eq[s]];if(!E)continue;atk+=E.atk||0;def+=E.def||0;mag+=E.mag||0;spd+=E.spd||0;hpP+=E.hp||0;mpP+=E.mp||0;}
   hpP=Math.max(-.4,hpP);mpP=Math.max(-.5,mpP);
-  const d={maxhp:Math.max(1,Math.floor(baseHp(L)*(1+hpP)*(1+(p.hp||0)))),maxmp:Math.max(0,Math.floor(baseMp(L)*(1+mpP)*(1+(p.mp||0)))),
+  const d={maxhp:Math.max(1,Math.floor(baseHp(L)*(m.gh||1)*(1+hpP)*(1+(p.hp||0)))),maxmp:Math.max(0,Math.floor(baseMp(L)*(m.gm||1)*(1+mpP)*(1+(p.mp||0)))),
     atk:Math.max(1,Math.floor(atk*(1+(p.atk||0)))),def:Math.max(0,Math.floor(def*(1+(p.def||0)))),mag:Math.max(1,Math.floor(mag*(1+(p.mag||0)))),spd:Math.max(1,Math.floor(spd*(1+(p.spd||0))))};
   d.p=p;return d;
 }
@@ -2214,52 +2216,63 @@ function recordHarvest(c,n,rk){
   return got;
 }
 
-// ---- なかま ----
-const PARTY_NAMES=['ポテ','ミノリ','ナエ'];
-function newParty(){return PARTY_NAMES.map((n,i)=>{const m=newMember('farm',n);m.eq={w:i===1?'s1':'w0',a:'a0',x:null};m.slots=[];const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;return m;});}
+// ---- なかま：主人公 1匹＋村人から 2匹。レベルは みんな 共通（食べた 経験値の 合計で きまる）----
+const HERO_NAME='ポテ';
+function newHero(name){const m=newMember('farm',name||HERO_NAME);Object.assign(m,{id:'hero',hero:1,gh:1,gm:1,bon:{}});m.eq={w:'w0',a:'a0',x:null};m.slots=[];m.lv=1;const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;return m;}
+const vilOf=id=>(G.vil||[]).find(v=>v.id===id);
+const canJoin=v=>v&&!v.away&&v.cond!=='hurt';
+// G.party は 保存しない（主人公と えらんだ 村人から その場で つくる）
+function bindParty(g){
+  if(Array.isArray(g.party)){if(!g.hero)g.hero=g.party[0];delete g.party;}
+  Object.defineProperty(g,'party',{configurable:true,enumerable:false,get(){return [g.hero].concat((g.pids||[]).map(vilOf).filter(canJoin)).slice(0,3);}});
+}
+const allChars=()=>[G.hero].concat(G.vil||[]);
 // 経験値から レベルを 合わせる。上がったら その ぶん HP・MP も ふえる
 function syncLevels(){
   const L=lvFromExp(G.exp||0);let up=false;
-  for(const m of G.party){if(m.lv!==L){const before=derived(m);m.lv=L;const after=derived(m);m.hp=Math.max(1,Math.min(after.maxhp,m.hp+(after.maxhp-before.maxhp)));m.mp=Math.min(after.maxmp,m.mp+(after.maxmp-before.maxmp));up=true;}}
+  for(const m of allChars()){if(m.lv!==L){const before=derived(m);m.lv=L;const after=derived(m);m.hp=Math.max(1,Math.min(after.maxhp,m.hp+(after.maxhp-before.maxhp)));m.mp=Math.min(after.maxmp,m.mp+(after.maxmp-before.maxmp));up=true;}}
   return up?L:0;
 }
-function healAll(){for(const m of G.party){const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;}}
-// スキル枠：3から はじまり、大きな 村の 発展で 3つずつ ふえる（最大12）
-const slotMax=()=>G.slotMax||3;
-// ---- 村人：一匹ずつ 性格・好物・見た目が ちがう。レベルは それぞれ 食べた ぶんで 上がる ----
-const TRAITS={
-  sekkachi:{n:'せっかち',d:'どんどん 先へ 進む。戦う 回数と ひろいものが 多いが、けがも 多い。'},
-  shincho:{n:'しんちょう',d:'あぶないと 思ったら すぐ 引き返す。けがは 少ないが、奥まで 行きにくい。'},
-  nonbiri:{n:'のんびり',d:'ゆっくり 進む。戦う 回数は 少なめで、野営で よく 回復する。'},
-  monoshiri:{n:'ものしり',d:'かべの 字や たなを よく 見る。記録や ざいりょうを 見つけやすい。'},
-  kuishinbo:{n:'くいしんぼう',d:'食料を 2倍 食べる。そのぶん 経験値も 2倍 入って よく 育つ。'},
-  hoko:{n:'ほうこうおんち',d:'よく 道に まよう。遠まわりで 日数が のびるが、思わぬ ものを 見つける。'},
-};
-const VIL_DEFS=[
-  {id:'donta',n:'ドンタ',look:'kar',trait:'sekkachi',fav:'corn',lv:5,join:0},
-  {id:'mogu',n:'モグ',look:'war',trait:'shincho',fav:'potato',lv:5,join:0},
-  {id:'pipi',n:'ピピ',look:'pri',trait:'nonbiri',fav:'strawberry',lv:4,join:0},
-  {id:'kurumi',n:'クルミ',look:'mag',trait:'monoshiri',fav:'edamame',lv:6,join:1},
-  {id:'gabu',n:'ガブ',look:'sin',trait:'kuishinbo',fav:'pumpkin',lv:8,join:2},
-  {id:'nono',n:'ノノ',look:'poi',trait:'hoko',fav:'tomato',lv:8,join:2},
-];
-const VIL_SLOTS=2;
-// 村が 発展すると 住人が ふえる
-function joinVillagers(){G.vil=G.vil||[];const out=[];for(const D of VIL_DEFS){if(D.join>(G.dev||0)||G.vil.some(v=>v.id===D.id))continue;G.vil.push(newVillager(D));out.push(D.n);}return out;}
-function newVillager(D){const m=newMember('farm',D.n);Object.assign(m,{vil:1,id:D.id,look:D.look,trait:D.trait,fav:D.fav,cond:'ok',rest:0,away:null,xp:expForLv(D.lv),diary:''});
-  m.lv=lvFromExp(m.xp);m.eq={w:'w0',a:'a0',x:null};m.slots=[];const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;return m;}
-const allChars=()=>G.party.concat(G.vil||[]);
-const slotCap=m=>m.vil?VIL_SLOTS:slotMax();
-function syncChar(m){const L=lvFromExp(m.vil?m.xp:(G.exp||0));if(m.lv===L)return 0;const b=derived(m);m.lv=L;const a=derived(m);m.hp=Math.max(1,Math.min(a.maxhp,m.hp+(a.maxhp-b.maxhp)));m.mp=Math.min(a.maxmp,m.mp+(a.maxmp-b.maxmp));return L;}
 function fullHeal(m){const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;}
-
-// 1つの スキルは 村ぜんたいで 1匹だけ（主人公も 村人も）
+function healAll(){for(const m of G.party)fullHeal(m);}
+// スキル枠：1匹 2つから。章の ボスを 止めると みんな 1つずつ ふえる
+const slotMax=()=>G.slotMax||2;
+const slotCap=()=>slotMax();
+// ユニーク（特徴的な スキル）は 村で 1匹だけ。ほかは 何匹でも つけられる
+const UNIQUE=new Set(['healall','revive','fire','bolt','quake','mamoriInori','genkiSong','crack']);
 function setSkill(m,k,on){
-  if(typeof m==='number')m=G.party[m];
-  for(const c of allChars())c.slots=c.slots.filter(x=>x!==k);
+  if(on&&UNIQUE.has(k))for(const c of allChars())c.slots=c.slots.filter(x=>x!==k);
+  m.slots=m.slots.filter(x=>x!==k);
   if(on){if(m.slots.length>=slotCap(m))return false;m.slots.push(k);}
   return true;
 }
+// ---- 村人：性格・好物・見た目・HPと MPの 伸びが ちがう ----
+const TRAITS={
+  sekkachi:{n:'せっかち',d:'遠征では どんどん 先へ 進む。戦う 回数と ひろいものが 多いが、けがも 多い。'},
+  shincho:{n:'しんちょう',d:'遠征では あぶないと 思ったら すぐ 引き返す。けがは 少ないが、奥まで 行きにくい。'},
+  nonbiri:{n:'のんびり',d:'遠征では ゆっくり 進む。戦う 回数は 少なめで、野営で よく 回復する。'},
+  monoshiri:{n:'ものしり',d:'遠征では かべの 字や たなを よく 見る。記録や ざいりょうを 見つけやすい。'},
+  kuishinbo:{n:'くいしんぼう',d:'遠征では 食料を 2倍 食べる。食べた ぶんは みんなの 経験値に なる。'},
+  hoko:{n:'ほうこうおんち',d:'遠征では よく 道に まよう。日数が のびるが、思わぬ ものを 見つける。'},
+};
+// gh・gm：HP・MPの 伸び（主人公は 1）。HPが ひくい 子は ほかが 強い
+const VIL_DEFS=[
+  {id:'donta',n:'ドンタ',look:'kar',trait:'sekkachi',fav:'corn',gh:1.1,gm:.8,bon:{atk:2,spd:1},join:0},
+  {id:'mogu',n:'モグ',look:'war',trait:'shincho',fav:'potato',gh:1.25,gm:.75,bon:{def:2},join:0},
+  {id:'pipi',n:'ピピ',look:'pri',trait:'nonbiri',fav:'strawberry',gh:.9,gm:1.25,bon:{mag:2},join:0},
+  {id:'kurumi',n:'クルミ',look:'mag',trait:'monoshiri',fav:'edamame',gh:.8,gm:1.25,bon:{mag:4},join:1},
+  {id:'gabu',n:'ガブ',look:'sin',trait:'kuishinbo',fav:'pumpkin',gh:1.2,gm:.9,bon:{atk:1},join:2},
+  {id:'nono',n:'ノノ',look:'poi',trait:'hoko',fav:'tomato',gh:.95,gm:1.05,bon:{spd:4},join:2},
+];
+// 村が 発展すると 住人が ふえる
+function joinVillagers(){G.vil=G.vil||[];const out=[];for(const D of VIL_DEFS){if(D.join>(G.dev||0)||G.vil.some(v=>v.id===D.id))continue;G.vil.push(newVillager(D));out.push(D.n);}return out;}
+function newVillager(D){const m=newMember('farm',D.n);Object.assign(m,{vil:1,id:D.id,look:D.look,trait:D.trait,fav:D.fav,gh:D.gh,gm:D.gm,bon:Object.assign({},D.bon),cond:'ok',rest:0,away:null});
+  m.lv=lvFromExp(G.exp||0);m.eq={w:'w0',a:'a0',x:null};m.slots=[];fullHeal(m);return m;}
+// 古い セーブの 村人を 新しい きまりに 合わせる
+function fixVillagers(){for(const v of G.vil||[]){const D=VIL_DEFS.find(d=>d.id===v.id);if(!D)continue;if(v.gh==null){v.gh=D.gh;v.gm=D.gm;v.bon=Object.assign({},D.bon);}delete v.xp;}
+  if(G.hero&&G.hero.gh==null)Object.assign(G.hero,{id:'hero',hero:1,gh:1,gm:1,bon:{}});
+  for(const c of allChars())if(c.slots.length>slotMax())c.slots.length=slotMax();}
+const growWord=k=>k>=1.2?'◎ よく のびる':k>=1.05?'○ ややのびる':k>=.95?'ふつう':k>=.85?'△ ややひくい':'▽ ひくい';
 
 // ---- src/farm.js ----
 // ---- 畑（1日の 朝の 部分）----
@@ -2419,7 +2432,7 @@ let G=null;
 function newPlot(){return {crop:null,age:0,m:55,hp:100,maxHp:100,q:80,fert:0,last:null,weeds:0,aphid:false,wet:0,dead:false,done:false,
   staked:false,shoots:0,r:0,stale:0,cracked:0,thinned:false,earthed:false,green:false,flower:false,flowerAge:0,nextFlower:5,poll:null};}
 function farmNewGame(){
-  const g={day:1,wx:'sun',fc:'cloud',temp:7,ftemp:8,party:newParty(),inv:{herb:3},owned:{},skills:{},harv:{},slotMax:3,dev:0,ruins:{},seeds:{potato:1,radish:1},mat:0,ask:false,plots:[],basket:{},lots:[],won:0,exp:0,demand:{},app:{},today:{exp:0,groups:[]},compost:1,seen:{},zukan:{},learned:{},intro:false,reduce:false,snd:true};
+  const g={day:1,wx:'sun',fc:'cloud',temp:7,ftemp:8,hero:newHero(),pids:['donta','mogu'],inv:{herb:3},owned:{},skills:{},harv:{},slotMax:2,slv:1,dev:0,ruins:{},seeds:{potato:1,radish:1},mat:0,ask:false,plots:[],basket:{},lots:[],won:0,exp:0,demand:{},app:{},today:{exp:0,groups:[]},compost:1,seen:{},zukan:{},learned:{},intro:false,reduce:false,snd:true};
   for(let i=0;i<6;i++)g.plots.push(newPlot());
   // 序章のなごり：毒草の下から出てきた芋を植えた畑
   plant(g.plots[0],'potato',true);g.plots[0].age=1;g.plots[0].hist[0].d=1;
@@ -3382,7 +3395,7 @@ function menu(){
   m.q('[data-all]').onchange=e=>{G.allSeeds=e.target.checked;save();};
   m.q('[data-vil]').onclick=()=>{m.close();villageMenu();};m.q('[data-pty]').onclick=()=>{m.close();partyMenu();};
   m.q('[data-tl]').onclick=()=>{m.close();tipList();};m.q('[data-zk]').onclick=()=>{m.close();zukanMenu();};m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
-  m.q('[data-new]').onclick=()=>{m.close();confirmBox('はじめから やりなおしますか？','はじめから',()=>{G=farmNewGame();G.intro=true;G.learned={};sel=0;save();refresh();prologue(()=>help());say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。');});};
+  m.q('[data-new]').onclick=()=>{m.close();confirmBox('はじめから やりなおしますか？','はじめから',()=>{G=farmNewGame();setupG();G.intro=true;G.learned={};sel=0;save();refresh();startStory();say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。');});};
   m.q('[data-y]').onclick=m.close;
 }
 $('bNight').onclick=()=>{if(busy()||night||cutOpen||harvestQ.length)return;sfx('night');sel=sel;night={t:0,k:0,tw:0};refresh();say('おやすみなさい…');};
@@ -3614,16 +3627,24 @@ function zukanMenu(){
 }
 
 // ---------- 開始 ----------
+function setupG(){bindParty(G);G.exps=G.exps||[];G.reports=G.reports||[];joinVillagers();fixVillagers();if(!G.pids)G.pids=['donta','mogu'];syncLevels();}
+function startStory(){nameBox(G.hero,'主人公の 名前',()=>{save();prologue(()=>help(()=>say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。')));});}
+// 名前を つける（6文字まで）
+function nameBox(m,title,done){
+  const md=modal('<h2>✏️ '+title+'</h2><input id="nmIn" maxlength="6" value="'+m.name.replace(/"/g,'')+'" style="font:inherit;font-size:18px;width:100%;padding:8px;border:2px solid #b8a078;border-radius:8px;box-sizing:border-box"><p style="font-size:12px;color:#7a6040">6文字まで。あとから 村で かえられる。</p><div class="row"><button data-y class="go">きめる</button></div>',()=>{});
+  const inp=md.q('#nmIn');const ok=()=>{const v=inp.value.replace(/[<>&"']/g,'').trim().slice(0,6);if(v)m.name=v;md.close();done&&done();};
+  md.q('[data-y]').onclick=ok;inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok();});
+}
 function fit(){const st=$('stage');const sw=st.clientWidth,sh=st.clientHeight;H=clamp(Math.round(W*sh/sw),232,300);cv.height=H;ctx.imageSmoothingEnabled=false;layout();const s=Math.min(sw/W,sh/H);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';}
 window.addEventListener('resize',fit);try{new ResizeObserver(()=>fit()).observe($('stage'));}catch(e){}
 G=load()||farmNewGame();G.zukan=G.zukan||{};G.learned=G.learned||{};
 if(!G.lots){G.lots=[];for(const k in (G.basket||{})){const [c,r]=k.split('|');if(G.basket[k]>0)G.lots.push({c,r,n:G.basket[k],d:G.day});}G.basket={};}
 if(G.temp==null){G.temp=rollTemp(G.day,G.wx);G.ftemp=rollTemp(G.day+1,G.fc);}
-if(!G.party){G.party=newParty();}G.inv=G.inv||{herb:3};G.owned=G.owned||{};G.skills=G.skills||{};G.harv=G.harv||{};G.slotMax=G.slotMax||3;G.dev=G.dev||0;G.ruins=G.ruins||{};G.seeds=G.seeds||{potato:1,radish:1};G.mat=G.mat||0;
-G.won=G.won||0;G.exp=G.exp||0;syncLevels();G.exps=G.exps||[];G.reports=G.reports||[];joinVillagers();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
+bindParty(G);if(!G.hero)G.hero=newHero();G.inv=G.inv||{herb:3};G.owned=G.owned||{};G.skills=G.skills||{};G.harv=G.harv||{};if(!G.slv){G.slotMax=(G.slotMax||0)>=6?3:2;G.slv=1;}G.dev=G.dev||0;G.ruins=G.ruins||{};G.seeds=G.seeds||{potato:1,radish:1};G.mat=G.mat||0;
+G.won=G.won||0;G.exp=G.exp||0;setupG();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
 document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
-if(!G.intro){G.intro=true;save();prologue(()=>help(()=>say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。')));}
+if(!G.intro){G.intro=true;save();startStory();}
 else say('おかえりなさい。畑の ようすを 見に いこう。');
 requestAnimationFrame(frame);
 
@@ -3637,7 +3658,7 @@ const RUINS={
       moves:[{n:'つめたい いき',k:'all',pow:.55,w:2},{n:'アームで なぐる',k:'atk',pow:1.2,w:3},{n:'とびらを しめる',k:'eguard',w:1}],
       hello:'「…シンニュウシャ ヲ カクニン。タネ ヲ マモレ。」',
       bye:'ばんにんは 止まった。奥の とびらが ひらき、冷たい 空気の 中に 小さな ふくろが ならんでいる。\n『種を まもれ。いつか、だれかが 来るまで』 ― かべの 記録'},
-    reward:{seeds:['tomato','cucumber','edamame'],dev:1},need:null},
+    reward:{seeds:['tomato','cucumber','edamame'],dev:1,slots:3},need:null},
   w1:{n:'ふるい 井戸',ch:1,days:1,floors:[2,3],steps:4,col:['#3a5a5a','#5a8a88','#8ac0c0'],
     boss:{n:'ポンプの ロボット',kind:'pump',f:5,size:'mid',weak:['thunder'],
       moves:[{n:'みずを ふきだす',k:'magic',pow:1,w:2},{n:'ぶつかる',k:'atk',w:3}],
@@ -3649,7 +3670,7 @@ const RUINS={
       moves:[{n:'くさとり（よわった ものを ねらう）',k:'snipe',pow:1.3,w:3},{n:'せんていばさみ',k:'atk',pow:1.1,w:3},{n:'じゅふんドローンの むれ',k:'all',pow:.6,w:2},{n:'みずまき',k:'healAllE',w:1}],
       hello:'「サギョウ ヲ サイカイ シマス。ジャマナ 草 ヲ トリノゾキマス」',
       bye:'ロボットは 止まった。たなには、何年ぶんもの 栽培日誌が のこっていた。\n『春に まき、夏に とり、秋に 種を とる。それを くりかえせば、また 春が 来る』'},
-    reward:{seeds:['eggplant','shishito'],dev:2,slots:6},need:'r1'},
+    reward:{seeds:['eggplant','shishito'],dev:2,slots:4},need:'r1'},
 };
 const ruinOpen=id=>{const R=RUINS[id];return !R.need||!!(G.ruins&&G.ruins[R.need]);};
 
@@ -3723,7 +3744,7 @@ function dgDraw(){
         if(DG.pick==='enemy'){x.strokeStyle='#fff060';x.lineWidth=1;x.strokeRect(Math.round(cx-w/2)-1,Math.round(by-h)-1,Math.round(w)+2,Math.round(h)+2);}}
     });}
   else if(DG&&DG.scene==='walk'){ // 探索中：足もとに ウォンバットの 後ろ姿
-    for(let k=0;k<3;k++){const s=sprite({},'back');x.drawImage(s,62+k*36,104-(G.reduce?0:Math.abs(Math.sin(dgT*6+k))*2),40,32);}
+    const PN=G.party.length;for(let k=0;k<PN;k++){const s=sprite({},'back');x.drawImage(s,112-PN*18+k*36,104-(G.reduce?0:Math.abs(Math.sin(dgT*6+k))*2),40,32);}
     if(DG.item){x.fillStyle='#e8c040';x.fillRect(108,92,10,8);x.fillStyle='#a87a28';x.fillRect(108,92,10,2);}
     if(DG.stairs){x.fillStyle='#111';x.fillRect(96,70,32,24);for(let i=0;i<4;i++){x.fillStyle='#555';x.fillRect(98,72+i*5,28-i*4,3);}}
   }
@@ -3797,8 +3818,8 @@ async function battle(enemies,opt){
 function nextCmd(cmds){
   if(!DG||!DG.B)return;const B=DG.B;const i=G.party.findIndex((m,j)=>j>=cmds.length&&m.hp>0)<0?-1:cmds.length;
   // つぎに 指示する 仲間（たおれている 仲間は とばす）
-  let j=cmds.length;while(j<3&&G.party[j].hp<=0){cmds[j]=null;j++;}
-  if(j>=3||DG.auto){for(let k=0;k<3;k++)if(cmds[k]===undefined)cmds[k]=G.party[k].hp>0?autoCmd(B,k):null;DG.cur=-1;dgParty();runTurn(cmds);return;}
+  const P=G.party,N=P.length;let j=cmds.length;while(j<N&&P[j].hp<=0){cmds[j]=null;j++;}
+  if(j>=N||DG.auto){for(let k=0;k<N;k++)if(cmds[k]===undefined)cmds[k]=G.party[k].hp>0?autoCmd(B,k):null;DG.cur=-1;dgParty();runTurn(cmds);return;}
   DG.cur=j;dgParty();const m=G.party[j];
   dgSay(m.name+'は どうする？');
   const sk=skillsOf(m).filter(k=>SKILLS[k].kind!=='passive');
@@ -3807,9 +3828,9 @@ function nextCmd(cmds){
     {n:'✨ スキル',dis:!sk.length,f:()=>skillMenu(j,cmds)},
     {n:'🛡 ぼうぎょ',f:()=>{cmds[j]={k:'defend'};nextCmd(cmds);}},
     {n:'🌿 やくそう',dis:!(G.inv.herb>0),f:()=>pickAlly(false,t=>{cmds[j]={k:'item',item:'herb',t};nextCmd(cmds);},()=>nextCmd(cmds))},
-    {n:'🤖 おまかせ',f:()=>{for(let k=j;k<3;k++)cmds[k]=G.party[k].hp>0?autoCmd(B,k):null;DG.cur=-1;runTurn(cmds);}},
+    {n:'🤖 おまかせ',f:()=>{for(let k=j;k<N;k++)cmds[k]=G.party[k].hp>0?autoCmd(B,k):null;DG.cur=-1;runTurn(cmds);}},
     {n:DG.autoAll?'⏸ ずっと おまかせ 中':'⏩ ずっと おまかせ',f:()=>{DG.autoAll=!DG.autoAll;DG.auto=DG.autoAll;nextCmd(cmds);}},
-    DG.opt.boss?{n:'―',dis:true,f:()=>{}}:{n:'🏃 にげる',f:()=>{for(let k=0;k<3;k++)cmds[k]=G.party[k].hp>0?{k:'run'}:null;runTurn(cmds);}},
+    DG.opt.boss?{n:'―',dis:true,f:()=>{}}:{n:'🏃 にげる',f:()=>{for(let k=0;k<N;k++)cmds[k]=G.party[k].hp>0?{k:'run'}:null;runTurn(cmds);}},
     ...(j>0?[{n:'↩ もどる',f:()=>{cmds.length=Math.max(0,j-1);while(cmds.length>0&&G.party[cmds.length].hp<=0)cmds.length--;nextCmd(cmds);}}]:[]),
   ]);
 }
@@ -3877,7 +3898,7 @@ async function bossDown(){
     if(rw.seeds){G.seeds=G.seeds||{};rw.seeds.forEach(k=>G.seeds[k]=1);lines.push('🌱 たねを 手に入れた：'+rw.seeds.map(k=>CROPS[k].name).join('・'));}
     if(rw.well){G.well=1;lines.push('🚿 井戸と 水路が つながった。村で かん水チューブが 使えるように なった。');}
     if(rw.dev&&rw.dev>(G.dev||0)){G.dev=rw.dev;lines.push('🏘 村が 発展した（'+G.dev+'）。店の 品物が ふえた。');}
-    if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('✨ スキル枠が '+rw.slots+'つに ふえた！');}
+    if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('✨ みんなの スキル枠が '+rw.slots+'つに ふえた！');}
   }
   save();
   const m=modal('<h2>🏛 '+R.n+'</h2>'+lines.map(t=>'<p>'+t.replace(/\n/g,'<br>')+'</p>').join('')+'<div class="row"><button data-y class="go">村へ もどる</button></div>');
@@ -3901,7 +3922,7 @@ function villagersWater(){if(!G.ask)return;G.plots.forEach(p=>{if(p.crop&&!p.dea
 // ---- src/expedition.js ----
 // ---- 遠征：村人が 遺跡を 探索する。戦闘は 2の 戦闘エンジンで 自動（おまかせ）。1日ずつ 進む ----
 // 主人公が 自分で 戦うのは 要所（ボス など）だけ。遠征隊が 一番奥の とびらまで 行くと、ボスに いどめる
-const KCAL_DAY=260;             // 1匹が 1日に 食べる 量（けいけん＝kcal の めやす）
+const KCAL_DAY=260;             // 1匹が 1日に 食べる 量（kcal の めやす）。食べた ぶんは みんなの 経験値に なる
 const maxDays=R=>R.floors.length+2;
 const RECORDS={
   r1:['『温度 マイナス18度を たもつ こと』 …今は もう 冷えていない。','『芽が 出る 力は、年ごとに 弱く なる。ときどき まいて、種を とりなおす こと』','『わたしたちが いなくなっても、種は のこる』'],
@@ -3980,10 +4001,11 @@ function camp(ex,team,day,live){
     if(m.hp<=0){if(fedK>0){m.hp=Math.max(1,Math.round(d.maxhp*.25));ex.st[team.indexOf(m)].hurt=1;}}
     else{const k=(fedK>=1?(m.trait==='nonbiri'?.6:.4):fedK>0?.2:.05);m.hp=Math.min(d.maxhp,m.hp+Math.round(d.maxhp*k));m.mp=Math.min(d.maxmp,m.mp+Math.round(d.maxmp*k));}
     const xp=Math.round(got*(favAte?1.2:1));ex.st[team.indexOf(m)].xp+=xp;
-    if(live&&m.vil){m.xp+=xp;const L=syncChar(m);if(L)ex.lvUp.push(m.name+' Lv'+L);}
+    if(live){G.exp=(G.exp||0)+xp;}
     if(fedK<1)hungry++;
     meals.push({who:m.name,ate,fav:favAte?m.fav:null,fed:fedK});
   }
+  if(live){const L=syncLevels();if(L)ex.lvUp.push(L);}
   if(hungry)ex.foodOut++;
   day.ev.push({t:'camp',meals,hungry});
 }
@@ -4065,7 +4087,7 @@ function villageMenu(){
   const fresh=(G.reports||[]).find(r=>!r.read&&!r.shown);
   if(fresh){fresh.shown=1;save();VL.walkIn=fresh.ids.slice();VL.ag.filter(a=>fresh.ids.includes(a.id)).forEach(a=>{a.x=VW+20+Math.random()*30;a.y=150+Math.random()*10;a.tx=150+Math.random()*60;a.ty=140+Math.random()*30;a.walk=1;});
     vlSay('遠征隊が 帰ってきた！ 📜 報告が とどいている。');sfx('fanfare');}
-  else if(nj.length){vlSay('🏠 村に '+nj.join('・')+'が 引っこしてきた！ 村が にぎやかに なった。');sfx('fanfare');}
+  else if(nj.length){vlSay('🏠 村に '+nj.join('・')+'が 引っこしてきた！ パーティにも 遠征にも さそえる。');sfx('fanfare');}
   else vlSay(villageLine());
   requestAnimationFrame(vlDraw);
 }
@@ -4088,7 +4110,7 @@ function vlRefresh(){
   const B=[
     {n:'📋 掲示板<br><small>遠征を たのむ</small>',cls:'go',f:boardMenu},
     {n:'📜 報告'+(ur?' <em class="badge">'+ur+'</em>':'')+'<br><small>'+(G.reports&&G.reports.length?G.reports.length+'つ':'まだ ない')+'</small>',f:reportList,dis:!(G.reports&&G.reports.length)},
-    {n:'🏪 店',f:shopMenu},{n:'👥 主人公たち',f:partyMenu},
+    {n:'🏪 店',f:shopMenu},{n:'⚔ パーティ<br><small>'+G.party.map(m=>m.name).join('・')+'</small>',f:partyMenu},
     {n:'👴 おじいちゃんたち',f:grandMenu},{n:'🙋 水やり<br><small>'+(G.ask?'たのんでいる':'たのんでいない')+'</small>',f:askMenu},
     {n:'🗺 自分たちで 遺跡へ',f:()=>{vlClose();departMenu();}},{n:'🌱 畑へ もどる',f:()=>{vlClose();refresh();}},
   ];
@@ -4099,7 +4121,6 @@ function faceIcon(c,v){if(!v)return;const s=wombatSprite(v.look,'front',{eye:v.c
 
 // ---- 村の ドット絵 ----
 function newAgent(v){return {id:v.id,x:40+Math.random()*240,y:120+Math.random()*60,tx:0,ty:0,dir:1,walk:0,wait:Math.random()*90|0,ph:0};}
-const vilOf=id=>(G.vil||[]).find(v=>v.id===id);
 const SPOT={board:{x:136,y:78,w:48,h:40},shop:{x:236,y:46,w:76,h:62},grand:{x:6,y:44,w:70,h:62},road:{x:290,y:130,w:30,h:40}};
 function vlTap(e){
   if(!VL)return;const cv=vl$('vlCv'),r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*VW/r.width,y=(e.clientY-r.top)*VH/r.height;
@@ -4179,20 +4200,24 @@ function vilCard(id,back){
   const v=vilOf(id);if(!v)return;const d=derived(v);const T=TRAITS[v.trait];
   const line=VOICE[v.trait][v.cond==='ok'?'hi':v.cond]||'';
   const lastRep=(G.reports||[]).find(r=>r.ids.includes(id));
-  let h='<div class="vcard"><canvas width="40" height="40" data-big></canvas><div><h2 style="margin:0">'+v.name+' <small>Lv'+v.lv+'</small></h2>'+
-    '<div><em class="tag tr">'+T.n+'</em> <em class="tag">好物：'+(CROPS[v.fav]?CROPS[v.fav].name:'？')+'</em> <em class="tag'+(v.cond!=='ok'||v.away?' ng':'')+'">'+condJP(v)+'</em></div></div></div>'+
+  const inP=(G.pids||[]).includes(id);
+  let h='<div class="vcard"><canvas width="40" height="40" data-big></canvas><div><h2 style="margin:0">'+v.name+' <small>Lv'+v.lv+'</small> <button class="mini" data-nm>✏️</button></h2>'+
+    '<div><em class="tag tr">'+T.n+'</em> <em class="tag">好物：'+(CROPS[v.fav]?CROPS[v.fav].name:'？')+'</em> <em class="tag'+(v.cond!=='ok'||v.away?' ng':'')+'">'+condJP(v)+'</em>'+(inP?' <em class="tag">⚔ パーティ</em>':'')+'</div></div></div>'+
     '<div class="talk"><p>「'+line+'」</p></div>'+
     '<p style="font-size:12px;color:#7a6040;margin:2px 0">'+T.d+'</p>'+
-    '<small>HP '+(v.away?'':Math.max(0,v.hp)+'/')+d.maxhp+'・MP '+d.maxmp+'・こうげき '+d.atk+'・ぼうぎょ '+d.def+'・まりょく '+d.mag+'・すばやさ '+d.spd+'</small>'+
-    '<small style="display:block;color:#7a6040">つぎの Lvまで '+(expForLv(v.lv+1)-v.xp)+'（遠征で 食べた ぶんが 経験値に なる）</small>';
+    '<div class="grow"><span>HPの のび <b>'+growWord(v.gh)+'</b></span><span>MPの のび <b>'+growWord(v.gm)+'</b></span>'+(Object.keys(v.bon||{}).length?'<span>とくい <b>'+bonText(v.bon)+'</b></span>':'')+'</div>'+
+    '<small>HP '+(v.away?'':Math.max(0,v.hp)+'/')+d.maxhp+'・MP '+d.maxmp+'・こうげき '+d.atk+'・ぼうぎょ '+d.def+'・まりょく '+d.mag+'・すばやさ '+d.spd+'</small>';
   h+=['w','a','x'].map(s=>{const E=EQUIP[v.eq[s]];return '<div class="eqr"><span>'+SLOT_JP[s]+'</span><b>'+(E?E.n:'なし')+'</b><button data-eq="'+s+'"'+(v.away?' disabled':'')+'>かえる</button></div>';}).join('')+
     '<div class="eqr"><span>スキル '+v.slots.length+'/'+slotCap(v)+'</span><b>'+(v.slots.map(k=>SKILLS[k].name).join('・')||'なし')+'</b><button data-sk'+(v.away?' disabled':'')+'>つける</button></div>';
+  if(!v.away)h+='<div class="lb"><button data-pt>'+(inP?'パーティから はずす':'⚔ パーティに 入れる')+'</button></div>';
   if(lastRep)h+='<p style="font-size:12px;margin:6px 0 0">前の 遠征：'+RUINS[lastRep.ruin].n+'（'+endJP(lastRep.end)+'）</p>';
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();if(back)back();else vlRefresh();};
   const c=m.q('[data-big]');const s=wombatSprite(v.look,'front',{eye:v.cond==='ok'?'happy':'half'});c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);
   m.bg.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{m.close();equipPick(v,b.dataset.eq,()=>vilCard(id,back));});
   const sk=m.q('[data-sk]');if(sk)sk.onclick=()=>{m.close();skillPick(v,()=>vilCard(id,back));};
+  m.q('[data-nm]').onclick=()=>{m.close();nameBox(v,v.name+'の 名前',()=>{save();vlRefresh();vilCard(id,back);});};
+  const pt=m.q('[data-pt]');if(pt)pt.onclick=()=>{m.close();if(inP){G.pids=G.pids.filter(x=>x!==id);save();vilCard(id,back);}else partySwap(id,()=>vilCard(id,back));};
 }
 const endJP=e=>({door:'いちばん 奥の とびらまで 行けた',lose:'たおれて もどった',retreat:'とちゅうで 引き返した',time:'日数ぎれで もどった',food:'食料ぎれで もどった'}[e]||e);
 
@@ -4213,9 +4238,9 @@ function boardMenu(){
 }
 function teamPick(){
   const R=RUINS[BD.ruin];
-  let h='<h2>👥 '+R.n+'へ 行く 3匹</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">1〜3匹。性格で 進み方が かわる。先頭の 性格が 隊の やり方に なる（しんちょうが いれば 早めに 引き返す）。</p>';
+  let h='<h2>👥 '+R.n+'へ 行く 3匹</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">1〜3匹。性格で 進み方が かわる。先頭の 性格が 隊の やり方に なる（しんちょうが いれば 早めに 引き返す）。⚔は パーティの 村人（遠征中は パーティから ぬける）。</p>';
   for(const v of G.vil){const on=BD.ids.includes(v.id),can=!v.away&&v.cond==='ok';const d=derived(v);
-    h+='<div class="fc'+(on?' on':'')+(can?'':' lk')+'" data-t="'+v.id+'"><div class="fct"><canvas width="40" height="40" data-face="'+v.id+'" class="fic"></canvas><b>'+v.name+'</b> Lv'+v.lv+' <em class="tag tr">'+TRAITS[v.trait].n+'</em>'+(on?' <em class="tag">'+(BD.ids.indexOf(v.id)+1)+'番め</em>':'')+'</div>'+
+    h+='<div class="fc'+(on?' on':'')+(can?'':' lk')+'" data-t="'+v.id+'"><div class="fct"><canvas width="40" height="40" data-face="'+v.id+'" class="fic"></canvas><b>'+v.name+'</b> Lv'+v.lv+' <em class="tag tr">'+TRAITS[v.trait].n+'</em>'+(on?' <em class="tag">'+(BD.ids.indexOf(v.id)+1)+'番め</em>':'')+((G.pids||[]).includes(v.id)?' <em class="tag">⚔</em>':'')+'</div>'+
       '<small>HP '+d.maxhp+'・こうげき '+d.atk+'・ぼうぎょ '+d.def+'・まりょく '+d.mag+'　スキル：'+(v.slots.map(k=>SKILLS[k].name).join('・')||'なし')+'</small>'+(can?'':'<small class="png">'+condJP(v)+'</small>')+'</div>';}
   h+='<div class="row"><button data-n>もどる</button><button data-y class="go"'+(BD.ids.length?'':' disabled')+'>食料を えらぶ →</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();boardMenu();};
@@ -4234,7 +4259,7 @@ function autoFood(){
 }
 function foodPick(){
   const R=RUINS[BD.ruin],need=needKcal(),have=foodKcal(),days=maxDays(R);
-  let h='<h2>🥔 持たせる 食料</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">夜に 食べて 回復し、食べた ぶんが 経験値に なる。好物だと 少し 多く 育つ。日もちしない 野菜は 2日目には 傷む。</p>'+
+  let h='<h2>🥔 持たせる 食料</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">夜に 食べて 回復する。食べた ぶんは みんなの 経験値に なる。好物だと 少し 多く 育つ。日もちしない 野菜は 2日目には 傷む。</p>'+
     '<div class="meter"><i style="width:'+Math.min(100,Math.round(have/need*100))+'%;background:'+(have>=need?'#5ab84a':'#e8a040')+'"></i></div><p style="font-size:13px;margin:2px 0">'+have+' / '+need+'（'+days+'日ぶんの めやす）'+(have>=need?'　たりる':'　<b class="png">たりない</b>')+'</p>';
   const L=eatable();
   if(!L.length)h+='<p>かごに 食べられる ものが ない。食料なしでも 行けるが、ほとんど 回復できない。</p>';
@@ -4382,9 +4407,9 @@ function reviewPage(ri){
   let h='<h2>📊 ふりかえり</h2><div class="fc'+(r.end==='door'?' on':'')+'"><div class="fct">'+(r.end==='door'?'🚪':r.end==='lose'?'💫':'↩')+' <b>'+endJP(r.end)+'</b></div><small>'+R.n+'・'+r.days.length+'日・'+r.names.join('・')+'</small></div>';
   const L=r.loot;h+='<p style="font-size:13px;margin:4px 0">もちかえった もの：'+([L.won?'💰'+L.won+'ウォン':'',L.herb?'🌿やくそう'+L.herb:'',L.mat?'🧩ざいりょう'+L.mat:'',L.rec.length?'📖記録'+L.rec.length:''].filter(Boolean).join('・')||'なし')+'</p>';
   if(r.end==='door'&&!(G.ruins&&G.ruins[r.ruin]))h+='<p class="hi">🚪 '+R.n+'の とびらまでの 道が わかった。主人公たちは「自分たちで 遺跡へ」から とびらの 前まで 直行できる。</p>';
-  if(r.lvUp.length){const last={};r.lvUp.forEach(t=>{const m=t.match(/^(.*) (Lv\d+)$/);if(m)last[m[1]]=m[2];});h+='<p style="font-size:13px;margin:4px 0">⭐ レベルアップ：'+Object.keys(last).map(n=>n+' '+last[n]).join('・')+'</p>';}
+  if(r.lvUp.length)h+='<p style="font-size:13px;margin:4px 0">⭐ 遠征で 食べた ぶんで みんな Lv'+Math.max(...r.lvUp.map(Number))+'に 上がった！</p>';
   h+='<table class="rv"><tr><th></th><th>あたえた</th><th>うけた</th><th>🩹</th><th>⭐</th></tr>'+r.st.map((s,i)=>'<tr><td>'+r.names[i]+'</td><td><i class="bar" style="width:'+Math.round(s.dealt/mxD*48)+'px"></i>'+s.dealt+'</td><td><i class="bar rd" style="width:'+Math.round(s.taken/mxT*48)+'px"></i>'+s.taken+'</td><td>'+(s.downs||'')+'</td><td>'+s.xp+'</td></tr>').join('')+'</table>'+
-    '<small style="color:#7a6040">🩹＝たおれた 回数・⭐＝食べて 入った 経験値</small>';
+    '<small style="color:#7a6040">🩹＝たおれた 回数・⭐＝食べた ぶん（みんなの 経験値に なる）</small>';
   const left=r.food.filter(f=>f.left>0);if(left.length)h+='<p style="font-size:12px;margin:4px 0">食べのこし：'+left.map(f=>CROPS[f.c].name+'×'+f.left).join('・')+'（かごに もどした）</p>';
   const tips=makeTips({team,slots:r.slots,eq:r.eq,downs:r.st.map(s=>s.downs),mpOut:r.st.map(s=>s.mpOut),dealt:r.st.map(s=>s.dealt),eDmg:r.eDmg,eWeak:r.eWeak,hungry:r.days.some(d=>d.ev.some(e=>e.t==='camp'&&e.hungry))?1:0,ruin:r.ruin,door:r.end==='door'?1:0});
   h+=tipHtml(tips,'つぎに ためすと よさそうな こと');
@@ -4444,18 +4469,38 @@ function shopMenu(){
 }
 // 持っている 装備のうち、だれも つけていない 数（主人公と 村人 ぜんぶで 数える）
 function freeCount(id){const used=allChars().filter(m=>m.eq&&Object.values(m.eq).includes(id)).length;return (G.owned[id]||0)-used+(EQUIP[id].price===0?99:0);}
-// ---- 主人公たち：装備と スキル ----
+const bonText=b=>[['atk','こうげき'],['def','ぼうぎょ'],['mag','まりょく'],['spd','すばやさ']].filter(([k])=>b[k]).map(([k,n])=>n+'+'+b[k]).join('・');
+// パーティに 村人を 入れる（2匹まで。いっぱいなら 入れかえる 相手を えらぶ）
+function partySwap(id,back){
+  G.pids=(G.pids||[]).filter(x=>vilOf(x));
+  if(G.pids.length<2){G.pids.push(id);save();sfx('stamp');return back();}
+  const m=modal('<h2>だれと 入れかえる？</h2>'+G.pids.map(p=>'<div class="lb"><button data-sw="'+p+'">'+vilOf(p).name+'</button></div>').join('')+'<div class="row"><button data-n>やめる</button></div>');
+  m.q('[data-n]').onclick=()=>{m.close();back();};
+  m.bg.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{G.pids=G.pids.map(p=>p===b.dataset.sw?id:p);save();sfx('stamp');m.close();back();});
+}
+// ---- パーティ：主人公＋村人 2匹。装備と スキル ----
 function partyMenu(){
-  G.owned=G.owned||{};
-  let h='<h2>👥 主人公たち</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">レベルは 食べた 経験値で 上がり（HP・MPが ふえる）、ほかの 強さは 装備で きまる。⭐'+G.exp+'（つぎの Lvまで '+(expForLv(G.party[0].lv+1)-G.exp)+'）</p>';
-  G.party.forEach((m,i)=>{const d=derived(m);
-    h+='<div class="fc"><div class="fct"><b>'+m.name+'</b> Lv'+m.lv+'</div><small>HP '+d.maxhp+'・MP '+d.maxmp+'・こうげき '+d.atk+'・ぼうぎょ '+d.def+'・まりょく '+d.mag+'・すばやさ '+d.spd+'</small>'+
-      ['w','a','x'].map(s=>{const E=EQUIP[m.eq[s]];return '<div class="eqr"><span>'+SLOT_JP[s]+'</span><b>'+(E?E.n:'なし')+'</b><button data-eq="'+i+':'+s+'">かえる</button></div>';}).join('')+
-      '<div class="eqr"><span>スキル '+m.slots.length+'/'+slotMax()+'</span><b>'+(m.slots.map(k=>SKILLS[k].name).join('・')||'なし')+'</b><button data-sk="'+i+'">つける</button></div></div>';});
+  G.owned=G.owned||{};const L=G.hero.lv;
+  let h='<h2>⚔ パーティ</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">主人公と 村人 2匹で 遺跡の ボスに いどむ。レベルは みんな 共通（⭐Lv'+L+'・つぎまで '+(expForLv(L+1)-G.exp)+'）。HP・MPの のびと とくいな ことは 1匹ずつ ちがう。</p>';
+  const mems=[G.hero].concat((G.pids||[]).map(vilOf).filter(Boolean));
+  mems.forEach((m,i)=>{const d=derived(m);const off=m.vil&&!canJoin(m);
+    h+='<div class="fc'+(off?' lk':'')+'"><div class="fct"><canvas width="40" height="40" class="fic" data-fc="'+m.id+'"></canvas><b>'+m.name+'</b>'+(m.hero?' <em class="tag">主人公</em>':' <em class="tag tr">'+TRAITS[m.trait].n+'</em>')+' <button class="mini" data-nm="'+m.id+'">✏️</button>'+(off?' <em class="tag ng">'+condJP(m)+'</em>':'')+'</div><small>HP '+d.maxhp+'・MP '+d.maxmp+'・こうげき '+d.atk+'・ぼうぎょ '+d.def+'・まりょく '+d.mag+'・すばやさ '+d.spd+'</small>'+
+      ['w','a','x'].map(s=>{const E=EQUIP[m.eq[s]];return '<div class="eqr"><span>'+SLOT_JP[s]+'</span><b>'+(E?E.n:'なし')+'</b><button data-eq="'+m.id+':'+s+'"'+(m.away?' disabled':'')+'>かえる</button></div>';}).join('')+
+      '<div class="eqr"><span>スキル '+m.slots.length+'/'+slotMax()+'</span><b>'+(m.slots.map(k=>SKILLS[k].name).join('・')||'なし')+'</b><button data-sk="'+m.id+'"'+(m.away?' disabled':'')+'>つける</button></div>'+
+      (m.vil?'<div class="lb"><button data-out="'+m.id+'">はずす</button></div>':'')+'</div>';});
+  if(mems.length<3)h+='<p style="font-size:13px">あと '+(3-mems.length)+'匹 さそえる：</p>';
+  const cand=(G.vil||[]).filter(v=>!(G.pids||[]).includes(v.id));
+  if(mems.length<3)h+='<div class="vg">'+cand.map(v=>'<button data-in="'+v.id+'"'+(canJoin(v)?'':' disabled')+'>'+v.name+'<br><small>'+TRAITS[v.trait].n+(canJoin(v)?'':'・'+condJP(v))+'</small></button>').join('')+'</div>';
+  if(mems.some(m=>m.vil&&!canJoin(m)))h+='<p class="png" style="font-size:12px">遠征中や けがの 村人は いっしょに 行けない。</p>';
   h+='<div class="row"><button data-book>📕 スキルの 解放条件</button><button data-n>もどる</button></div>';
-  const m=modal(h);const back=()=>{if(VL)vlRefresh();};m.q('[data-n]').onclick=()=>{m.close();back();};m.q('[data-book]').onclick=()=>{m.close();skillBook();};
-  m.bg.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const [i,s]=b.dataset.eq.split(':');m.close();equipPick(G.party[+i],s,partyMenu);});
-  m.bg.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{m.close();skillPick(G.party[+b.dataset.sk],partyMenu);});
+  const m=modal(h);const byId=id=>id==='hero'?G.hero:vilOf(id);
+  m.q('[data-n]').onclick=()=>{m.close();if(VL)vlRefresh();};m.q('[data-book]').onclick=()=>{m.close();skillBook();};
+  m.bg.querySelectorAll('[data-fc]').forEach(c=>{const x=byId(c.dataset.fc);if(x.vil)faceIcon(c,x);else{const s=sprite({},'front');const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(s,0,0,s.width,Math.min(s.height,30),0,6,s.width,Math.min(s.height,30));}});
+  m.bg.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const [i,s]=b.dataset.eq.split(':');m.close();equipPick(byId(i),s,partyMenu);});
+  m.bg.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{m.close();skillPick(byId(b.dataset.sk),partyMenu);});
+  m.bg.querySelectorAll('[data-nm]').forEach(b=>b.onclick=()=>{const x=byId(b.dataset.nm);m.close();nameBox(x,x.name+'の 名前',()=>{save();if(VL)vlRefresh();partyMenu();});});
+  m.bg.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{G.pids=G.pids.filter(x=>x!==b.dataset.out);save();m.close();partyMenu();});
+  m.bg.querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>{G.pids=(G.pids||[]).concat([b.dataset.in]).slice(0,2);sfx('stamp');save();m.close();partyMenu();});
 }
 function equipPick(mem,s,back){
   const cur=mem.eq[s];
@@ -4476,11 +4521,12 @@ function equipPick(mem,s,back){
 }
 function skillPick(mem,back){
   const got=Object.keys(G.skills||{}).filter(k=>SKILLS[k]);const cap=slotCap(mem);
-  let h='<h2>'+mem.name+'の スキル（'+mem.slots.length+'/'+cap+'）</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">1つの スキルは 村で 1匹にだけ つけられる（主人公も 村人も）。ほかの だれかに ついている ものを えらぶと、つけかえに なる。'+(mem.vil?'村人の 枠は '+VIL_SLOTS+'つ。':'')+'</p>';
+  got.sort((a,b)=>UNIQUE.has(a)-UNIQUE.has(b));
+  let h='<h2>'+mem.name+'の スキル（'+mem.slots.length+'/'+cap+'）</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">村に いれば いつでも つけかえられる。ふつうの スキルは 何匹でも つけられる。<b style="color:#8a5ad8">★ユニーク</b>は 村で 1匹だけ（ほかの だれかに ついていると 入れかえに なる）。</p>';
   if(!got.length)h+='<p>まだ 解放した スキルが ない。作物を 収穫すると 解放される（📕で 条件を 見られる）。</p>';
-  for(const k of got){const S=SKILLS[k];const who=allChars().find(x=>x.slots.includes(k));const mine=who===mem;
-    h+='<div class="fc'+(mine?' on':'')+'"><div class="fct"><b>'+S.name+'</b> <small>'+(S.kind==='passive'?'いつも きく':'MP'+(S.mp||0))+'</small>'+(who?' <em class="tag'+(who.vil?' tr':'')+'">'+who.name+(who.away?'（遠征中）':'')+'</em>':'')+'</div><small>'+skillDesc(k)+'</small>'+
-      '<div class="lb">'+(mine?'<button data-off="'+k+'">はずす</button>':'<button data-on="'+k+'"'+(mem.slots.length>=cap||(who&&who.away)?' disabled':'')+'>つける</button>')+'</div></div>';}
+  for(const k of got){const S=SKILLS[k],U=UNIQUE.has(k);const mine=mem.slots.includes(k);const who=U?allChars().find(x=>x!==mem&&x.slots.includes(k)):null;
+    h+='<div class="fc'+(mine?' on':'')+(U?' uq':'')+'"><div class="fct">'+(U?'<b style="color:#8a5ad8">★</b>':'')+'<b>'+S.name+'</b> <small>'+(S.kind==='passive'?'いつも きく':'MP'+(S.mp||0))+'</small>'+(who?' <em class="tag'+(who.vil?' tr':'')+'">'+who.name+(who.away?'（遠征中）':'')+'</em>':'')+'</div><small>'+skillDesc(k)+'</small>'+
+      '<div class="lb">'+(mine?'<button data-off="'+k+'">はずす</button>':'<button data-on="'+k+'"'+(mem.slots.length>=cap||(who&&who.away)?' disabled':'')+'>'+(who?'入れかえて つける':'つける')+'</button>')+'</div></div>';}
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();back();};
   m.bg.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>{setSkill(mem,b.dataset.on,true);sfx('stamp');save();m.close();skillPick(mem,back);});
@@ -4490,7 +4536,7 @@ function skillDesc(k){const S=SKILLS[k];const t={guard:'仲間を かばう',hea
   const tg={enemies:'（敵 ぜんぶ）',allies:'（仲間 ぜんぶ）'}[S.tgt]||'';const el=S.el&&EL_NAME[S.el]?'・'+EL_NAME[S.el]:S.el==='best'?'・よわい ところを つく':'';return t+tg+el;}
 function skillBook(){
   let h='<h2>📕 スキルの 解放条件</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">どれか 1つの 条件で 解放。同じ スキルを べつの 作物でも 取れる。</p>';
-  for(const k in UNLOCK){const got=G.skills&&G.skills[k];h+='<div class="fc'+(got?' on':'')+'"><div class="fct"><b>'+(got?SKILLS[k].name:'？？？')+'</b> '+(got?'<em class="tag">解放ずみ</em>':'<small>'+skillDesc(k)+'</small>')+'</div><small>'+UNLOCK[k].map(([c,cd])=>(condMet(c,cd)?'✔ ':'・')+condText(c,cd)).join('<br>')+'</small></div>';}
+  for(const k in UNLOCK){const got=G.skills&&G.skills[k];h+='<div class="fc'+(got?' on':'')+'"><div class="fct">'+(UNIQUE.has(k)?'<b style="color:#8a5ad8">★</b>':'')+'<b>'+(got?SKILLS[k].name:'？？？')+'</b> '+(got?'<em class="tag">解放ずみ</em>':'<small>'+skillDesc(k)+'</small>')+'</div><small>'+UNLOCK[k].map(([c,cd])=>(condMet(c,cd)?'✔ ':'・')+condText(c,cd)).join('<br>')+'</small></div>';}
   h+='<div class="row"><button data-n>もどる</button></div>';const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();partyMenu();};
 }
 // ---- 祖父母（2の 3匹）：2の セーブを 読んで アドバイス。読むだけで 書きかえない ----
@@ -4537,7 +4583,7 @@ function grandMenu(){
 // 根もとの 芋は、遺跡から こぼれた 本物の 種（花の あとの 実の 種）から 育った もの、という 設定（DESIGN.md 2章）
 function prologue(done){
   const names=(()=>{const P=readPrev();return P.length?P[0].names:['ガッシJr','ユーカJr','モフJr'];})();
-  const [P1,P2,P3]=G.party.map(m=>m.name);
+  const P1=G.hero.name,V1=vilOf('donta'),V2=vilOf('mogu'),P2=V1?V1.name:'ドンタ',P3=V2?V2.name:'モグ';
   const S=[
     {who:'',t:'ユーカリ村の はずれ。\nここには、だれも 近よらない 草が しげっている。'},
     {who:names[1]+'（おばあちゃん）',t:'あの 草の 葉っぱには 毒が あるんだよ。食べたら おなかを こわす。近よっちゃ だめだよ。'},
@@ -4546,9 +4592,9 @@ function prologue(done){
     {who:'',t:'すぽん！\n根っこに、まるい かたまりが いくつも ついてきた。',reveal:1},
     {who:names[1]+'（おばあちゃん）',t:'これは… 芋だね。葉や 芽や、日に あたって 緑に なった ところには 毒が 多いけど、土の 中の 芋は 食べられるかも しれない。'},
     {who:'',t:'ぬいた あとの 地面が、がらがらと くずれた。',hole:1},
-    {who:P2,t:'下に… 金属の とびら？ 草は ここから 生えてたんだ。'},
+    {who:P2+'（おさななじみ）',t:'下に 金属の とびら！ 草は ここから 生えてたんだ。はやく 開けてみようよ！'},
     {who:names[0]+'（おじいちゃん）',t:'わしらが 子どもの ころ もぐった 穴とは ちがう。もっと 古い、だれかが 作った ものじゃ。'},
-    {who:P3,t:'まずは この 芋を 畑で ふやして みようよ。たねいもに すれば ふえるはず。とびらの 先は、それから！'},
+    {who:P3+'（おさななじみ）',t:'まって。まずは この 芋を 畑で ふやそう。たねいもに すれば ふえるはず。とびらの 先は、じゅんびしてからだよ。'},
   ];
   let i=0,pulls=0,t0=performance.now();
   const el=document.createElement('div');el.id='story';
@@ -4575,8 +4621,8 @@ function prologue(done){
     // 芋
     if(pulled&&!hole||i===5){const k=Math.min(1,(t%99)*2);for(let n=0;n<4;n++)x.drawImage(pot,0,0,20,20,72+n*22,60-(i===4?Math.sin(Math.min(1,t)*Math.PI)*10:0),24,24);}
     // ウォンバットたち（正面）
-    const fr=sprite({eye:s.reveal?'happy':'open',blush:!!s.reveal},'front');
-    for(let n=0;n<3;n++){const wx=pulled?40+n*60:30+n*30+(n===0&&s.pull?50:0);x.drawImage(fr,wx-20,108-(s.reveal&&!G.reduce?Math.abs(Math.sin(t*8+n))*3:0),40,32);}
+    const pose={eye:s.reveal?'happy':'open',blush:!!s.reveal};
+    for(let n=0;n<3;n++){const fr=n===0?sprite(pose,'front'):wombatSprite(n===1?'kar':'war','front',pose);const wx=pulled?40+n*60:30+n*30+(n===0&&s.pull?50:0);x.drawImage(fr,wx-20,140-fr.height-(s.reveal&&!G.reduce?Math.abs(Math.sin(t*8+n))*3:0));}
     requestAnimationFrame(draw);};
   const show=()=>{const s=S[i];el.querySelector('#stWho').textContent=s.who;el.querySelector('#stTxt').textContent=s.t;t0=performance.now();
     const b=el.querySelector('#stBtns');b.innerHTML='';

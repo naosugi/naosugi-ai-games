@@ -3,7 +3,7 @@
 // 根もとの 芋は、遺跡から こぼれた 本物の 種（花の あとの 実の 種）から 育った もの、という 設定（DESIGN.md 2章）
 function prologue(done){
   const names=(()=>{const P=readPrev();return P.length?P[0].names:['ガッシJr','ユーカJr','モフJr'];})();
-  const [P1,P2,P3]=G.party.map(m=>m.name);
+  const P1=G.hero.name,V1=vilOf('donta'),V2=vilOf('mogu'),P2=V1?V1.name:'ドンタ',P3=V2?V2.name:'モグ';
   const S=[
     {who:'',t:'ユーカリ村の はずれ。\nここには、だれも 近よらない 草が しげっている。'},
     {who:names[1]+'（おばあちゃん）',t:'あの 草の 葉っぱには 毒が あるんだよ。食べたら おなかを こわす。近よっちゃ だめだよ。'},
@@ -12,9 +12,9 @@ function prologue(done){
     {who:'',t:'すぽん！\n根っこに、まるい かたまりが いくつも ついてきた。',reveal:1},
     {who:names[1]+'（おばあちゃん）',t:'これは… 芋だね。葉や 芽や、日に あたって 緑に なった ところには 毒が 多いけど、土の 中の 芋は 食べられるかも しれない。'},
     {who:'',t:'ぬいた あとの 地面が、がらがらと くずれた。',hole:1},
-    {who:P2,t:'下に… 金属の とびら？ 草は ここから 生えてたんだ。'},
+    {who:P2+'（おさななじみ）',t:'下に 金属の とびら！ 草は ここから 生えてたんだ。はやく 開けてみようよ！'},
     {who:names[0]+'（おじいちゃん）',t:'わしらが 子どもの ころ もぐった 穴とは ちがう。もっと 古い、だれかが 作った ものじゃ。'},
-    {who:P3,t:'まずは この 芋を 畑で ふやして みようよ。たねいもに すれば ふえるはず。とびらの 先は、それから！'},
+    {who:P3+'（おさななじみ）',t:'まって。まずは この 芋を 畑で ふやそう。たねいもに すれば ふえるはず。とびらの 先は、じゅんびしてからだよ。'},
   ];
   let i=0,pulls=0,t0=performance.now();
   const el=document.createElement('div');el.id='story';
@@ -41,8 +41,8 @@ function prologue(done){
     // 芋
     if(pulled&&!hole||i===5){const k=Math.min(1,(t%99)*2);for(let n=0;n<4;n++)x.drawImage(pot,0,0,20,20,72+n*22,60-(i===4?Math.sin(Math.min(1,t)*Math.PI)*10:0),24,24);}
     // ウォンバットたち（正面）
-    const fr=sprite({eye:s.reveal?'happy':'open',blush:!!s.reveal},'front');
-    for(let n=0;n<3;n++){const wx=pulled?40+n*60:30+n*30+(n===0&&s.pull?50:0);x.drawImage(fr,wx-20,108-(s.reveal&&!G.reduce?Math.abs(Math.sin(t*8+n))*3:0),40,32);}
+    const pose={eye:s.reveal?'happy':'open',blush:!!s.reveal};
+    for(let n=0;n<3;n++){const fr=n===0?sprite(pose,'front'):wombatSprite(n===1?'kar':'war','front',pose);const wx=pulled?40+n*60:30+n*30+(n===0&&s.pull?50:0);x.drawImage(fr,wx-20,140-fr.height-(s.reveal&&!G.reduce?Math.abs(Math.sin(t*8+n))*3:0));}
     requestAnimationFrame(draw);};
   const show=()=>{const s=S[i];el.querySelector('#stWho').textContent=s.who;el.querySelector('#stTxt').textContent=s.t;t0=performance.now();
     const b=el.querySelector('#stBtns');b.innerHTML='';

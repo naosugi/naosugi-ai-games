@@ -35,10 +35,10 @@ function eqStatText(E){const t=[];for(const [k,n] of [['atk','こうげき'],['d
   for(const [k,n] of [['hp','HP'],['mp','MP']])if(E[k])t.push(n+(E[k]>0?'+':'')+Math.round(E[k]*100)+'%');return t.join(' ');}
 // 2の derived を 上書き：職業の 倍率と レベルの 伸びの かわりに、装備で きめる
 function derived(m){
-  const p=passives(m),L=m.lv;let atk=5,def=3,mag=5,spd=6,hpP=0,mpP=0;
+  const p=passives(m),L=m.lv,B=m.bon||{};let atk=5+(B.atk||0),def=3+(B.def||0),mag=5+(B.mag||0),spd=6+(B.spd||0),hpP=0,mpP=0;
   for(const s of ['w','a','x']){const E=EQUIP[m.eq&&m.eq[s]];if(!E)continue;atk+=E.atk||0;def+=E.def||0;mag+=E.mag||0;spd+=E.spd||0;hpP+=E.hp||0;mpP+=E.mp||0;}
   hpP=Math.max(-.4,hpP);mpP=Math.max(-.5,mpP);
-  const d={maxhp:Math.max(1,Math.floor(baseHp(L)*(1+hpP)*(1+(p.hp||0)))),maxmp:Math.max(0,Math.floor(baseMp(L)*(1+mpP)*(1+(p.mp||0)))),
+  const d={maxhp:Math.max(1,Math.floor(baseHp(L)*(m.gh||1)*(1+hpP)*(1+(p.hp||0)))),maxmp:Math.max(0,Math.floor(baseMp(L)*(m.gm||1)*(1+mpP)*(1+(p.mp||0)))),
     atk:Math.max(1,Math.floor(atk*(1+(p.atk||0)))),def:Math.max(0,Math.floor(def*(1+(p.def||0)))),mag:Math.max(1,Math.floor(mag*(1+(p.mag||0)))),spd:Math.max(1,Math.floor(spd*(1+(p.spd||0))))};
   d.p=p;return d;
 }
@@ -81,49 +81,60 @@ function recordHarvest(c,n,rk){
   return got;
 }
 
-// ---- なかま ----
-const PARTY_NAMES=['ポテ','ミノリ','ナエ'];
-function newParty(){return PARTY_NAMES.map((n,i)=>{const m=newMember('farm',n);m.eq={w:i===1?'s1':'w0',a:'a0',x:null};m.slots=[];const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;return m;});}
+// ---- なかま：主人公 1匹＋村人から 2匹。レベルは みんな 共通（食べた 経験値の 合計で きまる）----
+const HERO_NAME='ポテ';
+function newHero(name){const m=newMember('farm',name||HERO_NAME);Object.assign(m,{id:'hero',hero:1,gh:1,gm:1,bon:{}});m.eq={w:'w0',a:'a0',x:null};m.slots=[];m.lv=1;const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;return m;}
+const vilOf=id=>(G.vil||[]).find(v=>v.id===id);
+const canJoin=v=>v&&!v.away&&v.cond!=='hurt';
+// G.party は 保存しない（主人公と えらんだ 村人から その場で つくる）
+function bindParty(g){
+  if(Array.isArray(g.party)){if(!g.hero)g.hero=g.party[0];delete g.party;}
+  Object.defineProperty(g,'party',{configurable:true,enumerable:false,get(){return [g.hero].concat((g.pids||[]).map(vilOf).filter(canJoin)).slice(0,3);}});
+}
+const allChars=()=>[G.hero].concat(G.vil||[]);
 // 経験値から レベルを 合わせる。上がったら その ぶん HP・MP も ふえる
 function syncLevels(){
   const L=lvFromExp(G.exp||0);let up=false;
-  for(const m of G.party){if(m.lv!==L){const before=derived(m);m.lv=L;const after=derived(m);m.hp=Math.max(1,Math.min(after.maxhp,m.hp+(after.maxhp-before.maxhp)));m.mp=Math.min(after.maxmp,m.mp+(after.maxmp-before.maxmp));up=true;}}
+  for(const m of allChars()){if(m.lv!==L){const before=derived(m);m.lv=L;const after=derived(m);m.hp=Math.max(1,Math.min(after.maxhp,m.hp+(after.maxhp-before.maxhp)));m.mp=Math.min(after.maxmp,m.mp+(after.maxmp-before.maxmp));up=true;}}
   return up?L:0;
 }
-function healAll(){for(const m of G.party){const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;}}
-// スキル枠：3から はじまり、大きな 村の 発展で 3つずつ ふえる（最大12）
-const slotMax=()=>G.slotMax||3;
-// ---- 村人：一匹ずつ 性格・好物・見た目が ちがう。レベルは それぞれ 食べた ぶんで 上がる ----
-const TRAITS={
-  sekkachi:{n:'せっかち',d:'どんどん 先へ 進む。戦う 回数と ひろいものが 多いが、けがも 多い。'},
-  shincho:{n:'しんちょう',d:'あぶないと 思ったら すぐ 引き返す。けがは 少ないが、奥まで 行きにくい。'},
-  nonbiri:{n:'のんびり',d:'ゆっくり 進む。戦う 回数は 少なめで、野営で よく 回復する。'},
-  monoshiri:{n:'ものしり',d:'かべの 字や たなを よく 見る。記録や ざいりょうを 見つけやすい。'},
-  kuishinbo:{n:'くいしんぼう',d:'食料を 2倍 食べる。そのぶん 経験値も 2倍 入って よく 育つ。'},
-  hoko:{n:'ほうこうおんち',d:'よく 道に まよう。遠まわりで 日数が のびるが、思わぬ ものを 見つける。'},
-};
-const VIL_DEFS=[
-  {id:'donta',n:'ドンタ',look:'kar',trait:'sekkachi',fav:'corn',lv:5,join:0},
-  {id:'mogu',n:'モグ',look:'war',trait:'shincho',fav:'potato',lv:5,join:0},
-  {id:'pipi',n:'ピピ',look:'pri',trait:'nonbiri',fav:'strawberry',lv:4,join:0},
-  {id:'kurumi',n:'クルミ',look:'mag',trait:'monoshiri',fav:'edamame',lv:6,join:1},
-  {id:'gabu',n:'ガブ',look:'sin',trait:'kuishinbo',fav:'pumpkin',lv:8,join:2},
-  {id:'nono',n:'ノノ',look:'poi',trait:'hoko',fav:'tomato',lv:8,join:2},
-];
-const VIL_SLOTS=2;
-// 村が 発展すると 住人が ふえる
-function joinVillagers(){G.vil=G.vil||[];const out=[];for(const D of VIL_DEFS){if(D.join>(G.dev||0)||G.vil.some(v=>v.id===D.id))continue;G.vil.push(newVillager(D));out.push(D.n);}return out;}
-function newVillager(D){const m=newMember('farm',D.n);Object.assign(m,{vil:1,id:D.id,look:D.look,trait:D.trait,fav:D.fav,cond:'ok',rest:0,away:null,xp:expForLv(D.lv),diary:''});
-  m.lv=lvFromExp(m.xp);m.eq={w:'w0',a:'a0',x:null};m.slots=[];const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;return m;}
-const allChars=()=>G.party.concat(G.vil||[]);
-const slotCap=m=>m.vil?VIL_SLOTS:slotMax();
-function syncChar(m){const L=lvFromExp(m.vil?m.xp:(G.exp||0));if(m.lv===L)return 0;const b=derived(m);m.lv=L;const a=derived(m);m.hp=Math.max(1,Math.min(a.maxhp,m.hp+(a.maxhp-b.maxhp)));m.mp=Math.min(a.maxmp,m.mp+(a.maxmp-b.maxmp));return L;}
 function fullHeal(m){const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;}
-
-// 1つの スキルは 村ぜんたいで 1匹だけ（主人公も 村人も）
+function healAll(){for(const m of G.party)fullHeal(m);}
+// スキル枠：1匹 2つから。章の ボスを 止めると みんな 1つずつ ふえる
+const slotMax=()=>G.slotMax||2;
+const slotCap=()=>slotMax();
+// ユニーク（特徴的な スキル）は 村で 1匹だけ。ほかは 何匹でも つけられる
+const UNIQUE=new Set(['healall','revive','fire','bolt','quake','mamoriInori','genkiSong','crack']);
 function setSkill(m,k,on){
-  if(typeof m==='number')m=G.party[m];
-  for(const c of allChars())c.slots=c.slots.filter(x=>x!==k);
+  if(on&&UNIQUE.has(k))for(const c of allChars())c.slots=c.slots.filter(x=>x!==k);
+  m.slots=m.slots.filter(x=>x!==k);
   if(on){if(m.slots.length>=slotCap(m))return false;m.slots.push(k);}
   return true;
 }
+// ---- 村人：性格・好物・見た目・HPと MPの 伸びが ちがう ----
+const TRAITS={
+  sekkachi:{n:'せっかち',d:'遠征では どんどん 先へ 進む。戦う 回数と ひろいものが 多いが、けがも 多い。'},
+  shincho:{n:'しんちょう',d:'遠征では あぶないと 思ったら すぐ 引き返す。けがは 少ないが、奥まで 行きにくい。'},
+  nonbiri:{n:'のんびり',d:'遠征では ゆっくり 進む。戦う 回数は 少なめで、野営で よく 回復する。'},
+  monoshiri:{n:'ものしり',d:'遠征では かべの 字や たなを よく 見る。記録や ざいりょうを 見つけやすい。'},
+  kuishinbo:{n:'くいしんぼう',d:'遠征では 食料を 2倍 食べる。食べた ぶんは みんなの 経験値に なる。'},
+  hoko:{n:'ほうこうおんち',d:'遠征では よく 道に まよう。日数が のびるが、思わぬ ものを 見つける。'},
+};
+// gh・gm：HP・MPの 伸び（主人公は 1）。HPが ひくい 子は ほかが 強い
+const VIL_DEFS=[
+  {id:'donta',n:'ドンタ',look:'kar',trait:'sekkachi',fav:'corn',gh:1.1,gm:.8,bon:{atk:2,spd:1},join:0},
+  {id:'mogu',n:'モグ',look:'war',trait:'shincho',fav:'potato',gh:1.25,gm:.75,bon:{def:2},join:0},
+  {id:'pipi',n:'ピピ',look:'pri',trait:'nonbiri',fav:'strawberry',gh:.9,gm:1.25,bon:{mag:2},join:0},
+  {id:'kurumi',n:'クルミ',look:'mag',trait:'monoshiri',fav:'edamame',gh:.8,gm:1.25,bon:{mag:4},join:1},
+  {id:'gabu',n:'ガブ',look:'sin',trait:'kuishinbo',fav:'pumpkin',gh:1.2,gm:.9,bon:{atk:1},join:2},
+  {id:'nono',n:'ノノ',look:'poi',trait:'hoko',fav:'tomato',gh:.95,gm:1.05,bon:{spd:4},join:2},
+];
+// 村が 発展すると 住人が ふえる
+function joinVillagers(){G.vil=G.vil||[];const out=[];for(const D of VIL_DEFS){if(D.join>(G.dev||0)||G.vil.some(v=>v.id===D.id))continue;G.vil.push(newVillager(D));out.push(D.n);}return out;}
+function newVillager(D){const m=newMember('farm',D.n);Object.assign(m,{vil:1,id:D.id,look:D.look,trait:D.trait,fav:D.fav,gh:D.gh,gm:D.gm,bon:Object.assign({},D.bon),cond:'ok',rest:0,away:null});
+  m.lv=lvFromExp(G.exp||0);m.eq={w:'w0',a:'a0',x:null};m.slots=[];fullHeal(m);return m;}
+// 古い セーブの 村人を 新しい きまりに 合わせる
+function fixVillagers(){for(const v of G.vil||[]){const D=VIL_DEFS.find(d=>d.id===v.id);if(!D)continue;if(v.gh==null){v.gh=D.gh;v.gm=D.gm;v.bon=Object.assign({},D.bon);}delete v.xp;}
+  if(G.hero&&G.hero.gh==null)Object.assign(G.hero,{id:'hero',hero:1,gh:1,gm:1,bon:{}});
+  for(const c of allChars())if(c.slots.length>slotMax())c.slots.length=slotMax();}
+const growWord=k=>k>=1.2?'◎ よく のびる':k>=1.05?'○ ややのびる':k>=.95?'ふつう':k>=.85?'△ ややひくい':'▽ ひくい';

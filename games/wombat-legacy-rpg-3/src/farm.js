@@ -155,7 +155,7 @@ let G=null;
 function newPlot(){return {crop:null,age:0,m:55,hp:100,maxHp:100,q:80,fert:0,last:null,weeds:0,aphid:false,wet:0,dead:false,done:false,
   staked:false,shoots:0,r:0,stale:0,cracked:0,thinned:false,earthed:false,green:false,flower:false,flowerAge:0,nextFlower:5,poll:null};}
 function farmNewGame(){
-  const g={day:1,wx:'sun',fc:'cloud',temp:7,ftemp:8,party:newParty(),inv:{herb:3},owned:{},skills:{},harv:{},slotMax:3,dev:0,ruins:{},seeds:{potato:1,radish:1},mat:0,ask:false,plots:[],basket:{},lots:[],won:0,exp:0,demand:{},app:{},today:{exp:0,groups:[]},compost:1,seen:{},zukan:{},learned:{},intro:false,reduce:false,snd:true};
+  const g={day:1,wx:'sun',fc:'cloud',temp:7,ftemp:8,hero:newHero(),pids:['donta','mogu'],inv:{herb:3},owned:{},skills:{},harv:{},slotMax:2,slv:1,dev:0,ruins:{},seeds:{potato:1,radish:1},mat:0,ask:false,plots:[],basket:{},lots:[],won:0,exp:0,demand:{},app:{},today:{exp:0,groups:[]},compost:1,seen:{},zukan:{},learned:{},intro:false,reduce:false,snd:true};
   for(let i=0;i<6;i++)g.plots.push(newPlot());
   // 序章のなごり：毒草の下から出てきた芋を植えた畑
   plant(g.plots[0],'potato',true);g.plots[0].age=1;g.plots[0].hist[0].d=1;
@@ -1118,7 +1118,7 @@ function menu(){
   m.q('[data-all]').onchange=e=>{G.allSeeds=e.target.checked;save();};
   m.q('[data-vil]').onclick=()=>{m.close();villageMenu();};m.q('[data-pty]').onclick=()=>{m.close();partyMenu();};
   m.q('[data-tl]').onclick=()=>{m.close();tipList();};m.q('[data-zk]').onclick=()=>{m.close();zukanMenu();};m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
-  m.q('[data-new]').onclick=()=>{m.close();confirmBox('はじめから やりなおしますか？','はじめから',()=>{G=farmNewGame();G.intro=true;G.learned={};sel=0;save();refresh();prologue(()=>help());say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。');});};
+  m.q('[data-new]').onclick=()=>{m.close();confirmBox('はじめから やりなおしますか？','はじめから',()=>{G=farmNewGame();setupG();G.intro=true;G.learned={};sel=0;save();refresh();startStory();say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。');});};
   m.q('[data-y]').onclick=m.close;
 }
 $('bNight').onclick=()=>{if(busy()||night||cutOpen||harvestQ.length)return;sfx('night');sel=sel;night={t:0,k:0,tw:0};refresh();say('おやすみなさい…');};
@@ -1350,15 +1350,23 @@ function zukanMenu(){
 }
 
 // ---------- 開始 ----------
+function setupG(){bindParty(G);G.exps=G.exps||[];G.reports=G.reports||[];joinVillagers();fixVillagers();if(!G.pids)G.pids=['donta','mogu'];syncLevels();}
+function startStory(){nameBox(G.hero,'主人公の 名前',()=>{save();prologue(()=>help(()=>say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。')));});}
+// 名前を つける（6文字まで）
+function nameBox(m,title,done){
+  const md=modal('<h2>✏️ '+title+'</h2><input id="nmIn" maxlength="6" value="'+m.name.replace(/"/g,'')+'" style="font:inherit;font-size:18px;width:100%;padding:8px;border:2px solid #b8a078;border-radius:8px;box-sizing:border-box"><p style="font-size:12px;color:#7a6040">6文字まで。あとから 村で かえられる。</p><div class="row"><button data-y class="go">きめる</button></div>',()=>{});
+  const inp=md.q('#nmIn');const ok=()=>{const v=inp.value.replace(/[<>&"']/g,'').trim().slice(0,6);if(v)m.name=v;md.close();done&&done();};
+  md.q('[data-y]').onclick=ok;inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok();});
+}
 function fit(){const st=$('stage');const sw=st.clientWidth,sh=st.clientHeight;H=clamp(Math.round(W*sh/sw),232,300);cv.height=H;ctx.imageSmoothingEnabled=false;layout();const s=Math.min(sw/W,sh/H);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';}
 window.addEventListener('resize',fit);try{new ResizeObserver(()=>fit()).observe($('stage'));}catch(e){}
 G=load()||farmNewGame();G.zukan=G.zukan||{};G.learned=G.learned||{};
 if(!G.lots){G.lots=[];for(const k in (G.basket||{})){const [c,r]=k.split('|');if(G.basket[k]>0)G.lots.push({c,r,n:G.basket[k],d:G.day});}G.basket={};}
 if(G.temp==null){G.temp=rollTemp(G.day,G.wx);G.ftemp=rollTemp(G.day+1,G.fc);}
-if(!G.party){G.party=newParty();}G.inv=G.inv||{herb:3};G.owned=G.owned||{};G.skills=G.skills||{};G.harv=G.harv||{};G.slotMax=G.slotMax||3;G.dev=G.dev||0;G.ruins=G.ruins||{};G.seeds=G.seeds||{potato:1,radish:1};G.mat=G.mat||0;
-G.won=G.won||0;G.exp=G.exp||0;syncLevels();G.exps=G.exps||[];G.reports=G.reports||[];joinVillagers();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
+bindParty(G);if(!G.hero)G.hero=newHero();G.inv=G.inv||{herb:3};G.owned=G.owned||{};G.skills=G.skills||{};G.harv=G.harv||{};if(!G.slv){G.slotMax=(G.slotMax||0)>=6?3:2;G.slv=1;}G.dev=G.dev||0;G.ruins=G.ruins||{};G.seeds=G.seeds||{potato:1,radish:1};G.mat=G.mat||0;
+G.won=G.won||0;G.exp=G.exp||0;setupG();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
 document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
-if(!G.intro){G.intro=true;save();prologue(()=>help(()=>say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。')));}
+if(!G.intro){G.intro=true;save();startStory();}
 else say('おかえりなさい。畑の ようすを 見に いこう。');
 requestAnimationFrame(frame);

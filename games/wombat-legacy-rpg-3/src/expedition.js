@@ -1,6 +1,6 @@
 // ---- 遠征：村人が 遺跡を 探索する。戦闘は 2の 戦闘エンジンで 自動（おまかせ）。1日ずつ 進む ----
 // 主人公が 自分で 戦うのは 要所（ボス など）だけ。遠征隊が 一番奥の とびらまで 行くと、ボスに いどめる
-const KCAL_DAY=260;             // 1匹が 1日に 食べる 量（けいけん＝kcal の めやす）
+const KCAL_DAY=260;             // 1匹が 1日に 食べる 量（kcal の めやす）。食べた ぶんは みんなの 経験値に なる
 const maxDays=R=>R.floors.length+2;
 const RECORDS={
   r1:['『温度 マイナス18度を たもつ こと』 …今は もう 冷えていない。','『芽が 出る 力は、年ごとに 弱く なる。ときどき まいて、種を とりなおす こと』','『わたしたちが いなくなっても、種は のこる』'],
@@ -79,10 +79,11 @@ function camp(ex,team,day,live){
     if(m.hp<=0){if(fedK>0){m.hp=Math.max(1,Math.round(d.maxhp*.25));ex.st[team.indexOf(m)].hurt=1;}}
     else{const k=(fedK>=1?(m.trait==='nonbiri'?.6:.4):fedK>0?.2:.05);m.hp=Math.min(d.maxhp,m.hp+Math.round(d.maxhp*k));m.mp=Math.min(d.maxmp,m.mp+Math.round(d.maxmp*k));}
     const xp=Math.round(got*(favAte?1.2:1));ex.st[team.indexOf(m)].xp+=xp;
-    if(live&&m.vil){m.xp+=xp;const L=syncChar(m);if(L)ex.lvUp.push(m.name+' Lv'+L);}
+    if(live){G.exp=(G.exp||0)+xp;}
     if(fedK<1)hungry++;
     meals.push({who:m.name,ate,fav:favAte?m.fav:null,fed:fedK});
   }
+  if(live){const L=syncLevels();if(L)ex.lvUp.push(L);}
   if(hungry)ex.foodOut++;
   day.ev.push({t:'camp',meals,hungry});
 }
