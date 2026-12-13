@@ -721,9 +721,11 @@ function ik3(root,tgt,l1,l2,h){
 function solve3(P){
   const pt=rad(P.pitch||0), yw=rad(P.yaw||0);
   const rotY=v=>[v[0]*Math.cos(yw)+v[2]*Math.sin(yw), v[1], -v[0]*Math.sin(yw)+v[2]*Math.cos(yw)];
-  const u=rotY([0,Math.cos(pt),Math.sin(pt)]), f=rotY([0,-Math.sin(pt),Math.cos(pt)]), s=V.cross(u,f); // s = 本人の左
+  const rl=rad(P.roll||0); const u0=[0,Math.cos(pt),Math.sin(pt)], f0=[0,-Math.sin(pt),Math.cos(pt)], s0=V.cross(u0,f0);
+  const u=rotY(u0), f=rotY(V.add(V.mul(f0,Math.cos(rl)),V.mul(s0,Math.sin(rl)))), s=V.cross(u,f); // s = 本人の左（roll 90 で右が下の横向き）
   const pel=P.pel, neck=V.add(pel,V.mul(u,BL.spine));
-  const hp=rad((P.pitch||0)+(P.head||0)); const hu=rotY([0,Math.cos(hp),Math.sin(hp)]), hf=rotY([0,-Math.sin(hp),Math.cos(hp)]);
+  const hp=rad((P.pitch||0)+(P.head||0)); const hu0=[0,Math.cos(hp),Math.sin(hp)], hf0=[0,-Math.sin(hp),Math.cos(hp)], hs0=V.cross(hu0,hf0);
+  const hu=rotY(hu0), hf=rotY(V.add(V.mul(hf0,Math.cos(rl)),V.mul(hs0,Math.sin(rl))));
   const head=V.add(neck,V.mul(hu,BL.neck));
   const J={pel,neck,head,nose:V.add(head,V.mul(hf,BL.head*0.95)),u,f,s};
   for(const sd of ['R','L']){ const k=sd==='L'?1:-1;
@@ -739,11 +741,11 @@ function solve3(P){
 const lerpN=(a,b,t)=>a+(b-a)*t;
 const lerpV=(a,b,t)=>a&&b?[lerpN(a[0],b[0],t),lerpN(a[1],b[1],t),lerpN(a[2],b[2],t)]:(a||b);
 function lerp3(A,B,t){ const lim=(x,y)=>({a:lerpV(x.a,y.a,t),h:lerpV(x.h,y.h,t),toe:lerpV(x.toe,y.toe,t),rel:x.rel});
-  const o={pel:lerpV(A.pel,B.pel,t),pitch:lerpN(A.pitch||0,B.pitch||0,t),yaw:lerpN(A.yaw||0,B.yaw||0,t),head:lerpN(A.head||0,B.head||0,t)};
+  const o={pel:lerpV(A.pel,B.pel,t),pitch:lerpN(A.pitch||0,B.pitch||0,t),yaw:lerpN(A.yaw||0,B.yaw||0,t),roll:lerpN(A.roll||0,B.roll||0,t),head:lerpN(A.head||0,B.head||0,t)};
   for(const sd of ['R','L']) o[sd]={leg:lim(A[sd].leg,B[sd].leg),arm:lim(A[sd].arm,B[sd].arm)}; return o; }
 // 左右を入れかえる（x を反転して R と L を交換）
 function mirror3(P){ const fx=v=>v&&[-v[0],v[1],v[2]]; const lim=x=>({a:fx(x.a),h:fx(x.h),toe:fx(x.toe),rel:x.rel});
-  return {pel:fx(P.pel),pitch:P.pitch,yaw:-(P.yaw||0),head:P.head,R:{leg:lim(P.L.leg),arm:lim(P.L.arm)},L:{leg:lim(P.R.leg),arm:lim(P.R.arm)}}; }
+  return {pel:fx(P.pel),pitch:P.pitch,yaw:-(P.yaw||0),roll:-(P.roll||0),head:P.head,R:{leg:lim(P.L.leg),arm:lim(P.L.arm)},L:{leg:lim(P.R.leg),arm:lim(P.R.arm)}}; }
 
 // ---------- 描画 ----------
 function cam(view,W,H){ const az=rad(view.az), el=rad(view.el), D=view.dist||4.2, f=Math.min(W,H*1.25)*(view.zoom||1)*1.05, t=view.target;
@@ -790,7 +792,7 @@ const ST=(o)=>Object.assign({pel:[0,.93,0],pitch:0,
   R:{leg:{a:[-.11,.08,0],h:[0,0,1]},arm:{a:[-.22,.67,.02],h:[0,0,-1]}},
   L:{leg:{a:[.11,.08,0],h:[0,0,1]},arm:{a:[.22,.67,.02],h:[0,0,-1]}}},o||{});
 const LIM=(a,h,extra)=>Object.assign({a,h},extra||{});
-const VIEW={stand:{az:-38,el:12,target:[0,.86,0],zoom:1.35,mat:[[-.5,-.6],[.5,.7]]}, floor:{az:-64,el:20,target:[0,.3,0],zoom:1.6,mat:[[-.45,-1.1],[.45,1.15]]}, supine:{az:-72,el:22,target:[0,.28,0],zoom:1.6,mat:[[-.45,-1.1],[.45,1.15]]}};
+const VIEW={prone:{az:-78,el:30,target:[0,.2,0],zoom:1.55,mat:[[-.45,-1.1],[.45,1.15]]}, side:{az:62,el:16,target:[0,.3,0],zoom:1.55,mat:[[-.45,-1.1],[.45,1.15]]}, stand:{az:-38,el:12,target:[0,.86,0],zoom:1.35,mat:[[-.5,-.6],[.5,.7]]}, floor:{az:-64,el:20,target:[0,.3,0],zoom:1.6,mat:[[-.45,-1.1],[.45,1.15]]}, supine:{az:-72,el:22,target:[0,.28,0],zoom:1.6,mat:[[-.45,-1.1],[.45,1.15]]}};
 const POSES3={
   squat:{view:'stand',A:ST({R:{leg:LIM([-.17,.08,.02],[-.3,0,1],{toe:[-.04,-.04,.12]}),arm:LIM([-.16,1.32,.5],[0,-1,0])},L:{leg:LIM([.17,.08,.02],[.3,0,1],{toe:[.04,-.04,.12]}),arm:LIM([.16,1.32,.5],[0,-1,0])}}),
                       B:ST({pel:[0,.53,-.24],pitch:38,R:{leg:LIM([-.17,.08,.02],[-.3,0,1],{toe:[-.04,-.04,.12]}),arm:LIM([-.16,1.02,.55],[0,-1,0])},L:{leg:LIM([.17,.08,.02],[.3,0,1],{toe:[.04,-.04,.12]}),arm:LIM([.16,1.02,.55],[0,-1,0])}})},
@@ -820,6 +822,21 @@ const POSES3={
                       B:{pel:[0,.26,-.08],pitch:79.5,head:-6,R:{leg:LIM([-.1,.09,-.92],[0,1,0],{toe:[0,-.09,.02]}),arm:LIM([-.13,.03,.73],[0,-1,0])},L:{leg:LIM([.1,.09,-.92],[0,1,0],{toe:[0,-.09,.02]}),arm:LIM([.13,.03,.73],[0,-1,0])}}},
   kneeplank:{view:'floor',A:{pel:[0,.25,-.05],pitch:76,head:-6,R:{leg:LIM([-.1,.12,-.72],[0,-1,0],{toe:[0,-.02,-.13]}),arm:LIM([-.13,.03,.73],[0,-1,0])},L:{leg:LIM([.1,.12,-.72],[0,-1,0],{toe:[0,-.02,-.13]}),arm:LIM([.13,.03,.73],[0,-1,0])}},
                       B:{pel:[0,.24,-.05],pitch:76.5,head:-6,R:{leg:LIM([-.1,.12,-.72],[0,-1,0],{toe:[0,-.02,-.13]}),arm:LIM([-.13,.03,.73],[0,-1,0])},L:{leg:LIM([.1,.12,-.72],[0,-1,0],{toe:[0,-.02,-.13]}),arm:LIM([.13,.03,.73],[0,-1,0])}}},
+  // 背中（うつぶせ）：Y字・T字に腕を浮かせる、スーパーマン
+  yraise:{view:'prone',A:{pel:[0,.11,-.1],pitch:90,head:0,R:{leg:LIM([-.11,.06,-.95],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([-.42,.04,1.06],[0,1,0])},L:{leg:LIM([.11,.06,-.95],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([.42,.04,1.06],[0,1,0])}},
+                       B:{pel:[0,.11,-.1],pitch:86,head:-14,R:{leg:LIM([-.11,.06,-.95],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([-.42,.3,1.02],[0,1,0])},L:{leg:LIM([.11,.06,-.95],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([.42,.3,1.02],[0,1,0])}}},
+  traise:{view:'prone',az:-25,A:{pel:[0,.11,-.1],pitch:90,head:0,R:{leg:LIM([-.11,.06,-.95],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([-.72,.04,.42],[0,1,0])},L:{leg:LIM([.11,.06,-.95],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([.72,.04,.42],[0,1,0])}},
+                       B:{pel:[0,.11,-.1],pitch:87,head:-12,R:{leg:LIM([-.11,.06,-.95],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([-.7,.3,.38],[0,1,0])},L:{leg:LIM([.11,.06,-.95],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([.7,.3,.38],[0,1,0])}}},
+  superman:{view:'prone',A:{pel:[0,.11,-.1],pitch:90,head:0,R:{leg:LIM([-.11,.06,-.95],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([-.3,.04,1.1],[0,1,0])},L:{leg:LIM([.11,.06,-.95],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([.3,.04,1.1],[0,1,0])}},
+                       B:{pel:[0,.11,-.1],pitch:84,head:-12,R:{leg:LIM([-.11,.3,-.9],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([-.3,.32,1.05],[0,1,0])},L:{leg:LIM([.11,.3,-.9],[0,1,0],{toe:[0,-.02,-.13]}),arm:LIM([.3,.32,1.05],[0,1,0])}}},
+  // 体の横（サイドプランク）：前半は右が下（roll 90）
+  sideplank:{view:'side',az:-60,A:{pel:[0,.34,-.04],pitch:76,roll:90,R:{leg:LIM([0,.07,-.88],[0,1,0],{toe:[0,-.02,.12]}),arm:LIM([0,.03,.62],[0,-1,0])},L:{leg:LIM([0,.16,-.88],[0,1,0],{toe:[0,-.02,.12]}),arm:LIM([0,.5,.05],[0,0,-1])}},
+                       B:{pel:[0,.33,-.04],pitch:76.5,roll:90,R:{leg:LIM([0,.07,-.88],[0,1,0],{toe:[0,-.02,.12]}),arm:LIM([0,.03,.62],[0,-1,0])},L:{leg:LIM([0,.16,-.88],[0,1,0],{toe:[0,-.02,.12]}),arm:LIM([0,.49,.05],[0,0,-1])}}},
+  kneeside:{view:'side',az:-60,A:{pel:[0,.33,-.02],pitch:70,roll:90,R:{leg:LIM([0,.12,-.62],[0,-1,0],{toe:[0,-.02,-.12]}),arm:LIM([0,.03,.6],[0,-1,0])},L:{leg:LIM([0,.22,-.62],[0,-1,0],{toe:[0,-.02,-.12]}),arm:LIM([0,.5,.07],[0,0,-1])}},
+                       B:{pel:[0,.32,-.02],pitch:70.5,roll:90,R:{leg:LIM([0,.12,-.62],[0,-1,0],{toe:[0,-.02,-.12]}),arm:LIM([0,.03,.6],[0,-1,0])},L:{leg:LIM([0,.22,-.62],[0,-1,0],{toe:[0,-.02,-.12]}),arm:LIM([0,.49,.07],[0,0,-1])}}},
+  // 準備運動：上体をゆっくり左右にひねる（p=0で左、1で右。腕は胸の前で組む）
+  twist:{view:'stand',fn:p=>{ const yw=-40+80*p, r=rad(yw), ry=v=>[v[0]*Math.cos(r)+v[2]*Math.sin(r),v[1],-v[0]*Math.sin(r)+v[2]*Math.cos(r)];
+    return ST({yaw:yw,R:{leg:LIM([-.13,.08,0],[0,0,1]),arm:LIM(ry([-.05,1.22,.22]),ry([-1,-.5,0]))},L:{leg:LIM([.13,.08,0],[0,0,1]),arm:LIM(ry([.05,1.18,.24]),ry([1,-.5,0]))}}); }},
   march:{view:'stand',alt:'rep',A:ST({R:{leg:LIM([-.11,.08,0],[0,0,1]),arm:LIM([-.22,.72,.06],[0,0,-1])},L:{leg:LIM([.11,.08,0],[0,0,1]),arm:LIM([.22,.72,.06],[0,0,-1])}}),
                       B:ST({R:{leg:LIM([-.1,.32,.18],[0,1,1]),arm:LIM([-.22,.76,-.15],[0,0,-1])},L:{leg:LIM([.11,.08,0],[0,0,1]),arm:LIM([.21,.85,.22],[0,-1,0])}})},
   // 整理運動：うでを横から上げて深呼吸（M＝横に広げた途中の形。体の前を通ると腕がたたまれてしまうため）
@@ -877,15 +894,32 @@ const EX={
     tips:['お尻を上げて、肩からひざまで一直線で止まる','腰をそらしすぎない','息を止めず、ふつうに呼吸を続ける']},
   kneeplank:{name:'ひざつきプランク',cat:'キープ',type:'hold',pose:'kneeplank',
     tips:['ひじを肩の真下について、ひざは床に','頭からひざまで一直線','息を止めず、ふつうに呼吸を続ける']},
+  yraise:{name:'Y字レイズ',cat:'背中',type:'rep',tempo:[2,2],pose:'yraise',down:'上げる',up:'下ろす',
+    tips:['うつぶせで、腕をY字に前へのばす','親指を上に向け、腕を床から少しうかせる','首はそらさず、目線は床']},
+  traise:{name:'T字レイズ',cat:'背中',type:'rep',tempo:[2,2],pose:'traise',down:'上げる',up:'下ろす',
+    tips:['うつぶせで、腕を横に広げてT字に','肩甲骨をよせるように、腕を少しうかせる','首はそらさず、目線は床']},
+  superman:{name:'スーパーマン',cat:'背中',type:'rep',tempo:[2,2],pose:'superman',down:'上げる',up:'下ろす',
+    tips:['うつぶせで、手と足をまっすぐのばす','手と足を同時に、床から少しうかせる','腰が痛いときは低めに。痛ければやめる']},
+  kneeside:{name:'ひざつきサイドプランク',cat:'キープ',type:'hold',pose:'kneeside',sideSwitch:true,sides:['右が下','左が下'],
+    tips:['横向きで、ひじを肩の真下につき、ひざは曲げて床に','頭からひざまで一直線。お尻を落とさない','前半は右が下、後半は左が下。息を止めない']},
+  sideplank:{name:'サイドプランク',cat:'キープ',type:'hold',pose:'sideplank',sideSwitch:true,sides:['右が下','左が下'],minD:5,
+    tips:['横向きで、ひじを肩の真下につく','頭から足まで一直線。お尻を落とさない','前半は右が下、後半は左が下。息を止めない']},
   plank:{name:'プランク',cat:'キープ',type:'hold',pose:'plank',minD:2,
     tips:['ひじを肩の真下につく','頭からかかとまで一直線（お尻を上げすぎない）','息を止めず、ふつうに呼吸を続ける']}
 };
 // 1回のメニュー：8つの枠（道具はマット1枚だけ）
 const PUSH=['quadpush','kneepush','pushup'];
-const SLOTS=[['squat','split'],PUSH,['hiplift','hinge'],['squathold','bridgehold'],['squat','split'],PUSH,['birddog','kneeup','deadbug'],['kneeplank','plank']];
+const BACK=['yraise','traise','superman'];
+// 2つ目の「押す」枠は「背中（引く筋肉）」、最後の体幹キープはプランクとサイドプランク（左右）の日替わり
+const SLOTS=[['squat','split'],PUSH,['hiplift','hinge'],['squathold','bridgehold'],['squat','split'],BACK,['birddog','kneeup','deadbug'],['kneeplank','plank','kneeside','sideplank']];
+const SIDE_SWITCH_SEC=5; // サイドプランクで左右を入れかえる時間
 const OLD_EX={chairsquat:'椅子スクワット',wallpush:'壁腕立て',deskpush:'机腕立て',wallsit:'空気椅子'};
 Object.entries(OLD_EX).forEach(([k,n])=>{ if(!EX[k]) EX[k]={name:n,old:true,type:k==='wallsit'?'hold':'rep',tempo:[2,2]}; });
-const WARM={name:'準備運動',pose:'march',sec:45,lines:['その場で足ぶみ。うでも軽くふろう','肩を大きく回そう','もう少し足ぶみ']};
+const WARM={name:'準備運動',pose:'march',sec:45,steps:[
+  {at:0,pose:'march',line:'その場で足ぶみ。うでも軽くふろう'},
+  {at:15,pose:'march',line:'足ぶみしながら、肩を大きく回そう'},
+  {at:30,pose:'twist',line:'足は動かさず、上体をゆっくり左右にひねろう'}]};
+WARM.lines=WARM.steps.map(x=>x.line);
 const COOL={name:'整理運動',sec:45,steps:[
   {at:0,pose:'reach',line:'うでを横から大きく上げて、深呼吸。下ろすときに息をはこう'},
   {at:15,pose:'quad',side:0,line:'右足首を右手で持って、太ももの前をのばそう。ふらつくときは、ひざを軽く後ろに引くだけでOK'},
@@ -893,6 +927,7 @@ const COOL={name:'整理運動',sec:45,steps:[
   {at:30,pose:'hamstr',side:0,line:'右のかかとを前に出して、お尻を引く。太ももの後ろをのばそう'},
   {at:37.5,pose:'hamstr',side:1,line:'左足に交代。ゆっくり呼吸を続けて'}]};
 const coolStep=t=>{ let k=0; COOL.steps.forEach((s,i)=>{ if(t>=s.at) k=i; }); return k; };
+const warmStep=t=>{ let k=0; WARM.steps.forEach((s,i)=>{ if(t>=s.at) k=i; }); return k; };
 // 1回の長さは約10分で固定。強くなるほどキープが伸び、そのぶん休けいが短くなる
 const SESSION_SEC=600, REST_MAX=20, REST_MIN=12, REPS=12, D_MAX=10;
 // 始めるときに選ぶ強さ（プランクが何秒できるか）
@@ -976,6 +1011,8 @@ function repsFor(){ return REPS; }
 function holdFor(d){ d=d==null?SV.d:d; d=Math.max(0,Math.min(D_MAX,d)); const h=d<=3?20+10*d/3:d<=6?30+5*(d-3):45+15*(d-6)/4; return Math.min(60,Math.round(h/5)*5); }
 // 休けい：10分から準備・整理運動と運動の時間を引いた残りを8つに分ける（12〜20秒）
 function restFor(menu){ const act=menu.reduce((a,m)=>a+blockSec(m),0); return Math.max(REST_MIN,Math.min(REST_MAX,Math.round((SESSION_SEC-WARM.sec-COOL.sec-act)/menu.length))); }
+// サイドプランクは左右それぞれ。1側あたりはキープの半分（最低15秒）
+function sideHoldFor(d){ return Math.max(15,Math.round(holdFor(d)/2/5)*5); }
 function previewLv(d){ const k=Math.floor(d); const push=PUSH.filter(id=>!(EX[id].minD>k)&&!(EX[id].maxD<k)).map(id=>EX[id].name).join('・');
   const fake=SLOTS.map(p=>EX[p[0]].type==='rep'?{id:p[0],reps:REPS}:{id:p[0],hold:holdFor(d)});
   return {hold:holdFor(d),plank:k>=2?'プランク':'ひざつきプランク',push,rest:restFor(fake)}; }
@@ -984,13 +1021,14 @@ function buildMenu(){
   const used=new Set(), d=dInt();
   return SLOTS.map(pool=>{
     let cand=pool.filter(id=>!(EX[id].minD>d)&&!(EX[id].maxD<d)&&!used.has(id));
-    if(pool.includes('kneeplank')) cand=[d>=2?'plank':'kneeplank'];
+    if(pool.includes('kneeplank')) cand=r()<0.5?[d>=2?'plank':'kneeplank']:[d>=5?'sideplank':'kneeside'];
     if(!cand.length) cand=pool.filter(id=>!(EX[id].minD>d)&&!(EX[id].maxD<d));
     const id=cand[Math.floor(r()*cand.length)]; used.add(id);
-    const e=EX[id]; return e.type==='rep'?{id,reps:repsFor()}:{id,hold:holdFor()};
+    const e=EX[id]; return e.type==='rep'?{id,reps:repsFor()}:{id,hold:e.sideSwitch?sideHoldFor():holdFor()};
   });
 }
-function blockSec(m){ const e=EX[m.id]; return e.type==='rep'?m.reps*(e.tempo[0]+e.tempo[1]):m.hold; }
+function blockSec(m){ const e=EX[m.id]; return e.type==='rep'?m.reps*(e.tempo[0]+e.tempo[1]):(e.sideSwitch?m.hold*2+SIDE_SWITCH_SEC:m.hold); }
+const amountText=m=>m.reps?m.reps+'回':(EX[m.id].sideSwitch?`左右${m.hold}秒ずつ`:m.hold+'秒キープ');
 function buildTimeline(menu,rest){ const R=rest||restFor(menu);
   const T=[{kind:'warm',dur:WARM.sec}];
   menu.forEach((m,i)=>{ T.push({kind:'rest',dur:R,next:m,idx:i}); T.push({kind:'ex',dur:blockSec(m),m,idx:i}); });
@@ -1260,7 +1298,7 @@ function preScreen(){
   const tl=buildTimeline(menu), total=tl.reduce((a,b)=>a+b.dur,0);
   const list=menu.map((m,i)=>{ const e=EX[m.id];
     return `<div class="mi"><span class="pz" data-p="${e.pose}" data-t="0.85"></span><div><div class="nm">${i+1}. ${e.name}</div>
-    <div class="small">${e.type==='rep'?`${m.reps}回${e.alt?'・左右交互':e.sideSwitch?'・左右':''}`:`${m.hold}秒キープ`}</div></div></div>`; }).join('');
+    <div class="small">${e.type==='rep'?`${m.reps}回${e.alt?'・左右交互':e.sideSwitch?'・左右':''}`:amountText(m)}</div></div></div>`; }).join('');
   const cu=chal?(EX[menu[chal.idx].id].type==='rep'?'回':'秒'):'';
   render(`${header('今日のメニュー',true)}
   <p class="muted" style="margin:0 0 6px">${slot}のトレーニング・約${Math.round(total/60)}分（休けい${restFor(menu)}秒）・強さ${Math.floor(SV.d)}${!again&&lvBonus(SV.d)?`（経験値+${lvBonus(SV.d)}）`:''}・用意するのはマット（またはタオル）1枚</p>
@@ -1364,15 +1402,18 @@ function nextBlock(skipped){
   if(b.kind==='ready'){ setMode('rest'); $('#sName').textContent='まもなくスタート'; sub.innerHTML=`<div class="sline">${wb('cheer')}<span id="sLine">いっしょにがんばろう！</span></div>`; mountWB(sub); say('準備はいい？ いくよ'); }
   else if(b.kind==='warm'||b.kind==='cool'){ const W=b.kind==='warm'?WARM:COOL; setMode('rest'); $('#sName').textContent=W.name; const l0=b.kind==='cool'?COOL.steps[0].line:W.lines[0]; sub.innerHTML=`<div class="sline">${wb(b.kind==='cool'?'happy':'')}<span id="sLine">${l0}</span></div>`; mountWB(sub); say(W.name+'。'+l0); if(b.kind==='cool') se('fanfare'); }
   else if(b.kind==='rest'){ const e=EX[b.next.id]; setMode('rest'); $('#sName').textContent='休けい　NEXT ▶ '+e.name;
-    sub.innerHTML=`<div class="nextcard"><b>${e.name}　${b.next.reps?b.next.reps+'回':b.next.hold+'秒キープ'}</b>${e.type==='rep'?`<div class="small">🔵低い音で${e.down}・🟠高い音で${e.up}${e.alt?'・左右交互':e.sideSwitch?'・途中で左右交代':''}</div>`:''}<ul class="tips">${e.tips.slice(0,b.dur<16?2:3).map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
-    say(b.dur<16?`次は、${e.name}。${b.next.reps?b.next.reps+'回':b.next.hold+'秒'}`:`休けい。次は、${e.name}。${b.next.reps?b.next.reps+'回':b.next.hold+'秒キープ'}。${e.tips[0]}`); }
+    sub.innerHTML=`<div class="nextcard"><b>${e.name}　${amountText(b.next)}</b>${e.type==='rep'?`<div class="small">🔵低い音で${e.down}・🟠高い音で${e.up}${e.alt?'・左右交互':e.sideSwitch?'・途中で左右交代':''}</div>`:''}<ul class="tips">${e.tips.slice(0,b.dur<16?2:3).map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
+    say(b.dur<16?`次は、${e.name}。${amountText(b.next)}`:`休けい。次は、${e.name}。${amountText(b.next)}。${e.tips[0]}`); }
   else { const e=EX[b.m.id]; $('#sName').textContent=e.name; setMode(e.type==='hold'?'hold':'down');
     sub.innerHTML=`<div class="sline">${wb('cheer')}<span id="sLine">${e.type==='hold'?e.tips[2]:e.tips[0]}</span></div>`; mountWB(sub); se('go'); buzz(120);
     setTimeout(()=>setMood($('#sSub'),''),2500);
-    if(e.type==='hold') say('スタート。呼吸を止めずに。'); }
+    if(e.type==='hold') say(e.sideSwitch?'右が下から。スタート。呼吸を止めずに。':'スタート。呼吸を止めずに。'); }
 }
 function logBlock(b,sec){ sec=Math.max(0,Math.min(b.dur,sec)); const L=RUN.log;
-  if(b.kind==='ex'){ const e=EX[b.m.id]; L.active+=sec; L.move+=sec;
+  if(b.kind==='ex'){ const e=EX[b.m.id];
+    if(e.type==='hold'&&e.sideSwitch){ const ps=b.m.hold, a=Math.min(sec,ps), c=Math.max(0,Math.min(sec-ps-SIDE_SWITCH_SEC,ps)); // 入れかえの時間は数えない
+      L.active+=a+c; L.move+=sec; L.holds[b.m.id]=(L.holds[b.m.id]||0)+Math.floor(a+c); L.holdMax=L.holdMax||{}; L.holdMax[b.m.id]=Math.max(L.holdMax[b.m.id]||0,Math.floor(Math.max(a,c))); return; }
+    L.active+=sec; L.move+=sec;
     if(e.type==='rep'){ const n=Math.floor(sec/(e.tempo[0]+e.tempo[1])+0.001); L.reps[b.m.id]=(L.reps[b.m.id]||0)+n; }
     else { L.holds[b.m.id]=(L.holds[b.m.id]||0)+Math.floor(sec); L.holdMax=L.holdMax||{}; L.holdMax[b.m.id]=Math.max(L.holdMax[b.m.id]||0,Math.floor(sec)); } }
   else if(b.kind==='warm'||b.kind==='cool') L.move+=sec;
@@ -1387,8 +1428,8 @@ function tick(){
     if(c>0&&once('r'+c)){ se('tick'); buzz(30); if(voice) say(String(c)); } if(c<=0&&once('rgo')) se('go'); }
   else if(b.kind==='warm'||b.kind==='cool'){
     if(b.kind==='cool'){ const k=coolStep(t); if(k>0&&once('l'+k)){ const L=COOL.steps[k].line; $('#sLine').textContent=L; say(L); } }
-    else { const W=WARM, li=Math.min(W.lines.length-1,Math.floor(t/(b.dur/W.lines.length))); if(once('l'+li)&&li>0){ $('#sLine').textContent=W.lines[li]; say(W.lines[li]); } }
-    if(b.kind==='warm'&&Math.floor(t)!==RUN.last.sec){ RUN.last.sec=Math.floor(t); if(left>3) tone(RUN.last.sec%2?660:440,0.05,'square',0.12); }
+    else { const k=warmStep(t); if(k>0&&once('l'+k)){ const L=WARM.steps[k].line; $('#sLine').textContent=L; say(L); } }
+    if(b.kind==='warm'&&warmStep(t)<2&&Math.floor(t)!==RUN.last.sec){ RUN.last.sec=Math.floor(t); if(left>3) tone(RUN.last.sec%2?660:440,0.05,'square',0.12); }
     setNum(Math.ceil(left),'秒',left/b.dur); ph.textContent=''; ph.className='phase';
     if(left<=3&&left>0&&once('c'+Math.ceil(left))) se('tick');
   } else if(b.kind==='rest'){ const e=EX[b.next.id];
@@ -1410,6 +1451,16 @@ function tick(){
         setNum(done,`/ ${n}回`,(t/per)/n); setMode(phs);
         ph.textContent=(phs==='down'?'🔵 ':'🟠 ')+(phs==='down'?e.down:e.up); ph.className='phase '+phs;
       }
+    } else if(e.sideSwitch){ // サイドプランク：右→（入れかえ）→左
+      const ps=b.m.hold, sw=SIDE_SWITCH_SEC; let seg,sl,sd; if(t<ps){ seg=0; sl=ps-t; sd=ps; } else if(t<ps+sw){ seg='sw'; sl=ps+sw-t; sd=sw; } else { seg=1; sl=b.dur-t; sd=ps; }
+      const sc=Math.ceil(sl); ph.className='phase';
+      if(seg==='sw'){ setMode('rest'); setNum(sc,'秒 入れかえ',sl/sd); ph.textContent='反対側へ';
+        if(once('sw')){ se('end'); buzz([60,40,60]); say('反対側。左が下に'); $('#sLine').textContent='体の向きを変えて、左が下に'; }
+        if(sl<=3&&sl>0&&once('swc'+sc)) se('tick'); }
+      else { setMode('hold'); setNum(sc,'秒 キープ',sl/sd); ph.textContent='キープ（'+e.sides[seg]+'）';
+        if(seg===1&&once('go2')){ se('go'); buzz(120); }
+        if(voice){ if(sl<=10.05&&sl>9.8&&sd>15&&once('t10'+seg)) say('あと10秒'); if(sl<=3&&sl>0&&once('c'+seg+sc)){ se('tick'); buzz(30); say(String(sc)); } }
+        else if(sl<=3&&sl>0&&once('c'+seg+sc)){ se('tick'); buzz(30); } }
     } else {
       const sc=Math.ceil(left); setNum(sc,'秒 キープ',left/b.dur); ph.textContent='キープ'; ph.className='phase';
       if(voice){ if(b.dur>=30&&Math.abs(t-b.dur/2)<0.1&&once('half')) say('半分。呼吸を続けて');
@@ -1430,7 +1481,9 @@ function loopDraw(){ if(!RUN) return; RUN.raf=requestAnimationFrame(loopDraw); c
   const t=blockT(); let id, p=0, side=0, lab='';
   const ease=x=>0.5-0.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
   if(b.kind==='ready'){ id='march'; p=0; }
-  else if(b.kind==='warm'){ id='march'; const k=Math.floor(t/0.5); const x=(t%0.5)/0.5; p=ease(x<.5?x*2:2-x*2); side=k%2; }
+  else if(b.kind==='warm'){ const S=WARM.steps[warmStep(t)];
+    if(S.pose==='twist'){ id='twist'; const tt=t-S.at; p=0.5+0.5*Math.sin(tt*Math.PI/2.5); } // 5秒で左右1往復
+    else { id='march'; const k=Math.floor(t/0.5); const x=(t%0.5)/0.5; p=ease(x<.5?x*2:2-x*2); side=k%2; } }
   else if(b.kind==='cool'){ const k=coolStep(t), S=COOL.steps[k], tt=t-S.at; id=S.pose; side=S.side||0;
     if(id==='reach'){ const c=tt%7.5; p=c<3.5?ease(c/3.5):c<4?1:1-ease((c-4)/3.5); } // 3.5秒で上げて、3.5秒で下ろす
     else { p=ease(Math.min(1,tt/1.5)); const nx=COOL.steps[k+1]; const end=nx?nx.at:b.dur; if(end-t<1) p=ease(Math.max(0,end-t)); // のばして止める→最後に戻す
@@ -1440,7 +1493,7 @@ function loopDraw(){ if(!RUN) return; RUN.raf=requestAnimationFrame(loopDraw); c
       p=x<e.tempo[0]?ease(x/e.tempo[0]):1-ease((x-e.tempo[0])/e.tempo[1]); if(b.kind==='rest'&&t<da) p=0;
       side=b.kind==='rest'?(e.alt?i%2:0):sideOf(e,Math.min(i,m.reps-1),m.reps);
       if(e.sides) lab=e.sides[side]; }
-    else p=(Math.sin(t*Math.PI)+1)/2; }
+    else { p=(Math.sin(t*Math.PI)+1)/2; if(e.sideSwitch){ side=(b.kind==='ex'&&t>=m.hold+SIDE_SWITCH_SEC/2)?1:0; lab=e.sides[side]; } } }
   const sd=$('#sSide'); if(sd){ sd.textContent=lab; sd.className='side'+(lab?(side?' l':' r'):''); }
   drawPose(cv,id,p,side,AZ);
 }
