@@ -56,11 +56,7 @@ function prologue(done){
     // 毒草（ジャガイモの 株）。抜くと 根に 芋が ついたまま 飛んで、地面に ころがる
     if(ST.plant){let ox=PX,oy=PY,rot=0;const sh=ST.pullT&&now-ST.pullT<250?Math.round(Math.sin(now/25)*2):0,lift=Math.min(ST.pulls,2)*2;
       if(ST.flyT>0){const k=Math.min(1,(now-ST.flyT)/700);ox=PX+k*40;oy=PY-Math.sin(k*Math.PI)*40+k*16;rot=k*1.4;if(k>=1){ST.plant=0;ST.pots=[[150,128],[162,132],[174,127],[186,131]];}}
-      x.save();x.translate(ox+sh,oy-lift);x.rotate(rot);
-      for(let k=0;k<7;k++){const bx=-16+k*5;R(bx,-22+(k%3)*4,1,20,'#3a6a2a');x.fillStyle=k%2?'#4f8a3a':'#3f7a30';x.beginPath();x.ellipse(bx+2,-24+(k%3)*4,5,3,0,0,7);x.fill();}
-      R(-12,-30,2,2,'#f4f0ff');R(-2,-34,2,2,'#f4f0ff');R(10,-31,2,2,'#f4f0ff');
-      if(ST.flyT>0||ST.pulls>=2){R(-1,-2,2,8,'#c8a878');for(const [a,b] of [[-8,6],[-2,9],[4,6],[9,9]])x.drawImage(pot,0,0,20,20,a-6,b-4,12,12);}
-      x.restore();}
+      pullPlant(x,pot,'potato',{ox:ox+sh,oy:oy-lift,rot,roots:ST.flyT>0||ST.pulls>=2});}
     for(const [a,b] of ST.pots)x.drawImage(pot,0,0,20,20,a-8,b-8,16,16);
     // 料理
     if(ST.step){const cx=140,cy=100;

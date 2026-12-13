@@ -7,6 +7,20 @@
 const HV_KIND={potato:'dig',radish:'dig',satsuma:'dig',edamame:'dig',tomato:'pick',cucumber:'pick',eggplant:'pick',shishito:'pick',strawberry:'pick',melon:'big',pumpkin:'big',corn:'corn'};
 const HV_LEAF={potato:['#3f7a30','#5a9a3e'],radish:['#4f9a36','#7ac04a'],satsuma:['#3a6a2a','#6a3a4a'],edamame:['#4a8a32','#8ac060'],tomato:['#3a7a2a','#5aa83a'],
   cucumber:['#2f6a2a','#4f9a36'],eggplant:['#3a6a3a','#5a4a6a'],shishito:['#3a7a2a','#6ac040'],strawberry:['#2f7a2a','#4f9a36'],melon:['#3a7a2a','#5a9a3e'],pumpkin:['#3a6a2a','#5a8a3a'],corn:['#5a8a2a','#c8b850']};
+// ---- ぬく 作物の 株（序章の 毒草＝ジャガイモと 同じ 絵。src/story.js でも 使う）----
+// x: 2D コンテキスト、ic: 作物の アイコン、o: {ox,oy,rot,roots（根が 見える）,skip（かごへ とんだ 数）}
+const PULL_HANG={potato:[[-8,6],[-2,9],[4,6],[9,9]],radish:[[0,8]],satsuma:[[-7,7],[1,10],[8,7]],edamame:[[-10,-14],[-4,-20],[4,-16],[10,-12]]};
+function pullPlant(x,ic,crop,o){
+  const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h));};
+  const L=crop==='potato'?['#4f8a3a','#3f7a30']:(HV_LEAF[crop]||HV_LEAF.potato).slice().reverse();
+  x.save();x.translate(o.ox,o.oy);if(o.rot)x.rotate(o.rot);
+  for(let k=0;k<7;k++){const bx=-16+k*5;R(bx,-22+(k%3)*4,1,20,'#3a6a2a');x.fillStyle=k%2?L[0]:L[1];x.beginPath();x.ellipse(bx+2,-24+(k%3)*4,5,3,0,0,7);x.fill();}
+  if(crop==='potato'){R(-12,-30,2,2,'#f4f0ff');R(-2,-34,2,2,'#f4f0ff');R(10,-31,2,2,'#f4f0ff');}
+  if(crop==='edamame')PULL_HANG.edamame.forEach(([a,b],k)=>{if(k<(o.skip||0))return;x.drawImage(ic,0,0,20,20,a-5,b-4,10,10);});
+  if(o.roots){R(-1,-2,2,8,'#c8a878');const sz=crop==='radish'?18:12;
+    if(crop!=='edamame')(PULL_HANG[crop]||PULL_HANG.potato).forEach(([a,b],k)=>{if(k<(o.skip||0))return;x.drawImage(ic,0,0,20,20,a-sz/2,b-sz/3,sz,sz);});}
+  x.restore();
+}
 const HV_SAY={dig:'すぽん！',pick:'ぽん！',big:'よいしょ！',corn:'ぽきっ！'};
 function harvestScene(h){return new Promise(res=>{
   const kind=HV_KIND[h.crop]||'dig',LF=HV_LEAF[h.crop]||HV_LEAF.potato;
@@ -21,11 +35,19 @@ function harvestScene(h){return new Promise(res=>{
   const N=Math.max(1,Math.min(kind==='big'?1:kind==='corn'?2:6,h.n));
   const GY=84,PX=104; // 地面の 高さ、株の 位置
   const WS=sprite({},'side'),WW=WS.width,WH=WS.height; // ウォンバットの 大きさ
-  const T_END={dig:2.5,pick:1.2+N*.32,big:2.7,corn:2.2}[kind];
+  const DG={pulls:0,pullT:0,popT:0};
+  const T_END={dig:99,pick:1.2+N*.32,big:2.7,corn:2.2}[kind];
   const t0=performance.now();let done=false,said=-1,last=-1;
   const beat=(k,fn)=>{if(last<k){last=k;fn();}};
   const finish=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>{el.remove();res();},180);};
-  el.onclick=()=>{sfx('tap');finish();};
+  if(kind==='dig'){
+    const tap=el.querySelector('.ci-tap');tap.outerHTML='<div class="hv-btns"><button class="go" data-p>ひっぱる（あと 3回）</button><button data-s>とばす</button></div>';
+    const bp=el.querySelector('[data-p]');
+    bp.onclick=e=>{e.stopPropagation();if(DG.popT||DG.pulls>=3)return;DG.pulls++;DG.pullT=performance.now();sfx('dig');puff(PX,GY,6);
+      if(DG.pulls<3)bp.textContent='ひっぱる（あと '+(3-DG.pulls)+'回）';
+      else{bp.disabled=true;bp.textContent='…！';setTimeout(()=>{DG.popT=performance.now();sfx('harvest');puff(PX,GY,16,'#8a6a4a');},250);}};
+    el.querySelector('[data-s]').onclick=e=>{e.stopPropagation();sfx('tap');finish();};
+  }else el.onclick=()=>{sfx('tap');finish();};
   // ---- 絵の 部品 ----
   const bg=t=>{for(let y=0;y<GY;y++){x.fillStyle=mix('#9fd4f0','#eef6f2',y/GY);x.fillRect(0,y,160,1);}
     for(let X=0;X<160;X++){const hh=66+Math.round(Math.sin(X*.05+.6)*4);R(X,hh,1,GY-hh,'#8aac6a');}
@@ -44,26 +66,22 @@ function harvestScene(h){return new Promise(res=>{
   const toBasket=(k,sx,sy,t)=>{const d=clamp(t,0,1),tx=16+(k%3)*6,ty=GY-16-Math.floor(k/3)*3;return [sx+(tx-sx)*d,sy+(ty-sy)*d-Math.sin(d*Math.PI)*26];};
   // ---- 場面ごと ----
   const scene={
+    // ぬく：序章と 同じく「ひっぱる」を 3回 おす
     dig(t){
-      const pulls=clamp(Math.floor((t-.5)/.32),0,3),up=t>1.5;
-      const tug=t>.5&&t<1.5?Math.max(0,Math.sin(((t-.5)%.32)/.32*Math.PI)):0;
-      if(t>.5&&t<1.5)beat(pulls,()=>{sfx('dig');puff(PX,GY,6);});
-      // 株
-      let py=GY-pulls*1.5-tug*2,rot=0,px=PX;
-      if(up){const k=clamp((t-1.5)/.45,0,1);px=PX-k*22;py=GY-Math.sin(k*Math.PI*.8)*46-k*8;rot=-k*.7;beat(10,()=>{sfx('harvest');puff(PX,GY,16,'#8a6a4a');said=t;});}
+      const now=performance.now(),tug=DG.pullT&&now-DG.pullT<250?Math.sin((now-DG.pullT)/250*Math.PI):0;
+      let px=PX,py=GY-Math.min(DG.pulls,2)*2,rot=0,sh=tug?Math.round(Math.sin(now/25)*2):0;
+      const up=DG.popT>0,k=up?clamp((now-DG.popT)/450,0,1):0,fall=up?clamp((now-DG.popT-450)/500,0,1):0;
+      if(up){px=PX-k*22;py=GY-Math.sin(k*Math.PI*.8)*46-k*8;rot=-k*.7;sh=0;}
       if(!up)R(PX-12,GY-1,24,3,'#5e3e24');
-      // ウォンバット：ひっぱると うしろへ たおれぎみ（株より 先に かいて、ぬけた 株が 手前に 見えるように）
-      const wx=Math.min(PX-WW/2-4,30+t*90)-tug*3-(up?clamp((t-1.5)/.2,0,1)*4:0);
-      womb(wx,t<.5?{walk:true,wp:Math.floor(t*8)%2}:up?{eye:'happy'}:{eye:'strain'},Math.round(tug*3));
-      x.save();x.translate(px,py);x.rotate(rot);leaves(0,0,1.1,Math.sin(t*14)*tug*.2);
-      // 根と 実（ひっぱるほど 見えてくる）
-      const show=up?1:pulls/4;R(-1,0,2,6+show*4,'#c8a878');const big=h.crop==='radish'?1.2:.75;
-      const fall=up?clamp((t-1.95)/.5,0,1):0;
-      const hang=h.crop==='radish'?[[0,9]]:h.crop==='edamame'?[[-6,-6],[5,-9],[-2,-12],[7,-4]]:h.crop==='satsuma'?[[-7,10],[2,12],[9,9]]:[[-8,9],[-2,12],[5,9],[10,12]];
-      if(show>0)hang.forEach(([a,b],k)=>{if(fall>0&&k<N)return;x.globalAlpha=up?1:Math.min(1,show*1.4);crop(a,b,big,0);x.globalAlpha=1;});
-      x.restore();
-      if(fall>0)for(let k=0;k<N;k++){const [a,b]=toBasket(k,px,py+8,fall-k*.04);crop(a,b,.55,fall*4);}
-      word(t,said>0?1.2-(t-said)*1.4:0);},
+      const wx=Math.min(PX-WW/2-4,30+t*90)-tug*3-(up?Math.min(1,k*3)*4:0);
+      womb(wx,t<.5?{walk:true,wp:Math.floor(t*8)%2}:up?{eye:'happy'}:DG.pulls?{eye:'strain'}:{},Math.round(tug*3));
+      const nh=(PULL_HANG[h.crop]||PULL_HANG.potato).length,gone=fall>0?Math.min(nh,Math.ceil(fall*nh*1.5)):0;
+      // ぬけた 株は 実を おとしたあと、うしろへ ぽいっと なげて きえる
+      if(fall>0){py+=fall*fall*30;px+=fall*30;rot-=fall*1.2;}
+      x.globalAlpha=1-fall*fall;pullPlant(x,ic,h.crop,{ox:px+sh,oy:py,rot,roots:up||DG.pulls>=2,skip:gone});x.globalAlpha=1;
+      if(fall>0)for(let j=0;j<N;j++){const f=clamp(fall*1.3-j*.06,0,1);if(f<=0)continue;const [a,b]=toBasket(j,px,py+6,f);crop(a,b,.55,f*4);}
+      word(t,up?1.2-(now-DG.popT)/700:0);
+      if(up&&now-DG.popT>1250)finish();},
     pick(t){
       // 支柱と 株
       R(PX+10,GY-46,2,46,'#a8783a');x.strokeStyle=LF[0];x.lineWidth=2;x.beginPath();x.moveTo(PX,GY);x.quadraticCurveTo(PX+6,GY-24,PX+4,GY-44);x.stroke();
