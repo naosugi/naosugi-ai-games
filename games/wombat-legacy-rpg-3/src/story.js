@@ -81,7 +81,7 @@ function prologue(done){
   const btns=el.querySelector('#stBtns');
   const btn=(label,fn,cls)=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=()=>{sfx('tap');fn(b);};btns.appendChild(b);return b;};
   const next=()=>{i++;show();};
-  const firstMeal=()=>{if(G.skills&&G.skills.guard)return G.hero.lv;const before=G.hero.lv;G.exp=(G.exp||0)+expOf('potato')*4;syncLevels();G.skills=G.skills||{};G.skills.guard=1;if(!G.hero.slots.includes('guard'))G.hero.slots.push('guard');save();return before;};
+  const firstMeal=()=>{if(G.skills&&G.skills.guard)return G.hero.lv;const before=G.hero.lv;feedAll(expOf('potato')*4);G.skills=G.skills||{};G.skills.guard=1;if(!G.hero.slots.includes('guard'))G.hero.slots.push('guard');save();return before;};
   const show=()=>{const s=S[i];el.querySelector('#stWho').textContent=s.who;el.querySelector('#stTxt').textContent=s.t;t0=performance.now();btns.innerHTML='';
     el.querySelector('#stBox').style.visibility=s.t?'':'hidden';
     if(s.f)s.f();

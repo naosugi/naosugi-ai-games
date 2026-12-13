@@ -64,33 +64,33 @@ function departMenu(){
     h+='<div class="fc'+(done?' on':'')+'"><div class="fct">'+(R.sub?'⛏':'🏛')+' <b>'+R.n+'</b> '+(done?'<em class="tag">止めた</em>':'')+'</div><small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
       '<div class="lb">'+(sc&&!done?'<button data-dr="'+id+'"'+dis+'>🚪 とびらへ 直行</button>':'')+(sh!=null&&sh<=deep&&!sc?'<button data-sh="'+id+'"'+dis+'>🔑 '+(sh+1)+'階から</button>':'')+'<button data-go="'+id+'"'+dis+'>1階から</button><button data-kn="'+id+'">📖</button></div></div>';}
   h+='<div class="row"><button data-vil>🏘 村へ</button><button data-n>やめる</button></div>';
-  const m=modal(h);m.q('[data-n]').onclick=m.close;m.q('[data-vil]').onclick=()=>{m.close();villageMenu();};
+  const m=modal(h);m.q('[data-n]').onclick=m.close;m.q('[data-vil]').onclick=()=>{m.close();goVillage();};
   m.bg.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{m.close();startRuin(b.dataset.go);});
   m.bg.querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{m.close();startRuin(b.dataset.dr,'door');});
   m.bg.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{m.close();startRuin(b.dataset.sh,'short');});
   m.bg.querySelectorAll('[data-kn]').forEach(b=>b.onclick=()=>{m.close();const k=modal(ruinKnown(b.dataset.kn)+'<div class="row"><button data-n>もどる</button></div>');k.q('[data-n]').onclick=()=>{k.close();departMenu();};});
 }
 
-// ---- 戦闘：2の 戦闘画面（battle.js の BT）で 戦う ----
-async function battle(enemies,opt){
-  const R=RUINS[DG.ruin];
-  for(const e of enemies)if(e.id&&!e.robot){G.seenE=G.seenE||{};G.seenE[e.id]=1;}
-  const r=await BT.fight({party:G.party,inv:G.inv,enemies,ruin:DG.ruin,title:R.n+'　'+(DG.fl+1)+'階',hello:opt.hello});
-  if(!DG)return 'quit';
-  if(r.res==='win'||r.res==='fled'){G.won+=r.gold;DG.got.won+=r.gold;save();
-    if(opt.boss){await bossDown();return 'boss';}
-    return 'win';}
-  if(r.res==='run')return 'run';
-  leaveRuin('lose');return 'lose';
-}
+// ---- 戦闘：2の 戦闘を そのまま 使う（終わったら ここへ もどる）----
+function ruinBattle(enemies,opt){return new Promise(res=>{
+  const R=RUINS[RU.ruin];RU.busy=1;
+  opt=Object.assign({ts:R.ts,snap0:G.party.map(m=>({hp:m.hp,mp:m.mp,poison:m.poison}))},opt||{});
+  opt.after=async r=>{
+    if(r==='lose'){RU.busy=0;leaveRuin('lose');return res('lose');}
+    if(r==='boss'){await ruinBossDown();return res('boss');}
+    V2.fieldEnter();V2.renderParty();V2.updateTop(R.n+'　'+(RU.fl+1)+'階');try{playMusic('dungeon');}catch(e){}RU.busy=0;res(r);};
+  if(opt.hello)setTimeout(()=>{},0);
+  V2.startBattle(enemies,opt);
+});}
 function bossBattle(){
-  const R=RUINS[DG.ruin],D=R.boss;
-  const e=mkEnemy(D.f,'normal',{boss:D.size,name:D.n,weak:D.weak});e.moves=D.moves;e.robot=D.kind;e.id='robot_'+DG.ruin;e.mag=Math.round(curve('atk',D.f)*.55);
+  const R=RUINS[RU.ruin],D=R.boss;
+  const e=mkEnemy(D.f,'normal',{boss:D.size,name:D.n,weak:D.weak});e.moves=D.moves;e.robot=D.kind;e.id='robot_'+RU.ruin;e.mag=Math.round(curve('atk',D.f)*.55);
+  e.look={robot:D.kind};
   if(R.tut){e.hp=e.max=Math.round(e.hp*.5);e.atk=Math.round(e.atk*.7);e.mag=Math.round(e.mag*.7);}
-  return battle([e],{boss:true,hello:D.hello});
+  return ruinBattle([e],{boss:true});
 }
-function bossDown(){return new Promise(res=>{
-  const R=RUINS[DG.ruin],first=!(G.ruins&&G.ruins[DG.ruin]);G.ruins=G.ruins||{};G.ruins[DG.ruin]=1;
+function ruinBossDown(){return new Promise(res=>{
+  const R=RUINS[RU.ruin],first=!(G.ruins&&G.ruins[RU.ruin]);G.ruins=G.ruins||{};G.ruins[RU.ruin]=1;
   const rw=R.reward,lines=[R.boss.bye];
   if(first){
     if(rw.seeds){G.seeds=G.seeds||{};rw.seeds.forEach(k=>G.seeds[k]=1);lines.push('種を 手に入れた：'+rw.seeds.map(k=>CROPS[k].name).join('・'));}
@@ -102,16 +102,15 @@ function bossDown(){return new Promise(res=>{
     if(rw.expedition){G.exOK=1;lines.push('村の みんなが「わたしたちも 遺跡を さがしに 行きたい」と 言いだした。村の 掲示板で 遠征を たのめるように なった。');}
   }
   save();
-  const m=modal('<h2>🏛 '+R.n+'</h2>'+lines.map(t=>'<p>'+t.replace(/\n/g,'<br>')+'</p>').join('')+'<div class="row"><button data-y class="go">村へ もどる</button></div>');
-  m.q('[data-y]').onclick=()=>{m.close();res();leaveRuin('clear');};
+  (async()=>{for(const t of lines)await V2.talk(t);RU.busy=0;leaveRuin('clear');res();})();
 });}
 function leaveRuin(why){
-  if(!DG)return;
-  const R=RUINS[DG.ruin];const got=DG.got,fl=DG.found||[],ru=DG.ruin;DG=null;fdClose();BT.close();try{stopMusic();}catch(e){}
-  healAll();
+  if(!RU)return;
+  const R=RUINS[RU.ruin];const got=RU.got,fl=RU.found||[],ru=RU.ruin;RU=null;V2.fieldLeave();
+  healAll();goFarm();
   let msg=why==='lose'?'村で 目を さました。おじいちゃんたちが 手当てを してくれた。（何も 失っていない）':why==='clear'?R.n+'から もどった。':'村へ もどった。';
   if(fl.length)msg+='　見つけた もの：'+fl.map(i=>LEGACY[ru][i].n).join('・');
-  say(msg+(got.won||got.herb||got.mat?'　ほかに：'+[got.won?got.won+'ウォン':'',got.herb?'やくそう'+got.herb:'',got.mat?'ざいりょう'+got.mat:''].filter(Boolean).join('・'):''));
+  say(msg+(got.gold||got.herb||got.mat?'　ほかに：'+[got.gold?got.gold+'ウォン':'',got.herb?'やくそう'+got.herb:'',got.mat?'ざいりょう'+got.mat:''].filter(Boolean).join('・'):''));
   // 遠い 遺跡は 何日か かかる。留守の あいだは 村の みんなが 水やり
   const extra=(R.days||1)-1;const evAll=[];
   for(let d=0;d<extra;d++){villagersWater();evAll.push(...endDay());}

@@ -18,7 +18,7 @@ function settingsMenu(back){
   const h='<h2>設定</h2>'+row('効果音','se',['なし','小','中','大'])+row('曲','bgm',['なし','小','中','大'])+row('戦いの 文の 速さ','spd',['ゆっくり','ふつう','はやい','タップ'])+row('画面の 揺れ・光','calm',['ふつう','弱める'])+
     '<p style="font-size:12px;color:#7a6040">画面の 揺れや 光で 目が つかれる ときは「弱める」に。</p><div class="row"><button data-n>閉じる</button></div>';
   const m=modal(h,back);
-  m.bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=+b.dataset.v;if(k==='spd'){try{localStorage.setItem('wombatlegacy3_msgspeed',String(v));}catch(e){}}else SET[k]=v;saveSet();
+  m.bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=+b.dataset.v;if(k==='spd'){V2.setMsgSpd(v);}else SET[k]=v;saveSet();
     m.bg.querySelectorAll('[data-k="'+k+'"]').forEach(x=>x.classList.toggle('on',x===b));sfx('tap');});
   m.q('[data-n]').onclick=m.close;
 }

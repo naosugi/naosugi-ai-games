@@ -1,129 +1,22 @@
 // ---- 村：ドット絵の 村・村人の カード・掲示板（遠征）・報告・店・装備と スキル・祖父母 ----
-let VL=null; // 村の 画面の 状態
-const VW=320,VH=200;
-const vl$=id=>document.getElementById(id);
 const homeVil=()=>(G.vil||[]).filter(v=>!v.away);
 const unreadRep=()=>(G.reports||[]).filter(r=>!r.read).length;
 const condJP=v=>v.away?'遠征中':v.cond==='hurt'?'けが（あと'+v.rest+'日）':v.cond==='tired'?'つかれ（あと'+v.rest+'日）':'元気';
 const isHeal=k=>SKILLS[k]&&['heal','healall','revive'].includes(SKILLS[k].kind);
 
-function villageMenu(){
-  if(busy()||night)return;
-  const nj=joinVillagers();
-  let el=vl$('vl');if(el)el.remove();
-  el=document.createElement('div');el.id='vl';
-  el.innerHTML='<div id="vlTop"><b>🏘 ユーカリ村</b><span id="vlInfo"></span></div><canvas id="vlCv" width="'+VW+'" height="'+VH+'"></canvas>'+
-    '<div id="vlMsg"></div><div id="vlChips"></div><div id="vlCmd"></div>';
-  document.getElementById('app').appendChild(el);
-  VL={t:0,ag:[],bub:[],walkOut:null,walkIn:null,stamp:0};
-  for(const v of homeVil())VL.ag.push(newAgent(v));
-  vl$('vlCv').addEventListener('click',vlTap);
-  vlRefresh();
-  // 帰ってきた 遠征隊は 道から 歩いて くる
-  const fresh=(G.reports||[]).find(r=>!r.read&&!r.shown);
-  if(fresh){fresh.shown=1;save();VL.walkIn=fresh.ids.slice();VL.ag.filter(a=>fresh.ids.includes(a.id)).forEach(a=>{a.x=VW+20+Math.random()*30;a.y=150+Math.random()*10;a.tx=150+Math.random()*60;a.ty=140+Math.random()*30;a.walk=1;});
-    vlSay('遠征隊が 帰ってきた！ 報告が とどいている。');sfx('fanfare');}
-  else if(nj.length){vlSay('村に '+nj.join('・')+'が 引っこしてきた！ パーティにも 遠征にも さそえる。');sfx('fanfare');}
-  else vlSay(villageLine());
-  requestAnimationFrame(vlDraw);
-}
-function vlClose(){const el=vl$('vl');if(el)el.remove();VL=null;}
-function vlSay(t){const m=vl$('vlMsg');if(m)m.textContent=t;}
-function villageLine(){
-  const ex=(G.exps||[])[0];
-  if(ex)return '遠征隊（'+ex.ids.map(id=>G.vil.find(v=>v.id===id).name).join('・')+'）は '+RUINS[ex.ruin].n+'へ 行っている。'+(ex.day+1)+'日目。';
-  const h=homeVil().filter(v=>v.cond==='ok');
-  if(h.length>=1)return '掲示板で 遠征を たのむと、村人が 遺跡へ 遠征してくれる。村人を タップすると くわしく 見られる。';
-  return 'みんな 休んでいる。あしたには 元気に なるよ。';
-}
-function vlRefresh(){
-  if(!VL)return;
-  vl$('vlInfo').textContent='発展 '+(G.dev||0)+'　💰'+G.won+'　🌿'+(G.inv.herb||0)+'　🧩'+(G.mat||0);
-  vl$('vlChips').innerHTML=(G.vil||[]).map(v=>'<button class="vchip'+(v.away?' away':v.cond!=='ok'?' rest':'')+'" data-v="'+v.id+'"><canvas width="40" height="40" data-face="'+v.id+'"></canvas><b>'+v.name+'</b><small>Lv'+v.lv+' '+(v.away?'🗺':v.cond==='hurt'?'🩹':v.cond==='tired'?'💤':'')+'</small></button>').join('');
-  vl$('vlChips').querySelectorAll('[data-face]').forEach(c=>faceIcon(c,G.vil.find(v=>v.id===c.dataset.face)));
-  vl$('vlChips').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{sfx('tap');vilCard(b.dataset.v);});
-  const ur=unreadRep();
-  const B=[
-    {n:'📋 掲示板<br><small>'+(G.exOK?'遠征を たのむ':'まだ たのめない')+'</small>',cls:G.exOK?'go':'',f:boardMenu},
-    {n:'📜 報告'+(ur?' <em class="badge">'+ur+'</em>':'')+'<br><small>'+(G.reports&&G.reports.length?G.reports.length+'つ':'まだ ない')+'</small>',f:reportList,dis:!(G.reports&&G.reports.length)},
-    {n:'🏪 店',f:shopMenu},{n:'⚔ パーティ<br><small>'+G.party.map(m=>m.name).join('・')+'</small>',f:partyMenu},
-    {n:'👴 おじいちゃんたち',f:grandMenu},{n:'🙋 水やり<br><small>'+(G.ask?'たのんでいる':'たのんでいない')+'</small>',f:askMenu},
-    {n:'🗺 自分たちで 遺跡へ',f:()=>{vlClose();departMenu();}},{n:'🌱 畑へ もどる',f:()=>{vlClose();refresh();}},
-  ];
-  const c=vl$('vlCmd');c.innerHTML='';for(const b of B){const x=document.createElement('button');x.innerHTML=b.n;if(b.cls)x.className=b.cls;if(b.dis)x.disabled=true;x.onclick=()=>{sfx('tap');b.f();};c.appendChild(x);}
-}
-// 顔アイコン（正面の ドット絵の 上半分）
+// ---- 村の 画面は 2の 村（3匹が ならんで 待つ）。ここでは 村から ひらく メニューを 作る ----
+function goVillage(){if(busy()||night)return;joinVillagers();save();V2.enterTown();}
+function villageMenu(){goVillage();}
+function goFarm(){V2.setMode('farm');document.body.classList.add('farm');try{playMusic('town');}catch(e){}refresh();}
+function vlRefresh(){if(V2.getMode()==='town')V2.townMenu();}
+function vlSay(t){if(V2.getMode()==='town')V2.setMsg(t);}
 function faceIcon(c,v){if(!v)return;const s=wombatSprite(v.look,'front',{eye:v.cond==='ok'?undefined:'half'});const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,40,40);x.drawImage(s,0,0,s.width,Math.min(s.height,30),0,2,s.width,Math.min(s.height,30));}
-
-// ---- 村の ドット絵 ----
-function newAgent(v){return {id:v.id,x:40+Math.random()*240,y:120+Math.random()*60,tx:0,ty:0,dir:1,walk:0,wait:Math.random()*90|0,ph:0};}
-const SPOT={board:{x:136,y:78,w:48,h:40},shop:{x:236,y:46,w:76,h:62},grand:{x:6,y:44,w:70,h:62},road:{x:290,y:130,w:30,h:40}};
-function vlTap(e){
-  if(!VL)return;const cv=vl$('vlCv'),r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*VW/r.width,y=(e.clientY-r.top)*VH/r.height;
-  const hit=VL.ag.slice().sort((a,b)=>b.y-a.y).find(a=>Math.abs(a.x-x)<20&&y>a.y-34&&y<a.y+4);
-  if(hit){sfx('tap');const v=vilOf(hit.id);VL.bub.push({id:hit.id,s:'！',t:40});return vilCard(hit.id);}
-  const inS=s=>x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h;
-  if(inS(SPOT.board)){sfx('tap');return boardMenu();}
-  if(inS(SPOT.shop)){sfx('tap');return shopMenu();}
-  if(inS(SPOT.grand)){sfx('tap');return grandMenu();}
-  if(inS(SPOT.road)){vlSay('遺跡へ つづく 道。'+((G.exps||[]).length?'遠征隊は この 先に いる。':''));}
+function villagerList(){
+  const nj=joinVillagers();
+  let h='<h2>村人</h2>'+(nj.length?'<p class="hi">'+nj.join('・')+'が 村に 引っこしてきた。</p>':'')+'<div class="vlist">'+(G.vil||[]).map(v=>'<button class="vchip'+(v.away?' away':v.cond!=='ok'?' rest':'')+'" data-v="'+v.id+'"><canvas width="40" height="40" data-face="'+v.id+'"></canvas><b>'+v.name+'</b><small>Lv'+v.lv+' '+TRAITS[v.trait].n+'<br>'+condJP(v)+((G.pids||[]).includes(v.id)?'・パーティ':'')+'</small></button>').join('')+'</div><div class="row"><button data-n>もどる</button></div>';
+  const m=modal(h);m.bg.querySelectorAll('[data-face]').forEach(c=>faceIcon(c,vilOf(c.dataset.face)));
+  m.bg.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{m.close();vilCard(b.dataset.v,villagerList);});m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
 }
-function vlDraw(){
-  if(!VL)return;const cv=vl$('vlCv');if(!cv)return;const x=cv.getContext('2d');x.imageSmoothingEnabled=false;VL.t++;
-  const T=VL.t,R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a|0,b|0,w,h);};
-  const s=season();const grass={spring:'#7ab84e',summer:'#5aa03a',autumn:'#9aa84a',winter:'#8a9a70'}[s]||'#7ab84e';
-  // 空と 遠くの 丘
-  R(0,0,VW,60,'#9ad0f0');R(0,40,VW,20,'#b8e0f4');
-  for(let i=0;i<5;i++){const cx=((i*83+T*.05)%(VW+60))-30;R(cx,12+i%3*7,24,5,'#fff');R(cx+4,9+i%3*7,14,4,'#fff');}
-  x.fillStyle='#6a9a5a';x.beginPath();x.moveTo(0,58);for(let i=0;i<=VW;i+=20)x.lineTo(i,46+Math.sin(i*.03)*6);x.lineTo(VW,60);x.fill();
-  // ユーカリの 木
-  for(const tx of [96,206,300]){R(tx,24,4,36,'#c8b8a0');R(tx-10,14,24,14,'#5a8a6a');R(tx-6,8,16,8,'#6a9a7a');}
-  R(0,58,VW,VH-58,grass);
-  for(let i=0;i<40;i++)R((i*53)%VW,64+(i*37)%130,2,3,'rgba(0,60,0,.25)');
-  // 道（遺跡へ）
-  R(0,148,VW,20,'#c8a878');R(0,148,VW,2,'#a88858');for(let i=0;i<16;i++)R((i*41)%VW,152+(i*7)%12,3,2,'#b09060');
-  R(296,128,3,20,'#7a5636');R(286,124,24,10,'#d8b880');x.fillStyle='#5a3a20';x.font='7px sans-serif';x.fillText('いせき→',287,132);
-  // 祖父母の 家
-  R(10,62,60,40,'#c89868');R(10,62,60,3,'#e0b888');R(4,50,72,14,'#8a4a2a');R(10,44,60,8,'#a85a32');R(34,80,14,22,'#5a3a20');R(16,70,10,10,'#ffe8a0');R(54,70,10,10,'#ffe8a0');
-  if(T%120<60)R(60,30-(T%60)/6,4,4,'rgba(255,255,255,.6)');
-  // 掲示板
-  const b=SPOT.board;R(b.x+4,b.y+18,3,22,'#6a4626');R(b.x+b.w-7,b.y+18,3,22,'#6a4626');R(b.x,b.y,b.w,24,'#a87a48');R(b.x,b.y,b.w,2,'#c89a68');
-  const papers=1+(homeVil().filter(v=>v.cond==='ok').length?1:0)+(unreadRep()?1:0);
-  for(let i=0;i<papers;i++){R(b.x+4+i*14,b.y+4,11,14,'#f8f0dc');R(b.x+6+i*14,b.y+7,7,1,'#8a7a5a');R(b.x+6+i*14,b.y+10,6,1,'#8a7a5a');}
-  if(unreadRep()){const k=Math.sin(T*.15)*1.5;R(b.x+b.w-12,b.y-6+k,8,8,'#d8463a');x.fillStyle='#fff';x.font='bold 7px sans-serif';x.fillText('!',b.x+b.w-9,b.y+1+k);}
-  // 店
-  const sp=SPOT.shop;R(sp.x+4,sp.y+24,sp.w-8,36,'#d8b888');for(let i=0;i<7;i++)R(sp.x+i*11,sp.y+14,11,12,i%2?'#f4efe4':'#d8463a');R(sp.x,sp.y+12,sp.w,3,'#8a3a2a');
-  R(sp.x+10,sp.y+38,sp.w-20,6,'#8a6a44');for(let i=0;i<5;i++)R(sp.x+14+i*10,sp.y+33,6,5,['#e8c040','#c84a3a','#7ab84e','#a8783a','#e88a3a'][i]);
-  x.fillStyle='#5a3a20';x.font='bold 8px sans-serif';x.fillText('みせ',sp.x+28,sp.y+10);
-  if(G.well){R(100,112,22,12,'#8a8a8a');R(98,110,26,3,'#aaa');R(104,100,2,12,'#6a4626');R(116,100,2,12,'#6a4626');R(102,98,18,3,'#8a4a2a');}
-  // 村人
-  for(const a of VL.ag){const v=vilOf(a.id);if(!v)continue;
-    if(v.cond!=='ok'&&!VL.walkIn){a.walk=0;continue;}
-    if(a.wait>0){a.wait--;a.walk=0;continue;}
-    if(!a.tx){a.tx=20+Math.random()*280;a.ty=112+Math.random()*76;}
-    const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);
-    if(d<2){a.tx=0;a.walk=0;a.wait=60+Math.random()*160|0;if(Math.random()<.35)VL.bub.push({id:a.id,s:bubbleOf(v),t:70});}
-    else{const sp_=v.trait==='sekkachi'?1.1:v.trait==='nonbiri'?.35:.6;a.x+=dx/d*sp_;a.y+=dy/d*sp_;a.dir=dx>0?1:-1;a.walk=1;}
-  }
-  if(VL.walkOut){let all=true;for(const a of VL.ag)if(VL.walkOut.includes(a.id)){a.tx=VW+40;a.ty=158;a.wait=0;if(a.x<VW+20)all=false;}if(all){VL.ag=VL.ag.filter(a=>!VL.walkOut.includes(a.id));VL.walkOut=null;vlRefresh();}}
-  if(VL.walkIn&&VL.ag.filter(a=>VL.walkIn.includes(a.id)).every(a=>!a.walk&&a.x<VW)){VL.walkIn=null;VL.stamp=60;}
-  const list=VL.ag.slice().sort((a,b)=>a.y-b.y);
-  for(const a of list){const v=vilOf(a.id);if(!v)continue;const sleep=v.cond!=='ok'&&!VL.walkIn;
-    const ph=a.walk?((T/6|0)%2):0;const spr=wombatSprite(v.look,'side',sleep?{eye:'closed',low:2}:{walk:a.walk?1:0,wp:ph,bob:a.walk?ph:0});
-    x.fillStyle='rgba(0,0,0,.18)';x.beginPath();x.ellipse(a.x,a.y,14,3,0,0,7);x.fill();
-    x.save();x.translate(a.x|0,0);if(a.dir<0)x.scale(-1,1);x.drawImage(spr,-24,(a.y|0)-spr.height+2);x.restore();
-    if(sleep){x.fillStyle='#fff';x.font='bold 8px sans-serif';x.fillText(v.cond==='hurt'?'🩹':'z',a.x+10,a.y-30-((T/20|0)%3)*3);}
-  }
-  // ふきだし
-  VL.bub=VL.bub.filter(q=>q.t-->0);
-  for(const q of VL.bub){const a=VL.ag.find(z=>z.id===q.id);if(!a)continue;const w=Math.max(16,q.s.length*9+6);R(a.x-w/2,a.y-50,w,14,'#fff');R(a.x-2,a.y-36,4,3,'#fff');x.fillStyle='#3a2a1a';x.font='9px sans-serif';x.textAlign='center';x.fillText(q.s,a.x,a.y-40);x.textAlign='left';}
-  if(VL.stamp>0){VL.stamp--;const k=Math.min(1,(60-VL.stamp)/8);x.save();x.translate(160,96);x.scale(2-k,2-k);x.globalAlpha=Math.min(1,VL.stamp/20);R(-48,-14,96,28,'#f8f0dc');x.strokeStyle='#d8463a';x.lineWidth=2;x.strokeRect(-46,-12,92,24);x.fillStyle='#d8463a';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText('📜 報告 とうちゃく',0,5);x.restore();}
-  requestAnimationFrame(vlDraw);
-}
-function bubbleOf(v){const r=Math.random();if(r<.3&&CROPS[v.fav])return CROPS[v.fav].name.slice(0,4)+'♪';if(r<.5)return '♪';
-  return {sekkachi:'はやく！',shincho:'…ふむ',nonbiri:'ふぁ〜',monoshiri:'なるほど',kuishinbo:'はらへった',hoko:'ここどこ'}[v.trait]||'♪';}
-
-// ---- 村人の カード ----
 const VOICE={
   sekkachi:{hi:'つぎは どこへ 行く？ はやく 決めよう！',hurt:'いてて…でも あしたには 走れるさ！',tired:'ちょっと だけ 休む。ちょっと だけ！'},
   shincho:{hi:'遺跡は あぶない。じゅんびが 大事だよ。',hurt:'むりは しない ほうが いい。休むよ。',tired:'つかれた ときは 休む。それも しごと。'},
@@ -236,7 +129,6 @@ function forecast(){
 function depart(){
   const ids=BD.ids.slice(),R=RUINS[BD.ruin];sendEx(BD.ruin,ids,picks());BD=null;
   sfx('stamp');vlSay(''+ids.map(id=>vilOf(id).name).join('・')+'が '+R.n+'へ 出発した！ 毎晩 1日ずつ 進む。');
-  if(VL){VL.walkOut=ids;for(const id of ids)VL.bub.push({id,s:'いってきます',t:80});}
   vlRefresh();
 }
 
@@ -368,11 +260,13 @@ function reviewPage(ri){
   bindTips(m,tips,()=>reviewPage(ri));
 }
 // ---- 見返し：同じ たねで もう一度 戦わせて、戦闘画面で 早送りで 見せる ----
-async function replay(ri){
+// ---- 見返し：同じ たねで もう一度 戦わせて、2の 戦闘画面で 見せる ----
+function replay(ri){
   const r=G.reports[ri],T=r.tough;if(!T)return;
-  const team=T.snap.map(cloneChar);
-  await BT.fight({party:team,inv:{herb:0},f:T.f,seed:T.seed,ruin:r.ruin,replay:'いちばん くるしかった 戦い',title:'🎬 見返し（'+RUINS[r.ruin].n+'）'});
-  reviewPage(ri);
+  const g0=G,team=T.snap.map(cloneChar),rr=rng(T.seed),en=rollGroup(T.f,rr).slice(0,3);
+  G={party:team,inv:{herb:0},flags:{tipBattle:1},seen:{},gold:g0.gold,reduce:g0.reduce};
+  V2.updateTop('見返し（'+RUINS[r.ruin].n+'）');
+  V2.startBattle(en,{replay:1,rr,ts:RUINS[r.ruin].ts,done:()=>{G=g0;bindParty(G);V2.enterTown();reviewPage(ri);}});
 }
 // ---- 水やり ----
 function askMenu(){
@@ -385,15 +279,15 @@ function askMenu(){
 // ---- 店 ----
 function shopMenu(){
   const dev=G.dev||0;G.owned=G.owned||{};
-  let h='<h2>🏪 店</h2><p style="font-size:13px;margin-top:-4px">💰'+G.won+'ウォン。村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。</p>';
-  h+='<div class="fc"><div class="fct">🌿 <b>やくそう</b> <small>'+ITEMS.herb.price+'ウォン</small></div><small>HPが '+ITEMS.herb.heal+' もどる（主人公が 使う）。もっている：'+(G.inv.herb||0)+'</small><div class="lb"><button data-herb'+(G.won<ITEMS.herb.price?' disabled':'')+'>買う</button></div></div>';
+  let h='<h2>🏪 店</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン。村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。</p>';
+  h+='<div class="fc"><div class="fct">🌿 <b>やくそう</b> <small>'+ITEMS.herb.price+'ウォン</small></div><small>HPが '+ITEMS.herb.heal+' もどる（主人公が 使う）。もっている：'+(G.inv.herb||0)+'</small><div class="lb"><button data-herb'+(G.gold<ITEMS.herb.price?' disabled':'')+'>買う</button></div></div>';
   for(const id in EQUIP){const E=EQUIP[id];if(!E.price)continue;const locked=E.dev>dev;
     h+='<div class="fc'+(locked?' lk':'')+'"><div class="fct">'+SLOT_JP[E.slot]+'：<b>'+E.n+'</b> <small>'+E.price+'ウォン</small>'+(G.owned[id]?' <em class="tag">もっている '+G.owned[id]+'</em>':'')+'</div><small>'+eqStatText(E)+'</small>'+
-      (locked?'<small class="png">村の 発展 '+E.dev+'で 店に ならぶ</small>':'<div class="lb"><button data-buy="'+id+'"'+(G.won<E.price?' disabled':'')+'>買う</button></div>')+'</div>';}
+      (locked?'<small class="png">村の 発展 '+E.dev+'で 店に ならぶ</small>':'<div class="lb"><button data-buy="'+id+'"'+(G.gold<E.price?' disabled':'')+'>買う</button></div>')+'</div>';}
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
-  m.q('[data-herb]').onclick=()=>{if(G.won<ITEMS.herb.price)return;G.won-=ITEMS.herb.price;G.inv.herb=(G.inv.herb||0)+1;save();refresh();m.close();shopMenu();};
-  m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy;if(G.won<EQUIP[id].price)return;G.won-=EQUIP[id].price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();refresh();m.close();shopMenu();});
+  m.q('[data-herb]').onclick=()=>{if(G.gold<ITEMS.herb.price)return;G.gold-=ITEMS.herb.price;G.inv.herb=(G.inv.herb||0)+1;save();refresh();m.close();shopMenu();};
+  m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy;if(G.gold<EQUIP[id].price)return;G.gold-=EQUIP[id].price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();refresh();m.close();shopMenu();});
 }
 // 持っている 装備のうち、だれも つけていない 数（主人公と 村人 ぜんぶで 数える）
 function freeCount(id){const used=allChars().filter(m=>m.eq&&Object.values(m.eq).includes(id)).length;return (G.owned[id]||0)-used+(EQUIP[id].price===0?99:0);}
@@ -407,9 +301,9 @@ function partySwap(id,back){
   m.bg.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{G.pids=G.pids.map(p=>p===b.dataset.sw?id:p);save();sfx('stamp');m.close();back();});
 }
 // ---- パーティ：主人公＋村人 2匹。装備と スキル ----
-function partyMenu(){
+function teamMenu(){
   G.owned=G.owned||{};const L=G.hero.lv;
-  let h='<h2>⚔ パーティ</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">主人公と 村人 2匹で 遺跡の ボスに いどむ。レベルは みんな 共通（⭐Lv'+L+'・つぎまで '+(expForLv(L+1)-G.exp)+'）。HP・MPの のびと とくいな ことは 1匹ずつ ちがう。</p>';
+  let h='<h2>⚔ パーティ</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">主人公と 村人 2匹で 遺跡の ボスに いどむ。レベルは 1匹ずつ。家で 作物を 食べると、家に いる みんなが 強く なる。HP・MPの のびと とくいな ことも 1匹ずつ ちがう。</p>';
   const mems=[G.hero].concat((G.pids||[]).map(vilOf).filter(Boolean));
   mems.forEach((m,i)=>{const d=derived(m);const off=m.vil&&!canJoin(m);
     h+='<div class="fc'+(off?' lk':'')+'"><div class="fct"><canvas width="40" height="40" class="fic" data-fc="'+m.id+'"></canvas><b>'+m.name+'</b>'+(m.hero?' <em class="tag">主人公</em>':' <em class="tag tr">'+TRAITS[m.trait].n+'</em>')+' <button class="mini" data-nm="'+m.id+'">✏️</button>'+(off?' <em class="tag ng">'+condJP(m)+'</em>':'')+'</div><small>HP '+d.maxhp+'・MP '+d.maxmp+'・こうげき '+d.atk+'・ぼうぎょ '+d.def+'・まりょく '+d.mag+'・すばやさ '+d.spd+'</small>'+
@@ -422,13 +316,13 @@ function partyMenu(){
   if(mems.some(m=>m.vil&&!canJoin(m)))h+='<p class="png" style="font-size:12px">遠征中や けがの 村人は いっしょに 行けない。</p>';
   h+='<div class="row"><button data-book>📕 スキルの 解放条件</button><button data-n>もどる</button></div>';
   const m=modal(h);const byId=id=>id==='hero'?G.hero:vilOf(id);
-  m.q('[data-n]').onclick=()=>{m.close();if(VL)vlRefresh();};m.q('[data-book]').onclick=()=>{m.close();skillBook();};
+  m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};m.q('[data-book]').onclick=()=>{m.close();skillBook();};
   m.bg.querySelectorAll('[data-fc]').forEach(c=>{const x=byId(c.dataset.fc);if(x.vil)faceIcon(c,x);else{const s=sprite({},'front');const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(s,0,0,s.width,Math.min(s.height,30),0,6,s.width,Math.min(s.height,30));}});
-  m.bg.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const [i,s]=b.dataset.eq.split(':');m.close();equipPick(byId(i),s,partyMenu);});
-  m.bg.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{m.close();skillPick(byId(b.dataset.sk),partyMenu);});
-  m.bg.querySelectorAll('[data-nm]').forEach(b=>b.onclick=()=>{const x=byId(b.dataset.nm);m.close();nameBox(x,x.name+'の 名前',()=>{save();if(VL)vlRefresh();partyMenu();});});
-  m.bg.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{G.pids=G.pids.filter(x=>x!==b.dataset.out);save();m.close();partyMenu();});
-  m.bg.querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>{G.pids=(G.pids||[]).concat([b.dataset.in]).slice(0,2);sfx('stamp');save();m.close();partyMenu();});
+  m.bg.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const [i,s]=b.dataset.eq.split(':');m.close();equipPick(byId(i),s,teamMenu);});
+  m.bg.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{m.close();skillPick(byId(b.dataset.sk),teamMenu);});
+  m.bg.querySelectorAll('[data-nm]').forEach(b=>b.onclick=()=>{const x=byId(b.dataset.nm);m.close();nameBox(x,x.name+'の 名前',()=>{save();vlRefresh();teamMenu();});});
+  m.bg.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{G.pids=G.pids.filter(x=>x!==b.dataset.out);save();m.close();teamMenu();});
+  m.bg.querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>{G.pids=(G.pids||[]).concat([b.dataset.in]).slice(0,2);sfx('stamp');save();m.close();teamMenu();});
 }
 function equipPick(mem,s,back){
   const cur=mem.eq[s];
@@ -453,19 +347,19 @@ function skillPick(mem,back){
   let h='<h2>'+mem.name+'の スキル（'+mem.slots.length+'/'+cap+'）</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">村に いれば いつでも つけかえられる。ふつうの スキルは 何匹でも つけられる。<b style="color:#8a5ad8">★ユニーク</b>は 村で 1匹だけ（ほかの だれかに ついていると 入れかえに なる）。</p>';
   if(!got.length)h+='<p>まだ 解放した スキルが ない。作物を 収穫すると 解放される（📕で 条件を 見られる）。</p>';
   for(const k of got){const S=SKILLS[k],U=UNIQUE.has(k);const mine=mem.slots.includes(k);const who=U?allChars().find(x=>x!==mem&&x.slots.includes(k)):null;
-    h+='<div class="fc'+(mine?' on':'')+(U?' uq':'')+'"><div class="fct">'+(U?'<b style="color:#8a5ad8">★</b>':'')+'<b>'+S.name+'</b> <small>'+(S.kind==='passive'?'いつも きく':'MP'+(S.mp||0))+'</small>'+(who?' <em class="tag'+(who.vil?' tr':'')+'">'+who.name+(who.away?'（遠征中）':'')+'</em>':'')+'</div><small>'+skillDesc(k)+'</small>'+
+    h+='<div class="fc'+(mine?' on':'')+(U?' uq':'')+'"><div class="fct">'+(U?'<b style="color:#8a5ad8">★</b>':'')+'<b>'+S.name+'</b> <small>'+(S.kind==='passive'?'いつも きく':'MP'+(S.mp||0))+'</small>'+(who?' <em class="tag'+(who.vil?' tr':'')+'">'+who.name+(who.away?'（遠征中）':'')+'</em>':'')+'</div><small>'+skillText(k)+'</small>'+
       '<div class="lb">'+(mine?'<button data-off="'+k+'">はずす</button>':'<button data-on="'+k+'"'+(mem.slots.length>=cap||(who&&who.away)?' disabled':'')+'>'+(who?'入れかえて つける':'つける')+'</button>')+'</div></div>';}
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();back();};
   m.bg.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>{setSkill(mem,b.dataset.on,true);sfx('stamp');save();m.close();skillPick(mem,back);});
   m.bg.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{setSkill(mem,b.dataset.off,false);save();m.close();skillPick(mem,back);});
 }
-function skillDesc(k){const S=SKILLS[k];const t={guard:'仲間を かばう',heal:'1匹の HPを 回復',healall:'みんなの HPを 回復',cure:'どくを なおす',revive:'たおれた 仲間を おこす',buff:'みんなを 強く する',passive:'いつも きく 力',status:'敵を 状態異常に',mag:'まほうで こうげき',phys:'つよい こうげき',finisher:'きあいを ためて 大わざ',mpheal:'みんなの MPを 回復'}[S.kind]||'';
+function skillText(k){const S=SKILLS[k];const t={guard:'仲間を かばう',heal:'1匹の HPを 回復',healall:'みんなの HPを 回復',cure:'どくを なおす',revive:'たおれた 仲間を おこす',buff:'みんなを 強く する',passive:'いつも きく 力',status:'敵を 状態異常に',mag:'まほうで こうげき',phys:'つよい こうげき',finisher:'きあいを ためて 大わざ',mpheal:'みんなの MPを 回復'}[S.kind]||'';
   const tg={enemies:'（敵 ぜんぶ）',allies:'（仲間 ぜんぶ）'}[S.tgt]||'';const el=S.el&&EL_NAME[S.el]?'・'+EL_NAME[S.el]:S.el==='best'?'・よわい ところを つく':'';return t+tg+el;}
 function skillBook(){
   let h='<h2>📕 スキルの 解放条件</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">どれか 1つの 条件で 解放。同じ スキルを べつの 作物でも 取れる。</p>';
-  for(const k in UNLOCK){const got=G.skills&&G.skills[k];h+='<div class="fc'+(got?' on':'')+'"><div class="fct">'+(UNIQUE.has(k)?'<b style="color:#8a5ad8">★</b>':'')+'<b>'+(got?SKILLS[k].name:'？？？')+'</b> '+(got?'<em class="tag">解放ずみ</em>':'<small>'+skillDesc(k)+'</small>')+'</div><small>'+UNLOCK[k].map(([c,cd])=>(condMet(c,cd)?'✔ ':'・')+condText(c,cd)).join('<br>')+'</small></div>';}
-  h+='<div class="row"><button data-n>もどる</button></div>';const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();partyMenu();};
+  for(const k in UNLOCK){const got=G.skills&&G.skills[k];h+='<div class="fc'+(got?' on':'')+'"><div class="fct">'+(UNIQUE.has(k)?'<b style="color:#8a5ad8">★</b>':'')+'<b>'+(got?SKILLS[k].name:'？？？')+'</b> '+(got?'<em class="tag">解放ずみ</em>':'<small>'+skillText(k)+'</small>')+'</div><small>'+UNLOCK[k].map(([c,cd])=>(condMet(c,cd)?'✔ ':'・')+condText(c,cd)).join('<br>')+'</small></div>';}
+  h+='<div class="row"><button data-n>もどる</button></div>';const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();teamMenu();};
 }
 // ---- 祖父母（2の 3匹）：2の セーブを 読んで アドバイス。読むだけで 書きかえない ----
 function readPrev(){
@@ -501,6 +395,6 @@ function grandMenu(){
   lines.push([names[1],'夏の 終わりに 夏野菜を 植えても、寒く なって 育ちきらないよ。植えどきの 帯を よく 見てね。']);
   h+=lines.map(([n,t])=>'<div class="talk"><b>'+n+'</b><p>'+t+'</p></div>').join('');
   h+='<p style="font-size:11px;color:#7a6040">'+(S?'ウォンバット☆レガシーRPG 2 の 記録を 読んでいる（読むだけで、書きかえない）。':'ウォンバット☆レガシーRPG 2 の 記録は 見つからなかった。')+'</p><div class="row"><button data-n>もどる</button></div>';
-  const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();if(VL)vlRefresh();};
+  const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
   m.bg.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{G.prevSel=+b.dataset.ps;save();m.close();grandMenu();});
 }

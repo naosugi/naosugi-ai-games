@@ -34,13 +34,13 @@ const QUESTS=[
   {id:'r0',t:'とびらの 下を しらべよう',how:'下の「遺跡へ」から',done:()=>!!(G.ruins&&G.ruins.r0),
     start:['気を つけて おいき。おじいさんたちが 若いころ もぐった 穴には、動物が すみついてたそうだよ。','あぶなく なったら、すぐ もどって おいで。'],
     end:['赤い 種に、根っこの 育て方の 書きつけ……。','むかしの 人の のこした 場所だね。「遺跡」とでも よぼうかね。','その 種を まくには、畑が たりないね。となりの 草はらを たがやして ごらん。']},
-  {id:'expand',t:'草はらを たがやそう（2番と 3番）',how:'草はらを タップして「たがやす」',done:()=>plotN()>=3,
+  {id:'expand',t:'となりの 草はらを たがやそう',how:'くいと なわの ところを タップして「たがやす」',done:()=>plotN()>=3,
     start:['石を どけて、草の 根を 抜いて……ほれ、やって ごらん。'],
     end:['畑が 3つに なったね。']},
   {id:'radish',t:'赤い 種を まこう',how:'新しい 畑で「植える」',done:()=>G.plots.some(p=>p.crop==='radish')||(G.harv.radish&&G.harv.radish.n>0),
     start:['ふくろの 書きつけには「はつか（20日）で とれる」と あったね。ほんとうかね。'],
     end:['あとは 世話を しながら、とれるのを まとう。']},
-  {id:'harvest',t:'とれた 作物を 食べよう',how:'とりどきに なったら「収穫」、かごで「食べる」',done:()=>G.exp>=expForLv(4),
+  {id:'harvest',t:'とれた 作物を 食べよう',how:'とりどきに なったら「収穫」、かごで「食べる」',done:()=>(G.hero.exp||0)>=expForLv(4),
     start:['とれたら 食べて ごらん。あの 根っこの ときみたいに、力が わくかもしれないよ。'],
     end:['また 強く なったね。そろそろ、地図に あった 場所へ 行けそうだ。']},
   {id:'r1',t:'たねの ほかんこの 奥へ 行こう',how:'「遺跡へ」から',done:()=>!!(G.ruins&&G.ruins.r1),
@@ -56,10 +56,10 @@ let qBusy=false;
 function questCheck(){
   if(!G||G.qi==null||qBusy||!G.intro||document.getElementById('title')||document.getElementById('story'))return;
   const Q=curQ();if(!Q.id){questBar();return;}
-  if(!G.qStarted){G.qStarted=1;save();questBar();if(Q.start)obabaSay(Q.start);return;}
+  if(!G.qStarted){G.qStarted=1;save();questBar();layout();if(Q.start)obabaSay(Q.start);return;}
   if(Q.done()){qBusy=true;
     if(Q.id==='r1'){G.plotN=Math.max(plotN(),6);}
-    G.qi++;G.qStarted=0;save();refresh();
+    G.qi++;G.qStarted=0;save();layout();refresh();
     sfx('fanfare');(Q.end?obabaSay(Q.end):Promise.resolve()).then(()=>{qBusy=false;questCheck();});}
   questBar();
 }
@@ -71,5 +71,5 @@ function questBar(){
 // 草はらを 畑に する（目標「畑を ひろげよう」の とき）
 function tillPlot(i){
   if(i!==plotN())return say('となりの 草はらから 順に たがやそう。');
-  G.plotN=plotN()+1;const p=G.plots[i];p.weeds=0;p.m=50;sfx('dig');fx.bits(i,'#8a6a42');fx.bits(i,'#6aa83a');say((i+1)+'番の 草はらを たがやして、畑に した。');save();refresh();questCheck();
+  G.plotN=plotN()+1;const p=G.plots[i];p.weeds=0;p.m=50;sfx('dig');fx.bits(i,'#8a6a42');fx.bits(i,'#6aa83a');say('草はらを たがやして、畑に した。');save();layout();refresh();questCheck();layout();
 }

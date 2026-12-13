@@ -77,3 +77,44 @@ function ruinKnown(id){
   if(R.boss&&!done)h+='<p style="font-size:12px">いちばん奥には 動いている 機械が いる（主人公たちで 止める）。</p>';
   return h;
 }
+// ---- 知識を 手に入れた ときに 見せる 動く 図解（ruin.js の knowShow から）----
+const KNOW_EFF={thin:'芽を しぼると、1つ1つの 芋が 大きく なる',earth:'芋が 日に あたらず、緑に なりにくい',fert:'土が ふかふかに なり、作物の 育ちが よく なる',
+  fac:'マルチ・防虫ネット・ハウスなどを 畑に つけられる',stake:'くきが たおれず、実が 地面に つかない',prune:'実に 栄養が いき、大きく 育つ',
+  poll:'虫が いない ときでも 実が つく',runner:'つるに とられず、実に 栄養が まわる'};
+function knowDraw(k,x,t){
+  const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h));};
+  const W=160,H=96,cyc=3.2,p=(t%cyc)/cyc,ease=v=>v<0?0:v>1?1:v*v*(3-2*v);
+  R(0,0,W,H,'#cfe8f4');R(0,58,W,38,'#8a5f3a');R(0,58,W,2,'#a87a4c');for(let i=0;i<20;i++)R((i*37)%W,62+(i*13)%30,2,1,'#6a4628');
+  const paw=(px,py)=>{R(px-4,py-3,9,6,'#8a6a4a');R(px-4,py-3,9,1,'#a88a6a');R(px-3,py+3,2,2,'#2a1a10');R(px,py+3,2,2,'#2a1a10');R(px+3,py+3,2,2,'#2a1a10');};
+  const leaf=(cx,cy,s,c)=>{x.fillStyle=c||'#4f9a36';x.beginPath();x.ellipse(cx,cy,4*s,2.5*s,0,0,7);x.fill();};
+  if(k==='thin'){const kill=Math.floor(ease((p-.1)/.6)*3);const grow=ease((p-.7)/.3);
+    for(let i=0;i<5;i++){const cx=60+i*10,keep=i===1||i===3;if(!keep&&i/2|0<kill&&[0,2,4].indexOf(i)<kill)continue;const h=keep?14+grow*12:14;R(cx,58-h,2,h,'#3a7a2a');leaf(cx+1,58-h,keep?1+grow*.5:1);}
+    if(p>.1&&p<.7){const j=[0,2,4][Math.min(2,kill)];paw(60+j*10+1,40+Math.sin(t*12)*2);}
+    R(68,64,12,8,'#c8a060');R(88,66,10,7,'#c8a060');}
+  else if(k==='earth'){const mound=ease((p-.15)/.5);
+    const pots=[[62,60],[80,61],[96,60]];for(const [a,b] of pots){R(a,b,11,7,mound>.6?'#c8a060':'#7aa04a');R(a+2,b+1,3,2,mound>.6?'#e0c080':'#9ac06a');}
+    if(mound<.6)for(let i=0;i<4;i++)R(40+i*28,8+i*4,2,40-i*4,'rgba(255,240,150,'+(.5-mound*.8)+')');
+    x.fillStyle='#8a5f3a';x.beginPath();x.moveTo(40,58);x.quadraticCurveTo(80,58-14*mound,120,58);x.fill();
+    R(78,20,2,38-14*mound,'#3a7a2a');leaf(79,20,1.3);leaf(73,28,1);leaf(85,30,1);
+    if(p>.12&&p<.65)paw(46+p*60,50-10*mound);}
+  else if(k==='fert'){const L=Math.min(3,Math.floor(p*4)),mix=ease((p-.75)/.25);const cols=['#6a8a3a','#a8c858','#6a4628'];
+    for(let i=0;i<L;i++)R(50,52-i*6,60,6,mix>0?'#4a3420':cols[i]);if(mix>0)for(let i=0;i<10;i++)R(52+(i*13+t*30)%56,36+(i*7)%18,2,2,'#2e1e10');
+    R(124,58-20-mix*10,2,20+mix*10,'#3a7a2a');leaf(125,38-mix*10,1+mix*.6);}
+  else if(k==='fac'){const roll=ease((p-.1)/.6);R(20,52,120*roll,8,'#2a2a30');R(20+120*roll-3,50,6,12,'#3a3a44');
+    for(let i=0;i<6;i++){const wx=26+i*20;if(wx>20+120*roll)R(wx,50,2,8,'#5aa83a');}
+    for(let i=0;i<3;i++){const hx=46+i*34;R(hx,48,4,4,'#5a9a3a');R(hx+1,40,2,8,'#3a7a2a');leaf(hx+2,40,1);}}
+  else if(k==='stake'){const up=ease((p-.35)/.4);const lean=(1-up)*14;
+    if(p>.15)R(90,12+(1-ease((p-.15)/.2))*-20,3,48,'#a8783a');
+    x.strokeStyle='#3a7a2a';x.lineWidth=2;x.beginPath();x.moveTo(84,58);x.quadraticCurveTo(84+lean,36,84+lean*2.2,18+lean);x.stroke();
+    leaf(84+lean*1.6,26+lean*.6,1.2);R(84+lean*2-3,22+lean,6,6,'#e83a2a');if(up>.9){R(86,30,6,2,'#f4ecd0');R(86,44,6,2,'#f4ecd0');}}
+  else if(k==='prune'){const cut=p>.45,grow=ease((p-.5)/.4);R(80,14,2,44,'#3a7a2a');leaf(74,28,1.2);leaf(88,40,1.2);
+    if(!cut){x.strokeStyle='#4a9a32';x.lineWidth=2;x.beginPath();x.moveTo(81,34);x.lineTo(92,24);x.stroke();leaf(94,22,.8);}
+    if(p>.2&&p<.5)paw(94,22);R(72,40,7+grow*4,7+grow*4,'#e83a2a');}
+  else if(k==='poll'){const m=ease((p-.1)/.4),fr=ease((p-.6)/.35);
+    R(40,40,2,18,'#3a7a2a');leaf(41,36,1.2,'#f0d040');R(116,40,2,18,'#3a7a2a');leaf(117,36,1.2,'#f0d040');R(114,42,6,4,'#5a9a3a');
+    for(let i=0;i<5;i++){const px=42+(114-42)*m+Math.sin(t*6+i)*3,py=34-Math.sin(m*Math.PI)*16+i;R(px,py,2,2,'#ffe060');}
+    if(fr>0)R(112-fr*3,44,6+fr*8,5+fr*6,'#3f8a3a');}
+  else if(k==='runner'){const cut=p>.5,grow=ease((p-.55)/.4);R(40,46,20,12,'#3a7a2a');leaf(44,44,1.2);leaf(54,44,1.2);
+    if(!cut){x.strokeStyle='#4a9a32';x.lineWidth=1.5;x.beginPath();x.moveTo(60,52);x.quadraticCurveTo(90,40,120,54);x.stroke();leaf(122,52,1);}
+    if(p>.3&&p<.55)paw(70,46);R(46,50,6+grow*3,6+grow*3,'#e8303a');}
+}

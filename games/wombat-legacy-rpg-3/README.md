@@ -26,21 +26,21 @@
 ## ファイル
 
 - `index.html` … 公開するゲーム（`build.py` が作る。直接編集しない）
-- `build.py` … `sim/core.js` と `src/` を1つの index.html にまとめる
-- `sim/core.js` … 戦闘のルール（ウォンバット☆レガシーRPG 2 のものをコピー。直接は変えない）
-- `src/rules3.js` … この作品でのルールの上書き（職業なし・レベル・装備など）
+- `build.py` … `v2/` と `src/` を1つの index.html にまとめる。2のコードへの 小さな 置きかえ（V2_PATCH）も ここに 理由つきで 書く
+- `v2/` … ウォンバット☆レガシーRPG 2 の `core.js` `render.js` `game.js` `ui.js` `template.html` の写し。**直接は変えない**。2の 村の 画面・戦闘画面・曲・文の 速さ などは これを そのまま 使う（2で 直したら 写しなおす）
+- `src/patch2.js` … 2の 画面を 3に あわせる 上書き（村の 絵と コマンド、戦いの あと、見返し など）。2のコードと 同じ 囲みの 中で 動く
+- `src/rules3.js` … この作品でのルールの上書き（職業なし・ひとりずつの レベル・装備など）
 - `src/farm.js` … 畑
-- `src/battle.js` … 戦闘画面（2の ui.js の戦闘画面を移したもの）
-- `src/dungeon.js` … 遺跡の一覧・ボス・遺跡から帰る
-- `src/field.js` … 遺跡の中を歩く画面（2のダンジョン画面をもとにしたもの）
+- `src/ruin.js` … 遺跡の中（「進む」で 3匹が 2の ダンジョンの 絵の 上を 歩く。知識の レガシーの 動く 図解）
+- `src/dungeon.js` … 遺跡の一覧・ボス・遺跡の 戦い・遺跡から帰る
 - `src/legacy.js` … 遺跡のレガシー（目録・知識・種・記録）
 - `src/expedition.js` … 村人の遠征
-- `src/village.js` … 村
+- `src/village.js` … 村（2の 村の 画面から ひらく 掲示板・報告・店・村人 など）と 畑への 行き来
 - `src/quest.js` … オババと目標
 - `src/story.js` … 導入
-- `src/title.js` … トップページとタイトルコール
+- `src/title.js` … トップページとタイトルコール、設定
 - `src/main.js` … 起動
-- `src/render.js` … ドット絵と音楽（2のものをコピー）、`src/render_back.js` … ウォンバットの後ろ姿（どうぶつ陣取りのもの）
+- `src/render_back.js` … ウォンバットの後ろ姿（どうぶつ陣取りのもの）
 - `DESIGN.md` … 設計メモ
 
 ```

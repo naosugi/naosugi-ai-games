@@ -1,19 +1,63 @@
 #!/usr/bin/env python3
-"""src/ の部品を1つの index.html にまとめる。
+"""部品を1つの index.html にまとめる。
 
   python3 games/wombat-legacy-rpg-3/build.py
 
-戦闘の ルールは sim/core.js（ウォンバット☆レガシーRPG 2 の ものを コピー）を そのまま 使い、
-この ゲームでの ちがい（職業なし・レベルは 食事の 経験値 など）は src/rules3.js で 上書きする。
+v2/ … ウォンバット☆レガシーRPG 2 の src・sim の写し。手で 書きかえない（2と diff で くらべられるように）。
+      3で 変えたい ところは、下の V2_PATCH（ビルドの ときの 小さな 置きかえ）か、src/patch2.js（関数の 上書き）で 変える。
+src/ … 3だけの 部分（畑・遠征・目標・レガシー・成長の きまり など）。
+
+2の 画面（ui.js）と game.js は、名前が 3と ぶつからないように 1つの かこい（V2）の 中に 入れる。
+3の コードからは V2.startBattle(...) のように よぶ。
 index.html は直接編集しない（OGP の部分だけは tools/build.py が書きかえる）。
 """
 import os, re
 D = os.path.dirname(os.path.abspath(__file__))
 def read(p): return open(os.path.join(D, p), encoding='utf-8').read()
-FILES = ['sim/core.js', 'src/render.js', 'src/render_back.js', 'src/rules3.js', 'src/farm.js', 'src/battle.js', 'src/dungeon.js', 'src/field.js', 'src/legacy.js', 'src/expedition.js', 'src/village.js', 'src/quest.js', 'src/story.js', 'src/title.js', 'src/main.js']
-parts = [(f, read(f)) for f in FILES if os.path.exists(os.path.join(D, f))]
-js = '\n'.join(f'// ---- {name} ----\n{src}' for name, src in parts)
-tpl = read('src/template.html')
+
+# 2の ui.js に 入れる 小さな 置きかえ（理由つき）。どれも ちょうど 1回 見つからないと 止める
+V2_PATCH = [
+    ('ui.js', "requestAnimationFrame(frame);\ntitle();", "requestAnimationFrame(frame);",
+     '2の タイトル画面は 使わない（3の タイトル画面から はじめる）'),
+    ('ui.js', "let G=null,mode='title',", "let mode='title',",
+     'G（セーブの 中身）は 3の ものを 使う'),
+    ('ui.js', "const SND={on:true,a:null};try{SND.on=localStorage.getItem(SND_KEY)!=='0';}catch(e){}", "",
+     '音の 入れものは 3と 同じ ものを 使う（AudioContext を 2つ 作らない）'),
+    ('ui.js', "MSG_KEY='wombatlegacy2_msgspeed'", "MSG_KEY='wombatlegacy3_msgspeed'",
+     '文の 速さの 保存先を 3の ものに'),
+    ('game.js', "const SAVE_KEY='wombatlegacy2_save_v1',SND_KEY='wombatlegacy2_snd'", "const SAVE_KEY='wombatlegacy3_v2slot',SND_KEY='wombatlegacy3_snd'",
+     '2の セーブや 音の 設定を さわらない'),
+    ('ui.js', "const spr=wombatSprite(m.job,'side',pose);", "const spr=memberSprite(m,'side',pose);",
+     '戦いの 絵：3の 仲間には 職業が ないので、見た目（look）で かく'),
+]
+EXPORTS = ['enterTown','townMenu','startBattle','setMsg','setCmds','talk','talks','ask','banner','renderParty','updateTop','sparkle',
+           'showPad','bwait','setMsgSpd','snd','jingle','pop','partySparkle','fieldEnter','fieldLeave','setMode','getMode','setF','getF','frameAlive']
+
+def v2src(name):
+    s = read('v2/' + name)
+    for f, a, b, why in V2_PATCH:
+        if f != name: continue
+        n = s.count(a)
+        if n != 1: raise SystemExit(f'V2_PATCH が {f} で {n}回 見つかった: {a[:40]} ({why})')
+        s = s.replace(a, b)
+    return s
+
+GLOBAL1 = [('v2/core.js', read('v2/core.js')), ('v2/render.js', read('v2/render.js')),
+           ('src/render_back.js', read('src/render_back.js')), ('src/rules3.js', read('src/rules3.js'))]
+V2 = ("const V2=(()=>{\n'use strict';\n" + f"// ---- v2/game.js ----\n{v2src('game.js')}\n// ---- v2/ui.js ----\n{v2src('ui.js')}\n"
+      + f"// ---- src/patch2.js ----\n{read('src/patch2.js')}\n"
+      + "return {" + ','.join(EXPORTS) + "};\n})();\n")
+FILES3 = ['src/farm.js', 'src/dungeon.js', 'src/ruin.js', 'src/legacy.js', 'src/expedition.js', 'src/village.js', 'src/quest.js',
+          'src/story.js', 'src/title.js', 'src/main.js']
+js = '\n'.join(f'// ---- {n} ----\n{s}' for n, s in GLOBAL1) + '\n' + V2 + '\n' + \
+     '\n'.join(f'// ---- {n} ----\n{read(n)}' for n in FILES3 if os.path.exists(os.path.join(D, n)))
+
+# 2の CSS と 画面の 部品を 入れる（一覧への リンクは 試作中の 一覧へ）
+v2tpl = read('v2/template.html')
+v2css = re.search(r'<style>(.*?)</style>', v2tpl, re.S).group(1)
+v2body = re.search(r'<body>\s*(.*?)\s*<script>', v2tpl, re.S).group(1)
+v2body = v2body.replace('href="../../samples/"', 'href="../../trial/"').replace('ウォンバット☆レガシーRPG 2', 'ウォンバット☆レガシーRPG 3')
+tpl = read('src/template.html').replace('/*@@V2CSS@@*/', v2css).replace('<!--@@V2BODY@@-->', v2body)
 out_path = os.path.join(D, 'index.html')
 if os.path.exists(out_path):
     old = open(out_path, encoding='utf-8').read()

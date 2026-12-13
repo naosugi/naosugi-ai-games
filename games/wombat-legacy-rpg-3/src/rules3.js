@@ -1,11 +1,13 @@
 // ---- この ゲームでの ルールの 上書き（2の core.js を 使いつつ、ちがう ところだけ ここで 変える）----
 const SND_KEY='wombatlegacy3_snd';
+// 音の 入れもの（2の ui.js と 同じ ものを 使う。ビルドで ui.js 側の ものは 消している）
 const SND={on:true,a:null};try{SND.on=localStorage.getItem(SND_KEY)!=='0';}catch(e){}
 
 // 職業は ない。2の 戦闘の 仕組みを そのまま 使うため、名前だけの 職業を 1つ 置く
 JOBS.farm={name:'',tier:1,cap:99,expK:1,mult:{hp:1,mp:1,atk:1,mag:1,spd:1}};
 
-// ---- レベル：食事などの 経験値（パーティ 共通）で 上がる。レベルで 上がるのは HP と MP だけ ----
+// ---- レベル：1匹ずつ。経験値は おもに 食べた 作物から（戦闘の 経験値は 2の 1割）。レベルで 少し 強く なるが、強さの 中心は 装備 ----
+const BATTLE_EXP=.1;
 const expForLv=L=>Math.round(40*(L-1)*(L-1)+60*(L-1)); // その レベルに なるのに 必要な 合計
 function lvFromExp(x){let L=1;while(L<99&&expForLv(L+1)<=x)L++;return L;}
 const baseHp=L=>Math.round(30+8*(L-1)),baseMp=L=>Math.round(8+2.4*(L-1));
@@ -35,7 +37,7 @@ function eqStatText(E){const t=[];for(const [k,n] of [['atk','こうげき'],['d
   for(const [k,n] of [['hp','HP'],['mp','MP']])if(E[k])t.push(n+(E[k]>0?'+':'')+Math.round(E[k]*100)+'%');return t.join(' ');}
 // 2の derived を 上書き：職業の 倍率と レベルの 伸びの かわりに、装備で きめる
 function derived(m){
-  const p=passives(m),L=m.lv,B=m.bon||{};let atk=5+(B.atk||0)+(m.tmpAtk||0),def=3+(B.def||0),mag=5+(B.mag||0),spd=6+(B.spd||0),hpP=0,mpP=0;
+  const p=passives(m),L=m.lv,B=m.bon||{},g=k=>Math.floor((L-1)*k);let atk=5+(B.atk||0)+(m.tmpAtk||0)+g(.5),def=3+(B.def||0)+g(.35),mag=5+(B.mag||0)+g(.5),spd=6+(B.spd||0)+g(.25),hpP=0,mpP=0;
   for(const s of ['w','a','x']){const E=EQUIP[m.eq&&m.eq[s]];if(!E)continue;atk+=E.atk||0;def+=E.def||0;mag+=E.mag||0;spd+=E.spd||0;hpP+=E.hp||0;mpP+=E.mp||0;}
   hpP=Math.max(-.4,hpP);mpP=Math.max(-.5,mpP);
   const d={maxhp:Math.max(1,Math.floor(baseHp(L)*(m.gh||1)*(1+hpP)*(1+(p.hp||0)))),maxmp:Math.max(0,Math.floor(baseMp(L)*(m.gm||1)*(1+mpP)*(1+(p.mp||0)))),
@@ -81,7 +83,7 @@ function recordHarvest(c,n,rk){
   return got;
 }
 
-// ---- なかま：主人公 1匹＋村人から 2匹。レベルは みんな 共通（食べた 経験値の 合計で きまる）----
+// ---- なかま：主人公 1匹＋村人から 2匹。レベルは 1匹ずつ（家で 食べると 家に いる 全員に 経験値）----
 const HERO_NAME='ポテ';
 function newHero(name){const m=newMember('farm',name||HERO_NAME);Object.assign(m,{id:'hero',hero:1,gh:1,gm:1,bon:{}});m.eq={w:'w0',a:'a0',x:null};m.slots=[];m.lv=1;const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;return m;}
 const vilOf=id=>(G.vil||[]).find(v=>v.id===id);
@@ -92,12 +94,16 @@ function bindParty(g){
   Object.defineProperty(g,'party',{configurable:true,enumerable:false,get(){return [g.hero].concat((g.pids||[]).map(vilOf).filter(canJoin)).slice(0,3);}});
 }
 const allChars=()=>[G.hero].concat(G.vil||[]);
-// 経験値から レベルを 合わせる。上がったら その ぶん HP・MP も ふえる
-function syncLevels(){
-  const L=lvFromExp(G.exp||0);let up=false;
-  for(const m of allChars()){if(m.lv!==L){const before=derived(m);m.lv=L;const after=derived(m);m.hp=Math.max(1,Math.min(after.maxhp,m.hp+(after.maxhp-before.maxhp)));m.mp=Math.min(after.maxmp,m.mp+(after.maxmp-before.maxmp));up=true;}}
-  return up?L:0;
+// 経験値を 1匹に たす。レベルが 上がったら 新しい レベルを 返す（HP・MPも ふえる）
+function addExp(m,n){
+  m.exp=(m.exp||0)+n;const L=lvFromExp(m.exp);if(L<=m.lv)return 0;
+  const before=derived(m);m.lv=L;const after=derived(m);m.hp=Math.max(1,Math.min(after.maxhp,m.hp+(after.maxhp-before.maxhp)));m.mp=Math.min(after.maxmp,m.mp+(after.maxmp-before.maxmp));return L;
 }
+// 家で 食べた ぶんは、村に いる みんな（主人公と、遠征に 出ていない 村人）に 入る
+const eaters=()=>[G.hero].concat((G.vil||[]).filter(v=>!v.away));
+function feedAll(n){const ups=[];for(const m of eaters()){const L=addExp(m,n);if(L)ups.push({m,L});}return ups;}
+// 読みこんだ ときに レベルを 経験値に 合わせる
+function syncLevels(){for(const m of allChars()){const L=lvFromExp(m.exp||0);if(m.lv!==L){m.lv=L;const d=derived(m);m.hp=Math.min(m.hp,d.maxhp)||d.maxhp;m.mp=Math.min(m.mp,d.maxmp);}}}
 function fullHeal(m){const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;}
 function healAll(){for(const m of G.party)fullHeal(m);}
 // スキル枠：1匹 2つから。章の ボスを 止めると みんな 1つずつ ふえる
@@ -132,7 +138,7 @@ const VIL_DEFS=[
 // 村が 発展すると 住人が ふえる
 function joinVillagers(){G.vil=G.vil||[];const out=[];for(const D of VIL_DEFS){if(D.join>(G.dev||0)||G.vil.some(v=>v.id===D.id))continue;G.vil.push(newVillager(D));out.push(D.n);}return out;}
 function newVillager(D){const m=newMember('farm',D.n);Object.assign(m,{vil:1,id:D.id,look:D.look,trait:D.trait,fav:D.fav,gh:D.gh,gm:D.gm,bon:Object.assign({},D.bon),cond:'ok',rest:0,away:null});
-  m.lv=lvFromExp(G.exp||0);m.eq={w:'w0',a:'a0',x:null};m.slots=[];fullHeal(m);return m;}
+  m.exp=Math.round(((G.hero&&G.hero.exp)||0)*.8);m.lv=lvFromExp(m.exp);m.eq={w:'w0',a:'a0',x:null};m.slots=[];fullHeal(m);return m;}
 // 古い セーブの 村人を 新しい きまりに 合わせる
 function fixVillagers(){for(const v of G.vil||[]){const D=VIL_DEFS.find(d=>d.id===v.id);if(!D)continue;if(v.gh==null){v.gh=D.gh;v.gm=D.gm;v.bon=Object.assign({},D.bon);}delete v.xp;}
   if(G.hero&&G.hero.gh==null)Object.assign(G.hero,{id:'hero',hero:1,gh:1,gm:1,bon:{}});

@@ -2,7 +2,7 @@
 function setupG(){bindParty(G);G.exps=(G.exps||[]).filter(ex=>{if(ex.known!=null)return true;for(const id of ex.ids){const v=vilOf(id);if(v)v.away=null;}return false;});
   G.info=G.info||{};if(G.ruins&&G.ruins.r1){G.info.r2=1;G.info.w1=1;}G.deep=G.deep||{};G.legacy=G.legacy||{};G.short=G.short||{};
   for(const r of G.reports||[])if(r.loot&&!r.loot.leg){r.loot.leg=[];r.deep0=0;r.deep=0;}G.reports=G.reports||[];joinVillagers();fixVillagers();if(!G.pids)G.pids=['donta','mogu'];syncLevels();}
-function startStory(){nameBox(G.hero,'主人公の 名前',()=>{save();prologue(()=>{G.intro=true;G.snd=SND.on;G.qi=G.qi||0;save();refresh();say('毒草の 下から 出てきた 芋。たねいもに して、畑で ふやそう。');setTimeout(questCheck,300);});});}
+function startStory(){nameBox(G.hero,'主人公の 名前',()=>{save();prologue(()=>{G.intro=true;G.snd=SND.on;goFarm();G.qi=G.qi||0;save();refresh();say('毒草の 下から 出てきた 芋。たねいもに して、畑で ふやそう。');setTimeout(questCheck,300);});});}
 // 名前を つける（6文字まで）
 function nameBox(m,title,done){
   const md=modal('<h2>✏️ '+title+'</h2><input id="nmIn" maxlength="6" value="'+m.name.replace(/"/g,'')+'" style="font:inherit;font-size:18px;width:100%;padding:8px;border:2px solid #b8a078;border-radius:8px;box-sizing:border-box"><p style="font-size:12px;color:#7a6040">6文字まで。あとから 村で かえられる。</p><div class="row"><button data-y class="go">きめる</button></div>',()=>{});
@@ -16,11 +16,14 @@ if(!G.lots){G.lots=[];for(const k in (G.basket||{})){const [c,r]=k.split('|');if
 if(G.temp==null){G.temp=rollTemp(G.day,G.wx);G.ftemp=rollTemp(G.day+1,G.fc);}
 bindParty(G);if(!G.hero)G.hero=newHero();G.inv=G.inv||{herb:3};G.owned=G.owned||{};G.skills=G.skills||{};G.harv=G.harv||{};if(!G.slv){G.slotMax=(G.slotMax||0)>=6?3:2;G.slv=1;}G.dev=G.dev||0;G.ruins=G.ruins||{};G.seeds=G.seeds||{potato:1,radish:1};G.mat=G.mat||0;
 if(G.qi==null){G.qi=1;G.plotN=6;G.know=Object.assign({thin:1,earth:1,fert:1,fac:1},G.know||{});if(G.ruins&&G.ruins.r1)G.exOK=1;}
-G.won=G.won||0;G.exp=G.exp||0;setupG();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
+if(G.won!=null){G.gold=(G.gold||0)+G.won;delete G.won;}G.gold=G.gold||0;G.flags=G.flags||{};G.seen=G.seen||{};
+if(G.exp){for(const c of [G.hero].concat(G.vil||[]))if(!c.exp)c.exp=G.exp;delete G.exp;}
+setupG();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
 document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
-$('bVil').onclick=()=>{sfx('tap');villageMenu();};
-function startGame(){if(!G.intro){startStory();return;}say('おかえりなさい。畑の ようすを 見に いこう。');setTimeout(questCheck,400);}
+$('bVil').onclick=()=>{sfx('tap');goVillage();};
+document.body.classList.add('farm');
+function startGame(){goFarm();if(!G.intro){startStory();return;}say('おかえりなさい。畑の ようすを 見に いこう。');setTimeout(questCheck,400);}
 applySet();
 showTitle();
 requestAnimationFrame(frame);
