@@ -132,7 +132,7 @@ const BT=(()=>{
   function bossPlate(){
     if(!B.boss)return;const i=B.enemies.findIndex(e=>e.boss);if(i<0)return;const e=B.enemies[i],a=BA.e[i];
     const r=Math.max(0,((a&&a.show!=null)?a.show:e.hp)/e.max);
-    rect(3,3,118,12,'rgba(0,0,0,.62)');ctx.font='bold 7px sans-serif';ctx.fillStyle='#ff8a6a';ctx.fillText((e.robot?'ロボット ':'ぬし ')+e.name.replace(/ [A-E]$/,''),6,10);
+    rect(3,3,118,12,'rgba(0,0,0,.62)');ctx.font='bold 7px sans-serif';ctx.fillStyle='#ff8a6a';ctx.fillText('ボス '+e.name.replace(/ [A-E]$/,''),6,10);
     rect(6,12,112,2,'#3a2a2a');rect(6,12,Math.round(112*r),2,r<.3?'#ff5a5a':r<.6?'#e8d05a':'#78e070');}
   function drawBattle(){
     drawBack();
@@ -214,10 +214,10 @@ const BT=(()=>{
       setMsg(text);setCmds([{label:'みんなに 使う',cls:'wide hi',fn:()=>cb()},{label:'← もどる',cls:'wide sub',fn:()=>{clearPick();renderParty(order[k]);again();}}]);};
     const menuFor=i=>{
       const m=P[i],again=()=>menuFor(i);
-      setMsg(m.name+'は どうする？'+(m.bst&&m.bst.silence>0?'\n（ふういん中：MPを 使う わざは 使えない）':''));
+      setMsg(m.name+'は どうする？'+(m.bst&&m.bst.silence>0?'\n（ふういん中：MPを 使う スキルは 使えない）':''));
       setCmds([
         {label:'⚔ たたかう',sub:'ふつうの こうげき',fn:()=>pickE(t=>choose({k:'attack',t}),again,'だれを こうげきする？')},
-        {label:'✨ スキル',sub:'MPを 使う わざ',fn:()=>skillMenu(i)},
+        {label:'✨ スキル',sub:'MPを 使う スキル',fn:()=>skillMenu(i)},
         {label:'🛡 ぼうぎょ',sub:'うける ダメージ 半分',fn:()=>choose({k:'defend'})},
         {label:'🎒 どうぐ',sub:'やくそう など',fn:()=>itemMenu(i)},
         {label:'🤖 おまかせ',sub:k===0?'みんな 自動で うごく':'のこりを 自動で',fn:auto,cls:'hi'},
@@ -228,7 +228,7 @@ const BT=(()=>{
     const skillMenu=i=>{
       const m=P[i],again=()=>skillMenu(i),ks=skillsOf(m).filter(k=>SKILLS[k].kind!=='passive');
       const sil=m.bst&&m.bst.silence>0;
-      if(!ks.length){setMsg(m.name+'は まだ わざを つけていない。\n（村の パーティ画面で つけられる）');setCmds([{label:'← もどる',cls:'wide sub',fn:()=>menuFor(i)}]);return;}
+      if(!ks.length){setMsg(m.name+'は まだ スキルを つけていない。\n（村の パーティ画面で つけられる）');setCmds([{label:'← もどる',cls:'wide sub',fn:()=>menuFor(i)}]);return;}
       setMsg(m.name+'の スキル（MP '+m.mp+'）'+(m.kiai?'  きあい'+m.kiai:''));
       setCmds([...ks.map(key=>{const S=SKILLS[key];const noDead=S.tgt==='dead'&&!P.some(x=>x.hp<=0);
         const needK=(S.kiaiCost&&(m.kiai||0)<S.kiaiCost)||(S.kind==='extend'&&S.kiai&&!(m.kiai>0));

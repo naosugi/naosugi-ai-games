@@ -33,7 +33,7 @@ function villageLine(){
   const ex=(G.exps||[])[0];
   if(ex)return '遠征隊（'+ex.ids.map(id=>G.vil.find(v=>v.id===id).name).join('・')+'）は '+RUINS[ex.ruin].n+'へ 行っている。'+(ex.day+1)+'日目。';
   const h=homeVil().filter(v=>v.cond==='ok');
-  if(h.length>=1)return '掲示板で 遠征を たのむと、村人が 遺跡を 探索してくれる。村人を タップすると くわしく 見られる。';
+  if(h.length>=1)return '掲示板で 遠征を たのむと、村人が 遺跡へ 遠征してくれる。村人を タップすると くわしく 見られる。';
   return 'みんな 休んでいる。あしたには 元気に なるよ。';
 }
 function vlRefresh(){
@@ -44,7 +44,7 @@ function vlRefresh(){
   vl$('vlChips').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{sfx('tap');vilCard(b.dataset.v);});
   const ur=unreadRep();
   const B=[
-    {n:'📋 掲示板<br><small>遠征を たのむ</small>',cls:'go',f:boardMenu},
+    {n:'📋 掲示板<br><small>'+(G.exOK?'遠征を たのむ':'まだ たのめない')+'</small>',cls:G.exOK?'go':'',f:boardMenu},
     {n:'📜 報告'+(ur?' <em class="badge">'+ur+'</em>':'')+'<br><small>'+(G.reports&&G.reports.length?G.reports.length+'つ':'まだ ない')+'</small>',f:reportList,dis:!(G.reports&&G.reports.length)},
     {n:'🏪 店',f:shopMenu},{n:'⚔ パーティ<br><small>'+G.party.map(m=>m.name).join('・')+'</small>',f:partyMenu},
     {n:'👴 おじいちゃんたち',f:grandMenu},{n:'🙋 水やり<br><small>'+(G.ask?'たのんでいる':'たのんでいない')+'</small>',f:askMenu},
@@ -163,7 +163,8 @@ function boardMenu(){
   const ok=homeVil().filter(v=>v.cond==='ok');
   let h='<h2>📋 掲示板</h2>';
   if((G.exps||[]).length)h+=(G.exps).map(ex=>'<div class="fc on"><div class="fct">🗺 <b>'+RUINS[ex.ruin].n+'</b> <em class="tag">遠征中 '+(ex.day+1)+'日目</em></div><small>'+ex.ids.map(id=>vilOf(id).name).join('・')+'</small></div>').join('');
-  h+='<p style="font-size:13px;margin:4px 0">遺跡に のこる 種・知識・資材（レガシー）を さがしに 行ってもらう。はじめての 階は 1日 1階、地図の ある 階は 1日 2階 進む。夜は 持たせた 食料で 休む。深い 遺跡は 何回かに 分けて 進む。</p>';
+  if(!G.exOK){h+='<p style="font-size:13px">村の みんなは まだ 遺跡を こわがっている。主人公たちが 遺跡で 力を 見せれば、手つだって くれるかも しれない。</p><div class="row"><button data-n>もどる</button></div>';const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};return;}
+  h+='<p style="font-size:13px;margin:4px 0">遺跡に のこる 種・知識・ざいりょう（レガシー）を さがしに 行ってもらう。はじめての 階は 1日 1階、地図の ある 階は 1日 2階 進む。夜は 持たせた 食料で 休む。深い 遺跡は 何回かに 分けて 進む。</p>';
   for(const id in RUINS){if(!ruinOpen(id))continue;const R=RUINS[id],done=G.ruins&&G.ruins[id],sc=G.scout&&G.scout[id],deep=(G.deep||{})[id]||0;
     const L=LEGACY[id]||[],nGot=L.filter((x,i)=>legGot(id,i)).length,cat=hasCatalog(id);
     h+='<div class="fc"><div class="fct">'+(R.sub?'⛏':'🏛')+' <b>'+R.n+'</b> '+(done?'<em class="tag">ボスを 止めた</em>':sc?'<em class="tag">とびらまで 行けた</em>':'')+'</div>'+
@@ -247,15 +248,15 @@ function makeTips(o){
   if(enemyTop){const W=(o.eWeak[enemyTop]||[]);
     if(W.length){const has=all.some(k=>SKILLS[k]&&(W.includes(SKILLS[k].el)||SKILLS[k].el==='best'));
       if(!has){const cand=Object.keys(UNLOCK).filter(k=>SKILLS[k]&&W.includes(SKILLS[k].el));const got=cand.filter(k=>G.skills&&G.skills[k]);
-        tips.push({i:'🎯',t:'いちばん いたかった 相手は <b>'+enemyTop+'</b>。'+W.map(w=>EL_NAME[w]).join('・')+'に よわい。'+(got.length?'「'+got.map(k=>SKILLS[k].name).join('」「')+'」を だれかに つけると 早く たおせそう。':cand.length?'その わざは まだ ない（'+condText(...UNLOCK[cand[0]][0])+'で 解放）。':''),act:got.length?'skill':null});}
-      else tips.push({i:'🎯',t:'いちばん いたかった 相手は <b>'+enemyTop+'</b>（'+W.map(w=>EL_NAME[w]).join('・')+'に よわい）。よわい わざは もう 持っている。'});}
+        tips.push({i:'🎯',t:'いちばん いたかった 相手は <b>'+enemyTop+'</b>。'+W.map(w=>EL_NAME[w]).join('・')+'に よわい。'+(got.length?'「'+got.map(k=>SKILLS[k].name).join('」「')+'」を だれかに つけると 早く たおせそう。':cand.length?'その スキルは まだ ない（'+condText(...UNLOCK[cand[0]][0])+'で 解放）。':''),act:got.length?'skill':null});}
+      else tips.push({i:'🎯',t:'いちばん いたかった 相手は <b>'+enemyTop+'</b>（'+W.map(w=>EL_NAME[w]).join('・')+'に よわい）。よわい スキルは もう 持っている。'});}
     else tips.push({i:'🎯',t:'いちばん いたかった 相手は <b>'+enemyTop+'</b>。'});}
   const mx=Math.max(...o.downs);
   if(mx>=.3){const i=o.downs.indexOf(mx),v=o.team[i];const A=EQUIP[o.eq[i].a];
     tips.push({i:'🩹',t:'<b>'+v.name+'</b>が よく たおれる（1回の 遠征で '+(mx>=1?Math.round(mx)+'回':'ときどき')+'）。きもの（今：'+(A?A.n:'なし')+'）や HPの ふえる こものを。',who:v.id,act:'equip'});}
   const healer=all.some(isHeal);
   if(!healer&&o.downs.reduce((a,b)=>a+b,0)>=.3){const got=Object.keys(G.skills||{}).filter(isHeal);
-    tips.push({i:'💚',t:'回復の わざを 持つ 村人が いない。'+(got.length?'「'+got.map(k=>SKILLS[k].name).join('」「')+'」を つけると 長く 戦える。':'トマトや エダマメを 育てると「いやし」が 解放される。'),act:got.length?'skill':null});}
+    tips.push({i:'💚',t:'回復の スキルを 持つ 村人が いない。'+(got.length?'「'+got.map(k=>SKILLS[k].name).join('」「')+'」を つけると 長く 戦える。':'トマトや エダマメを 育てると「いやし」が 解放される。'),act:got.length?'skill':null});}
   o.mpOut.forEach((n,i)=>{if(n>=3){const v=o.team[i];tips.push({i:'💧',t:'<b>'+v.name+'</b>は MPが 切れがち。MPの ふえる 装備（つえ・すず）を。',who:v.id,act:'equip'});}});
   if(o.dealt){const avg=o.dealt.reduce((a,b)=>a+b,0)/o.dealt.length;o.dealt.forEach((n,i)=>{const v=o.team[i];if(o.team.length>1&&n<avg*.4&&!o.slots[i].some(isHeal)){const W=EQUIP[o.eq[i].w];tips.push({i:'🐾',t:'<b>'+v.name+'</b>の こうげきが 弱め。てもの（今：'+(W?W.n:'なし')+'）を かえると 戦いが 早く おわる。',who:v.id,act:'equip'});}});}
   if(o.end==='time')tips.push({i:'🗺',t:'日数ぎれで もどった。深い 遺跡は 何回かに 分けて 進む。地図の ある 階は 早く 進めるので、つぎは もっと 奥へ 行ける。'});
@@ -475,10 +476,10 @@ function readPrev(){
 }
 const JOB_ADVICE={
   war:'守りの こつは、かたい 仲間が 前に 出る ことじゃ。「おしりガード」は ジャガイモか サツマイモを はじめて とると おぼえられる。',
-  kar:'きあいを ためて 一気に。トウモロコシや 芋を 育てると、力の わざが そろってくるぞ。',
-  mag:'まほうは MPが いのち。ユーカリの つえや まほうの すずで MPを ふやしておくと いい。ラディッシュや キュウリで おぼえられる わざも あるよ。',
+  kar:'きあいを ためて 一気に。トウモロコシや 芋を 育てると、力の スキルが そろってくるぞ。',
+  mag:'まほうは MPが いのち。ユーカリの つえや まほうの すずで MPを ふやしておくと いい。ラディッシュや キュウリで おぼえられる スキルも あるよ。',
   pri:'回復役は いつでも 1匹は いると 安心だよ。「いやし」は トマトでも エダマメでも ラディッシュでも おぼえられる。',
-  poi:'どくや よわらせる わざは、ボスに よく きく。シシトウや ナスを 育ててごらん。',
+  poi:'どくや よわらせる スキルは、ボスに よく きく。シシトウや ナスを 育ててごらん。',
 };
 const JOB_GROUP={war:'war',hwar:'war',pal:'war',kar:'kar',mfi:'kar',ber:'kar',dan:'kar',mag:'mag',ill:'mag',pri:'pri',hym:'pri',poi:'poi',cur:'poi',apo:'poi'};
 function grandMenu(){
