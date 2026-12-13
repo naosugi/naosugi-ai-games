@@ -2,7 +2,7 @@
 // f：2の 地下何階 相当の 強さで 動物が 出るか（2の 敵の 表を 使い回す）。sz：1階の 大きさ（へやの 数 よこ×たて）
 // ボスの 強さの めやす（おまかせ・満タン）は DESIGN.md
 const RUINS={
-  r0:{n:'いもの 下の 地下室',ch:1,days:1,floors:[1,2],sz:[3,3],ts:5,col:['#4a4a44','#7a7a70','#a8a898'],tut:1,
+  r0:{n:'いもの 下の 地下室',ch:1,days:1,floors:[1,1],sz:[3,3],ts:5,col:['#4a4a44','#7a7a70','#a8a898'],tut:1,
     boss:{n:'そうじロボット',kind:'clean',f:2,size:'mid',weak:['thunder'],
       moves:[{n:'ほこりを まきあげる',k:'all',pow:.45,w:2},{n:'ブラシで こする',k:'atk',pow:1,w:3}],
       hello:'「…ソウジ ノ ジカン デス。ゴミ ヲ トリノゾキマス」',
@@ -86,7 +86,7 @@ async function battle(enemies,opt){
 function bossBattle(){
   const R=RUINS[DG.ruin],D=R.boss;
   const e=mkEnemy(D.f,'normal',{boss:D.size,name:D.n,weak:D.weak});e.moves=D.moves;e.robot=D.kind;e.id='robot_'+DG.ruin;e.mag=Math.round(curve('atk',D.f)*.55);
-  if(R.tut){e.hp=e.max=Math.round(e.hp*.7);}
+  if(R.tut){e.hp=e.max=Math.round(e.hp*.5);e.atk=Math.round(e.atk*.7);e.mag=Math.round(e.mag*.7);}
   return battle([e],{boss:true,hello:D.hello});
 }
 function bossDown(){return new Promise(res=>{

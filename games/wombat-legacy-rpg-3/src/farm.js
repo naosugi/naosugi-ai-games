@@ -519,14 +519,14 @@ function endDay(){
 // ---------- 音 ----------
 let AC=null;
 function sfx(kind){
-  if(!G||!G.snd)return;
+  if(!G||!G.snd||!seVol())return;
   try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){return;}
   const seq={water:[[660,.05],[520,.05],[440,.08]],dig:[[180,.05],[140,.06]],pick:[[880,.04],[1100,.05]],
     poll:[[990,.05],[1320,.05],[1760,.08]],harvest:[[523,.07],[659,.07],[784,.07],[1046,.14]],night:[[392,.18],[330,.18],[262,.3]],
     morning:[[523,.1],[659,.1],[784,.2]],tap:[[700,.03]],stamp:[[220,.06],[880,.05],[1175,.12]],plant:[[300,.05],[600,.06],[900,.1]],fanfare:[[784,.08],[784,.08],[784,.08],[1046,.3],[988,.1],[1046,.4]]}[kind]||[];
   let t=AC.currentTime+.02;
   for(const [f,d] of seq){const o=AC.createOscillator(),g=AC.createGain();o.type=kind==='dig'?'triangle':'square';o.frequency.value=f;
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045*seVol(),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
     o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.9;}
 }
 
@@ -1110,17 +1110,15 @@ function help(after){
   m.q('[data-y]').onclick=m.close;
 }
 function menu(){
-  const m=modal('<h2>メニュー</h2><label class="toggle">音<input type="checkbox" data-s '+(G.snd?'checked':'')+'></label>'+
-    '<label class="toggle">動きを へらす<input type="checkbox" data-r '+(G.reduce?'checked':'')+'></label>'+
+  const m=modal('<h2>メニュー</h2>'+
     '<div class="row"><button data-vil>🏘 村</button><button data-pty>⚔ パーティ</button></div>'+
     '<div class="row"><button data-tl>📖 作業の ことば</button><button data-zk>📗 作物図鑑</button></div>'+
     '<div class="row"><button data-mk>💰 相場と 経験値</button></div>'+
-    '<div class="row"><button data-h>あそびかた</button><button data-ttl>タイトルへ</button></div><div class="row"><button data-y>とじる</button></div>');
-  m.q('[data-s]').onchange=e=>{G.snd=SND.on=e.target.checked;try{localStorage.setItem(SND_KEY,SND.on?'1':'0');}catch(_){}save();};
-  m.q('[data-r]').onchange=e=>{G.reduce=e.target.checked;document.body.classList.toggle('reduce',G.reduce);save();};
+    '<div class="row"><button data-h>あそびかた</button><button data-set>設定</button></div><div class="row"><button data-ttl>タイトルへ</button></div><div class="row"><button data-y>とじる</button></div>');
   m.q('[data-h]').onclick=()=>{m.close();help();};
   m.q('[data-vil]').onclick=()=>{m.close();villageMenu();};m.q('[data-pty]').onclick=()=>{m.close();partyMenu();};
   m.q('[data-tl]').onclick=()=>{m.close();tipList();};m.q('[data-zk]').onclick=()=>{m.close();zukanMenu();};m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
+  m.q('[data-set]').onclick=()=>{m.close();settingsMenu();};
   m.q('[data-ttl]').onclick=()=>{m.close();save();showTitle();};
   m.q('[data-y]').onclick=m.close;
 }

@@ -21,6 +21,6 @@ document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
 $('bVil').onclick=()=>{sfx('tap');villageMenu();};
 function startGame(){if(!G.intro){startStory();return;}say('おかえりなさい。畑の ようすを 見に いこう。');setTimeout(questCheck,400);}
-G.snd=SND.on;
+applySet();
 showTitle();
 requestAnimationFrame(frame);
