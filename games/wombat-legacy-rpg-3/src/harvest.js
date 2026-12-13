@@ -25,9 +25,9 @@ function pullPlant(x,ic,crop,o){
   for(let k=0;k<7;k++){const bx=-16+k*5;R(bx,-22+(k%3)*4,1,20,o.leaf?'#7a6a3a':'#3a6a2a');x.fillStyle=k%2?L[0]:L[1];x.beginPath();x.ellipse(bx+2,-24+(k%3)*4,5,3,0,0,7);x.fill();}
   if(crop==='potato'&&!o.leaf){R(-12,-30,2,2,'#f4f0ff');R(-2,-34,2,2,'#f4f0ff');R(10,-31,2,2,'#f4f0ff');}
   x.restore();
-  if(crop==='edamame')PULL_HANG.edamame.forEach(([a,b],k)=>{if(k<(o.skip||0))return;x.drawImage(ic,0,0,20,20,a-5,b-4,10,10);});
+  if(crop==='edamame')PULL_HANG.edamame.forEach(([a,b],k)=>{if(k<(o.skip||0))return;x.drawImage(ic,0,0,ic.width,ic.height,a-5,b-4,10,10);});
   if(o.roots){R(-1,-2,2,8,'#c8a878');R(-5,4,10,1,'#c8a878');const sz=crop==='radish'?18:crop==='satsuma'?14:12;
-    if(crop!=='edamame')(PULL_HANG[crop]||PULL_HANG.potato).forEach(([a,b],k)=>{if(k<(o.skip||0))return;x.drawImage(ic,0,0,20,20,a-sz/2,b-sz/3,sz,sz);});}
+    if(crop!=='edamame')(PULL_HANG[crop]||PULL_HANG.potato).forEach(([a,b],k)=>{if(k<(o.skip||0))return;x.drawImage(ic,0,0,ic.width,ic.height,a-sz/2,b-sz/3,sz,sz);});}
   x.restore();
 }
 function harvestScene(h){return new Promise(res=>{
@@ -38,7 +38,8 @@ function harvestScene(h){return new Promise(res=>{
   const cv=el.querySelector('canvas'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;
   const R=(a,b,w,hh,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(hh));};
   const ell=(cx,cy,rx,ry,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(Math.round(cx),Math.round(cy),rx,ry,0,0,7);x.fill();};
-  const ic=document.createElement('canvas');ic.width=20;ic.height=20;iconCanvas(ic,h.crop);
+  // 実は 収穫物の 絵（できばえ 別）。植える ときは できばえが ないので B
+  const ic=produceSprite(h.crop,h.plant?'B':(h.rank||'B'),24);
   const gold=h.rank==='S'||h.rank==='A';
   const GY=84,PX=104; // 地面の 高さ、株の 位置
   const WS=sprite({},'side'),WW=WS.width;
@@ -51,7 +52,7 @@ function harvestScene(h){return new Promise(res=>{
     R(0,GY-6,160,6,'#7cb256');R(0,GY,160,28,'#7a5232');R(0,GY,160,2,'#9a6e44');
     for(let k=0;k<26;k++)R((k*37)%160,GY+4+(k*11)%22,2,1,'#5e3e24');};
   const basket=()=>{R(10,GY-14,24,14,'#b8864a');R(10,GY-14,24,2,'#d8a868');for(let k=0;k<4;k++)R(12+k*6,GY-12,1,12,'#8a6030');R(8,GY-15,28,2,'#8a6030');};
-  const crop=(cx,cy,sc,rot)=>{x.save();x.translate(Math.round(cx),Math.round(cy));if(rot)x.rotate(rot);x.drawImage(ic,0,0,20,20,-10*sc,-10*sc,20*sc,20*sc);x.restore();
+  const crop=(cx,cy,sc,rot)=>{x.save();x.translate(Math.round(cx),Math.round(cy));if(rot)x.rotate(rot);x.drawImage(ic,0,0,24,24,-10*sc,-10*sc,20*sc,20*sc);x.restore();
     if(gold&&!G.reduce&&((now()/120+cx)|0)%9===0)R(cx+4*sc,cy-6*sc,2,2,'#ffffff');};
   // かごへ：低い 弧で 入れる（なげない）
   const toBasket=(k,sx,sy,t)=>{const d=clamp(t,0,1),tx=16+(k%3)*6,ty=GY-16-Math.floor(k/3)*3;return [sx+(tx-sx)*d,sy+(ty-sy)*d-Math.sin(d*Math.PI)*10];};

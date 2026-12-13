@@ -42,7 +42,7 @@ function prologue(done){
   document.body.appendChild(el);
   const cv=el.querySelector('#stCv'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;
   const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h));};
-  const pot=document.createElement('canvas');pot.width=20;pot.height=20;iconCanvas(pot,'potato');
+  const pot=produceSprite('potato','B',24);
   const PX=120,PY=110; // 毒草の 場所
   const draw=()=>{if(!document.body.contains(el))return;const now=performance.now(),t=(now-t0)/1000;tick++;
     for(let y=0;y<62;y++){x.fillStyle=mix('#9fd4f0','#e8f4f8',y/62);x.fillRect(0,y,224,1);}
@@ -59,12 +59,12 @@ function prologue(done){
       if(ST.flyT>0){const e=v=>v<0?0:v>1?1:v*v*(3-2*v),a=e((now-ST.flyT)/700),b=e((now-ST.flyT-800)/500);oy=PY-a*16+b*14;ox=PX+b*30;rot=b*1.45; // ゆっくり ぬけて、横に ねかせる
         if(now-ST.flyT>1500){ST.plant=0;ST.pots=[[150,128],[162,132],[174,127],[186,131]];}}
       pullPlant(x,pot,'potato',{ox:ox+sh,oy:oy-lift,rot,roots:ST.flyT>0||ST.pulls>=2});}
-    for(const [a,b] of ST.pots)x.drawImage(pot,0,0,20,20,a-8,b-8,16,16);
+    for(const [a,b] of ST.pots)x.drawImage(pot,0,0,pot.width,pot.height,a-8,b-8,16,16);
     // とっておいた 1つ（オババの 足もと）
-    if(ST.keep&&!ST.hole)x.drawImage(pot,0,0,20,20,Math.round(A.ob.x-22),Math.round(A.ob.y-12),14,14);
+    if(ST.keep&&!ST.hole)x.drawImage(pot,0,0,pot.width,pot.height,Math.round(A.ob.x-22),Math.round(A.ob.y-12),14,14);
     // 料理
     if(ST.step){const cx=140,cy=100;
-      if(ST.step==='cut'){for(let k=0;k<3;k++){const a=cx-14+k*14;x.drawImage(pot,0,0,20,20,a-7,cy+2,14,14);if(ST.cutN>k)R(a-3,cy+5,6,4,'#f4ecd0');else{R(a-3,cy+4,2,2,'#5a9a3a');R(a+1,cy+8,2,1,'#5a9a3a');}}}
+      if(ST.step==='cut'){for(let k=0;k<3;k++){const a=cx-14+k*14;x.drawImage(pot,0,0,pot.width,pot.height,a-7,cy+2,14,14);if(ST.cutN>k)R(a-3,cy+5,6,4,'#f4ecd0');else{R(a-3,cy+4,2,2,'#5a9a3a');R(a+1,cy+8,2,1,'#5a9a3a');}}}
       else{R(cx-14,cy-2,28,14,'#5a5a62');R(cx-16,cy-4,32,3,'#7a7a84');for(let k=0;k<5;k++)R(cx-10+k*5,cy+13+((tick>>2)+k)%2,3,3,k%2?'#ff8a2a':'#ffd040');
         if(ST.step==='boil'&&!G.reduce)for(let k=0;k<4;k++){const yy=cy-6-((t*20+k*8)%24);x.globalAlpha=.6;R(cx-8+k*5+Math.sin(t*3+k)*2,yy,3,3,'#ffffff');x.globalAlpha=1;}
         if(ST.step==='eat'){for(let k=0;k<3;k++)R(cx-7+k*5,cy-6,4,4,'#f4ecd0');}}}

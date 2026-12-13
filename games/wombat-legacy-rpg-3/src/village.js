@@ -100,10 +100,10 @@ function foodPick(){
   const L=eatable();
   if(!L.length)h+='<p>かごに 食べられる ものが ない。食料なしでも 行けるが、ほとんど 回復できない。</p>';
   for(const o of L){const c=CROPS[o.l.c],n=BD.food[o.i]||0;const favs=BD.ids.filter(id=>vilOf(id).fav===o.l.c).map(id=>vilOf(id).name);
-    h+='<div class="fr"><canvas width="20" height="20" data-ic="'+o.l.c+'"></canvas><span><b>'+c.name+'</b> <small>×'+o.l.n+'・1'+unitOf(o.l.c)+' '+expOf(o.l.c)+'・日もち '+(SHELF[o.l.c]||1)+'日'+(favs.length?'・<span style="color:#c84a3a">'+favs.join('・')+'の 好物</span>':'')+'</small></span>'+
+    h+='<div class="fr"><canvas width="20" height="20" data-ic="'+o.l.c+'" data-rk="'+o.l.r+'"></canvas><span><b>'+c.name+'</b> <small>×'+o.l.n+'・1'+unitOf(o.l.c)+' '+expOf(o.l.c)+'・日もち '+(SHELF[o.l.c]||1)+'日'+(favs.length?'・<span style="color:#c84a3a">'+favs.join('・')+'の 好物</span>':'')+'</small></span>'+
       '<button data-m="'+o.i+'">−</button><b class="qn">'+n+'</b><button data-p="'+o.i+'">＋</button></div>';}
   h+='<div class="row"><button data-auto>おすすめ</button><button data-z>0に</button></div><div class="row"><button data-n>もどる</button><button data-y class="go">見込みを 見る →</button></div>';
-  const m=modal(h);m.bg.querySelectorAll('[data-ic]').forEach(c=>iconCanvas(c,c.dataset.ic));
+  const m=modal(h);bindIcons(m.bg);
   const re=()=>{m.close();foodPick();};
   m.bg.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=b.dataset.p;BD.food[i]=Math.min(G.lots[i].n,(BD.food[i]||0)+1);re();});
   m.bg.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const i=b.dataset.p||b.dataset.m;BD.food[i]=Math.max(0,(BD.food[i]||0)-1);if(!BD.food[i])delete BD.food[i];re();});

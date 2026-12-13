@@ -1082,7 +1082,7 @@ function seedMenu(i){
       '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button><button class="go" data-k="'+k+'">植える</button></span></span></div>';}
   if(lack.length)h+='<p style="font-size:12px;color:#7a6040">まだ たねが ない：'+lack.map(k=>CROPS[k].name).join('・')+'（遺跡で 見つかる）</p>';
   h+='<div class="row"><button data-n>やめる</button></div>';
-  const m=modal(h);m.bg.querySelectorAll('[data-ic]').forEach(c=>iconCanvas(c,c.dataset.ic));
+  const m=modal(h);bindIcons(m.bg);
   m.q('[data-n]').onclick=m.close;
   m.bg.querySelectorAll('u[data-tip]').forEach(u=>u.onclick=e=>{e.stopPropagation();showTip(u.dataset.tip);});
   const doPlant=k=>{goTo(i,'plant:'+k);goingMsg(i,'plant:'+k);refresh();};
@@ -1113,12 +1113,12 @@ function basketMenu(){
   else{h+='<div class="mk">';lots.forEach(l=>{const ix=G.lots.indexOf(l);
     if(l.c==='green'){h+='<div class="mkr"><canvas width="20" height="20" data-ic="green"></canvas><div class="mkt"><b>緑の 芋</b> ×'+l.n+'<br><small>毒が 多いので、食べない・売らない</small><div class="lb"><button data-cp="'+ix+'">🍂 たい肥に する</button></div></div></div>';return;}
     const f=freshOf(l);
-    h+='<div class="mkr"><canvas width="20" height="20" data-ic="'+l.c+'"></canvas><div class="mkt"><b>'+CROPS[l.c].name+'</b>（'+l.r+'）×'+l.n+unitOf(l.c)+'<br><small class="'+(f.bad?'fb':f.good?'fg':'')+'">'+f.label+'</small>'+
+    h+='<div class="mkr"><canvas width="20" height="20" data-ic="'+l.c+'" data-rk="'+l.r+'"></canvas><div class="mkt"><b>'+CROPS[l.c].name+'</b>（'+l.r+'）×'+l.n+unitOf(l.c)+'<br><small class="'+(f.bad?'fb':f.good?'fg':'')+'">'+f.label+'</small>'+
       '<div class="lb"><button data-sell="'+ix+'">💰 売る</button><button data-eat="'+ix+'">🍽 食べる</button></div></div></div>';});h+='</div>';}
   const gs=G.today.groups||[];
   h+='<p style="font-size:13px">きょう 食べた なかま：'+(gs.length?gs.join('・'):'まだ なし')+once('bal','<br><small style="color:#7a6040">ちがう なかまを 食べるほど、夜に バランス ボーナス。</small>')+'</p><p style="font-size:13px">たい肥：'+G.compost+'</p>';
   h+='<div class="row"><button data-mk>💰 相場表</button><button data-y>とじる</button></div>';
-  const m=modal(h);m.bg.querySelectorAll('[data-ic]').forEach(c=>iconCanvas(c,c.dataset.ic));
+  const m=modal(h);bindIcons(m.bg);
   m.q('[data-y]').onclick=m.close;m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
   m.bg.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{m.close();qtySheet(G.lots[+b.dataset.sell],'sell');});
   m.bg.querySelectorAll('[data-eat]').forEach(b=>b.onclick=()=>{m.close();qtySheet(G.lots[+b.dataset.eat],'eat');});
@@ -1374,7 +1374,6 @@ function nextHarvest(){
     '<div class="ci-tap">タップで つづける</div></div>';
   document.body.appendChild(el);
   const c=el.querySelector('.ci-cv'),g=c.getContext('2d');g.imageSmoothingEnabled=false;
-  const ic=document.createElement('canvas');ic.width=20;ic.height=20;iconCanvas(ic,h.crop);
   const gic=h.green?(()=>{const x=document.createElement('canvas');x.width=20;x.height=20;iconCanvas(x,'green');return x;})():null;
   const wb=sprite({eye:'happy',blush:true},'front');
   const conf=[];for(let i=0;i<(h.rank==='S'?70:h.rank==='A'?45:h.rank==='B'?20:8);i++)conf.push({x:80+(rnd()-.5)*20,y:50,vx:(rnd()-.5)*4,vy:-1.5-rnd()*3,c:[RK.c,'#ffffff',RK.ray[0],'#ff6a8a','#6ac8f0'][i%5],d:rnd()*.4});
@@ -1386,11 +1385,15 @@ function nextHarvest(){
     const rot=G.reduce?0:t*.5;g.fillStyle=RK.ray[0];g.fillRect(0,0,160,112);
     g.fillStyle=RK.ray[1];for(let i=0;i<12;i+=2){const a0=rot+i/12*Math.PI*2,a1=rot+(i+1)/12*Math.PI*2;g.beginPath();g.moveTo(80,56);g.lineTo(80+Math.cos(a0)*140,56+Math.sin(a0)*140);g.lineTo(80+Math.cos(a1)*140,56+Math.sin(a1)*140);g.fill();}
     if(h.rank==='S'&&!G.reduce){const hue=(t*120)%360;g.fillStyle='hsla('+hue+',90%,70%,.25)';g.fillRect(0,0,160,112);}
-    // 作物
-    const big=h.crop==='melon'||h.crop==='pumpkin';const m=Math.min(h.n,5),sc=big?3:2.4;
-    for(let i=0;i<m;i++){const d=G.reduce?1:clamp((t-.08*i)/.35,0,1);const bounce=d<1?Math.sin(d*Math.PI)*-10:0;
-      const fx_=80+(i-(m-1)/2)*(big?0:22)-10*sc,fy=lerp(130,44-((i%2)*6),d<1?d:1)+bounce-10*sc+12;
-      g.drawImage(ic,0,0,20,20,Math.round(fx_),Math.round(fy),20*sc,20*sc);}
+    // 収穫物（できばえで 絵が かわる。S は 金の 光、A は 白い 光）
+    const big=PR_BIG[h.crop],m=big?1:Math.min(3,h.n),sc=big?1.8:1.18,ps=produceSprite(h.crop,h.rank,48),sz=48*sc;
+    for(let i=m-1;i>=0;i--){const d=G.reduce?1:clamp((t-.12*i)/.4,0,1);const bounce=d<1?Math.sin(d*Math.PI)*-14:0;
+      const cx=102+(i-(m-1)/2)*37,cy=lerp(150,(big?54:58)-((i%2)*8),d)+bounce;
+      if(h.rank==='S'||h.rank==='A'){const pul=G.reduce?1:.8+.2*Math.sin(t*5+i);const gr=g.createRadialGradient(cx,cy,2,cx,cy,sz*.62);
+        gr.addColorStop(0,h.rank==='S'?'rgba(255,226,90,'+(.85*pul)+')':'rgba(255,255,255,'+(.6*pul)+')');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(cx-sz,cy-sz,sz*2,sz*2);}
+      g.drawImage(ps,0,0,48,48,Math.round(cx-sz/2),Math.round(cy-sz/2),Math.round(sz),Math.round(sz));
+      if(h.rank==='S'&&!G.reduce&&d>=1)for(let k=0;k<4;k++){const an=t*2+k*1.57+i,r=sz*.52,sx=cx+Math.cos(an)*r,sy=cy+Math.sin(an)*r*.8,tw=(Math.sin(t*9+k)+1)/2;
+        g.fillStyle='rgba(255,255,255,'+tw+')';g.fillRect(Math.round(sx),Math.round(sy)-2,1,5);g.fillRect(Math.round(sx)-2,Math.round(sy),5,1);}}
     if(gic){const d=G.reduce?1:clamp((t-.5)/.3,0,1);g.globalAlpha=d;g.drawImage(gic,0,0,20,20,126,72,30,30);g.globalAlpha=1;}
     // ウォンバット（正面・よろこび）
     const hop=G.reduce?0:Math.abs(Math.sin(t*7))*-4;g.drawImage(wb,6,Math.round(76+hop),40,32);
@@ -1406,19 +1409,19 @@ function marketMenu(){
     return {k,n,d,pr,ex,pd:Math.round(pr*n/d),ed:Math.round(ex*n/d)};});
   const maxP=Math.max(...rows.map(r=>r.pd)),maxE=Math.max(...rows.map(r=>r.ed));
   let h='<h2>💰 相場と 経験値の めやす</h2><p style="font-size:12px;color:#7a6040;margin-top:0">B ランク・とれたての 値。売値は S ×1.5・A ×1.2・C ×0.6。たくさん 売ると 需要が へって 安く なり、1日に 1/4ずつ もどる。経験値は 食べた 量（エネルギー）で きまり、同じ 物が 続くと「食べたい 度」が へって 下がる。</p>';
-  h+='<div class="mk">'+rows.map(r=>'<div class="mkr"><canvas width="20" height="20" data-ic="'+r.k+'"></canvas><div class="mkt"><b>'+CROPS[r.k].name+'</b> <small>1'+unitOf(r.k)+'（約'+GRAM[r.k]+'g）</small><br>'+
+  h+='<div class="mk">'+rows.map(r=>'<div class="mkr"><canvas width="20" height="20" data-ic="'+r.k+'" data-rk="B"></canvas><div class="mkt"><b>'+CROPS[r.k].name+'</b> <small>1'+unitOf(r.k)+'（約'+GRAM[r.k]+'g）</small><br>'+
     '<span class="pw">売ると '+r.pr+'ウォン</span>・<span class="ex">食べると '+r.ex+'けいけん</span><br><small>1区画（約1㎡）に '+PLANTS[r.k]+'株 → 約'+r.n+unitOf(r.k)+'／'+r.d+'日</small>'+
     '<small>'+(SHELF[r.k]<=2?'傷みやすい（'+SHELF[r.k]+'日）':'保存が きく（'+SHELF[r.k]+'日）')+'・'+GROUP[r.k]+'・村で 1日 約'+CAP[r.k]+unitOf(r.k)+' 売れる</small>'+gauge(dem(r.k),'gd','いまの 需要')+gauge(app(r.k),'ga','食べたい 度')+
     '<div class="mbar"><i class="bp" style="width:'+(r.pd/maxP*100).toFixed(0)+'%"></i><span>1日あたり '+r.pd+'ウォン</span></div>'+
     '<div class="mbar"><i class="be" style="width:'+(r.ed/maxE*100).toFixed(0)+'%"></i><span>1日あたり '+r.ed+'けいけん</span></div></div></div>').join('')+'</div>';
   h+='<p style="font-size:12px;color:#7a6040">※ 数字は めやす。経験値は「1kcal＝1」。100gあたりの kcal は 食品成分表（八訂）の 値を もとに したが、まだ 資料で 確かめていない。売値は お店の 値段の 感覚から 置いた 仮の 値（1ウォン≒1円）。1区画の 収穫は 試作の 育ち方で 計算した めやす。</p><div class="row"><button data-n>とじる</button></div>';
-  const m=modal(h);m.bg.querySelectorAll('[data-ic]').forEach(c=>iconCanvas(c,c.dataset.ic));m.q('[data-n]').onclick=m.close;
+  const m=modal(h);bindIcons(m.bg);m.q('[data-n]').onclick=m.close;
 }
 function levelUp(ups){const el=document.createElement('div');el.className='lvup';el.innerHTML='<b>LEVEL UP!</b>'+ups.map(u=>'<span style="display:block">'+u.m.name+' Lv'+u.L+'</span>').join('')+'<span style="display:block;font-size:11px;opacity:.8">食べた ぶんが、村に いる みんなの 力に なった</span>';document.body.appendChild(el);sfx('fanfare');setTimeout(()=>el.remove(),2200);}
 function zukanMenu(){
   let h='<h2>📗 作物図鑑</h2>';
-  for(const k in CROPS){const got=G.zukan[k];h+='<div class="seed zk" data-cc="'+k+'"><canvas width="20" height="20" data-ic="'+(got?k:'')+'"></canvas><span>'+(got?CROPS[k].name:'？？？')+'<span class="d">'+(got?CROPS[k].fam+'。'+FACTS[k]:'収穫すると のる。')+'</span></span></div>';}
+  for(const k in CROPS){const got=G.zukan[k];h+='<div class="seed zk" data-cc="'+k+'"><canvas width="20" height="20" data-ic="'+(got?k:'')+'"'+(got?' data-rk="A"':'')+'></canvas><span>'+(got?CROPS[k].name:'？？？')+'<span class="d">'+(got?CROPS[k].fam+'。'+FACTS[k]:'収穫すると のる。')+'</span></span></div>';}
   h+='<p style="font-size:12px;color:#7a6040">※ 原産地などは めやすです。</p><div class="row"><button data-n>とじる</button></div>';
-  const m=modal(h);m.bg.querySelectorAll('[data-cc]').forEach(x=>x.onclick=()=>{m.close();cropCard(x.dataset.cc);});m.bg.querySelectorAll('[data-ic]').forEach(c=>{if(c.dataset.ic)iconCanvas(c,c.dataset.ic);else{const x=c.getContext('2d');x.fillStyle='#b8a078';x.fillRect(6,6,8,8);}});m.q('[data-n]').onclick=m.close;
+  const m=modal(h);m.bg.querySelectorAll('[data-cc]').forEach(x=>x.onclick=()=>{m.close();cropCard(x.dataset.cc);});m.bg.querySelectorAll('[data-ic]').forEach(c=>{if(c.dataset.ic)prodIcon(c,c.dataset.ic,c.dataset.rk);else{const x=c.getContext('2d');x.fillStyle='#b8a078';x.fillRect(6,6,8,8);}});m.q('[data-n]').onclick=m.close;
 }
 

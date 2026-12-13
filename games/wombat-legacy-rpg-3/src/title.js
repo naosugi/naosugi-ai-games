@@ -58,7 +58,7 @@ function drawTitleBack(x,t){
   x.fillStyle='#2a1c10';x.beginPath();x.ellipse(170,145,18,5,0,0,7);x.fill();R(161,142,18,4,'#6a7480');R(161,142,18,1,'#9aa4b0');
 }
 function titleScene(cv,withSe){
-  const x=cv.getContext('2d');x.imageSmoothingEnabled=false;const t0=performance.now();const pot=document.createElement('canvas');pot.width=20;pot.height=20;iconCanvas(pot,'potato');
+  const x=cv.getContext('2d');x.imageSmoothingEnabled=false;const t0=performance.now();const pot=produceSprite('potato','B',24);
   const parts=[];let pull=-9,next=3,popped=false;
   const loop=()=>{if(!document.body.contains(cv))return;const t=(performance.now()-t0)/1000;drawTitleBack(x,t);
     // 芋ほり：ひっぱる → すぽん → 芋が とぶ
@@ -71,7 +71,7 @@ function titleScene(cv,withSe){
     if(!(k>.9&&k<3.5)){const sh=tug&&!G.reduce?Math.sin(t*40)*1.5:0;for(let l=0;l<5;l++){x.fillStyle=l%2?'#4f8a3a':'#3f7a30';x.beginPath();x.ellipse(122+(l-2)*4+sh,132-(l%3)*3-(tug?2:0),4,3,0,0,7);x.fill();}}
     const s2=wombatSprite('kar','front',{bob:Math.floor(t*2+1)%2,eye:happy?'happy':'open'}),s3=wombatSprite('war','front',{bob:Math.floor(t*2)%2,eye:happy?'happy':'open'});
     x.drawImage(s2,Math.round(60-s2.width/2),150-s2.height);x.drawImage(s3,Math.round(150-s3.width/2),150-s3.height);
-    for(let i=parts.length-1;i>=0;i--){const p=parts[i],dt=t-p.t;if(dt>1.6){parts.splice(i,1);continue;}x.drawImage(pot,0,0,20,20,Math.round(p.x+p.vx*dt-6),Math.round(p.y+p.vy*dt+60*dt*dt-6),12,12);}
+    for(let i=parts.length-1;i>=0;i--){const p=parts[i],dt=t-p.t;if(dt>1.6){parts.splice(i,1);continue;}x.drawImage(pot,0,0,pot.width,pot.height,Math.round(p.x+p.vx*dt-6),Math.round(p.y+p.vy*dt+60*dt*dt-6),12,12);}
     requestAnimationFrame(loop);};
   requestAnimationFrame(loop);
 }
