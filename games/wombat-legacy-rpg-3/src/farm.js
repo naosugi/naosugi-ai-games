@@ -1098,7 +1098,7 @@ function help(after){
     '<li>とれた 作物は 🧺かごから 売る（お金）か 食べる（経験値）。たくさん 売ると 安く、同じ 物ばかり 食べると 効きめが 下がります。傷みやすい 物は 早めに。</li>'+
     '<li>かれても、抜けば 堆肥に なります。失うのは 時間だけ（病気の 株は 堆肥に しません）。</li>'+
     '<li>畑ごとに 植えた 記録が のこります。同じ なかまを 続けると 連作障害が 出ることが あります。</li></ul>'+
-    '<p>1番の 畑には、毒草の 下から 出てきた 芋が 植えてあります。</p><div class="row"><button data-y>はじめる</button></div>',after);
+    '<p>1番の 畑には、毒草の 下から 出てきた 芋が 植えてあります。芋が とれたら、ぬいた 跡で 見つかった とびら（遺跡「たねの ほかんこ」）へ 行ってみよう。</p><div class="row"><button data-y>はじめる</button></div>',after);
   m.q('[data-y]').onclick=m.close;
 }
 function menu(){
@@ -1108,14 +1108,16 @@ function menu(){
     '<div class="row"><button data-vil>🏘 村</button><button data-pty>👥 なかま</button></div>'+
     '<div class="row"><button data-tl>📖 作業の ことば</button><button data-zk>📗 作物図鑑</button></div>'+
     '<div class="row"><button data-mk>💰 相場と 経験値</button></div>'+
+    '<div class="row"><button data-pro>📜 序章を 見る</button></div>'+
     '<div class="row"><button data-h>あそびかた</button><button data-new>はじめから</button></div><div class="row"><button data-y>とじる</button></div>');
   m.q('[data-s]').onchange=e=>{G.snd=e.target.checked;save();};
   m.q('[data-r]').onchange=e=>{G.reduce=e.target.checked;document.body.classList.toggle('reduce',G.reduce);save();};
   m.q('[data-h]').onclick=()=>{m.close();help();};
+  m.q('[data-pro]').onclick=()=>{m.close();prologue();};
   m.q('[data-all]').onchange=e=>{G.allSeeds=e.target.checked;save();};
   m.q('[data-vil]').onclick=()=>{m.close();villageMenu();};m.q('[data-pty]').onclick=()=>{m.close();partyMenu();};
   m.q('[data-tl]').onclick=()=>{m.close();tipList();};m.q('[data-zk]').onclick=()=>{m.close();zukanMenu();};m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
-  m.q('[data-new]').onclick=()=>{m.close();confirmBox('はじめから やりなおしますか？','はじめから',()=>{G=farmNewGame();G.intro=true;G.learned={};sel=0;save();refresh();say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。');});};
+  m.q('[data-new]').onclick=()=>{m.close();confirmBox('はじめから やりなおしますか？','はじめから',()=>{G=farmNewGame();G.intro=true;G.learned={};sel=0;save();refresh();prologue(()=>help());say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。');});};
   m.q('[data-y]').onclick=m.close;
 }
 $('bNight').onclick=()=>{if(busy()||night||cutOpen||harvestQ.length)return;sfx('night');sel=sel;night={t:0,k:0,tw:0};refresh();say('おやすみなさい…');};
@@ -1356,6 +1358,6 @@ if(!G.party){G.party=newParty();}G.inv=G.inv||{herb:3};G.owned=G.owned||{};G.ski
 G.won=G.won||0;G.exp=G.exp||0;syncLevels();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
 document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
-if(!G.intro){G.intro=true;save();help(()=>say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。'));}
+if(!G.intro){G.intro=true;save();prologue(()=>help(()=>say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。')));}
 else say('おかえりなさい。畑の ようすを 見に いこう。');
 requestAnimationFrame(frame);
