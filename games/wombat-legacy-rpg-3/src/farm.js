@@ -1291,10 +1291,12 @@ const FACTS={
 const RANKS={S:{c:'#f2b800',t:'さいこうの できばえ！',ray:['#fff2a0','#ffd84a']},A:{c:'#f06a28',t:'いい できばえ！',ray:['#ffe0b0','#ffb870']},
   B:{c:'#4f9a36',t:'まずまずの できばえ。',ray:['#e8f4c8','#c8e098']},C:{c:'#7a8aa0',t:'つぎは もっと うまく 育てよう。',ray:['#e4e8ee','#c8d0da']}};
 let harvestQ=[],cutOpen=false;
-function queueHarvest(h){harvestQ.push(h);setTimeout(nextHarvest,G.reduce?150:650);}
+function queueHarvest(h){harvestQ.push(h);setTimeout(nextHarvest,G.reduce?150:200);}
 function nextHarvest(){
   if(cutOpen||!harvestQ.length)return;if(document.querySelector('.modalbg')){setTimeout(nextHarvest,400);return;}
   const h=harvestQ.shift();cutOpen=true;
+  // まず とる ところを 見せる（src/harvest.js）。動きを 弱める 設定なら とばす
+  if(!G.reduce&&!h.shown){h.shown=1;harvestScene(h).then(()=>{cutOpen=false;harvestQ.unshift(h);nextHarvest();});return;}
   const RK=RANKS[h.rank]||RANKS.B;const first=!G.zukan[h.crop];if(first){G.zukan[h.crop]=1;save();}
   const unit=unitOf(h.crop);
   const el=document.createElement('div');el.className='cutin';
