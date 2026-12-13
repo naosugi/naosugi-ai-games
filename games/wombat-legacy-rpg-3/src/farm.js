@@ -100,9 +100,9 @@ function calStrip(k){
 // ---- 設備 ----
 const FAC={
   mulch:{n:'マルチ',i:'⬛',cost:60,d:'黒い シートで 土を おおう。乾きにくく、草が ほとんど 生えない。寒い 時期は 地温が 上がって 育ちが よくなる（+2℃）。'},
-  net:{n:'防虫ネット',i:'🕸',cost:80,d:'細かい あみで おおう。アブラムシなどが ほとんど つかない。夏は 日よけにも なる（-1℃）。背の 高い 作物には 使えない。',tall:['tomato','cucumber','corn','eggplant']},
-  house:{n:'ビニールハウス',i:'🏠',cost:500,d:'中が 暖かく（窓を しめて +6℃・あけて +1℃）、霜も 雨も 当たらない。早く 植えたり 遅くまで とったり できる。雨が 当たらないので 水やりは 必ず 自分で。夏は 窓を あけないと 暑すぎる。'},
-  tube:{n:'かん水チューブ',i:'🚿',cost:250,d:'毎朝、土が 乾いていたら 自動で ほどよく 水を やる。やりすぎは しない。（本番では 井戸や 水路の 開通が 条件の 予定）'},
+  net:{n:'防虫ネット',i:'🕸',cost:80,mat:1,d:'細かい あみで おおう。アブラムシなどが ほとんど つかない。夏は 日よけにも なる（-1℃）。背の 高い 作物には 使えない。',tall:['tomato','cucumber','corn','eggplant']},
+  house:{n:'ビニールハウス',i:'🏠',cost:500,mat:3,d:'中が 暖かく（窓を しめて +6℃・あけて +1℃）、霜も 雨も 当たらない。早く 植えたり 遅くまで とったり できる。雨が 当たらないので 水やりは 必ず 自分で。夏は 窓を あけないと 暑すぎる。'},
+  tube:{n:'かん水チューブ',i:'🚿',cost:250,d:'毎朝、土が 乾いていたら 自動で ほどよく 水を やる。やりすぎは しない。'},
 };
 const facOf=p=>p.fac||(p.fac={});
 function tempOffset(p,T){const f=facOf(p);let o=0;if(f.house)o+=f.open?1:6;if(f.mulch&&T<18)o+=2;if(f.net&&T>25)o-=1;return o;}
@@ -155,7 +155,7 @@ let G=null;
 function newPlot(){return {crop:null,age:0,m:55,hp:100,maxHp:100,q:80,fert:0,last:null,weeds:0,aphid:false,wet:0,dead:false,done:false,
   staked:false,shoots:0,r:0,stale:0,cracked:0,thinned:false,earthed:false,green:false,flower:false,flowerAge:0,nextFlower:5,poll:null};}
 function farmNewGame(){
-  const g={day:1,wx:'sun',fc:'cloud',temp:7,ftemp:8,plots:[],basket:{},lots:[],won:0,exp:0,demand:{},app:{},today:{exp:0,groups:[]},compost:1,seen:{},zukan:{},learned:{},intro:false,reduce:false,snd:true};
+  const g={day:1,wx:'sun',fc:'cloud',temp:7,ftemp:8,party:newParty(),inv:{herb:3},owned:{},skills:{},harv:{},slotMax:3,dev:0,ruins:{},seeds:{potato:1,radish:1},mat:0,ask:false,plots:[],basket:{},lots:[],won:0,exp:0,demand:{},app:{},today:{exp:0,groups:[]},compost:1,seen:{},zukan:{},learned:{},intro:false,reduce:false,snd:true};
   for(let i=0;i<6;i++)g.plots.push(newPlot());
   // 序章のなごり：毒草の下から出てきた芋を植えた畑
   plant(g.plots[0],'potato',true);g.plots[0].age=1;g.plots[0].hist[0].d=1;
@@ -346,7 +346,7 @@ function doAction(i,k){
       if(p.crop==='shishito'){const sp=p.stress>0?Math.min(n,1+Math.floor(p.stress/2)):(rnd()<.15?1:0);p.stress=0;if(sp)note='辛い シシトウが '+sp+'本 まじっていた！';}
       if(p.crop==='cucumber'&&p.stale)note='大きく なりすぎた キュウリが まじっていた。';
       msg=c.name+'を '+n+unitOf(p.crop)+' 収穫！（できばえ '+rk+'）'+(note?' '+note:'');
-      fx.harvest(i,n,p.crop);queueHarvest({crop:p.crop,n,rank:rk,note});p.r=0;p.stale=0;p.cracked=0;sfx('pick');break;}
+      fx.harvest(i,n,p.crop);queueHarvest({crop:p.crop,n,rank:rk,note,skills:recordHarvest(p.crop,n,rk)});p.r=0;p.stale=0;p.cracked=0;sfx('pick');break;}
     case 'dig':{
       let n=0,q=p.q;
       if(p.crop==='radish'){n=40;}
@@ -364,7 +364,7 @@ function doAction(i,k){
       addBasket(p.crop,n,rk);if(gn)addBasket('green',gn,'-');
       msg=(msg?msg+' ':'')+c.name+'を '+n+unitOf(p.crop)+' 収穫！（できばえ '+rk+'）'+(gn?' 緑の 芋が '+gn+'こ。これは 食べられない。':'');
       const wasEda=p.crop==='edamame';
-      fx.harvest(i,n+gn,p.crop);queueHarvest({crop:p.crop,n,rank:rk,green:gn,note:p.crop==='melon'&&p.age-p.poll===5?'…ちょっと はやかった。中が 白っぽい。':p.cracked?'とりおくれて 割れていた。':p.dz?'根や 芋に こぶが あった（'+p.dz+'）。':p.tsuru?'葉ばかり しげって、芋は 小さかった（つるぼけ）。':p.crop==='pumpkin'?'保存が きくので、あわてて 食べなくて いい。':''});sfx('pick');
+      fx.harvest(i,n+gn,p.crop);queueHarvest({crop:p.crop,n,rank:rk,green:gn,skills:recordHarvest(p.crop,n,rk),note:p.crop==='melon'&&p.age-p.poll===5?'…ちょっと はやかった。中が 白っぽい。':p.cracked?'とりおくれて 割れていた。':p.dz?'根や 芋に こぶが あった（'+p.dz+'）。':p.tsuru?'葉ばかり しげって、芋は 小さかった（つるぼけ）。':p.crop==='pumpkin'?'保存が きくので、あわてて 食べなくて いい。':''});sfx('pick');
       G.seen[p.crop]=1;finishPlot(p);
       if(wasEda){p.fert=Math.min(2,p.fert+1);msg+=' 根を のこした 土が 少し 肥えた。';}break;}
     case 'vent':{const f=facOf(p);f.open=!f.open;msg=f.open?'ハウスの 窓（すそ）を あけた。風が とおって すずしい。':'ハウスの 窓を しめた。中が あたたまる。';fx.bits(i,'#d8ecff');sfx('tap');break;}
@@ -871,7 +871,7 @@ let last=performance.now(),T=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
   stepWombat(dt);stepParts();
-  if(night){night.t+=dt;const d=G.reduce?.3:1;if(night.t<d)night.k=night.t/d;else if(night.t<d+.5){night.k=1;if(!night.ran){night.ran=1;night.ev=endDay();refresh();}}else if(night.t<d*2+.5)night.k=1-(night.t-d-.5)/d;else{const ev=night.ev;night=null;morning(ev);}if(night)night.tw=(T*3|0);}
+  if(night){night.t+=dt;const d=G.reduce?.3:1;if(night.t<d)night.k=night.t/d;else if(night.t<d+.5){night.k=1;if(!night.ran){night.ran=1;night.ev=(night.pre||[]).concat(endDay());refresh();}}else if(night.t<d*2+.5)night.k=1-(night.t-d-.5)/d;else{const ev=night.ev;night=null;morning(ev);}if(night)night.tw=(T*3|0);}
   draw(T);
   requestAnimationFrame(frame);
 }
@@ -923,7 +923,7 @@ function refresh(){
   const s=season();
   $('hDay').textContent=(Math.floor((G.day-1)/YEAR)+1)+'年目 '+SEASONS[s]+' '+dayIn()+'日目';
   $('hWx').innerHTML=WX[G.wx].i+G.temp+'℃ <small>あした '+WX[G.fc].i+G.ftemp+'℃</small>';
-  $('hBasket').textContent=basketTotal();$('fWal').innerHTML='<span class="pw">💰'+G.won+'</span><br><span class="ex">⭐'+G.exp+'</span>';
+  $('hBasket').textContent=basketTotal();$('fWal').innerHTML='<span class="pw">💰'+G.won+'</span><br><span class="ex">⭐Lv'+G.party[0].lv+'</span>';
   const acts=$('acts');acts.innerHTML='';
   if(sel<0){
     $('iName').textContent='畑';$('iStage').textContent='畑を タップして、ようすを 見よう。';$('iChips').innerHTML='';iconCanvas($('icon'),null);
@@ -984,13 +984,15 @@ const waterWord=k=>CROPS[k].water>=1.25?'たっぷり':CROPS[k].water<=.7?'少�
 function facMenu(i){
   const p=G.plots[i],f=facOf(p);
   let h='<h2>🛠 '+(i+1)+'番の 畑の 設備</h2><p style="font-size:13px;margin-top:-4px">💰 '+G.won+' ウォン　きょう '+G.temp+'℃ → この畑 '+effTemp(p)+'℃</p>';
-  for(const k in FAC){const F=FAC[k];const has=!!f[k];const bad=k==='net'&&p.crop&&F.tall.includes(p.crop);
+  for(const k in FAC){const F=FAC[k];const has=!!f[k];const bad=(k==='net'&&p.crop&&F.tall.includes(p.crop))||(k==='tube'&&!G.well)||((F.mat||0)>(G.mat||0));
     h+='<div class="fc'+(has?' on':'')+'"><div class="fct">'+F.i+' <b>'+F.n+'</b>'+(has?' <em class="tag">ついている</em>':' <small>'+F.cost+'ウォン</small>')+'</div><small>'+F.d+'</small>'+
-      (bad&&!has?'<small class="png">いまの 作物（'+CROPS[p.crop].name+'）は 背が 高くて 使えない</small>':'')+
+      (F.mat?'<small>ざいりょう（ビニール）'+F.mat+'こ いる・もっている '+(G.mat||0)+'こ</small>':'')+
+      (!has&&k==='net'&&p.crop&&F.tall.includes(p.crop)?'<small class="png">いまの 作物（'+CROPS[p.crop].name+'）は 背が 高くて 使えない</small>':'')+
+      (!has&&k==='tube'&&!G.well?'<small class="png">遺跡「ふるい 井戸」を 止めて、水路を つなぐと 使える</small>':'')+
       '<div class="lb">'+(has?'<button data-rm="'+k+'">はずす</button>'+(k==='house'?'<button data-vent>'+(f.open?'窓を しめる':'窓を あける')+'</button>':''):'<button data-buy="'+k+'"'+(G.won<F.cost||bad?' disabled':'')+'>取りつける（'+F.cost+'）</button>')+'</div></div>';}
   h+='<p style="font-size:12px;color:#7a6040">設備は 作物を 植えかえても のこる。はずすと お金は もどらない。</p><div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;
-  m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const k=b.dataset.buy;if(G.won<FAC[k].cost)return;G.won-=FAC[k].cost;f[k]=1;if(k==='house')f.open=G.temp+6>=30?1:0;save();refresh();say(FAC[k].n+'を 取りつけた。');sfx('stamp');m.close();facMenu(i);});
+  m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const k=b.dataset.buy;if(G.won<FAC[k].cost||(FAC[k].mat||0)>(G.mat||0))return;G.won-=FAC[k].cost;G.mat=(G.mat||0)-(FAC[k].mat||0);f[k]=1;if(k==='house')f.open=G.temp+6>=30?1:0;save();refresh();say(FAC[k].n+'を 取りつけた。');sfx('stamp');m.close();facMenu(i);});
   m.bg.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const k=b.dataset.rm;f[k]=0;if(k==='house')f.open=0;save();refresh();m.close();facMenu(i);});
   const v=m.q('[data-vent]');if(v)v.onclick=()=>{f.open=f.open?0:1;save();refresh();m.close();facMenu(i);};
 }
@@ -1018,12 +1020,15 @@ function cropCard(k,onPlant){
 function seedMenu(i){
   const p=G.plots[i];
   let h='<h2>'+(i+1)+'番の 畑に 植える</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">いまは '+dateLabel(G.day)+'・'+G.temp+'℃。<b style="color:#4f8a3a">■</b>植えどき <b style="color:#e89a3a">■</b>とれる時期</p>';
-  const keys=Object.keys(CROPS).sort((x,y)=>(inWin(y,G.day)?1:0)-(inWin(x,G.day)?1:0));
+  const have=k=>G.allSeeds||(G.seeds&&G.seeds[k]);
+  const keys=Object.keys(CROPS).filter(have).sort((x,y)=>(inWin(y,G.day)?1:0)-(inWin(x,G.day)?1:0));
+  const lack=Object.keys(CROPS).filter(k=>!have(k));
   for(const k of keys){const c=CROPS[k];const pr=predictText(k,G.day,p);const win=inWin(k,G.day);
     h+='<div class="seed sd'+(win?' win':'')+'"><canvas width="20" height="20" data-ic="'+k+'"></canvas><span>'+c.name+'（'+c.how+'）'+(win?'<em class="tag">いまが 植えどき</em>':'')+
       calStrip(k)+'<span class="d '+(pr.ok?'pok':'png')+'">'+pr.t+'</span>'+rotNote(p,k,true)+
       (k==='satsuma'&&p.fert>0?'<span class="w">堆肥が 入った 畑。つるぼけ するかも。<u data-tip="tsuruboke">つるぼけって？</u></span>':'')+
       '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button><button class="go" data-k="'+k+'">植える</button></span></span></div>';}
+  if(lack.length)h+='<p style="font-size:12px;color:#7a6040">まだ たねが ない：'+lack.map(k=>CROPS[k].name).join('・')+'（遺跡で 見つかる）</p>';
   h+='<div class="row"><button data-n>やめる</button></div>';
   const m=modal(h);m.bg.querySelectorAll('[data-ic]').forEach(c=>iconCanvas(c,c.dataset.ic));
   m.q('[data-n]').onclick=m.close;
@@ -1077,7 +1082,7 @@ function qtySheet(l,mode){
   m.q('[data-n]').onclick=()=>{m.close();basketMenu();};
   m.q('[data-y]').onclick=()=>{
     if(sell){const Q=sellQuote(l,n);G.won+=Q.tot;G.demand[c]=Q.end;say(CROPS[c].name+'を '+n+unitOf(c)+' 売った。+'+Q.tot+'ウォン'+(Q.last<Q.first*.6?'（たくさん 売ったので 安く なった）':''));sfx('stamp');}
-    else{const Q=eatQuote(l,n);G.exp+=Q.tot;G.app[c]=Q.end;G.today.exp+=Q.tot;if(!(G.today.groups||[]).includes(GROUP[c]))G.today.groups.push(GROUP[c]);
+    else{const Q=eatQuote(l,n);G.exp+=Q.tot;const L=syncLevels();if(L)setTimeout(()=>levelUp(L),400);G.app[c]=Q.end;G.today.exp+=Q.tot;if(!(G.today.groups||[]).includes(GROUP[c]))G.today.groups.push(GROUP[c]);
       say(CROPS[c].name+'を '+n+unitOf(c)+' 食べた。+'+Q.tot+'けいけん'+(Q.end<.3?'（ちょっと あきてきた）':''));sfx('pick');}
     l.n-=n;if(l.n<=0)G.lots.splice(G.lots.indexOf(l),1);save();refresh();m.close();basketMenu();};
   up();
@@ -1088,6 +1093,8 @@ function help(after){
     '<li>赤く ふちどられた ボタンは、今 やると よい作業です。「？」で 作業の 図解が 見られます。</li>'+
     '<li>土の色と 葉っぱで、かわき具合が わかります。あしたの 天気も 見て、水やりを 決めましょう。</li>'+
     '<li>やることが 終わったら「夜にする」。1日が すぎます（実際の 約1週間ぶん）。</li>'+
+    '<li>「🗺 でかける」で 村や 遺跡へ。遺跡では 種や ざいりょうが 見つかる。遺跡に 行くと、その日は 夜に なる。</li>'+
+    '<li>強さ：食べると 経験値で レベルが 上がり（HP・MP）、ほかは 村の 店の 装備で きまる。スキルは 作物を 収穫して 解放する。</li>'+
     '<li>とれた 作物は 🧺かごから 売る（お金）か 食べる（経験値）。たくさん 売ると 安く、同じ 物ばかり 食べると 効きめが 下がります。傷みやすい 物は 早めに。</li>'+
     '<li>かれても、抜けば 堆肥に なります。失うのは 時間だけ（病気の 株は 堆肥に しません）。</li>'+
     '<li>畑ごとに 植えた 記録が のこります。同じ なかまを 続けると 連作障害が 出ることが あります。</li></ul>'+
@@ -1097,18 +1104,22 @@ function help(after){
 function menu(){
   const m=modal('<h2>⚙ メニュー</h2><p style="margin:-4px 0 8px"><a href="../../trial/" style="color:#3a6aa8">← ゲーム一覧</a></p><label class="toggle">音<input type="checkbox" data-s '+(G.snd?'checked':'')+'></label>'+
     '<label class="toggle">動きを へらす<input type="checkbox" data-r '+(G.reduce?'checked':'')+'></label>'+
+    '<label class="toggle">（試作）ぜんぶの たねを 使う<input type="checkbox" data-all '+(G.allSeeds?'checked':'')+'></label>'+
+    '<div class="row"><button data-vil>🏘 村</button><button data-pty>👥 なかま</button></div>'+
     '<div class="row"><button data-tl>📖 作業の ことば</button><button data-zk>📗 作物図鑑</button></div>'+
     '<div class="row"><button data-mk>💰 相場と 経験値</button></div>'+
     '<div class="row"><button data-h>あそびかた</button><button data-new>はじめから</button></div><div class="row"><button data-y>とじる</button></div>');
   m.q('[data-s]').onchange=e=>{G.snd=e.target.checked;save();};
   m.q('[data-r]').onchange=e=>{G.reduce=e.target.checked;document.body.classList.toggle('reduce',G.reduce);save();};
   m.q('[data-h]').onclick=()=>{m.close();help();};
+  m.q('[data-all]').onchange=e=>{G.allSeeds=e.target.checked;save();};
+  m.q('[data-vil]').onclick=()=>{m.close();villageMenu();};m.q('[data-pty]').onclick=()=>{m.close();partyMenu();};
   m.q('[data-tl]').onclick=()=>{m.close();tipList();};m.q('[data-zk]').onclick=()=>{m.close();zukanMenu();};m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
   m.q('[data-new]').onclick=()=>{m.close();confirmBox('はじめから やりなおしますか？','はじめから',()=>{G=farmNewGame();G.intro=true;G.learned={};sel=0;save();refresh();say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。');});};
   m.q('[data-y]').onclick=m.close;
 }
 $('bNight').onclick=()=>{if(busy()||night||cutOpen||harvestQ.length)return;sfx('night');sel=sel;night={t:0,k:0,tw:0};refresh();say('おやすみなさい…');};
-$('bBasket').onclick=basketMenu;$('bMenu').onclick=menu;
+$('bBasket').onclick=basketMenu;$('bGo').onclick=departMenu;$('bMenu').onclick=menu;
 
 // ---------- 用語の図解 ----------
 function tipKit(g){
@@ -1283,6 +1294,7 @@ function nextHarvest(){
     '<div class="ci-val"><span class="pw">ぜんぶ 売ると '+sellQuote({c:h.crop,r:h.rank,d:G.day},h.n).tot+'ウォン</span>　<span class="ex">ぜんぶ 食べると '+eatQuote({c:h.crop,r:h.rank,d:G.day},h.n).tot+'けいけん</span><br><small style="color:#8a7458">'+(SHELF[h.crop]<=2?'傷みやすい。早めに 売るか 食べよう':'保存が きく')+'</small></div>'+
     (h.note?'<div class="ci-note">'+h.note+'</div>':'')+
     (first?'<div class="ci-first"><b>はじめての 収穫！ 作物図鑑に のった</b><br>'+FACTS[h.crop]+'</div>':'')+
+    (h.skills&&h.skills.length?'<div class="ci-first ci-sk"><b>✨ スキル 解放：'+h.skills.map(k=>SKILLS[k].name).join('・')+'</b><br><small>村の「なかま」で つけられる</small></div>':'')+
     '<div class="ci-tap">タップで つづける</div></div>';
   document.body.appendChild(el);
   const c=el.querySelector('.ci-cv'),g=c.getContext('2d');g.imageSmoothingEnabled=false;
@@ -1326,6 +1338,7 @@ function marketMenu(){
   h+='<p style="font-size:12px;color:#7a6040">※ 試作の 仮の 数字。経験値は「1kcal＝1」。100gあたりの kcal は 食品成分表（八訂）の 値を もとに したが、まだ 資料で 確かめていない。売値は お店の 値段の 感覚から 置いた 仮の 値（1ウォン≒1円）。1区画の 収穫は 試作の 育ち方で 計算した めやす。</p><div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);m.bg.querySelectorAll('[data-ic]').forEach(c=>iconCanvas(c,c.dataset.ic));m.q('[data-n]').onclick=m.close;
 }
+function levelUp(L){const el=document.createElement('div');el.className='lvup';el.innerHTML='<b>LEVEL UP!</b><span>みんな Lv'+L+'（HP・MPが ふえた）</span>';document.body.appendChild(el);sfx('fanfare');setTimeout(()=>el.remove(),2200);}
 function zukanMenu(){
   let h='<h2>📗 作物図鑑</h2>';
   for(const k in CROPS){const got=G.zukan[k];h+='<div class="seed zk" data-cc="'+k+'"><canvas width="20" height="20" data-ic="'+(got?k:'')+'"></canvas><span>'+(got?CROPS[k].name:'？？？')+'<span class="d">'+(got?CROPS[k].fam+'。'+FACTS[k]:'収穫すると のる。')+'</span></span></div>';}
@@ -1339,7 +1352,8 @@ window.addEventListener('resize',fit);try{new ResizeObserver(()=>fit()).observe(
 G=load()||farmNewGame();G.zukan=G.zukan||{};G.learned=G.learned||{};
 if(!G.lots){G.lots=[];for(const k in (G.basket||{})){const [c,r]=k.split('|');if(G.basket[k]>0)G.lots.push({c,r,n:G.basket[k],d:G.day});}G.basket={};}
 if(G.temp==null){G.temp=rollTemp(G.day,G.wx);G.ftemp=rollTemp(G.day+1,G.fc);}
-G.won=G.won||0;G.exp=G.exp||0;G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
+if(!G.party){G.party=newParty();}G.inv=G.inv||{herb:3};G.owned=G.owned||{};G.skills=G.skills||{};G.harv=G.harv||{};G.slotMax=G.slotMax||3;G.dev=G.dev||0;G.ruins=G.ruins||{};G.seeds=G.seeds||{potato:1,radish:1};G.mat=G.mat||0;
+G.won=G.won||0;G.exp=G.exp||0;syncLevels();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
 document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
 if(!G.intro){G.intro=true;save();help(()=>say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。'));}
