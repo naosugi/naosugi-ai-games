@@ -43,42 +43,78 @@ function makeLogo(){
     if(!m(x,y-1)){g.fillStyle='#ffffff';g.fillRect(x,y,1,1);}}
   logoCv=c;return c;
 }
-// ---- 夜明けの 畑の 絵（画面いっぱい）。ときどき 主人公が 芋を ひっこぬく ----
-const TW=200,TH=150;
-function drawTitleBack(x,t){
-  const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h));};
-  const g=x.createLinearGradient(0,0,0,100);g.addColorStop(0,'#1e2050');g.addColorStop(.5,'#c87894');g.addColorStop(1,'#ffcf94');x.fillStyle=g;x.fillRect(0,0,TW,100);
-  for(let i=0;i<30;i++){const sx=(i*53)%TW,sy=(i*29)%50;x.globalAlpha=Math.max(0,.8-sy/60)*(.5+.5*Math.sin(t*2+i));R(sx,sy,1,1,'#fff8e0');}x.globalAlpha=1;
-  x.fillStyle='rgba(255,230,160,.3)';x.beginPath();x.arc(150,92,24,0,7);x.fill();x.fillStyle='#fff0c0';x.beginPath();x.arc(150,92,12,0,7);x.fill();
-  x.fillStyle='#4a5670';x.beginPath();x.moveTo(0,96);for(let X=0;X<=TW;X+=8)x.lineTo(X,86+Math.sin(X*.035+1)*6);x.lineTo(TW,100);x.lineTo(0,100);x.fill();
-  for(const [tx,s] of [[14,1],[176,1.25],[192,.8]]){R(tx,70,2,30*s,'#d8d0c0');x.fillStyle='#3e5a4a';x.beginPath();x.ellipse(tx+1,68,11*s,7*s,0,0,7);x.fill();}
-  R(0,98,TW,52,'#56843a');for(let i=0;i<40;i++)R((i*37)%TW,100+(i*23)%48,1,2,'#6a9a48');
-  for(let r=0;r<3;r++){const y=106+r*13;R(6,y,TW-12,7,'#6a4a2a');R(6,y,TW-12,1,'#8a6a42');
-    for(let c=0;c<8;c++){const px=16+c*23+(r%2)*9,sw=Math.sin(t*1.5+c+r)*.8;for(let l=0;l<3;l++){x.fillStyle=l%2?'#5aa83a':'#4a9a32';x.beginPath();x.ellipse(px+(l-1)*3+sw,y-1-l%2,3,2,0,0,7);x.fill();}}}
-  x.fillStyle='#2a1c10';x.beginPath();x.ellipse(170,145,18,5,0,0,7);x.fill();R(161,142,18,4,'#6a7480');R(161,142,18,1,'#9aa4b0');
+// ---- トップページの 絵（IMPROVE.md O1・O2）----
+// 画面の 形に あわせて 描く（スマホの たて長でも PC の よこ長でも 画面いっぱい）。
+// まん中は 畑。記録が あれば、その 畑の 数・育っている 作物・仲間に なった 村人が 出る。
+// はじめては 主人公と ふしぎな 草むらだけ（仲間は まだ いない）。タイトルコールは とっておいた 種いもを かかげる 主人公
+function titleState(mode){
+  if(mode==='call')return {call:1,plots:[],mates:[],door:1};
+  const sv=load();if(!sv||!sv.intro)return {fresh:1,plots:[],mates:[],door:0};
+  const n=sv.plotN||1,mates=(sv.pids||[]).map(id=>(sv.vil||[]).find(v=>v.id===id)).filter(Boolean).slice(0,2);
+  return {plots:(sv.plots||[]).slice(0,Math.min(6,n)).map(p=>({crop:p.crop,age:p.age||0,dead:p.dead})),mates,door:1,ob:0};
 }
-function titleScene(cv,withSe){
-  const x=cv.getContext('2d');x.imageSmoothingEnabled=false;const t0=performance.now();const pot=produceSprite('potato','B',24);
-  const parts=[];let pull=-9,next=3,popped=false;
-  const loop=()=>{if(!document.body.contains(cv))return;const t=(performance.now()-t0)/1000;drawTitleBack(x,t);
-    // 芋ほり：ひっぱる → すぽん → 芋が とぶ
-    if(t>next){pull=t;next=t+6+Math.random()*2;popped=false;}
-    const k=t-pull,tug=k>=0&&k<.9;
-    if(k>=.9&&!popped){popped=true;for(let n=0;n<4;n++)parts.push({x:120,y:124,vx:-16+n*11,vy:-52-n*6,t});if(withSe)sfx('harvest');}
-    const happy=k>.9&&k<2.4;
-    const hero=sprite({eye:tug?'strain':happy?'happy':'open',bob:tug?0:Math.floor(t*2)%2},'front');
-    x.drawImage(hero,Math.round(102-hero.width/2+(tug&&!G.reduce?Math.sin(t*40):0)),148-hero.height);
-    if(!(k>.9&&k<3.5)){const sh=tug&&!G.reduce?Math.sin(t*40)*1.5:0;for(let l=0;l<5;l++){x.fillStyle=l%2?'#4f8a3a':'#3f7a30';x.beginPath();x.ellipse(122+(l-2)*4+sh,132-(l%3)*3-(tug?2:0),4,3,0,0,7);x.fill();}}
-    const s2=wombatSprite('kar','front',{bob:Math.floor(t*2+1)%2,eye:happy?'happy':'open'}),s3=wombatSprite('war','front',{bob:Math.floor(t*2)%2,eye:happy?'happy':'open'});
-    x.drawImage(s2,Math.round(60-s2.width/2),150-s2.height);x.drawImage(s3,Math.round(150-s3.width/2),150-s3.height);
-    for(let i=parts.length-1;i>=0;i--){const p=parts[i],dt=t-p.t;if(dt>1.6){parts.splice(i,1);continue;}x.drawImage(pot,0,0,pot.width,pot.height,Math.round(p.x+p.vx*dt-6),Math.round(p.y+p.vy*dt+60*dt*dt-6),12,12);}
+function drawTitleBack(x,W,H,t,st){
+  const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h));};
+  const E=(cx,cy,rx,ry,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(Math.round(cx),Math.round(cy),rx,ry,0,0,7);x.fill();};
+  const y0=Math.round(H*.46);
+  const g=x.createLinearGradient(0,0,0,y0);g.addColorStop(0,'#1e2050');g.addColorStop(.55,'#c87894');g.addColorStop(1,'#ffcf94');x.fillStyle=g;x.fillRect(0,0,W,y0);
+  for(let i=0;i<40;i++){const sx=(i*53)%W,sy=(i*29)%(y0*.5);x.globalAlpha=Math.max(0,.8-sy/(y0*.5))*(.5+.5*Math.sin(t*2+i));R(sx,sy,1,1,'#fff8e0');}x.globalAlpha=1;
+  const sunY=y0-2-Math.min(10,t*.6);E(W*.76,sunY,26,26,'rgba(255,230,160,.25)');E(W*.76,sunY,13,13,'#fff0c0');
+  for(let i=0;i<3;i++){const cx=((t*3+i*W*.4)%(W+60))-30,cy=y0*.42+i*9;E(cx,cy,16,3,'rgba(255,214,190,.55)');E(cx+8,cy-2,9,3,'rgba(255,226,206,.55)');}
+  x.fillStyle='#4a5670';x.beginPath();x.moveTo(0,y0);for(let X=0;X<=W;X+=6)x.lineTo(X,y0-9+Math.sin(X*.03+1)*5);x.lineTo(W,y0+2);x.lineTo(0,y0+2);x.fill();
+  const gg=x.createLinearGradient(0,y0,0,H);gg.addColorStop(0,'#62924a');gg.addColorStop(1,'#3c6a2c');x.fillStyle=gg;x.fillRect(0,y0,W,H-y0);
+  for(let i=0;i<90;i++)R((i*37)%W,y0+3+(i*23)%(H-y0-3),1,2,i%3?'#72a252':'#4e7e36');
+  // 柵・畑へ 続く 道・花（地面に 奥行きと にぎやかさ）
+  for(let X=2;X<W;X+=14){R(X,y0+5,2,9,'#8a6a42');R(X,y0+5,2,1,'#a8865a');}R(0,y0+7,W,1,'#9a7a4e');R(0,y0+11,W,1,'#9a7a4e');
+  {const fyy=Math.round(H*.56);x.fillStyle='#a8865a';x.beginPath();x.moveTo(W/2-34,H);x.quadraticCurveTo(W/2-6,H*.8,W/2-9,fyy+20);x.lineTo(W/2+9,fyy+20);x.quadraticCurveTo(W/2+10,H*.8,W/2+34,H);x.fill();
+    for(let i=0;i<24;i++){const v=i/24,py=fyy+22+v*(H-fyy-22),hw=9+v*25;R(W/2-hw+((i*7)%(hw*2)),py,2,1,'#8e6e46');}}
+  for(let i=0;i<70;i++){const fx=(i*61+17)%W,fyy=y0+16+((i*37)%(H-y0-18));if(Math.abs(fx-W/2)<12+(fyy-y0)*.25)continue;R(fx,fyy,1,1,['#fff6c0','#ffd84a','#ffb0c8','#ffffff'][i%4]);}
+  for(let k=0;k<2;k++){const bx=(W*.3+k*W*.35+Math.sin(t*.7+k)*W*.15),by=y0+20+k*30+Math.sin(t*1.3+k*2)*8,fl=(t*12|0)%2;R(bx-1-fl,by,1,1+fl,'#ffffff');R(bx+1+fl,by,1,1+fl,'#ffffff');R(bx,by,1,2,'#5a4a3a');}
+  // ユーカリの 木（左右）
+  for(const [tx,s] of [[W*.07,1.1],[W*.93,1.3],[W*.84,.75]]){const ty=y0+6;R(tx,ty-38*s,2,38*s,'#ddd4c4');R(tx+1,ty-38*s,1,38*s,'#b8ae9c');
+    for(let k=0;k<4;k++)E(tx+1+(k-1.5)*6*s,ty-38*s+(k%2)*4,8*s,5*s,k%2?'#4e6e5a':'#3e5a4a');}
+  // 畑（まん中）。数と 作物は 記録の まま
+  const n=Math.max(1,st.plots.length||(st.fresh||st.call?0:1)),pw=Math.min(W*.24,42),ph=Math.round(pw*.5),gap=6,fy=Math.round(H*.56);
+  const rows=n<=3?[n]:[3,n-3];
+  const pos=[];rows.forEach((k,r)=>{const tw=k*pw+(k-1)*gap;for(let i=0;i<k;i++)pos.push([W/2-tw/2+i*(pw+gap),fy+(rows.length>1?(r-1)*(ph+8):-ph/2)]);});
+  if(!st.fresh&&!st.call)pos.forEach(([px,py],i)=>{const p=st.plots[i]||{};R(px,py,pw,ph,'#6a4a2a');R(px,py,pw,2,'#8a6a42');for(let f=0;f<3;f++)R(px+2,py+5+f*Math.round(ph/3),pw-4,1,'#553a20');
+    if(p.crop&&!p.dead){const gr=Math.min(1,.3+p.age/12);for(let c=0;c<3;c++){const cx=px+pw*(c+.5)/3,sw=Math.sin(t*1.6+c+i)*.8;
+      for(let l=0;l<4;l++)E(cx+(l-1.5)*2.4+sw,py+ph*.45-l%2*2*gr,3.2*gr+.8,2.2*gr+.6,l%2?'#5aa83a':'#468e2e');}}});
+  // ふしぎな 草むら（はじめて）または とびらの 穴
+  if(st.fresh){const cx=W/2+22,cy=fy+4;for(let l=0;l<9;l++){const sw=Math.sin(t*1.3+l)*1.2;R(cx-12+l*3+sw,cy-14+(l%3)*3,1,14-(l%3)*3,'#3a6a2a');E(cx-12+l*3+sw,cy-14+(l%3)*3,3,2,l%2?'#4f8a3a':'#3f7a30');}
+    for(let k=0;k<3;k++){const a=t*1.5+k*2.1;R(cx-10+Math.cos(a)*14,cy-20+Math.sin(a*1.3)*6,1,1,'#fff6a0');}}
+  if(st.door){const dx=st.call?W/2+30:W*.74,dy=st.call?fy+2:fy+ph+12;E(dx,dy,15,5,'#2a1c10');R(dx-9,dy-3,18,4,'#6a7480');R(dx-9,dy-3,18,1,'#9aa4b0');R(dx-1,dy-2,2,3,'#3a4048');}
+  return {fy,ph,y0};
+}
+function titleScene(cv,mode){
+  const st=titleState(mode||'top');const x=cv.getContext('2d');const t0=performance.now();
+  const pot=produceSprite('potato','S',24);let W=200,H=150;
+  // 画面の 形に あわせて 絵の 大きさを きめる（スマホで 2倍、PC で 3〜4倍の ドット）
+  const fit=()=>{const vw=innerWidth,vh=innerHeight,sc=Math.max(2,Math.round(Math.min(vw,vh*.75)/200));W=Math.ceil(vw/sc);H=Math.ceil(vh/sc);cv.width=W;cv.height=H;x.imageSmoothingEnabled=false;};
+  fit();addEventListener('resize',fit);
+  const mates=st.mates.map(v=>v.look);
+  const loop=()=>{if(!document.body.contains(cv)){removeEventListener('resize',fit);return;}const t=(performance.now()-t0)/1000;
+    const L=drawTitleBack(x,W,H,t,st);const feet=Math.round(Math.min(H*.76,L.fy+L.ph+52));
+    const bob=k=>G&&G.reduce?0:Math.floor(t*2+k)%2;
+    const blink=k=>((t+k*1.3)%4)<.15?'closed':undefined;
+    // 仲間（仲間に なった 村人だけ）
+    mates.forEach((lk,i)=>{const s=wombatSprite(lk,'front',{bob:bob(i+1),eye:blink(i+1)});const cx=W/2+(i?1:-1)*Math.min(W*.27,58);x.drawImage(s,Math.round(cx-s.width/2),feet-6-s.height);});
+    if(st.call){const ob=obabaSprite({});x.drawImage(ob,Math.round(W/2-Math.min(W*.3,62)-ob.width/2),feet-8-ob.height);}
+    // 主人公：タイトルコールでは 種いもを かかげる。ふだんは 畑を ながめて ときどき よろこぶ
+    const happy=st.call||((t%7)>5.6);
+    const hero=sprite({eye:happy?'happy':blink(0),bob:st.call?0:bob(0)},'front');x.drawImage(hero,Math.round(W/2-hero.width/2),feet-hero.height);
+    if(st.call){const hy=feet-hero.height-16+(G&&G.reduce?0:Math.round(Math.sin(t*3)*1.5));x.drawImage(pot,0,0,24,24,Math.round(W/2-12),hy,24,24);
+      for(let k=0;k<6;k++){const an=t*1.8+k*1.05,r=16+Math.sin(t*3+k)*2,sx=W/2+Math.cos(an)*r,sy=hy+12+Math.sin(an)*r*.7,tw=(Math.sin(t*7+k)+1)/2;
+        x.fillStyle='rgba(255,250,200,'+tw+')';x.fillRect(Math.round(sx),Math.round(sy)-1,1,3);x.fillRect(Math.round(sx)-1,Math.round(sy),3,1);}}
+    // 手前の 草（ゆれる）
+    for(let X=0;X<W;X+=3){const h=5+((X*7)%6),sw=G&&G.reduce?0:Math.sin(t*1.8+X*.2)*1.2;x.fillStyle=X%2?'#2e5a22':'#3a6a2a';x.beginPath();x.moveTo(X,H);x.lineTo(X+1.5+sw,H-h);x.lineTo(X+3,H);x.fill();}
     requestAnimationFrame(loop);};
   requestAnimationFrame(loop);
 }
 function titleDom(){
   const el=document.createElement('div');el.id='title';
   el.innerHTML='<div class="ttop"><a href="../../trial/">← ゲーム一覧</a><button data-set>設定</button></div>'+
-    '<div class="tsc"><canvas class="tbg" width="'+TW+'" height="'+TH+'"></canvas><div class="tlogo"></div></div><div class="tmenu"></div><div class="tver">'+GAME_TITLE+'</div>';
+    '<div class="tsc"><canvas class="tbg" width="200" height="150"></canvas></div><div class="tlogo"></div><div class="tmenu"></div><div class="tver">'+GAME_TITLE+'</div>';
   const lc=makeLogo(),img=document.createElement('canvas');img.width=lc.width;img.height=lc.height;img.getContext('2d').drawImage(lc,0,0);img.className='lg';el.querySelector('.tlogo').appendChild(img);
   el.querySelector('[data-set]').onclick=()=>{sfx('tap');settingsMenu();};
   return el;
@@ -87,7 +123,7 @@ function tbtn(menu,label,fn,primary,sub){const b=document.createElement('button'
 // トップページ
 function showTitle(){
   const old=document.getElementById('title');if(old)old.remove();
-  const el=titleDom();document.body.appendChild(el);titleScene(el.querySelector('.tbg'),true);
+  const el=titleDom();document.body.appendChild(el);titleScene(el.querySelector('.tbg'),'top');
   const sv=load(),has=!!(sv&&sv.intro);const menu=el.querySelector('.tmenu');
   const begin=()=>{el.remove();G=farmNewGame();setupG();applySet();sel=0;save();refresh();startStory();};
   if(has)tbtn(menu,'つづきから',()=>{el.remove();startGame();},true,(sv.hero&&sv.hero.name?sv.hero.name+'　':'')+'Lv'+(sv.hero?sv.hero.lv:1)+'　'+(Math.floor((sv.day-1)/YEAR)+1)+'年目 '+SEASONS[seasonOf(sv.day)]);
@@ -98,7 +134,7 @@ function showTitle(){
 }
 // 導入の 終わりの タイトルコール：暗転 → 絵 → ロゴが ドンと おされる → 光と 揺れ
 function titleCall(done){
-  const el=titleDom();el.classList.add('tcall');document.body.appendChild(el);titleScene(el.querySelector('.tbg'),false);
+  const el=titleDom();el.classList.add('tcall');document.body.appendChild(el);titleScene(el.querySelector('.tbg'),'call');
   const lg=el.querySelector('.lg');lg.style.opacity='0';
   setTimeout(()=>{lg.style.opacity='';lg.classList.add('stamp');setTimeout(()=>{sfx('dig');sfx('fanfare');if(!G.reduce){el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),400);}
     const f=document.createElement('div');f.className='tflash';el.querySelector('.tsc').appendChild(f);setTimeout(()=>f.remove(),600);},360);},900);
