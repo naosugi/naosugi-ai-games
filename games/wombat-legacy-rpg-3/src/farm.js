@@ -586,6 +586,8 @@ const crew=[
   {x:196,y:TOPLANE,face:-1,idle:'nap',t:0},
 ];
 const me=crew[0];window._crewReady=1;
+// 畑で くつろぐ 仲間：仲間に なった 村人だけ（パーティの 2匹目・3匹目）。遠征中・けが中は いない
+function crewMate(w){const i=crew.indexOf(w);const m=G&&G.party[i];return m&&!m.away&&m.cond!=='hurt'?m:null;}
 let queue=[];
 function goTo(i,k){
   const pl=PLOTS[i];const tx=Math.round(pl.x+pl.w/2),ty=laneOf(i);
@@ -871,7 +873,8 @@ function drawWombat(w,t){
     else pose={eye:Math.sin(t*1.3)>.97?'closed':'open'};
   }else if(w.idle==='nap')pose={eye:'closed',br:Math.sin(t*2)>0?.6:0};
   else pose={eye:Math.sin(t*1.1+2)>.96?'closed':'open',chew:(t*3|0)%4===0};
-  let s=sprite(pose,view);const half=view==='side'?24:20;
+  const mate=w.main?null:crewMate(w);
+  let s=mate?wombatSprite(mate.look,'front',pose):sprite(pose,view);const half=view==='side'?24:20;
   if(w.main&&G.hero.cond==='hurt'&&view==='front'){const k='bd'+JSON.stringify(pose);if(!FSPR.has(k))FSPR.set(k,bandaged(s));s=FSPR.get(k);}
   ctx.save();ctx.translate(Math.round(w.x),Math.round(w.y-28+bob));
   if(view==='side'&&w.face<0){ctx.scale(-1,1);ctx.drawImage(s,-half,0);}else ctx.drawImage(s,-half,0);
@@ -917,7 +920,7 @@ function draw(t){
   drawSky(t);
   for(let i=0;i<6;i++)drawPlot(i,t);
   const ents=[];for(let i=0;i<plotN();i++)ents.push(plantEntity(i));
-  for(const w of crew)ents.push({y:w.y,draw:tt=>drawWombat(w,tt)});
+  for(const w of crew)if(w.main||crewMate(w))ents.push({y:w.y,draw:tt=>drawWombat(w,tt)});
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw(t));
   drawSel(t);
   if(G.wx==='rain'){for(const d of rain){if(!G.reduce){d.y+=d.s;d.x-=.6;if(d.y>H){d.y=-4;d.x=rnd()*W;}if(d.x<0)d.x+=W;}R(d.x,d.y,1,3,'rgba(210,225,255,.7)');}}
@@ -934,7 +937,9 @@ cv.addEventListener('pointerdown',e=>{
   let hit=-1;PLOTS.forEach((pl,i)=>{if(pl.hide||i>plotN()||(i===plotN()&&curQ().id!=='expand'))return;if(x>=pl.x-4&&x<=pl.x+pl.w+4&&y>=pl.y-14&&y<=pl.y+pl.h+4)hit=i;});
   if(hit>=0){sel=hit===sel?sel:hit;sfx('tap');refresh();}
 });
-function say(t){if(VH)return;const m=$('fmsg');m.textContent=t;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');}
+// 収穫の 場面や できばえの 画面が 出る あいだは、後ろの 文に 結果を 先に 出さない（終わってから 出す）
+let saidLater=null,harvestQ=[],cutOpen=false;
+function say(t){if(VH)return;if(cutOpen||harvestQ.length){saidLater=t;return;}const m=$('fmsg');m.textContent=t;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');}
 
 // ---------- 画面の更新 ----------
 function iconCanvas(cvs,crop){
@@ -961,7 +966,7 @@ function refresh(){
   const s=season();
   $('hDay').innerHTML=(Math.floor((G.day-1)/YEAR)+1)+'年目 '+SEASONS[s]+' '+dayIn()+'日目';
   $('hWx').innerHTML=WX[G.wx].i+G.temp+'℃ <small>あした '+WX[G.fc].i+G.ftemp+'℃</small>';
-  $('hBasket').textContent=basketTotal();$('fWal').innerHTML='<span class="pw">💰'+G.gold+'</span><br><span class="ex">⭐Lv'+G.party[0].lv+'</span>';
+  {const n=basketTotal();$('hBasket').textContent=n?n:'';}$('fWal').innerHTML='<span class="gd">💰 '+G.gold+'</span><small>⭐Lv'+G.party[0].lv+'</small>';
   const acts=$('acts');acts.innerHTML='';
   if(sel<0){
     $('iName').textContent='畑';$('iStage').textContent='畑を タップして、ようすを 見よう。';$('iChips').innerHTML='';iconCanvas($('icon'),null);
@@ -997,8 +1002,10 @@ function goingMsg(i,k){const n=k.startsWith('plant:')?CROPS[k.slice(6)].name+'�
 
 // ---------- モーダル ----------
 function modal(html,onClose){
-  const bg=document.createElement('div');bg.className='modalbg';bg.innerHTML='<div class="modal">'+html+'</div>';document.body.appendChild(bg);
+  const bg=document.createElement('div');bg.className='modalbg';bg.innerHTML='<div class="modal"><button class="mclose" aria-label="とじる">×</button>'+html+'</div>';document.body.appendChild(bg);
   const close=()=>{bg.remove();if(onClose)onClose();};
+  // ×は その シートの「もどる・とじる」と 同じ（あとの 処理を そろえる）。なければ ただ 閉じる
+  bg.querySelector('.mclose').onclick=()=>{sfx('tap');const n=bg.querySelector('[data-n]');if(n)n.click();else close();};
   bg.addEventListener('click',e=>{if(e.target===bg)close();});
   return {bg,close,q:s=>bg.querySelector(s)};
 }
@@ -1145,17 +1152,18 @@ function help(after){
   m.q('[data-y]').onclick=m.close;
 }
 function menu(){
-  const m=modal('<h2>メニュー</h2>'+
-    '<div class="row"><button data-vil>🏘 村</button><button data-pty>⚔ パーティ</button></div>'+
-    '<div class="row"><button data-tl>📖 作業の ことば</button><button data-zk>📗 作物図鑑</button></div>'+
-    '<div class="row"><button data-mk>💰 相場と 経験値</button></div>'+
-    '<div class="row"><button data-h>あそびかた</button><button data-set>設定</button></div><div class="row"><button data-ttl>タイトルへ</button></div><div class="row"><button data-y>とじる</button></div>');
+  // メニューは 一覧の 形（アイコン・名前・ひとこと）。場所の 移動は 下の ナビに あるので ここには 置かない
+  const it=(k,i,t,d)=>'<button class="mitem" data-'+k+'><i>'+i+'</i><span>'+t+'<small>'+d+'</small></span></button>';
+  const m=modal('<h2>メニュー</h2><div class="mlist">'+
+    it('pty','⚔','パーティ','遺跡へ 行く 3匹・装備・スキル')+it('tl','📖','作業の ことば','知識の 手順を 見なおす')+it('zk','📗','作物図鑑','とった 作物の 記録')+it('mk','💰','相場と 経験値','売ると いくら・食べると どれだけ')+
+    '</div><div class="mlist">'+it('h','❓','あそびかた','')+it('set','⚙','設定','音・文の 速さ・揺れ')+it('ttl','🏠','タイトルへ','記録は のこる')+
+    '<a class="mitem" href="../../trial/"><i>←</i><span>ゲーム一覧へ<small>このゲームを 出る（記録は のこる）</small></span></a></div>');
   m.q('[data-h]').onclick=()=>{m.close();help();};
-  m.q('[data-vil]').onclick=()=>{m.close();goVillage();};m.q('[data-pty]').onclick=()=>{m.close();teamMenu();};
+  m.q('[data-pty]').onclick=()=>{m.close();teamMenu();};
   m.q('[data-tl]').onclick=()=>{m.close();tipList();};m.q('[data-zk]').onclick=()=>{m.close();zukanMenu();};m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
   m.q('[data-set]').onclick=()=>{m.close();settingsMenu();};
   m.q('[data-ttl]').onclick=()=>{m.close();save();showTitle();};
-  m.q('[data-y]').onclick=m.close;
+  m.bg.querySelector('a.mitem').onclick=()=>{try{save();}catch(e){}};
 }
 $('bNight').onclick=()=>{if(busy()||night||cutOpen||harvestQ.length)return;sfx('night');sel=sel;night={t:0,k:0,tw:0};refresh();say('おやすみなさい…');};
 $('bBasket').onclick=basketMenu;$('bGo').onclick=departMenu;$('bMenu').onclick=menu;
@@ -1256,6 +1264,24 @@ const TIPS={
       if(st===2){const x=lerp(112,72,Math.min(1,k*1.3)),y=33;K.E(x,y,4,3,'#e0302a');K.E(x-4,y,2,2,'#1a1a1a');K.P(x,y-3,'#1a1a1a');for(const [dx,dy] of [[-1,-1],[2,1],[1,-2],[-2,1]])K.P(x+dx,y+dy,'#1a1a1a');K.P(x-1,y-2,'#ff8a80');}}},
 };
 Object.assign(TIPS,{
+  fac:{t:'設備（マルチ・防虫ネット・ハウス）',crop:'畑',steps:['黒い ビニール（マルチ）を うねに かぶせると、草が 生えにくく、土の 水も にげにくい。','細かい あみ（防虫ネット）で おおうと、虫が 入りにくい。','とうめいな ビニールの 小屋（ハウス）の 中は あたたかく、寒い 季節でも 育つ。'],
+    draw(g,st,k,t){const K=tipKit(g);K.scene();
+      if(st===0){K.R(18,46,84,5,'#9a6e44');K.R(18,46,84,1,'#b88a5a');
+        for(let i=0;i<9;i++){const x=22+i*9;if(x<18+84*k)continue;K.R(x,43,1,3,'#5aa83a');K.P(x-1,43,'#7cc44e');K.P(x+1,42,'#7cc44e');}
+        const w=84*Math.min(1,k*1.15);K.R(18,44,w,3,'#26262c');K.R(18,44,w,1,'#55555f');
+        if(k>.8)for(const x of [36,60,84]){K.R(x-2,44,4,2,'#9a6e44');K.R(x,38,1,6,'#3a7a2a');K.leafE(x+2,38);K.leafE(x-2,40);}
+        K.claw(lerp(20,100,Math.min(1,k*1.15)),46);}
+      else if(st===1){for(const x of [36,60,84]){K.R(x,40,1,10,'#3a7a2a');K.leafE(x+2,40);K.leafE(x-2,43);}
+        const cov=Math.min(1,k*1.4);for(let a=0;a<=40;a++){const an=Math.PI*a/40,x=60-Math.cos(an)*38,y=50-Math.sin(an)*24;K.P(x,y,'#cfd4d8');}
+        for(let y=27;y<50;y+=3)for(let x=24;x<96;x+=3){const dx=(x-60)/38,dy=(50-y)/24;if(dx*dx+dy*dy<=1&&x<24+72*cov)K.P(x,y,'#e8ecef');}
+        const bx=104-Math.abs(Math.sin(t*2))*10,by=26+Math.sin(t*5)*4;K.R(bx,by,3,2,'#3a6a2a');K.P(bx+1,by-1,'#c8f080');if(cov>=1&&!G.reduce&&Math.sin(t*2)>.9)K.mark(bx-2,by+6,false);}
+      else{const T=Math.round(lerp(4,22,Math.min(1,k*1.3)));
+        K.R(28,26,64,24,'#e6f4ff');for(let x=28;x<=92;x+=8)K.R(x,26,1,24,'#b8cfe0');K.R(28,26,64,1,'#b8cfe0');
+        for(let i=0;i<=32;i++){K.P(28+i,26-i*.45,'#b8cfe0');K.P(92-i,26-i*.45,'#b8cfe0');}
+        for(const x of [40,60,80]){const h=4+k*10;K.R(x,50-h,1,h,'#3a7a2a');K.leafE(x+2,50-h);K.leafE(x-2,52-h*.6);}
+        K.E(108,12,5,5,'#ffd84a');for(let i=0;i<8;i++){const an=i/8*Math.PI*2+t;K.P(108+Math.cos(an)*8,12+Math.sin(an)*8,'#ffd84a');}
+        for(let i=0;i<5;i++)K.P(8+(i*7)%16,10+((t*10+i*9)%30),'#ffffff');
+        K.R(98,30,4,18,'#ffffff');K.R(99,48-T*.7,2,T*.7,'#e0342a');K.E(100,49,2.5,2.5,'#e0342a');}}},
   runner:{t:'ランナー',crop:'イチゴ',steps:['イチゴは「ランナー」という 細い つるを のばして、その先に 子株を つくる。','実を 育てたい ときは、ランナーを 根もとで 切る。','栄養が 実に まわって、大きな イチゴに なる。（ふやしたい ときは、子株を 育てる）'],
     draw(g,st,k,t){const K=tipKit(g);K.scene(56);
       const plant=(x,s)=>{for(let a=0;a<5;a++){const an=-Math.PI*(.1+.8*a/4);K.E(x+Math.cos(an)*7*s,52+Math.sin(an)*6*s,3*s,2.2*s,'#4f9a36');}};
@@ -1281,10 +1307,13 @@ Object.assign(TIPS,{
       if(st===2){for(const x of [30,60,90]){K.E(x+4,40,3,6,'#f0d040');for(let y=35;y<46;y+=2)K.R(x+2,y,5,1,'#e0b820');}if(k>.5)K.mark(100,52,true);}}},
 });
 const TIP_OF={runner:'runner',thin:'thin',earth:'earth',stake:'stake',prune:'prune',poll:'poll',fert:'fert',bug:'bug'};
-function showTip(key,onDo){
-  const T=TIPS[key];if(!T)return;
-  const m=modal('<h2>📖 '+T.t+'</h2><div class="tipcrop">'+T.crop+'</div><canvas class="tipcv" width="120" height="80"></canvas><ol class="steps">'+T.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+(T.more||'')+
-    '<div class="row">'+(onDo?'<button data-n>あとで</button><button data-y class="go">やってみる</button>':'<button data-n>とじる</button>')+'</div>');
+// 知識の 図解（手順つき）。畑の「作業の ことば」と、遺跡で 手に入れた ときの 両方で 同じ ものを 使う（IMPROVE.md K1）
+// opt.fresh：手に入れた ばかり（見出しと 効きめを 出す）。opt.done：閉じたら よぶ
+function showTip(key,onDo,opt){
+  const T=TIPS[key];if(!T){if(opt&&opt.done)opt.done();return;}opt=opt||{};
+  const m=modal((opt.fresh?'<div class="knew">★ 新しい 知識</div>':'')+'<h2>📖 '+T.t+'</h2><div class="tipcrop">'+T.crop+'</div><canvas class="tipcv" width="120" height="80"></canvas><ol class="steps">'+T.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+(T.more||'')+
+    (opt.fresh&&KNOW_EFF[key]?'<div class="keff">'+KNOW_EFF[key]+'</div>':'')+
+    '<div class="row">'+(onDo?'<button data-n>あとで</button><button data-y class="go">やってみる</button>':opt.fresh?'<button data-n class="go">わかった</button>':'<button data-n>とじる</button>')+'</div>',opt.done);
   const c=m.q('.tipcv'),g=c.getContext('2d');g.imageSmoothingEnabled=false;const lis=m.bg.querySelectorAll('.steps li');
   const DUR=G.reduce?3.2:2.4;let base=performance.now(),off=0;
   lis.forEach((li,ix)=>li.onclick=()=>{off=ix;base=performance.now();});
@@ -1318,7 +1347,6 @@ const FACTS={
 };
 const RANKS={S:{c:'#f2b800',t:'さいこうの できばえ！',ray:['#fff2a0','#ffd84a']},A:{c:'#f06a28',t:'いい できばえ！',ray:['#ffe0b0','#ffb870']},
   B:{c:'#4f9a36',t:'まずまずの できばえ。',ray:['#e8f4c8','#c8e098']},C:{c:'#7a8aa0',t:'つぎは もっと うまく 育てよう。',ray:['#e4e8ee','#c8d0da']}};
-let harvestQ=[],cutOpen=false;
 function queueHarvest(h){if(VH)return;harvestQ.push(h);setTimeout(nextHarvest,G.reduce?150:200);}
 function nextHarvest(){
   if(cutOpen||!harvestQ.length)return;if(document.querySelector('.modalbg')){setTimeout(nextHarvest,400);return;}
@@ -1363,7 +1391,7 @@ function nextHarvest(){
     if(!G.reduce)for(const p of conf){if(t<p.d)continue;const tt=t-p.d;const x=p.x+p.vx*tt*30,y=p.y+p.vy*tt*30+tt*tt*60;if(y>112)continue;g.fillStyle=p.c;g.fillRect(Math.round(x),Math.round(y),2,(tt*8|0)%2?1:2);}
     requestAnimationFrame(loop);};
   requestAnimationFrame(loop);
-  const close=()=>{if(performance.now()-t0<(G.reduce?200:700))return;el.remove();cutOpen=false;refresh();setTimeout(nextHarvest,100);};
+  const close=()=>{if(performance.now()-t0<(G.reduce?200:700))return;el.remove();cutOpen=false;refresh();if(!harvestQ.length&&saidLater){const t=saidLater;saidLater=null;say(t);}setTimeout(nextHarvest,100);};
   el.addEventListener('click',close);
 }
 function marketMenu(){
@@ -1374,8 +1402,8 @@ function marketMenu(){
   h+='<div class="mk">'+rows.map(r=>'<div class="mkr"><canvas width="20" height="20" data-ic="'+r.k+'"></canvas><div class="mkt"><b>'+CROPS[r.k].name+'</b> <small>1'+unitOf(r.k)+'（約'+GRAM[r.k]+'g）</small><br>'+
     '<span class="pw">売ると '+r.pr+'ウォン</span>・<span class="ex">食べると '+r.ex+'けいけん</span><br><small>1区画（約1㎡）に '+PLANTS[r.k]+'株 → 約'+r.n+unitOf(r.k)+'／'+r.d+'日</small>'+
     '<small>'+(SHELF[r.k]<=2?'傷みやすい（'+SHELF[r.k]+'日）':'保存が きく（'+SHELF[r.k]+'日）')+'・'+GROUP[r.k]+'・村で 1日 約'+CAP[r.k]+unitOf(r.k)+' 売れる</small>'+gauge(dem(r.k),'gd','いまの 需要')+gauge(app(r.k),'ga','食べたい 度')+
-    '<div class="bar"><i class="bp" style="width:'+(r.pd/maxP*100).toFixed(0)+'%"></i><span>1日あたり '+r.pd+'ウォン</span></div>'+
-    '<div class="bar"><i class="be" style="width:'+(r.ed/maxE*100).toFixed(0)+'%"></i><span>1日あたり '+r.ed+'けいけん</span></div></div></div>').join('')+'</div>';
+    '<div class="mbar"><i class="bp" style="width:'+(r.pd/maxP*100).toFixed(0)+'%"></i><span>1日あたり '+r.pd+'ウォン</span></div>'+
+    '<div class="mbar"><i class="be" style="width:'+(r.ed/maxE*100).toFixed(0)+'%"></i><span>1日あたり '+r.ed+'けいけん</span></div></div></div>').join('')+'</div>';
   h+='<p style="font-size:12px;color:#7a6040">※ 数字は めやす。経験値は「1kcal＝1」。100gあたりの kcal は 食品成分表（八訂）の 値を もとに したが、まだ 資料で 確かめていない。売値は お店の 値段の 感覚から 置いた 仮の 値（1ウォン≒1円）。1区画の 収穫は 試作の 育ち方で 計算した めやす。</p><div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);m.bg.querySelectorAll('[data-ic]').forEach(c=>iconCanvas(c,c.dataset.ic));m.q('[data-n]').onclick=m.close;
 }

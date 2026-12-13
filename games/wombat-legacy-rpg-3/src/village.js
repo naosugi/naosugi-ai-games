@@ -13,7 +13,7 @@ function vlSay(t){if(V2.getMode()==='town')V2.setMsg(t);}
 function faceIcon(c,v){if(!v)return;const s=wombatSprite(v.look,'front',{eye:v.cond==='ok'?undefined:'half'});const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,40,40);x.drawImage(s,0,0,s.width,Math.min(s.height,30),0,2,s.width,Math.min(s.height,30));}
 function villagerList(){
   const nj=joinVillagers();
-  let h='<h2>村人</h2>'+(nj.length?'<p class="hi">'+nj.join('・')+'が 村に 引っこしてきた。</p>':'')+'<div class="vlist">'+(G.vil||[]).map(v=>'<button class="vchip'+(v.away?' away':v.cond!=='ok'?' rest':'')+'" data-v="'+v.id+'"><canvas width="40" height="40" data-face="'+v.id+'"></canvas><b>'+v.name+'</b><small>Lv'+v.lv+' '+TRAITS[v.trait].n+'<br>'+condJP(v)+((G.pids||[]).includes(v.id)?'・パーティ':'')+'</small></button>').join('')+'</div><div class="row"><button data-n>もどる</button></div>';
+  let h='<h2>村人</h2>'+(nj.length?'<p class="note">'+nj.join('・')+'が 村に 引っこしてきた。</p>':'')+'<div class="vlist">'+(G.vil||[]).map(v=>'<button class="vchip'+(v.away?' away':v.cond!=='ok'?' rest':'')+'" data-v="'+v.id+'"><canvas width="40" height="40" data-face="'+v.id+'"></canvas><b>'+v.name+'</b><small>Lv'+v.lv+' '+TRAITS[v.trait].n+'<br>'+condJP(v)+((G.pids||[]).includes(v.id)?'・パーティ':'')+'</small></button>').join('')+'</div><div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.bg.querySelectorAll('[data-face]').forEach(c=>faceIcon(c,vilOf(c.dataset.face)));
   m.bg.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{m.close();vilCard(b.dataset.v,villagerList);});m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
 }
@@ -248,10 +248,10 @@ function reviewPage(ri){
   const L=r.loot,leg=L.leg||[];
   h+='<div class="fc"><div class="fct">⬇ <b>'+(r.deep||0)+'階</b>まで'+(r.deep>r.deep0?' <em class="tag">前より '+(r.deep-r.deep0)+'階 深く</em>':' <small>（前と 同じ）</small>')+'</div>'+
     '<small>'+(r.start?'🔑 '+(r.start+1)+'階から 出発・':'')+'見つけた もの：'+(leg.length?'':'なし')+(L.mat?'・🧩ざいりょう +'+L.mat:'')+'</small>'+(leg.length?'<ul class="leg">'+leg.map(i=>'<li class="on">'+legText(r.ruin,i)+'</li>').join('')+'</ul>':'')+'</div>';
-  if(r.end==='door'&&!(G.ruins&&G.ruins[r.ruin]))h+='<p class="hi">🚪 '+R.n+'の とびらまでの 道が わかった。主人公たちは「自分たちで 遺跡へ」から とびらの 前まで 直行できる。</p>';
+  if(r.end==='door'&&!(G.ruins&&G.ruins[r.ruin]))h+='<p class="note">🚪 '+R.n+'の とびらまでの 道が わかった。主人公たちは「自分たちで 遺跡へ」から とびらの 前まで 直行できる。</p>';
   if(r.boss&&r.boss.length)h+='<div class="fc on"><div class="fct">🏆 <b>ボスを たおして 手に入れた</b></div><ul class="leg">'+r.boss.map(t=>'<li class="on">'+t+'</li>').join('')+'</ul></div>';
   if(r.end==='time'&&r.deep>r.deep0)h+='<p style="font-size:12px;color:var(--dimc,#7a6040)">日数ぎれ。でも つぎは '+r.deep+'階までは 地図が あるので 早く 進める。</p>';
-  h+='<table class="rv"><tr><th></th><th>あたえた</th><th>うけた</th><th>🩹</th><th>🍽</th></tr>'+r.st.map((s,i)=>'<tr><td>'+r.names[i]+'</td><td><i class="bar" style="width:'+Math.round(s.dealt/mxD*48)+'px"></i>'+s.dealt+'</td><td><i class="bar rd" style="width:'+Math.round(s.taken/mxT*48)+'px"></i>'+s.taken+'</td><td>'+(s.downs||'')+'</td><td>'+(s.ate||s.xp||0)+'</td></tr>').join('')+'</table>'+
+  h+='<table class="rv"><tr><th></th><th>あたえた</th><th>うけた</th><th>🩹</th><th>🍽</th></tr>'+r.st.map((s,i)=>'<tr><td>'+r.names[i]+'</td><td><i class="rbar" style="width:'+Math.round(s.dealt/mxD*48)+'px"></i>'+s.dealt+'</td><td><i class="rbar rd" style="width:'+Math.round(s.taken/mxT*48)+'px"></i>'+s.taken+'</td><td>'+(s.downs||'')+'</td><td>'+(s.ate||s.xp||0)+'</td></tr>').join('')+'</table>'+
     '<small style="color:var(--dimc,#7a6040)">🩹＝たおれた 回数・🍽＝食べた 量（kcal）</small>';
   const left=r.food.filter(f=>f.left>0);if(left.length)h+='<p style="font-size:12px;margin:4px 0">食べのこし：'+left.map(f=>CROPS[f.c].name+'×'+f.left).join('・')+'（かごに もどした）</p>';
   const tips=makeTips({team,slots:r.slots,eq:r.eq,downs:r.st.map(s=>s.downs),mpOut:r.st.map(s=>s.mpOut),dealt:r.st.map(s=>s.dealt),eDmg:r.eDmg,eWeak:r.eWeak,hungry:r.days.some(d=>d.ev.some(e=>e.t==='camp'&&e.hungry))?1:0,ruin:r.ruin,door:r.end==='door'?1:0,end:r.end});

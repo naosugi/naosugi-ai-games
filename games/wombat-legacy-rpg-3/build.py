@@ -29,6 +29,7 @@ V2_PATCH = [
      '2の セーブや 音の 設定を さわらない'),
     ('ui.js', "const spr=wombatSprite(m.job,'side',pose);", "const spr=memberSprite(m,'side',pose);",
      '戦いの 絵：3の 仲間には 職業が ないので、見た目（look）で かく'),
+    ('ui.js', "setMsg(`${m.name}（${jobName(m.job)}）は どうする？`", "setMsg(`${m.name}は どうする？`", '3には 職業が ないので「ポテ（）」の カッコを 出さない'),
     ('ui.js', "      {label:'🎒 どうぐ',sub:'やくそう など',fn:()=>itemMenu(i)},\n", "",
      '3には やくそうなどの どうぐが ない（回復は いやしと 村へ もどる だけ）'),
 ]
@@ -59,7 +60,7 @@ v2tpl = read('v2/template.html')
 v2css = re.search(r'<style>(.*?)</style>', v2tpl, re.S).group(1)
 v2body = re.search(r'<body>\s*(.*?)\s*<script>', v2tpl, re.S).group(1)
 v2body = v2body.replace('href="../../samples/"', 'href="../../trial/"').replace('ウォンバット☆レガシーRPG 2', 'ウォンバット☆レガシーRPG 3')
-tpl = read('src/template.html').replace('/*@@V2CSS@@*/', v2css).replace('<!--@@V2BODY@@-->', v2body)
+tpl = read('src/template.html').replace('/*@@V2CSS@@*/', v2css).replace('/*@@CSS3@@*/', read('src/style3.css')).replace('<!--@@V2BODY@@-->', v2body)
 out_path = os.path.join(D, 'index.html')
 if os.path.exists(out_path):
     old = open(out_path, encoding='utf-8').read()

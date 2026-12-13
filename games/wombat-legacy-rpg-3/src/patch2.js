@@ -12,14 +12,17 @@ function frameAlive(){return true;}
 // 上の 帯：お金
 function updateTop(where){$('gold').textContent=G?(G.gold||0).toLocaleString('ja-JP')+' ウォン':'';if(where!==undefined)$('where').textContent=where;}
 // 仲間の カード：職業の かわりに 主人公・性格
+// 仲間の 札：顔・名前・HP と MP の バー（IMPROVE.md T2）。2の クリック処理が .pc と data-i を 使うので 残す
+const PF={};
+function portrait(m){const k=(m.id||m.name)+'|'+(m.look||'');if(!PF[k]){const c=memberSprite(m,'front',{});PF[k]=c.toDataURL();}return PF[k];}
 function renderParty(act,hurt){
   if(!G){$('party').innerHTML='';return;}
   $('party').innerHTML=G.party.map((m,i)=>{const d=derived(m),hp=disp?disp[i].hp:m.hp,mp=disp?disp[i].mp:m.mp,hr=hp/d.maxhp;
     const sel=partyPick?(partyPick.ok(i)?'sel':'nosel'):'';
-    return `<div data-i="${i}" class="pc ${hp<=0?'dead':hr<.3?'low':''} ${act===i?'act':''} ${hurt===i?'hurt':''} ${sel}"><div class="nm"><b>${esc(m.name)}</b><span class="cl">Lv${m.lv}</span></div>
-    <div class="jb">${esc(m.hero?'主人公':m.trait&&TRAITS[m.trait]?TRAITS[m.trait].n:'')}</div>
-    <div class="lbl"><span>HP</span><span>${hp<=0?'たおれた':hp+'/'+d.maxhp}</span></div><div class="bar"><i style="width:${100*Math.max(0,hr)}%;background:${hr<.3?'var(--bad)':hr<.6?'#e8d05a':'var(--hp)'}"></i></div>
-    <div class="lbl"><span>MP</span><span>${mp}/${d.maxmp}</span></div><div class="bar"><i style="width:${d.maxmp?100*mp/d.maxmp:0}%;background:var(--mp)"></i></div><div class="st">${statusTags(m,i,hp).join('')}</div></div>`;}).join('');
+    return `<div data-i="${i}" class="pc ${hp<=0?'dead':hr<.3?'low':''} ${act===i?'act':''} ${hurt===i?'hurt':''} ${sel}"><img class="pf" src="${portrait(m)}" alt=""><div><div class="nm"><b>${esc(m.name)}</b><span class="cl">Lv${m.lv}</span></div>
+    <div class="jb">${esc(m.hero?'主人公':m.trait&&TRAITS[m.trait]?TRAITS[m.trait].n:'')}</div></div>
+    <div class="bars"><div class="lbl"><span>HP</span><span>${hp<=0?'たおれた':hp+'/'+d.maxhp}</span></div><div class="bar"><i style="width:${100*Math.max(0,hr)}%;background:${hr<.3?'var(--bad)':hr<.6?'#e8b02a':'var(--hp)'}"></i></div>
+    <div class="lbl"><span>MP</span><span>${mp}/${d.maxmp}</span></div><div class="bar"><i style="width:${d.maxmp?100*mp/d.maxmp:0}%;background:var(--mp)"></i></div></div><div class="st">${statusTags(m,i,hp).join('')}</div></div>`;}).join('');
 }
 // 主人公は かざりなし、村人は 2の 職業の かざり
 function memberSprite(m,view,pose){if(m.look)return wombatSprite(m.look,view,pose);

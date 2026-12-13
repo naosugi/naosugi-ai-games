@@ -21,7 +21,28 @@ if(G.exp){for(const c of [G.hero].concat(G.vil||[]))if(!c.exp)c.exp=G.exp;delete
 setupG();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
 document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
-$('bVil').onclick=()=>{sfx('tap');goVillage();};
+// 下の ナビ：場所の 移動は ここに まとめる（IMPROVE.md U2）
+$('bVil').onclick=()=>{sfx('tap');if(document.body.dataset.scene!=='town')goVillage();};
+$('nFarm').onclick=()=>{sfx('tap');if(document.body.dataset.scene!=='farm')goFarm();};
+// いまの 場面を body に 書く。ナビや 話の 枠を 出す・出さないを CSS で 切りかえる
+function syncScene(){
+  let s;
+  if(document.getElementById('title'))s='title';
+  else if(document.getElementById('story'))s='story';
+  else if(document.body.classList.contains('farm'))s='farm';
+  else{const m=V2.getMode();s=m==='field'?'ruin':m;}
+  if(document.body.dataset.scene===s)return;
+  document.body.dataset.scene=s;
+  $('nFarm').classList.toggle('cur',s==='farm');$('bVil').classList.toggle('cur',s==='town');
+}
+// 序章の 絵の 上と 下の 色で 画面の あまりを ぬる（絵が 画面の 端まで 続いて 見える）
+function letterbox(){const sc=document.getElementById('stCv'),st=document.getElementById('story');if(!sc||!st)return;
+  try{const x=sc.getContext('2d'),a=x.getImageData(2,0,1,1).data,b=x.getImageData(2,sc.height-1,1,1).data;
+    st.style.setProperty('--sky','rgb('+a[0]+','+a[1]+','+a[2]+')');st.style.setProperty('--grd','rgb('+b[0]+','+b[1]+','+b[2]+')');
+    // 空と 地面の さかい目を さがして、画面の あまりも そこで ぬりわける
+    const col=x.getImageData(2,0,1,sc.height).data;let hy=sc.height>>1;for(let y=0;y<sc.height;y++){const r=col[y*4],g=col[y*4+1],bl=col[y*4+2];if(g>bl+10&&g>r){hy=y;break;}}
+    const R=sc.getBoundingClientRect();st.style.setProperty('--hz',Math.round(R.top+hy*R.height/sc.height)+'px');}catch(e){}}
+setInterval(()=>{syncScene();letterbox();},120);
 document.body.classList.add('farm');
 function startGame(){goFarm();if(!G.intro){startStory();return;}say('おかえりなさい。畑の ようすを 見に いこう。');setTimeout(questCheck,400);}
 applySet();

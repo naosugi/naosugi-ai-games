@@ -168,11 +168,5 @@ function drawRuin(x,now){
   const g=x.createRadialGradient(sx,sy,36,sx,sy,125);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=g;x.fillRect(0,0,SW,SH);
   const fade=now-RU.t0;if(fade<400){x.fillStyle='rgba(0,0,0,'+(1-fade/400)+')';x.fillRect(0,0,SW,SH);}
 }
-// ---- 知識の レガシーを 手に入れた ときの アニメーション（農作業の 図解を 動かして 見せる）----
-function knowShow(k){return new Promise(res=>{
-  const K=KNOW[k];const el=document.createElement('div');el.className='knw';
-  el.innerHTML='<div class="kbox"><div class="khd">新しい 知識</div><b>'+K.n+'</b><canvas width="160" height="96"></canvas><p>'+K.d+'</p><p class="keff">'+(KNOW_EFF[k]||'')+'</p><button class="go">わかった</button></div>';
-  document.body.appendChild(el);V2.snd('quest');
-  const cv=el.querySelector('canvas'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;const t0=performance.now();
-  const loop=()=>{if(!document.body.contains(el))return;knowDraw(k,x,(performance.now()-t0)/1000);requestAnimationFrame(loop);};requestAnimationFrame(loop);
-  el.querySelector('button').onclick=()=>{V2.snd('tap');el.remove();res();};});}
+// 知識の レガシーは 畑の「作業の ことば」と 同じ 図解で 見せる（farm.js の showTip）
+function knowShow(k){return new Promise(res=>showTip(k,null,{fresh:true,done:res}));}

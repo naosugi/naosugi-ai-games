@@ -102,5 +102,7 @@ function titleCall(done){
   const lg=el.querySelector('.lg');lg.style.opacity='0';
   setTimeout(()=>{lg.style.opacity='';lg.classList.add('stamp');setTimeout(()=>{sfx('dig');sfx('fanfare');if(!G.reduce){el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),400);}
     const f=document.createElement('div');f.className='tflash';el.querySelector('.tsc').appendChild(f);setTimeout(()=>f.remove(),600);},360);},900);
-  setTimeout(()=>{const b=tbtn(el.querySelector('.tmenu'),'はじめる',()=>{el.classList.add('out');setTimeout(()=>{el.remove();done&&done();},400);},true);b.classList.add('fadein');},2200);
+  // ロゴが おされたら、そのまま 畑へ（途中の トップページは 出さない）。タップで 早送り
+  let gone=false;const go=()=>{if(gone)return;gone=true;el.classList.add('out');setTimeout(()=>{el.remove();done&&done();},400);};
+  setTimeout(()=>el.addEventListener('pointerdown',go),1300);setTimeout(go,G.reduce?1600:3200);
 }
