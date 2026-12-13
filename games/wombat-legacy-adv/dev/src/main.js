@@ -1100,7 +1100,8 @@ function openEvidence(kind = 'view', cb = null) { // kind: view / court / show
   evCb = cb;
   const list = $('evlist'); list.innerHTML = '';
   $('evtitle').textContent = kind === 'court' ? '提出する証拠を選ぶ' : kind === 'show' ? '示す証拠を選ぶ' : '証拠ファイル';
-  const canShowAI = kind === 'view' && INV && !DG.busy && (mode === 'dig' || mode === 'wh');
+  const inCourt = kind === 'view' && mode === 'court' && CT && CT.wait && !dlg;  // 審査中も、証言を選ぶ画面なら見せられる
+  const canShowAI = inCourt || (kind === 'view' && INV && !DG.busy && (mode === 'dig' || mode === 'wh'));
   const ids = S.ev.slice().sort((a, b) => (EVID[b].ep - EVID[a].ep) || (S.ev.indexOf(b) - S.ev.indexOf(a)));
   let lastEp = 0;
   for (const id of ids) {
@@ -1122,12 +1123,20 @@ function closeEvidence() { $('modal').classList.remove('on'); }
 $('evclose').addEventListener('click', closeEvidence);
 $('evbtn').addEventListener('click', () => openEvidence('view'));
 async function showToAI(id) {
+  if (mode === 'court' && CT && CT.wait) {  // 審査中：一言のあと、証言の画面に戻る
+    CT.wait = false; setCmd([]);
+    try { await run(aiComment(id)); } finally { showStatement(); }
+    return;
+  }
   if (DG.busy || dlg) return;
   DG.busy = true;
-  const c = AICOM[id];
-  const lines = !c ? [['ai', '記録しました。審査で使えるかもしれません。']] : Array.isArray(c) ? c : (S.ep > EVID[id].ep && c.later ? c.later : c.now);
-  try { await run(lines); }
+  try { await run(aiComment(id)); }
   finally { DG.busy = false; if (INV) invReady(); }
+}
+
+function aiComment(id) {
+  const c = AICOM[id];
+  return !c ? [['ai', '記録しました。審査で使えるかもしれません。']] : Array.isArray(c) ? c : (S.ep > EVID[id].ep && c.later ? c.later : c.now);
 }
 
 // ================= 対決：母星AIの審査 =================
@@ -1154,7 +1163,7 @@ async function playRound(R, last) {
   return new Promise(res => { CT = { R, i: 0, res, last, lines: R.lines.map((t, k) => ({ t, k })), added: false }; showStatement(); });
 }
 function showStatement() {
-  const R = CT.R, L = CT.lines, n = L.length; speaker = 'report'; refreshMid();
+  const R = CT.R, L = CT.lines, n = L.length; speaker = 'report'; refreshMid(); CT.wait = true;
   setBox('report', `（${CT.i + 1}/${n}）` + (L[CT.i].k === 'add' ? '[[' + L[CT.i].t + ']]' : L[CT.i].t), false, R.title);
   setCmd([
     { label: '◀', cls: 'sm', fn: () => { CT.i = (CT.i + n - 1) % n; showStatement(); } },
@@ -1164,7 +1173,7 @@ function showStatement() {
   ]);
 }
 async function pressLine() {
-  setCmd([]);
+  CT.wait = false; setCmd([]);
   const R = CT.R, ln = CT.lines[CT.i];
   logPush('sys', '掘り下げ：' + ln.t);
   await bubble('そこ、くわしく！');
@@ -1180,7 +1189,7 @@ async function pressLine() {
 }
 const CASE_NAME = { 1: '冷凍倉庫の停電', 2: '地方都市の氾濫', 3: '閣下の国の全権委任' };
 async function present(id) {
-  closeEvidence(); setCmd([]);
+  CT.wait = false; closeEvidence(); setCmd([]);
   const R = CT.R, k = CT.lines[CT.i].k, key = k + ':' + id, TF = motherForm === 'true';
   logPush('sys', '提出：' + EVID[id].name + '（' + CT.lines[CT.i].t + '）');
   await presentCut();
@@ -1662,7 +1671,7 @@ function renderHow() {
   $('howlist').innerHTML = `<div class="howpic"><canvas id="howcv" width="${PW}" height="${PH}"></canvas>${howPage === 3 ? '<span class="hl a">掘り下げ</span><span class="hl b">提出する</span>' : ''}${howPage === 0 ? '<span class="wl w1">調査官</span><span class="wl w2">ローカルAI</span><span class="wl w3">母星AI<br>（審査）</span><span class="wl w4">局<br>（母星報告局）</span><span class="wl a1">報告</span><span class="wl a2">要約</span><span class="wl a3">依頼・帰還</span>' : ''}</div>
     <h3 class="howh">${c.h}</h3><p class="howt">${c.t}</p>
     <div class="hownav"><button data-d="-1" ${howPage === 0 ? 'disabled' : ''}>◀</button><span>${HOW.map((_, i) => `<i class="${i === howPage ? 'on' : ''}"></i>`).join('')}</span><button data-d="1" ${howPage === HOW.length - 1 ? 'disabled' : ''}>▶</button></div>
-    <p class="hownote">こまったら、証拠を開いて「ローカルAIに見せる」と、ヒントがもらえます。</p>`;
+    <p class="hownote">こまったら、証拠を開いて「ローカルAIに見せる」と、ヒントがもらえます。審査のときも使えます。</p>`;
 }
 $('howlist').addEventListener('click', e => {
   const b = e.target.closest('.hownav button'); if (!b || b.disabled) return;
