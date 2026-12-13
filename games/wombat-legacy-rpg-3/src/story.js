@@ -4,6 +4,8 @@
 // 序章で おぼえる 3つの わざ。仲間が 加わったら、仲間にも つけられる
 const FIRST_SKILLS=['guard','thunder','heal'];
 function prologue(done){
+  // 曲：はじまりは おだやかな 曲（2の ending）。地面が くずれたら 止まり、タイトルコールで タイトルの 曲に もどる
+  try{ensureAudio();playMusic('ending');}catch(e){}
   const P1=G.hero.name;
   // 登場人物：x は 足もとの 中心、y は 足もと
   const A={hero:{x:44,y:122,s:()=>sprite(A.hero.pose||{},'front')},
@@ -96,7 +98,7 @@ function prologue(done){
       ST.glow=performance.now();sfx('fanfare');
       const lv=document.createElement('div');lv.className='lvup';lv.innerHTML='<b>LEVEL UP!</b><span>Lv'+before+' → Lv'+G.hero.lv+'</span><span style="display:block;margin-top:4px">わざを おぼえた</span><span style="display:block;font-size:15px;font-weight:bold;color:#24733f">'+FIRST_SKILLS.map(k=>SKILLS[k].name).join('・')+'</span>';document.body.appendChild(lv);
       setTimeout(()=>{lv.remove();next();},2400);return;}
-    if(s.hole){ST.hole=performance.now();ST.pots=[];ST.step='';sfx('dig');}
+    if(s.hole){ST.hole=performance.now();ST.pots=[];ST.step='';sfx('dig');try{stopMusic();}catch(e){}} // 曲が 止まって 地面の 音だけ
     if(s.title){el.classList.add('out');setTimeout(()=>{el.remove();titleCall(done);},500);return;}
     btn('つぎへ',next,'go');
     if(i===0)btn('とばす',()=>{firstMeal();el.remove();done&&done();});};

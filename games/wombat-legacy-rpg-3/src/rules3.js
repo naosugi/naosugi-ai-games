@@ -2,6 +2,49 @@
 const SND_KEY='wombatlegacy3_snd';
 // 音の 入れもの（2の ui.js と 同じ ものを 使う。ビルドで ui.js 側の ものは 消している）
 const SND={on:true,a:null};try{SND.on=localStorage.getItem(SND_KEY)!=='0';}catch(e){}
+// ---- 効果音の 共通の 道具（畑・遺跡・戦いで 同じ AudioContext を 使う。IMPROVE.md 10章）----
+// 効果音の 設定（title.js の SET）。SET は あとで 読みこまれるので、まだ ない ときは 鳴らす
+const seOn=()=>{try{return SET.se>0;}catch(e){return true;}};
+const seV=()=>{try{return [0,.5,1,1.6][SET.se];}catch(e){return 1;}};
+let lastSE=0; // 最後に 効果音を 鳴らした 時刻。ボタンの「押した 音」を 二重に 鳴らさない ため（main.js）
+{const _j=jingle;jingle=function(n,st){if(!seOn())return;lastSE=performance.now();_j(n,st);};}
+// ---- 曲（3で 足した もの。どれも この ゲームの ために 作った）----
+// 畑：いちばん 長く いる 場所。村（town）と 分けて、ゆったり した ト長調
+TRACKS.farm={bpm:104,mw:'triangle',mv:.055,bv:.035,
+  mel:'D5 - B4 - G4 - B4 - C5 - A4 - F#4 - A4 - B4 - G4 - D4 - G4 A4 B4 - - - - - . . D5 - B4 - G4 - B4 D5 E5 - C5 - A4 - C5 E5 D5 - C5 B4 A4 - G4 F#4 G4 - - - - - . . E5 - - D5 C5 - B4 - A4 - B4 C5 D5 - - - E5 - - D5 C5 - E5 - D5 - - - B4 - . . C5 - E5 - D5 - B4 - A4 - C5 - B4 - G4 - A4 - B4 - C5 - A4 F#4 G4 - - - - - . .',
+  bass:'G2 - D3 - G2 - D3 - D2 - A2 - D2 - A2 - G2 - D3 - G2 - D3 - G2 - D3 - B2 - D3 - G2 - D3 - G2 - D3 - A2 - E3 - A2 - E3 - D2 - A2 - D2 - F#2 - G2 - D3 - G2 - - - C3 - G2 - C3 - G2 - D3 - A2 - D3 - A2 - C3 - G2 - C3 - G2 - G2 - D3 - G2 - D3 - C3 - G2 - G2 - D3 - A2 - E3 - G2 - D3 - D2 - A2 - D3 - C3 - G2 - D3 - G2 - - -'};
+// 曲を ゆっくり 小さく して 止める（夜・場面の 切れ目）
+function fadeMusic(sec){try{if(!MUS.timer||!MUS.gain||!SND.a)return;const g=MUS.gain,t=SND.a.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+sec);
+  setTimeout(()=>{if(MUS.gain===g)stopMusic();},sec*1000+60);}catch(e){}}
+let NOISE=null;
+// 大きな 場面の 音（ボスが 止まる・手に入れた・売る など）。2の 音（snd）に ない ものだけ
+function se3(kind){
+  if(!SND.on||!seOn()||document.hidden)return;let a;try{if(!ensureAudio())return;a=SND.a;}catch(e){return;}
+  lastSE=performance.now();const V=seV(),t0=a.currentTime+.01;
+  const osc=(type,f0,f1,dur,vol,dl)=>{const t=t0+(dl||0),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*V,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.03);};
+  const nz=(dur,vol,dl,f0,f1,ft)=>{if(!NOISE){NOISE=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+    const t=t0+(dl||0),s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=NOISE;f.type=ft||'lowpass';f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*V,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(a.destination);s.start(t);s.stop(t+dur+.03);};
+  const mel=(notes,step,type,vol)=>{let t=0;for(const n of notes.split(/\s+/)){if(n!=='-'&&n!=='.'){const f=noteFreq(n);osc(type||'square',f,0,step*1.8,vol||.045,t);}t+=step;}};
+  switch(kind){
+    // ボスを 倒した（クロノ・トリガー／FF6 の 流れ。ロボットなので うなり声の かわりに 電源が 落ちる 音）
+    case 'crunch':nz(.22,.16,0,1800,300);osc('square',110,45,.2,.06);break;
+    case 'zap':osc('square',1900,260,.09,.045);nz(.07,.08,0,5000,1500,'highpass');break;
+    case 'down':osc('sawtooth',540,32,1.35,.05);osc('square',270,18,1.35,.025,.02);break;
+    case 'pop':nz(.16,.14,0,1400,250);osc('sine',220,55,.15,.07);break;
+    case 'boom':nz(1.0,.22,0,2600,140);osc('sine',95,28,.9,.12);break;
+    // 手に入れた（ゼルダの伝説の「かかげて 短い ファンファーレ」に 学ぶ。曲は この ゲームの もの）
+    case 'get':mel('C5 E5 G5 C6 - - E6 - G6 - - -',.075,'square',.04);mel('G4 C5 E5 G5 - - C6 - E6 - - -',.075,'triangle',.05);break;
+    case 'know':mel('E5 G5 B5 - E6 - - -',.08,'triangle',.06);mel('B4 E5 G5 - B5 - - -',.08,'square',.025);break;
+    case 'card':osc('triangle',660,990,.12,.05);osc('square',1320,0,.1,.02,.06);break;
+    case 'coin':osc('square',988,0,.06,.035);osc('square',1319,0,.16,.035,.06);break;
+    case 'eat':nz(.06,.06,0,1200,600,'bandpass');nz(.06,.06,.12,1100,500,'bandpass');osc('triangle',523,784,.12,.04,.22);break;
+    case 'buy':osc('square',660,0,.05,.03);osc('square',880,0,.05,.03,.05);osc('square',1320,0,.14,.03,.1);break;
+    case 'report':mel('G4 C5 E5 - D5 - C5 - -',.09,'triangle',.06);break;
+    case 'floor':osc('triangle',330,165,.5,.06);nz(.4,.05,0,600,200);break;
+  }
+}
 
 // 職業は ない。2の 戦闘の 仕組みを そのまま 使うため、名前だけの 職業を 1つ 置く
 JOBS.farm={name:'',tier:1,cap:99,expK:1,mult:{hp:1,mp:1,atk:1,mag:1,spd:1}};
@@ -97,9 +140,14 @@ function bindParty(g){
 }
 const allChars=()=>[G.hero].concat(G.vil||[]);
 // 経験値を 1匹に たす。レベルが 上がったら 新しい レベルを 返す（HP・MPも ふえる）
+// 上がった 力（レベルアップの 表示に 使う。保存は しない）
+const LVUP=new WeakMap();
+const UPN=[['maxhp','HP'],['maxmp','MP'],['atk','こうげき'],['def','ぼうぎょ'],['mag','まりょく'],['spd','すばやさ']];
+// 上がった 力を 1行 3つまでの 2行に（IMPROVE.md S4。手本：ドラゴンクエストの「上がった 力を 1行ずつ」）
+function upLines(m){const u=LVUP.get(m);if(!u)return '';const a=UPN.filter(([k])=>u[k]>0).map(([k,n])=>n+' +'+u[k]);return [a.slice(0,3).join('　'),a.slice(3).join('　')].filter(Boolean).join('\n');}
 function addExp(m,n){
   m.exp=(m.exp||0)+n;const L=lvFromExp(m.exp);if(L<=m.lv)return 0;
-  const before=derived(m);m.lv=L;const after=derived(m);m.hp=Math.max(1,Math.min(after.maxhp,m.hp+(after.maxhp-before.maxhp)));m.mp=Math.min(after.maxmp,m.mp+(after.maxmp-before.maxmp));return L;
+  const before=derived(m);m.lv=L;const after=derived(m);const u={};for(const [k] of UPN)u[k]=(after[k]||0)-(before[k]||0);LVUP.set(m,u);m.hp=Math.max(1,Math.min(after.maxhp,m.hp+(after.maxhp-before.maxhp)));m.mp=Math.min(after.maxmp,m.mp+(after.maxmp-before.maxmp));return L;
 }
 // 家で 食べた ぶんは、村に いる みんな（主人公と、遠征に 出ていない 村人）に 入る
 const eaters=()=>[G.hero].concat((G.vil||[]).filter(v=>!v.away));

@@ -9,7 +9,7 @@ const isHeal=k=>SKILLS[k]&&['heal','healall','revive'].includes(SKILLS[k].kind);
 function sceneFade(){if(G&&G.reduce)return;const d=document.createElement('div');d.className='sfade';document.body.appendChild(d);setTimeout(()=>d.remove(),500);}
 function goVillage(){if(busy()||night)return;joinVillagers();save();sceneFade();V2.enterTown();}
 function villageMenu(){goVillage();}
-function goFarm(){if(!document.body.classList.contains('farm'))sceneFade();V2.setMode('farm');document.body.classList.add('farm');try{playMusic('town');}catch(e){}refresh();}
+function goFarm(){if(!document.body.classList.contains('farm'))sceneFade();V2.setMode('farm');document.body.classList.add('farm');try{playMusic('farm');}catch(e){}refresh();}
 function vlRefresh(){if(V2.getMode()==='town')V2.townMenu();}
 function vlSay(t){if(V2.getMode()==='town')V2.setMsg(t);}
 function faceIcon(c,v){if(!v)return;const s=wombatSprite(v.look,'front',{eye:v.cond==='ok'?undefined:'half'});const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,40,40);x.drawImage(s,0,0,s.width,Math.min(s.height,30),0,2,s.width,Math.min(s.height,30));}
@@ -244,7 +244,7 @@ function drawDiaryPic(c,r,d){
   x.fillStyle='rgba(255,240,200,.85)';x.font='9px sans-serif';x.fillText(d.ev.some(e=>e.t==='camp'&&e.meals.some(m=>m.fav))?'♪':'',148,12);
 }
 function reviewPage(ri){
-  const r=G.reports[ri];r.read=true;save();const team=r.ids.map(vilOf);const R=RUINS[r.ruin];
+  const r=G.reports[ri];if(!r.read)se3('report');r.read=true;save();const team=r.ids.map(vilOf);const R=RUINS[r.ruin];
   const mxD=Math.max(1,...r.st.map(s=>s.dealt)),mxT=Math.max(1,...r.st.map(s=>s.taken));
   let h='<h2>📊 ふりかえり</h2><div class="fc'+(r.end==='door'||r.end==='boss'?' on':'')+'"><div class="fct">'+(r.end==='boss'?'🏆':r.end==='door'?'🚪':r.end==='lose'?'💫':'↩')+' <b>'+endJP(r.end)+'</b></div><small>'+R.n+'・'+r.days.length+'日・'+r.names.join('・')+'</small></div>';
   const L=r.loot,leg=L.leg||[];

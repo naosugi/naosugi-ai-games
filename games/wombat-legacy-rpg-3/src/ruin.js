@@ -45,9 +45,12 @@ function startRuin(id,how){
   if(how==='door')RU.fl=R.floors.length-1;
   if(how==='short')RU.fl=G.short[id];
   healAll();sceneFade();V2.setF({f:R.floors[RU.fl]});V2.fieldEnter();V2.renderParty();
-  try{ensureAudio();playMusic('dungeon');}catch(e){}
-  enterFloor(how==='door');
+  try{ensureAudio();playMusic(R.bgm||'dungeon');}catch(e){}
+  enterFloor(how==='door');floorCard();
 }
+// 階の 名前を 黒い 画面に（IMPROVE.md S3。手本：不思議のダンジョンの 階の 切りかえ）。絵の 中の 小さな 字でなく HTML で 大きく
+function floorCard(){const sc=document.getElementById('screen');if(!sc||!RU)return;const old=sc.querySelector('.flcard');if(old)old.remove();
+  const d=document.createElement('div');d.className='flcard';d.innerHTML='<small>'+RUINS[RU.ruin].n+'</small><b>'+(RU.fl+1)+'<span>階</span></b>';sc.appendChild(d);se3('floor');setTimeout(()=>d.remove(),G.reduce?900:1600);}
 // その階で まだ 取っていない たな・箱を、近い 順に たどって、最後に かいだん（ボスの 階は とびら）
 function makeRoute(toDoor){
   const f=RU.fm,out=[],seen={};let x=RU.px,y=RU.py;
@@ -129,7 +132,7 @@ async function arrive(tgt){
   else if(tgt.t==='T'){RU.route[RU.ri].got='📦';RU.ri++;rbar();await openBox(tgt.x,tgt.y);}
   else if(tgt.t==='D'){G.deep=G.deep||{};G.deep[RU.ruin]=Math.max(G.deep[RU.ruin]||0,RU.fl+1);save();
     const c=await V2.ask('下への かいだんだ。おりますか？',[{label:'⬇ おりる',cls:'wide hi'},{label:'この 階に のこる',cls:'wide sub'}]);
-    if(c===0){RU.fl++;V2.snd('stairs');RU.busy=0;sceneFade();enterFloor(false);return;}}
+    if(c===0){RU.fl++;V2.snd('stairs');RU.busy=0;enterFloor(false);floorCard();return;}}
   else if(tgt.t==='B'){
     G.scout=G.scout||{};G.scout[RU.ruin]=1;G.deep=G.deep||{};G.deep[RU.ruin]=Math.max(G.deep[RU.ruin]||0,RU.fl+1);save();
     if(G.ruins&&G.ruins[RU.ruin]){await V2.talk('いちばん 奥の 部屋。もう 何も 動いていない。');}
@@ -141,10 +144,13 @@ async function arrive(tgt){
 async function openShelf(i){
   const L=LEGACY[RU.ruin][i];
   RU.leg[i]=1;applyLegacy(RU.ruin,i);RU.found.push(i);save();
-  RU.pop={t0:performance.now(),x:RU.px,y:RU.py,kind:L.k};RU.fx.push({t0:performance.now(),x:RU.px,y:RU.py});V2.snd('chest');
+  // 先頭の 1匹が 前を 向いて、品物を 頭の 上に かかげる（IMPROVE.md S2。手本：ゼルダの伝説）
+  RU.hold={t0:performance.now(),kind:L.k};RU.fx.push({t0:performance.now(),x:RU.px,y:RU.py});V2.snd('chest');setTimeout(()=>se3('get'),160);
+  await new Promise(r=>setTimeout(r,G.reduce?250:750));
   await V2.talk('たなに '+L.n+'が あった。'+(L.t?'\n'+L.t:''));
   if(L.k==='know')await knowShow(L.v);
   else{const s=legText(RU.ruin,i).replace(/^\S+ /,'');if(s!==L.n)await V2.talk(s);}
+  if(RU)RU.hold=null;
 }
 async function openBox(x,y){
   G.opened=G.opened||{};if(G.opened[boxKey(x,y)]){await V2.talk('からっぽの 箱だ。');return;}G.opened[boxKey(x,y)]=1;V2.snd('chest');
@@ -198,7 +204,12 @@ function drawRuin(x,now){
   const pos=[[ppx,ppy]],tr=RU.trail,prev=RU.moving?RU.moving.ptr:RU.trail;
   for(let j=0;j<2;j++){const a=tr[j]||[RU.px,RU.py],b=prev[j]||a;pos.push([(b[0]+(a[0]-b[0])*k)*16,(b[1]+(a[1]-b[1])*k)*16]);}
   const dirOf=j=>{if(j===0)return RU.dir;const a=pos[j-1],b=pos[j];const dx=a[0]-b[0],dy=a[1]-b[1];if(Math.abs(dx)<1&&Math.abs(dy)<1)return RU.dir;return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');};
-  for(let j=P.length-1;j>=0;j--){if(!pos[j])continue;const m=P[j];x.drawImage(walkWombat(dirOf(j),fr,m.look||null),Math.round(pos[j][0]),Math.round(pos[j][1])-3);}
+  const hd=RU.hold?Math.min(1,(now-RU.hold.t0)/220):0,hop=RU.hold&&!G.reduce?Math.round(Math.sin(hd*Math.PI)*3):0;
+  for(let j=P.length-1;j>=0;j--){if(!pos[j])continue;const m=P[j],h0=RU.hold&&j===0;x.drawImage(walkWombat(h0?'down':dirOf(j),h0?0:fr,m.look||null),Math.round(pos[j][0]),Math.round(pos[j][1])-3-(h0?hop:0));}
+  // かかげた 品物と 光の すじ
+  if(RU.hold){const e=(now-RU.hold.t0)/1000,ic=popIcon(RU.hold.kind),hx=Math.round(ppx+2),hy=Math.round(ppy-15-hop-(1-hd)*6);
+    if(!G.reduce)for(let n=0;n<8;n++){const a=n/8*Math.PI*2+e*1.2,r0=8,r1=11+(n%2)*3;x.strokeStyle='rgba(255,220,110,'+(.55+.25*Math.sin(e*6+n))+')';x.lineWidth=1;x.beginPath();x.moveTo(hx+6+Math.cos(a)*r0,hy+6+Math.sin(a)*r0);x.lineTo(hx+6+Math.cos(a)*r1,hy+6+Math.sin(a)*r1);x.stroke();}
+    x.drawImage(ic,hx,hy);}
   // 着いた ときの「！」
   if(RU.emote){const e=(now-RU.emote.t0)/1000;if(e>.9)RU.emote=null;else{const bx=Math.round(ppx+8),by=Math.round(ppy-10-(e<.15?(.15-e)*20:0));
     x.fillStyle='#fff';x.fillRect(bx-4,by-8,8,10);x.fillRect(bx-3,by-9,6,12);x.fillStyle='#d64b3c';x.fillRect(bx-1,by-7,2,5);x.fillRect(bx-1,by-1,2,2);}}

@@ -81,3 +81,30 @@ function ruinKnown(id){
 const KNOW_EFF={thin:'芽を しぼると、1つ1つの 芋が 大きく なる',earth:'芋が 日に あたらず、緑に なりにくい',fert:'土が ふかふかに なり、作物の 育ちが よく なる',
   fac:'マルチ・防虫ネット・ハウスなどを 畑に つけられる',stake:'くきが たおれず、実が 地面に つかない',prune:'実に 栄養が いき、大きく 育つ',
   poll:'虫が いない ときでも 実が つく',runner:'つるに とられず、実に 栄養が まわる'};
+
+// ---- 手に入れた カード（IMPROVE.md S2。手本：ゼルダの伝説の「かかげて 短い ファンファーレ」）----
+// ボスの ほうびを、文だけで なく 絵と 動きで 1つずつ 見せる。種は 作物の 絵、ほかは 小さな ドット絵
+function getIcon(kind){return cached('gi|'+kind,()=>{const c=document.createElement('canvas');c.width=24;c.height=24;const x=c.getContext('2d');const R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};
+  if(kind==='well'){R(4,10,16,11,'#8a8a80');R(4,10,16,2,'#b8b8a8');R(5,13,14,1,'#6a6a60');R(5,17,14,1,'#6a6a60');R(7,11,10,3,'#2a4a6a');R(8,11,8,1,'#5a9ad8');
+    R(5,3,2,8,'#7a5228');R(17,3,2,8,'#7a5228');R(4,2,16,2,'#a8783a');R(11,4,2,5,'#c8b890');R(10,8,4,3,'#7a7a70');R(2,21,20,2,'#4a7a3a');R(18,19,5,2,'#5a9ad8');R(21,17,2,4,'#5a9ad8');}
+  else if(kind==='dev'){R(3,11,18,10,'#e8d8b0');R(3,11,18,1,'#fff4d8');R(1,9,22,3,'#c8483a');R(3,6,18,4,'#d8584a');R(6,3,12,4,'#e86858');R(9,14,6,7,'#7a5228');R(10,15,4,1,'#a8783a');R(4,14,4,4,'#7ac0e8');R(16,14,4,4,'#7ac0e8');R(1,21,22,2,'#6a8a4a');R(11,1,2,3,'#f2c84a');}
+  else if(kind==='slots'){for(let i=0;i<4;i++){const ox=2+(i%2)*11,oy=2+Math.floor(i/2)*11;R(ox,oy,9,9,i<3?'#3a6ab8':'#f2c84a');R(ox+1,oy+1,7,7,i<3?'#7aaaf0':'#fff0a0');R(ox+3,oy+3,3,3,i<3?'#ffffff':'#e8a018');}}
+  else if(kind==='info'){R(2,4,20,16,'#f4ecd0');R(2,4,20,1,'#c8b088');R(8,4,1,16,'#d8c8a0');R(15,4,1,16,'#d8c8a0');R(4,8,4,3,'#8ac07a');R(10,12,5,4,'#7ab0d8');R(17,7,3,3,'#8ac07a');
+    for(let i=0;i<5;i++)R(5+i*3,16-(i%2)*2,2,1,'#c8483a');R(18,14,3,3,'#c8483a');R(19,15,1,1,'#fff');}
+  else if(kind==='expedition'){R(11,2,2,20,'#7a5228');R(13,3,9,7,'#d8584a');R(13,3,9,1,'#f08070');R(15,5,4,3,'#fff4d8');R(3,15,8,6,'#a8783a');R(3,15,8,1,'#c8985a');R(4,17,6,1,'#7a5228');R(1,21,22,2,'#6a8a4a');}
+  else{R(6,6,12,12,'#f2c84a');R(8,8,8,8,'#fff0a0');}
+  return c;});}
+// card：{kind, title, name, sub, crops}
+function getCard(card){return new Promise(res=>{
+  const el=document.createElement('div');el.className='getc'+(G&&G.reduce?' calm':'');
+  el.innerHTML='<div class="gbox"><div class="gart"><i class="grays"></i><div class="gic"></div></div><div class="gt">'+card.title+'</div>'+(card.name?'<div class="gn">'+card.name+'</div>':'')+(card.sub?'<div class="gs">'+card.sub+'</div>':'')+'<button class="go">つぎへ</button></div>';
+  const ic=el.querySelector('.gic');
+  if(card.crops){for(const k of card.crops){const c=produceSprite(k,'A',48);c.className='gcrop';ic.appendChild(c);}}
+  else{const src=getIcon(card.kind),c=document.createElement('canvas');c.width=24;c.height=24;c.getContext('2d').drawImage(src,0,0);c.className='gpix';ic.appendChild(c);}
+  document.body.appendChild(el);se3('get');
+  let ok=false;setTimeout(()=>ok=true,450); // 鳴った すぐ あとの 連打で 読みとばさない
+  const close=()=>{if(!ok)return;el.classList.add('out');setTimeout(()=>{el.remove();res();},220);};
+  el.querySelector('button').onclick=e=>{e.stopPropagation();sfx('tap');close();};el.onclick=close;
+});}
+// ボスの ほうび（bossRewards が 作った cards）を 1つずつ 見せる。知識は 畑と 同じ 図解
+async function rewardCards(cards){for(const c of cards||[]){if(c.know)await knowShow(c.know);else await getCard(c);}}

@@ -114,17 +114,75 @@ async function battleLoop(){
     if(B.over||B.opt.stop||B.turn>80){await endBattle();return;}
   }
 }
+// ---- ボスを 倒した 演出（IMPROVE.md S1）----
+// 手本：クロノ・トリガー／FF6 の ボスの 消え方（とどめで 止まる→白く 光る→色が 変わって ふるえる→消える）。
+// ふつうの 敵（0.45秒で 消える）と 長さを 変えて、大きな 相手を 倒した 手ごたえに する。
+// 落ちついた 画面（設定）では 白い 光と ゆれを 出さず、短く する
+// ボスの 名札と HP：絵の 中の 7px の 字では 読みにくく、上の 帯（場所・お金）と 重なった ので、
+// 上の 帯の「場所」の かわりに HTML で 出す（IMPROVE.md 10章）
+function bossBar(){let el=$('bossbar');if(!el){el=document.createElement('div');el.id='bossbar';el.hidden=true;
+  el.innerHTML='<span class="bl">BOSS</span><b></b><span class="bb"><i></i></span>';$('top').insertBefore(el,$('top').querySelector('.r'));}return el;}
+function bossPlate(){
+  const el=bossBar(),i=B.enemies.findIndex(e=>e.boss||e.guardian);
+  const on=!!(B.boss||(B.opt&&B.opt.guard))&&i>=0;el.hidden=!on;document.body.classList.toggle('bossb',on);if(!on)return;
+  const e=B.enemies[i],a=BA.e[i];el.classList.toggle('gone',!!(a&&(a.bd!=null||a.dead)));
+  const r=Math.max(0,((a&&a.show!=null)?a.show:e.hp)/e.max),nm=e.name.replace(/ [A-E]$/,'');
+  if(el.dataset.n!==nm){el.dataset.n=nm;el.querySelector('b').textContent=nm;}
+  const bar=el.querySelector('i');bar.style.width=(r*100).toFixed(1)+'%';bar.className=r<.3?'lo':r<.6?'mid':'';
+}
+function partySparkleAll(){G.party.forEach((m,i)=>{if(m.hp>0)partySparkle(i);});}
+const BD_T=calm=>calm?{stop:300,flash:300,shake:300,off:700,dis:1100,end:1800,rest:250}:{stop:420,flash:420,shake:1220,off:1800,dis:2420,end:3280,rest:520};
+async function bossDown(i){
+  const a=BA.e[i],p=BA.pos[i];if(!a||!p)return;
+  const calm=!!(G&&G.reduce),T=BD_T(calm);
+  stopMusic();setMsg('',false,0);a.bd=now;a.dead=0;a.seed=Math.floor(R()*1e6);se3('crunch');
+  const at=ms=>sleep(Math.max(0,a.bd+ms-now));
+  const spark=(n,cols)=>{for(let k=0;k<n;k++){const x=p.x+p.w*(.2+R()*.6),y=p.y+p.h*(.15+R()*.7),an=R()*Math.PI*2,sp=20+R()*40;
+    BA.fx.push({k:'p',t0:now,x,y,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp-20,g:120,col:cols[k%cols.length],life:300+R()*300,sz:R()<.5?2:1});}};
+  if(!calm)for(let k=0;k<3;k++){await at(T.stop+k*270);flashT=now;se3('zap');spark(10,['#ffffff','#fff6a0','#7cf0ff']);}
+  await at(T.shake);se3('down');
+  // 体の あちこちで 小さな 爆発
+  for(let tt=T.shake+120;tt<T.dis-80;tt+=calm?240:170){await at(tt);const x=p.x+p.w*(.15+R()*.7),y=p.y+p.h*(.1+R()*.75);
+    BA.fx.push({k:'blast',t0:now,x,y,life:340});spark(5,['#ffb040','#ffe070','#ff6a3a']);se3('pop');}
+  await at(T.dis);if(!calm){flashT=now;shakeT=now;}se3('boom');
+  // 上から すじに なって くずれる。くずれた ところから ちりが 舞う
+  for(let k=0;k<8;k++){await at(T.dis+k*(T.end-T.dis)/8);const y=p.y+p.h*k/8;
+    for(let j=0;j<7;j++)BA.fx.push({k:'p',t0:now,x:p.x+R()*p.w,y:y+R()*p.h/8,vx:(R()-.5)*30,vy:-15-R()*30,g:-10,col:R()<.6?'#b8b8b0':'#e8e8e0',life:500+R()*400,sz:R()<.4?2:1});}
+  await at(T.end);a.bd=null;a.dead=now-1000;
+  await sleep(T.rest); // 静けさ（ファンファーレの 前の 間）
+}
+function drawBossDie(e,a,p){
+  const t=now-a.bd,calm=!!(G&&G.reduce),T=BD_T(calm);if(t>=T.end)return;
+  const spr=enemySprite(e.look),dead=e.look&&e.look.robot?robotSprite(e.look.robot,true):spr;
+  let img=t<T.off?spr:dead,sx=0;
+  if(t<90)img=cached('sil|'+JSON.stringify(e.look),()=>silhouette(spr,'#ffffff')); // とどめの 一瞬
+  else if(t>=T.flash&&t<T.shake){if(now-flashT<120)img=cached('sil|'+JSON.stringify(e.look),()=>silhouette(spr,'#ffffff'));}
+  else if(t>=T.shake&&t<T.dis){const k=(t-T.shake)/(T.dis-T.shake);if(!calm)sx=Math.round((Math.floor(t/45)%2?1:-1)*(1+k*3));
+    const cols=['#ff5a4a','#ffffff','#6ad0ff'];const c=cols[Math.floor(t/110)%3]; // 1秒に 9回 未満（点滅を つよく しすぎない）
+    ctx.drawImage(img,Math.round(p.x+sx),Math.round(p.y),p.w,p.h);ctx.globalAlpha=calm?.35:.55;
+    ctx.drawImage(cached('sil|'+c+'|'+JSON.stringify(e.look)+(t<T.off?'':'off'),()=>silhouette(img,c)),Math.round(p.x+sx),Math.round(p.y),p.w,p.h);ctx.globalAlpha=1;return;}
+  if(t>=T.dis){ // 1ドットの 行ごとに、上から 消える。のこりの 行は 左右に ずれる
+    const k=(t-T.dis)/(T.end-T.dis),rows=img.height,sc=p.h/rows;
+    for(let r=0;r<rows;r++){const v=(r/rows)*.75+((a.seed*(r+7))%97)/97*.25;if(v<k)continue;
+      const j=calm?0:Math.round((((a.seed>>3)*(r+3))%5-2)*k*3);
+      ctx.drawImage(img,0,r,img.width,1,Math.round(p.x+j),Math.round(p.y+r*sc),p.w,Math.ceil(sc));}
+    return;}
+  ctx.drawImage(img,Math.round(p.x+sx),Math.round(p.y),p.w,p.h);
+}
 async function endBattle(){
   disp=null;renderParty();const opt=B.opt||{};
   if(opt.replay){await talk(B.over==='win'?'かった！':B.over==='lose'?'まけて しまった…':'見返しを やめた。');const P=opt.party0;G=opt.g0;B=null;BA=null;mode="town";opt.done&&opt.done();return;}
   if(B.over==='win'||B.over==='fled'){
     const rw=battleRewards(B);rw.gold=Math.round(rw.gold*RUIN_GOLD);const xp=Math.max(B.over==='win'?1:0,Math.round(rw.exp*BATTLE_EXP));
-    stopMusic();jingle('C5 E5 G5 C6 - G5 C6 - -',.1);BA.win=now;G.battles=(G.battles||0)+1;
-    if(opt.boss){flashT=performance.now();shakeT=performance.now();banner('VICTORY!',B.enemies[0].name.replace(/ [A-E]$/,'')+'を 止めた','#ffd36b',2200);await sleep(900);}
+    stopMusic();BA.win=now;G.battles=(G.battles||0)+1;
+    // ボスは 長い ファンファーレ（2声）。ふつうの 敵は 2と 同じ 短い ジングル
+    if(opt.boss){jingle('G4 C5 E5 G5 - - E5 - F5 A5 - - G5 - - - E5 F5 G5 - C6 - - - - -',.095);jingle('E4 E4 G4 C5 - - C5 - D5 F5 - - E5 - - - C5 D5 E5 - G5 - - - - -',.095);
+      banner('VICTORY!',B.enemies[0].name.replace(/ [A-E]$/,'')+'を 止めた','#ffd36b',2600);partySparkleAll();await sleep(1700);}
+    else jingle('C5 E5 G5 C6 - G5 C6 - -',.1);
     await talk('やっつけた！'+(rw.gold?'\n'+rw.gold+'ウォンを ひろった。':'')+(xp?'\nけいけんち '+xp+'（たおれていない 仲間に）':''));
     G.gold=(G.gold||0)+rw.gold;updateTop();if(typeof RU!=='undefined'&&RU)RU.xp=(RU.xp||0)+xp; // 村に 帰ったら 話して 聞かせる
     for(const m of G.party){if(m.hp<=0||!xp)continue;const L=addExp(m,xp);const mi=G.party.indexOf(m);
-      if(L){jingle('G5 C6 E6 G6',.08);banner('LEVEL UP!',m.name+'  Lv'+L,'#7cf0ff',1700);partySparkle(mi);renderParty();await talk(m.name+'は レベル'+L+'に あがった！');}}
+      if(L){jingle('G5 C6 E6 G6',.08);banner('LEVEL UP!',m.name+'  Lv'+L,'#7cf0ff',1700);partySparkle(mi);renderParty();await talk(m.name+'は レベル'+L+'に あがった！');const ul=upLines(m);if(ul){jingle('C6 E6',.06);await talk(ul);}}}
     save();
     const after=opt.after;B=null;BA=null;disp=null;mode="field";fadeT=now;renderParty();
     if(after)after(opt.boss?'boss':'win');return;

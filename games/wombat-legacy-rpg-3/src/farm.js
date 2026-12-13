@@ -544,7 +544,8 @@ function endDay(){
 let AC=null;
 function sfx(kind){if(VH)return;
   if(!G||!G.snd||!seVol())return;
-  try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){return;}
+  // 戦いと 同じ AudioContext を 使う（ブラウザに よっては 数に 上限が ある）
+  try{if(!ensureAudio())return;AC=SND.a;}catch(e){return;}lastSE=performance.now();
   const seq={water:[[660,.05],[520,.05],[440,.08]],dig:[[180,.05],[140,.06]],pick:[[880,.04],[1100,.05]],
     poll:[[990,.05],[1320,.05],[1760,.08]],harvest:[[523,.07],[659,.07],[784,.07],[1046,.14]],night:[[392,.18],[330,.18],[262,.3]],
     morning:[[523,.1],[659,.1],[784,.2]],tap:[[700,.03]],step:[[120,.025]],stamp:[[220,.06],[880,.05],[1175,.12]],plant:[[300,.05],[600,.06],[900,.1]],fanfare:[[784,.08],[784,.08],[784,.08],[1046,.3],[988,.1],[1046,.4]]}[kind]||[];
@@ -1044,7 +1045,7 @@ function facMenu(i){
       '<div class="lb">'+(has?'<button data-rm="'+k+'">はずす</button>'+(k==='house'?'<button data-vent>'+(f.open?'窓を しめる':'窓を あける')+'</button>':''):'<button data-buy="'+k+'"'+(G.gold<F.cost||bad?' disabled':'')+'>取りつける（'+F.cost+'）</button>')+'</div></div>';}
   h+=once('fac','<p style="font-size:12px;color:#7a6040">設備は 作物を 植えかえても のこる。はずすと お金は もどらない。</p>')+'<div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;
-  m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const k=b.dataset.buy;if(G.gold<FAC[k].cost||(FAC[k].mat||0)>(G.mat||0))return;G.gold-=FAC[k].cost;G.mat=(G.mat||0)-(FAC[k].mat||0);f[k]=1;if(k==='house')f.open=G.temp+6>=30?1:0;save();refresh();say(FAC[k].n+'を 取りつけた。');sfx('stamp');m.close();facMenu(i);});
+  m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const k=b.dataset.buy;if(G.gold<FAC[k].cost||(FAC[k].mat||0)>(G.mat||0))return;G.gold-=FAC[k].cost;G.mat=(G.mat||0)-(FAC[k].mat||0);f[k]=1;if(k==='house')f.open=G.temp+6>=30?1:0;save();refresh();say(FAC[k].n+'を 取りつけた。');se3('buy');m.close();facMenu(i);});
   m.bg.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const k=b.dataset.rm;f[k]=0;if(k==='house')f.open=0;save();refresh();m.close();facMenu(i);});
   const v=m.q('[data-vent]');if(v)v.onclick=()=>{f.open=f.open?0:1;save();refresh();m.close();facMenu(i);};
 }
@@ -1091,7 +1092,8 @@ function seedMenu(i){
 }
 function morning(ev){
   G.hero.out=0; // 新しい 日。遺跡から 帰った 夜の ぶんは もう すんだ
-  sfx('morning');refresh();
+  sfx('morning');try{stopMusic();playMusic('farm');}catch(e){} // 夜は 曲を しずめ、朝に はじめから
+  refresh();
   const s=SEASONS[season()];
   let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><div class="wxrow"><span>'+WX[G.wx].i+'<b>'+G.temp+'℃</b><small>きょう '+WX[G.wx].n+'</small></span><span>'+WX[G.fc].i+'<b>'+G.ftemp+'℃</b><small>あした '+WX[G.fc].n+'</small></span></div>';
   // 夜の 知らせは 大事な 順に、印を つけて 並べる（IMPROVE.md F6）
@@ -1140,9 +1142,9 @@ function qtySheet(l,mode){
   m.q('[data-m]').onclick=()=>{n=Math.max(1,n-1);up();};m.q('[data-p]').onclick=()=>{n=Math.min(l.n,n+1);up();};
   m.q('[data-n]').onclick=()=>{m.close();basketMenu();};
   m.q('[data-y]').onclick=()=>{
-    if(sell){const Q=sellQuote(l,n);G.gold+=Q.tot;G.demand[c]=Q.end;say(CROPS[c].name+'を '+n+unitOf(c)+' 売った。+'+Q.tot+'ウォン'+(Q.last<Q.first*.6?'（たくさん 売ったので 安く なった）':''));sfx('stamp');}
+    if(sell){const Q=sellQuote(l,n);G.gold+=Q.tot;G.demand[c]=Q.end;say(CROPS[c].name+'を '+n+unitOf(c)+' 売った。+'+Q.tot+'ウォン'+(Q.last<Q.first*.6?'（たくさん 売ったので 安く なった）':''));se3('coin');}
     else{const Q=eatQuote(l,n);const ups=feedAll(Q.tot);if(ups.length)setTimeout(()=>levelUp(ups),400);G.app[c]=Q.end;G.today.exp+=Q.tot;if(!(G.today.groups||[]).includes(GROUP[c]))G.today.groups.push(GROUP[c]);
-      say(CROPS[c].name+'を '+n+unitOf(c)+' 食べた。+'+Q.tot+'けいけん'+(Q.end<.3?'（ちょっと あきてきた）':''));sfx('pick');}
+      say(CROPS[c].name+'を '+n+unitOf(c)+' 食べた。+'+Q.tot+'けいけん'+(Q.end<.3?'（ちょっと あきてきた）':''));se3('eat');}
     l.n-=n;if(l.n<=0)G.lots.splice(G.lots.indexOf(l),1);save();refresh();m.close();basketMenu();};
   up();
 }
@@ -1172,7 +1174,7 @@ function menu(){
   m.q('[data-ttl]').onclick=()=>{m.close();save();showTitle();};
   m.bg.querySelector('a.mitem').onclick=()=>{try{save();}catch(e){}};
 }
-$('bNight').onclick=()=>{if(busy()||night||cutOpen||harvestQ.length)return;sfx('night');sel=sel;night={t:0,k:0,tw:0};refresh();say('おやすみなさい…');};
+$('bNight').onclick=()=>{if(busy()||night||cutOpen||harvestQ.length)return;sfx('night');fadeMusic(1.2);sel=sel;night={t:0,k:0,tw:0};refresh();say('おやすみなさい…');};
 $('bBasket').onclick=basketMenu;$('bGo').onclick=departMenu;$('bMenu').onclick=menu;
 
 // ---------- 用語の図解 ----------
@@ -1318,6 +1320,7 @@ const TIP_OF={runner:'runner',thin:'thin',earth:'earth',stake:'stake',prune:'pru
 // opt.fresh：手に入れた ばかり（見出しと 効きめを 出す）。opt.done：閉じたら よぶ
 function showTip(key,onDo,opt){
   const T=TIPS[key];if(!T){if(opt&&opt.done)opt.done();return;}opt=opt||{};
+  if(opt.fresh)se3('know');
   const m=modal((opt.fresh?'<div class="knew">★ 新しい 知識</div>':'')+'<h2>📖 '+T.t+'</h2><div class="tipcrop">'+T.crop+'</div><canvas class="tipcv" width="120" height="80"></canvas><ol class="steps">'+T.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+(T.more||'')+
     (opt.fresh&&KNOW_EFF[key]?'<div class="keff">'+KNOW_EFF[key]+'</div>':'')+
     '<div class="row">'+(onDo?'<button data-n>あとで</button><button data-y class="go">やってみる</button>':opt.fresh?'<button data-n class="go">わかった</button>':'<button data-n>とじる</button>')+'</div>',opt.done);
@@ -1417,7 +1420,7 @@ function marketMenu(){
   h+='<p style="font-size:12px;color:#7a6040">※ 数字は めやす。経験値は「1kcal＝1」。100gあたりの kcal は 食品成分表（八訂）の 値を もとに したが、まだ 資料で 確かめていない。売値は お店の 値段の 感覚から 置いた 仮の 値（1ウォン≒1円）。1区画の 収穫は 試作の 育ち方で 計算した めやす。</p><div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);bindIcons(m.bg);m.q('[data-n]').onclick=m.close;
 }
-function levelUp(ups){const el=document.createElement('div');el.className='lvup';el.innerHTML='<b>LEVEL UP!</b>'+ups.map(u=>'<span style="display:block">'+u.m.name+' Lv'+u.L+'</span>').join('')+'<span style="display:block;font-size:11px;opacity:.8">食べた ぶんが、村に いる みんなの 力に なった</span>';document.body.appendChild(el);sfx('fanfare');setTimeout(()=>el.remove(),2200);}
+function levelUp(ups){const el=document.createElement('div');el.className='lvup';el.innerHTML='<b>LEVEL UP!</b>'+ups.map(u=>'<span style="display:block">'+u.m.name+' Lv'+u.L+'</span><span class="lvst">'+upLines(u.m).replace(/\n/g,'　')+'</span>').join('')+'<span style="display:block;font-size:11px;opacity:.8">食べた ぶんが、村に いる みんなの 力に なった</span>';document.body.appendChild(el);sfx('fanfare');setTimeout(()=>el.remove(),2200);}
 function zukanMenu(){
   let h='<h2>📗 作物図鑑</h2>';
   for(const k in CROPS){const got=G.zukan[k];h+='<div class="seed zk" data-cc="'+k+'"><canvas width="20" height="20" data-ic="'+(got?k:'')+'"'+(got?' data-rk="A"':'')+'></canvas><span>'+(got?CROPS[k].name:'？？？')+'<span class="d">'+(got?CROPS[k].fam+'。'+FACTS[k]:'収穫すると のる。')+'</span></span></div>';}

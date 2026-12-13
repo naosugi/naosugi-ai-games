@@ -2,31 +2,32 @@
 // f：2の 地下何階 相当の 強さで 動物が 出るか（2の 敵の 表を 使い回す）。sz：1階の 大きさ（へやの 数 よこ×たて）
 // ボスの 強さの めやす（おまかせ・満タン）は DESIGN.md
 const RUINS={
-  r0:{n:'いもの 下の 地下室',ch:1,days:1,floors:[1,1],sz:[3,3],ts:5,col:['#4a4a44','#7a7a70','#a8a898'],tut:1,
+  r0:{bgm:'dungeon',n:'いもの 下の 地下室',ch:1,days:1,floors:[1,1],sz:[3,3],ts:5,col:['#4a4a44','#7a7a70','#a8a898'],tut:1,
     boss:{n:'そうじロボット',kind:'clean',f:2,size:'mid',weak:['thunder'],
       moves:[{n:'ほこりを まきあげる',k:'all',pow:.45,w:2},{n:'ブラシで こする',k:'atk',pow:1,w:3}],
       hello:'「…ソウジ ノ ジカン デス。ゴミ ヲ トリノゾキマス」',
       bye:'そうじロボットは 止まった。うしろの たなに、小さな ふくろが ひとつ。中には 赤くて まるい 種。\n『はつか（20日）で とれる。まずは これから』 ― ふくろの 書きつけ'},
     reward:{seeds:['radish'],info:'r1'}},
-  r1:{n:'たねの ほかんこ',ch:1,days:1,floors:[2,3,3],sz:[4,3],ts:5,col:['#4a5868','#7a8a98','#9ab0c0'],
+  r1:{bgm:'dungeon2',n:'たねの ほかんこ',ch:1,days:1,floors:[2,3,3],sz:[4,3],ts:5,col:['#4a5868','#7a8a98','#9ab0c0'],
     boss:{n:'ほかんこの 見はりロボット',kind:'guard',f:4,size:'mid',weak:['fire'],
       moves:[{n:'つめたい いき',k:'all',pow:.55,w:2},{n:'アームで なぐる',k:'atk',pow:1.2,w:3},{n:'とびらを しめる',k:'eguard',w:1}],
       hello:'「…シンニュウシャ ヲ カクニン。タネ ヲ マモレ。」',
       bye:'見はりロボットは 止まった。奥の とびらが ひらき、冷たい 空気の 中に 小さな ふくろが ならんでいる。\n『種を まもれ。いつか、だれかが 来るまで』 ― かべの 記録'},
     reward:{seeds:['tomato','cucumber'],know:['stake'],dev:1,slots:3,info:'r2',expedition:1}},
-  w1:{n:'ふるい 井戸',ch:1,days:1,floors:[2,3],sz:[4,3],ts:6,col:['#3a5a5a','#5a8a88','#8ac0c0'],
+  w1:{bgm:'dungeon3',n:'ふるい 井戸',ch:1,days:1,floors:[2,3],sz:[4,3],ts:6,col:['#3a5a5a','#5a8a88','#8ac0c0'],
     boss:{n:'ポンプの ロボット',kind:'pump',f:5,size:'mid',weak:['thunder'],
       moves:[{n:'みずを ふきだす',k:'magic',pow:1,w:2},{n:'ぶつかる',k:'atk',w:3}],
       hello:'「スイイ ヲ ケイソク チュウ…」',
       bye:'ポンプが 止まると、井戸の そこで 水の 音が した。水路を つなげば 畑まで 水を 引けそうだ。'},
     reward:{well:1},sub:true},
-  r2:{n:'こわれた 温室',ch:2,days:2,floors:[4,4,5,5,6,6,7],sz:[5,4],ts:7,col:['#3a5a3a','#6a9a5a','#c8e0b0'],
+  r2:{bgm:'dungeon4',n:'こわれた 温室',ch:2,days:2,floors:[4,4,5,5,6,6,7],sz:[5,4],ts:7,col:['#3a5a3a','#6a9a5a','#c8e0b0'],
     boss:{n:'温室の 農作業ロボット',kind:'farm',f:7,size:'mid',weak:['ice'],
       moves:[{n:'くさとり（よわった ものを ねらう）',k:'snipe',pow:1.3,w:3},{n:'せんていばさみ',k:'atk',pow:1.1,w:3},{n:'じゅふんドローンの むれ',k:'all',pow:.6,w:2},{n:'みずまき',k:'healAllE',w:1}],
       hello:'「サギョウ ヲ サイカイ シマス。ジャマナ 草 ヲ トリノゾキマス」',
       bye:'ロボットは 止まった。たなには、何年ぶんもの 栽培日誌が のこっていた。\n『春に まき、夏に とり、秋に 種を とる。それを くりかえせば、また 春が 来る』'},
     reward:{seeds:['eggplant'],dev:2,slots:4}},
 };
+// bgm：遺跡ごとの 曲（2の dungeon〜dungeon4。音で どの 遺跡か わかる ように）
 // 遺跡の 場所は、はじめは いもの 下の 地下室だけ わかっている。ほかは 遺跡の 中の 記録で わかる（legacy.js）
 const ruinOpen=id=>id==='r0'||!!(G.info&&G.info[id]);
 // 遺跡の 色（2の TILESETS に たす）：5 コンクリート / 6 水の しみた コンクリート / 7 植物の はえた ガラス温室
@@ -35,12 +36,13 @@ TILESETS[6]={f:'#4f6a6a',f2:'#5f7c7a',f3:'#3c5454',face:'#6a8a88',face2:'#86a8a4
 TILESETS[7]={f:'#5a6a4a',f2:'#6c7e58',f3:'#46553a',face:'#7a9a6a',face2:'#a8c890',top:'#1e2a18',top2:'#2a3a22',bg:['#141e10','#34482a'],grid:true,beam:'#9aa890'};
 
 // ---- ロボットの ドット絵（ネットワークに つながらない、古い 単独の ロボット）----
-function robotSprite(kind){
-  const key='robot|'+kind;return cached(key,()=>{
+// off：電源が 落ちた あと（目の 光が 消える。ボスを 倒した 演出）
+function robotSprite(kind,off){
+  const key='robot|'+kind+(off?'|off':'');return cached(key,()=>{
     const c=document.createElement('canvas');c.width=56;c.height=56;const x=c.getContext('2d');
     const R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};
     const C={clean:['#8a8a7a','#b8b8a8','#4a4a40','#9aff6a'],guard:['#6a7c90','#9ab0c4','#3a4858','#6af0ff'],pump:['#4a7a7a','#7ab0a8','#284848','#ffd060'],farm:['#5a7a48','#8ab070','#2e4a26','#ffb040']}[kind]||['#777','#aaa','#444','#f44'];
-    const [m,l,d,eye]=C;
+    const [m,l,d]=C,eye=off?'#2a2e30':C[3];
     if(kind==='pump'){R(14,22,28,26,m);R(14,22,28,3,l);R(14,45,28,3,d);R(10,30,6,10,d);R(40,30,6,10,d);R(20,12,16,10,m);R(20,12,16,2,l);R(24,15,8,4,'#111');R(26,16,4,2,eye);
       for(let i=0;i<4;i++)R(18+i*6,34,3,8,d);R(42,8,4,16,d);R(44,6,6,3,d);R(12,48,32,4,'#222');}
     else if(kind==='farm'){R(16,20,24,22,m);R(16,20,24,3,l);R(16,40,24,2,d);R(20,8,16,12,m);R(20,8,16,2,l);R(22,11,12,5,'#111');R(24,12,3,3,eye);R(30,12,3,3,eye);
@@ -80,7 +82,7 @@ function ruinBattle(enemies,opt){return new Promise(res=>{
   opt.after=async r=>{
     if(r==='lose'){RU.busy=0;leaveRuin('lose');return res('lose');}
     if(r==='boss'){await ruinBossDown();return res('boss');}
-    V2.fieldEnter();V2.renderParty();V2.updateTop(R.n+'　'+(RU.fl+1)+'階');try{playMusic('dungeon');}catch(e){}RU.busy=0;res(r);};
+    V2.fieldEnter();V2.renderParty();V2.updateTop(R.n+'　'+(RU.fl+1)+'階');try{playMusic(R.bgm||'dungeon');}catch(e){}RU.busy=0;res(r);};
   if(opt.hello)setTimeout(()=>{},0);
   V2.startBattle(enemies,opt);
 });}
@@ -96,22 +98,25 @@ function bossBattle(){return ruinBattle([makeBoss(RU.ruin)],{boss:true});}
 // ボスを たおした ときの ほうび。はじめての ときだけ。行を 返す（遠征の 報告にも 使う）
 function bossRewards(id){
   const R=RUINS[id],first=!(G.ruins&&G.ruins[id]);G.ruins=G.ruins||{};G.ruins[id]=1;
-  const rw=R.reward,lines=[];
+  const rw=R.reward,lines=[],cards=[];lines.cards=cards; // cards：主人公たちが 倒した ときに 絵で 見せる（legacy.js の getCard）
   if(first){
-    if(rw.seeds){G.seeds=G.seeds||{};rw.seeds.forEach(k=>G.seeds[k]=1);lines.push('種を 手に入れた：'+rw.seeds.map(k=>CROPS[k].name).join('・'));}
-    if(rw.know){G.know=G.know||{};rw.know.forEach(k=>G.know[k]=1);lines.push('農作業の 知識：'+rw.know.map(k=>KNOW[k].n).join('・'));}
-    if(rw.well){G.well=1;lines.push('井戸と 水路が つながった。設備で かん水チューブが 使えるように なった。');}
-    if(rw.dev&&rw.dev>(G.dev||0)){G.dev=rw.dev;lines.push('村が 発展した（'+G.dev+'）。店の 品物が ふえた。');}
-    if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('みんなの スキル枠が '+rw.slots+'つに ふえた！');}
-    if(rw.info&&!(G.info&&G.info[rw.info])){G.info=G.info||{};G.info[rw.info]=1;lines.push('とびらの 奥に 地図が あった。「'+RUINS[rw.info].n+'」の 場所が わかった。');}
-    if(rw.expedition&&!G.exOK){G.exOK=1;lines.push('村の みんなが「わたしたちも 遺跡を さがしに 行きたい」と 言いだした。村の 掲示板で 遠征を たのめるように なった。');}
+    if(rw.seeds){G.seeds=G.seeds||{};rw.seeds.forEach(k=>G.seeds[k]=1);const nm=rw.seeds.map(k=>CROPS[k].name).join('・');lines.push('種を 手に入れた：'+nm);
+      cards.push({crops:rw.seeds,title:'種を 手に入れた',name:nm,sub:'畑で 育てられる ように なった'});}
+    if(rw.know){G.know=G.know||{};rw.know.forEach(k=>G.know[k]=1);lines.push('農作業の 知識：'+rw.know.map(k=>KNOW[k].n).join('・'));rw.know.forEach(k=>cards.push({know:k}));}
+    if(rw.well){G.well=1;lines.push('井戸と 水路が つながった。設備で かん水チューブが 使えるように なった。');cards.push({kind:'well',title:'井戸と 水路が つながった',sub:'設備で かん水チューブが 使える ように なった'});}
+    if(rw.dev&&rw.dev>(G.dev||0)){G.dev=rw.dev;lines.push('村が 発展した（'+G.dev+'）。店の 品物が ふえた。');cards.push({kind:'dev',title:'村が 発展した',sub:'店の 品物が ふえた'});}
+    if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('みんなの スキル枠が '+rw.slots+'つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな わざを '+rw.slots+'つまで つけられる'});}
+    if(rw.info&&!(G.info&&G.info[rw.info])){G.info=G.info||{};G.info[rw.info]=1;lines.push('とびらの 奥に 地図が あった。「'+RUINS[rw.info].n+'」の 場所が わかった。');cards.push({kind:'info',title:'地図を 見つけた',name:RUINS[rw.info].n,sub:'場所が わかった'});}
+    if(rw.expedition&&!G.exOK){G.exOK=1;lines.push('村の みんなが「わたしたちも 遺跡を さがしに 行きたい」と 言いだした。村の 掲示板で 遠征を たのめるように なった。');
+      cards.push({kind:'expedition',title:'遠征を たのめる ように なった',sub:'村の 掲示板から、村の みんなが 遺跡へ 行く'});}
   }
   return lines;
 }
+// 主人公たちが ボスを 倒した：ひとこと → ほうびを 1つずつ 絵の カードで（遠征の 報告では 文だけ）
 function ruinBossDown(){return new Promise(res=>{
-  const lines=[RUINS[RU.ruin].boss.bye].concat(bossRewards(RU.ruin));
+  const rw=bossRewards(RU.ruin);
   save();
-  (async()=>{for(const t of lines)await V2.talk(t);RU.busy=0;leaveRuin('clear');res();})();
+  (async()=>{await V2.talk(RUINS[RU.ruin].boss.bye);await rewardCards(rw.cards);RU.busy=0;leaveRuin('clear');res();})();
 });}
 function leaveRuin(why){
   if(!RU)return;
@@ -132,7 +137,7 @@ function leaveRuin(why){
   if(G.ask)villagersWater();
   save();refresh();
   questCheck&&questCheck();
-  const toNight=()=>{sfx('night');night={t:0,k:0,tw:0,pre:story.concat(evAll)};refresh();};
+  const toNight=()=>{sfx('night');fadeMusic(1.2);night={t:0,k:0,tw:0,pre:story.concat(evAll)};refresh();};
   // けがを した ときは まず その ようすを 見せる。その日は 夜に なる
   if(hurt.length)hurtScene(hurt,why==='lose').then(toNight);else toNight();
 }

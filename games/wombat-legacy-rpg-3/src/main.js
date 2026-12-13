@@ -33,6 +33,7 @@ function syncScene(){
   else{const m=V2.getMode();s=m==='field'?'ruin':m;}
   if(document.body.dataset.scene===s)return;
   document.body.dataset.scene=s;
+  if(s!=='battle'){const bb=$('bossbar');if(bb)bb.hidden=true;document.body.classList.remove('bossb');}
   $('nFarm').classList.toggle('cur',s==='farm');$('bVil').classList.toggle('cur',s==='town');
 }
 // 序章の 絵の 上と 下の 色で 画面の あまりを ぬる（絵が 画面の 端まで 続いて 見える）
@@ -48,3 +49,7 @@ function startGame(){goFarm();if(!G.intro){startStory();return;}say('おかえ�
 applySet();
 showTitle();
 requestAnimationFrame(frame);
+// 押した ことが 音で わかる ように（CLAUDE.md 品質の 最低ライン）。ボタンの 処理で 効果音が 鳴らなかった ときだけ タップの 音を 足す
+// （先に 鳴らすと「売る」の お金の 音などと 二重に なる。lastSE は rules3.js）
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,.mitem,[role=button]');if(!b||b.disabled)return;
+  const t0=performance.now();setTimeout(()=>{if(lastSE<t0-5)sfx('tap');},0);});

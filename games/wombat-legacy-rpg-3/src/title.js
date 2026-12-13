@@ -134,6 +134,7 @@ function showTitle(){
 }
 // 導入の 終わりの タイトルコール：暗転 → 絵 → ロゴが ドンと おされる → 光と 揺れ
 function titleCall(done){
+  try{playMusic('title');}catch(e){}
   const el=titleDom();el.classList.add('tcall');document.body.appendChild(el);titleScene(el.querySelector('.tbg'),'call');
   const lg=el.querySelector('.lg');lg.style.opacity='0';
   setTimeout(()=>{lg.style.opacity='';lg.classList.add('stamp');setTimeout(()=>{sfx('dig');sfx('fanfare');if(!G.reduce){el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),400);}
