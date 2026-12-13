@@ -22,7 +22,7 @@ const CROPS={
   melon:{name:'スイカ',fam:'ウリ科',how:'なえ',water:.9,seasons:[0,1],
     desc:'花が さいたら 授粉。授粉した日から 数えて、とりどきを 見きわめる。'},
   cucumber:{name:'キュウリ',fam:'ウリ科',how:'なえ',water:1.3,seasons:[0,1],
-    desc:'育つのが はやく、毎日のように とれる。とりわすれると すぐ 大きく なりすぎる。'},
+    desc:'育つのが はやく、つぎつぎ とれる。とりわすれると すぐ 大きく なりすぎる。'},
   shishito:{name:'シシトウ',fam:'ナス科',how:'なえ',water:1.0,seasons:[0,1],
     desc:'長く とれつづける。水不足などで、ときどき 辛い 実が まじる。'},
   edamame:{name:'エダマメ',fam:'マメ科',how:'たね',water:1.1,seasons:[0,1],
@@ -86,7 +86,7 @@ function predict(k,start,p){
 }
 function predictText(k,start,p){
   const P=predict(k,start,p);
-  if(P.first){const n=P.first-start;return {ok:true,t:'いま 植えると：'+(k==='strawberry'?'来年の ':'')+'約'+n+'日後（'+SEASONS[seasonOf(P.first)]+'）から とれる'+(P.last&&P.last>P.first?'。'+SEASONS[seasonOf(P.last)]+'ごろまで':'')};}
+  if(P.first){const n=P.first-start;return {ok:true,t:'いま 植えると：'+(k==='strawberry'?'来年の ':'')+'約'+n+'日後（'+SEASONS[seasonOf(P.first)]+'・'+realWhen(P.first)+'ごろ）から とれる'+(P.last&&P.last>P.first?'。'+SEASONS[seasonOf(P.last)]+'ごろまで':'')};}
   if(P.frost)return {ok:false,t:'いま 植えると：育ちきる 前に 霜が きそう（'+SEASONS[seasonOf(P.frost)]+'）'};
   return {ok:false,t:'いま 植えると：寒すぎて ほとんど 育たない'};
 }
@@ -135,6 +135,9 @@ const ROT_NOTE={radish:'連作しても 害が 少ない',pumpkin:'連作に 強
 // 科ごとの おもな 連作障害（土から うつる 病気・センチュウ）
 const DISEASE={'ナス科':{n:'青枯病',kind:'wilt'},'ウリ科':{n:'つる割病',kind:'wilt'},'バラ科':{n:'萎黄病',kind:'wilt'},'マメ科':{n:'センチュウの 害',kind:'nema'},'ヒルガオ科':{n:'センチュウの 害',kind:'nema'}};
 const YEAR=13*4;// 季節13日×4
+// ゲームの 1日は 本物の 畑の 約1週間（めやす）。1つの 季節が 13日＝約13週＝約3か月
+// 春＝3〜5月、夏＝6〜8月、秋＝9〜11月、冬＝12〜2月 として、いまが 本物の いつごろかを 出す
+function realWhen(d){const s=seasonOf(d),w=((d-1)%SEASON_LEN),mo=([3,6,9,12][s]+Math.floor(w/4.34)-1)%12+1,p=(w%4.34)/4.34;return mo+'月'+(p<.34?'はじめ':p<.67?'なかば':'おわり');}
 function dateLabel(d){return (Math.floor((d-1)/YEAR)+1)+'年目 '+SEASONS[Math.floor((d-1)/SEASON_LEN)%4]+' '+((d-1)%SEASON_LEN+1)+'日目';}
 function rotRisk(p,key){
   const Y=ROT[key],fam=CROPS[key].fam;
@@ -179,7 +182,9 @@ function plant(p,key,silent){
 
 // ---------- できばえ ----------
 function rank(q){return q>=90?'S':q>=75?'A':q>=55?'B':'C';}
-function addBasket(key,n,r){if(n<=0)return;const L=G.lots.find(l=>l.c===key&&l.r===r&&l.d===G.day);if(L)L.n+=n;else G.lots.push({c:key,r,n,d:G.day});}
+// 村人に 収穫を たのんだ ときは VH が 入る（とりのこしが 出る・演出なし）
+let VH=null;
+function addBasket(key,n,r){if(VH&&key!=='green'){const lost=Math.round(n*VH.loss);VH.lost+=lost;n-=lost;VH.got.push([key,n]);}if(n<=0)return;const L=G.lots.find(l=>l.c===key&&l.r===r&&l.d===G.day);if(L)L.n+=n;else G.lots.push({c:key,r,n,d:G.day});}
 function basketTotal(){return G.lots.reduce((a,l)=>a+l.n,0);}
 
 // ---------- 段階の説明 ----------
@@ -320,7 +325,10 @@ function actions(p){
 // ---------- 作業の結果 ----------
 function doAction(i,k){
   if(k.startsWith('plant:')){const key=k.slice(6),q=G.plots[i];plant(q,key);q.planted=performance.now();fx.plant(i,key);sfx('plant');
-    say(CROPS[key].name+'の '+CROPS[key].how+'を 植えた（'+PLANTS[key]+'株）。'+(q.rr>0?' …連作に なってしまった。病気が 出ないと いいけど。':''));save();refresh();return;}
+    // たね・なえは 植えた あと 水を たっぷり（たねいもは やらない）
+    const wet=CROPS[key].how!=='たねいも';if(wet)q.m=Math.max(q.m,75);
+    if(!G.reduce)harvestScene({crop:key,n:PLANTS[key],plant:true});
+    say(CROPS[key].name+'の '+CROPS[key].how+'を 植えた（'+PLANTS[key]+'株）。'+(wet?'水を たっぷり やった。':'')+(q.rr>0?' …連作に なってしまった。病気が 出ないと いいけど。':''));save();refresh();return;}
   const p=G.plots[i],c=p.crop&&CROPS[p.crop];let msg='';
   switch(k){
     case 'water':{
@@ -374,12 +382,26 @@ function doAction(i,k){
   }
   say(msg);save();refresh();
 }
+// ---- 村人に 収穫を たのむ（G.askPick）。とりどきの 作物を 夕方に とって くれる ----
+// 土の 中の 作物は とりのこしが 出やすい。しんちょうな 村人が いると 少ない
+const VH_LOSS={potato:.15,satsuma:.15,edamame:.08};
+function villagerHarvest(ev){
+  if(!G.askPick)return;const help=(G.vil||[]).filter(v=>!v.away&&v.cond==='ok');if(!help.length)return;
+  const careful=help.some(v=>v.trait==='shincho');
+  G.plots.forEach((p,i)=>{if(i>=plotN()||!p.crop||p.dead)return;
+    const a=actions(p).find(a=>(a.k==='pick'||a.k==='dig')&&a.hint);if(!a)return;
+    const crop=p.crop;VH={loss:(VH_LOSS[crop]||.04)*(careful?.4:1),lost:0,got:[]};
+    try{doAction(i,a.k);}finally{const r=VH;VH=null;const n=r.got.reduce((s,[k,v])=>k===crop?s+v:s,0);
+      if(n>0)ev.push(help.slice(0,2).map(v=>v.name).join('・')+'が '+CROPS[crop].name+'を '+n+unitOf(crop)+' 収穫して くれた'+(r.lost?'（とりのこし '+r.lost+unitOf(crop)+'）':''));}});
+}
 function finishPlot(p){const last=CROPS[p.crop]?CROPS[p.crop].fam:null;const keep={fert:p.fert,m:p.m,weeds:p.weeds,hist:p.hist||[],fac:p.fac||{}};resetPlot(p,keep);p.last=last;}
 
 // ---------- 夜：1日の更新 ----------
 function pickWx(){const P=WX_P[seasonOf(G.day+1)];const r=rnd();return r<P[0]?'sun':r<P[0]+P[1]?'cloud':'rain';}
 function endDay(){
-  const ev=[];const ev0=WX[G.wx].ev*(.6+Math.max(0,G.temp)/40);const s0=season();
+  const ev=[];
+  if(G.hero.cond==='hurt'||G.hero.away)villagersWater();
+  villagerHarvest(ev);const ev0=WX[G.wx].ev*(.6+Math.max(0,G.temp)/40);const s0=season();
   G.plots.forEach((p,i)=>{
     if(i>=plotN())return;
     const lbl=p.crop?CROPS[p.crop].name:'畑';
@@ -518,7 +540,7 @@ function endDay(){
 
 // ---------- 音 ----------
 let AC=null;
-function sfx(kind){
+function sfx(kind){if(VH)return;
   if(!G||!G.snd||!seVol())return;
   try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){return;}
   const seq={water:[[660,.05],[520,.05],[440,.08]],dig:[[180,.05],[140,.06]],pick:[[880,.04],[1100,.05]],
@@ -584,7 +606,7 @@ const fx={
     for(const [dx,dy] of V)for(let n=0;n<4;n++)parts.push({x:pl.x+pl.w/2+dx+(rnd()-.5)*4,y:pl.y-6+dy,vx:(rnd()-.5)*.4,vy:.6+rnd()*.6,g:.08,life:22,c:'#e8d0a0',sz:1,delay:n*3,splash:pl.y+pl.h-9+dy});
     for(let n=0;n<14;n++)parts.push({x:pl.x+pl.w/2+(rnd()-.5)*pl.w*.8,y:pl.y+pl.h-10,vx:(rnd()-.5)*.6,vy:-.5-rnd()*.8,g:0,life:40,c:rnd()<.5?'#b8f080':'#fff6a0',sz:1,tw:1,delay:10+rnd()*10});},
   sparkle(i){const pl=PLOTS[i];for(let n=0;n<16;n++)parts.push({x:pl.x+pl.w/2+12+(rnd()-.5)*10,y:pl.y+pl.h-14+(rnd()-.5)*8,vx:(rnd()-.5)*.8,vy:-.4-rnd()*.6,g:0,life:40,c:rnd()<.5?'#fff2a0':'#ffd040',sz:1,tw:1,delay:rnd()*10});},
-  harvest(i,n,crop){const pl=PLOTS[i];const col={radish:'#d8344a',potato:'#c8a060',tomato:'#e83a2a',eggplant:'#4a2a5a',melon:'#3f8a3a',cucumber:'#2f7a2a',shishito:'#6ac040',edamame:'#8ac060',satsuma:'#a83a5a',pumpkin:'#2f5a3a',corn:'#f0d040',strawberry:'#e8303a'}[crop]||'#c8a060';
+  harvest(i,n,crop){if(VH)return;const pl=PLOTS[i];const col={radish:'#d8344a',potato:'#c8a060',tomato:'#e83a2a',eggplant:'#4a2a5a',melon:'#3f8a3a',cucumber:'#2f7a2a',shishito:'#6ac040',edamame:'#8ac060',satsuma:'#a83a5a',pumpkin:'#2f5a3a',corn:'#f0d040',strawberry:'#e8303a'}[crop]||'#c8a060';
     for(let k=0;k<Math.min(n,10);k++)parts.push({x:pl.x+pl.w/2+(rnd()-.5)*14,y:pl.y+pl.h-14,home:1,t:0,delay:k*4,c:col,sz:crop==='melon'?4:2,life:80});
     for(let k=0;k<18;k++)parts.push({x:pl.x+pl.w/2,y:pl.y+pl.h-16,vx:(rnd()-.5)*3,vy:-1-rnd()*2,g:.08,life:30,c:'#fff6c0',sz:1,tw:1});},
 };
@@ -847,7 +869,8 @@ function drawWombat(w,t){
     else pose={eye:Math.sin(t*1.3)>.97?'closed':'open'};
   }else if(w.idle==='nap')pose={eye:'closed',br:Math.sin(t*2)>0?.6:0};
   else pose={eye:Math.sin(t*1.1+2)>.96?'closed':'open',chew:(t*3|0)%4===0};
-  const s=sprite(pose,view);const half=view==='side'?24:20;
+  let s=sprite(pose,view);const half=view==='side'?24:20;
+  if(w.main&&G.hero.cond==='hurt'&&view==='front'){const k='bd'+JSON.stringify(pose);if(!FSPR.has(k))FSPR.set(k,bandaged(s));s=FSPR.get(k);}
   ctx.save();ctx.translate(Math.round(w.x),Math.round(w.y-28+bob));
   if(view==='side'&&w.face<0){ctx.scale(-1,1);ctx.drawImage(s,-half,0);}else ctx.drawImage(s,-half,0);
   ctx.restore();
@@ -909,7 +932,7 @@ cv.addEventListener('pointerdown',e=>{
   let hit=-1;PLOTS.forEach((pl,i)=>{if(pl.hide||i>plotN()||(i===plotN()&&curQ().id!=='expand'))return;if(x>=pl.x-4&&x<=pl.x+pl.w+4&&y>=pl.y-14&&y<=pl.y+pl.h+4)hit=i;});
   if(hit>=0){sel=hit===sel?sel:hit;sfx('tap');refresh();}
 });
-function say(t){const m=$('fmsg');m.textContent=t;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');}
+function say(t){if(VH)return;const m=$('fmsg');m.textContent=t;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');}
 
 // ---------- 画面の更新 ----------
 function iconCanvas(cvs,crop){
@@ -934,7 +957,7 @@ function iconCanvas(cvs,crop){
 }
 function refresh(){
   const s=season();
-  $('hDay').textContent=(Math.floor((G.day-1)/YEAR)+1)+'年目 '+SEASONS[s]+' '+dayIn()+'日目';
+  $('hDay').innerHTML=(Math.floor((G.day-1)/YEAR)+1)+'年目 '+SEASONS[s]+' '+dayIn()+'日目<small class="rw">'+realWhen(G.day)+'ごろ</small>';
   $('hWx').innerHTML=WX[G.wx].i+G.temp+'℃ <small>あした '+WX[G.fc].i+G.ftemp+'℃</small>';
   $('hBasket').textContent=basketTotal();$('fWal').innerHTML='<span class="pw">💰'+G.gold+'</span><br><span class="ex">⭐Lv'+G.party[0].lv+'</span>';
   const acts=$('acts');acts.innerHTML='';
@@ -952,7 +975,8 @@ function refresh(){
     $('iChips').querySelectorAll('[data-tip]').forEach(x=>x.onclick=()=>showTip(x.dataset.tip));
     const rb=$('iChips').querySelector('[data-rec]');if(rb)rb.onclick=()=>recordMenu(sel);
     iconCanvas($('icon'),p.crop);
-    for(const a of actions(p)){const b=document.createElement('button');b.textContent=a.n;if(a.sub)b.className='sub';else if(a.hint)b.className='hint';
+    if(G.hero.cond==='hurt'){acts.innerHTML='<p class="hurtnote">🩹 けがで 休んでいる（あと '+G.hero.rest+'日）。<br>畑しごとは 村で みんなに たのもう。</p>';}
+    else for(const a of actions(p)){const b=document.createElement('button');b.textContent=a.n;if(a.sub)b.className='sub';else if(a.hint)b.className='hint';
       if(TIP_OF[a.k]){const q=document.createElement('i');q.className='q';q.textContent='？';q.onclick=e=>{e.stopPropagation();showTip(TIP_OF[a.k]);};b.appendChild(q);}
       b.disabled=busy()||!!night;b.onclick=()=>onAct(sel,a.k);acts.appendChild(b);}
   }
@@ -1060,7 +1084,7 @@ function morning(ev){
   let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><p>天気：'+WX[G.wx].i+WX[G.wx].n+' '+G.temp+'℃　あした：'+WX[G.fc].i+WX[G.fc].n+' '+G.ftemp+'℃</p>';
   h+=ev.length?'<ul>'+ev.map(e=>'<li>'+e+'</li>').join('')+'</ul>':'<p>畑は しずかな 夜だった。</p>';
   h+='<div class="row"><button data-y>畑へ</button></div>';
-  const m=modal(h);m.q('[data-y]').onclick=m.close;
+  const m=modal(h);m.q('[data-y]').onclick=()=>{m.close();if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ。日付の 下に、本物なら 何月ごろかが 出る。'],'ヒント');}};
   say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
 }
 function gauge(v,cls,label){return '<div class="gg"><span>'+label+'</span><div class="ggb"><i class="'+cls+'" style="width:'+Math.round(v*100)+'%"></i></div></div>';}
@@ -1291,7 +1315,7 @@ const FACTS={
 const RANKS={S:{c:'#f2b800',t:'さいこうの できばえ！',ray:['#fff2a0','#ffd84a']},A:{c:'#f06a28',t:'いい できばえ！',ray:['#ffe0b0','#ffb870']},
   B:{c:'#4f9a36',t:'まずまずの できばえ。',ray:['#e8f4c8','#c8e098']},C:{c:'#7a8aa0',t:'つぎは もっと うまく 育てよう。',ray:['#e4e8ee','#c8d0da']}};
 let harvestQ=[],cutOpen=false;
-function queueHarvest(h){harvestQ.push(h);setTimeout(nextHarvest,G.reduce?150:200);}
+function queueHarvest(h){if(VH)return;harvestQ.push(h);setTimeout(nextHarvest,G.reduce?150:200);}
 function nextHarvest(){
   if(cutOpen||!harvestQ.length)return;if(document.querySelector('.modalbg')){setTimeout(nextHarvest,400);return;}
   const h=harvestQ.shift();cutOpen=true;

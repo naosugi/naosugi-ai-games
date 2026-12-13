@@ -82,7 +82,8 @@ function recordHarvest(c,n,rk){
 
 // ---- なかま：主人公 1匹＋村人から 2匹。レベルは 1匹ずつ（家で 食べると 家に いる 全員に 経験値）----
 const HERO_NAME='ポテ';
-function newHero(name){const m=newMember('farm',name||HERO_NAME);Object.assign(m,{id:'hero',hero:1,gh:1,gm:1,bon:{}});m.eq={w:'w0',a:'a0',x:null};m.slots=[];m.lv=1;const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;return m;}
+const HURT_DAYS=2; // けがで 畑しごとが できない 日数
+function newHero(name){const m=newMember('farm',name||HERO_NAME);Object.assign(m,{id:'hero',hero:1,gh:1,gm:1,bon:{},cond:'ok',rest:0});m.eq={w:'w0',a:'a0',x:null};m.slots=[];m.lv=1;const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;return m;}
 const vilOf=id=>(G.vil||[]).find(v=>v.id===id);
 const canJoin=v=>v&&!v.away&&v.cond!=='hurt';
 // G.party は 保存しない（主人公と えらんだ 村人から その場で つくる）

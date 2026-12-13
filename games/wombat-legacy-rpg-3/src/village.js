@@ -270,11 +270,16 @@ function replay(ri){
 }
 // ---- 水やり ----
 function askMenu(){
-  const m=modal('<h2>🙋 水やりを たのむ</h2><p>畑の 水やりを 村の みんなに たのむと、遠くの 遺跡へ 何日か でかけられる。</p>'+
-    '<p style="font-size:13px">みんなは 言われた とおり、土が 乾いていたら ほどよく 水を やる（やり方の 上手・下手は ない）。ただ、急な 天気の 変化には 合わせられない。<br>たのんでいる あいだは、遺跡から もどった 夜にも 水を やってくれる。</p>'+
-    '<div class="row"><button data-n>もどる</button><button data-y class="go">'+(G.ask?'たのむのを やめる':'たのむ')+'</button></div>');
+  const pickOK=!!G.exOK,help=(G.vil||[]).filter(v=>!v.away&&v.cond==='ok');
+  const card=(k,on,title,body,lock)=>'<div class="fc'+(on?' on':'')+(lock?' lk':'')+'"><div class="fct">'+title+' '+(lock?'':'<em class="tag'+(on?'':' ng')+'">'+(on?'たのんでいる':'たのんでいない')+'</em>')+'</div><small>'+body+'</small>'+
+    (lock?'<small class="png">'+lock+'</small>':'<div class="lb"><button data-t="'+k+'"'+(on?'':' class="go"')+'>'+(on?'たのむのを やめる':'たのむ')+'</button></div>')+'</div>';
+  const m=modal('<h2>🙋 畑を たのむ</h2><p style="font-size:13px;margin-top:-4px">いま 手が あいている 村人：'+(help.length?help.map(v=>v.name).join('・'):'いない')+'</p>'+
+    card('ask',G.ask,'💧 水やり','土が 乾いていたら ほどよく 水を やる（上手・下手は ない）。急な 天気の 変化には 合わせられない。遺跡へ 何日か 出かける ときや、けがを している ときに やって くれる。')+
+    card('pick',G.askPick,'🧺 収穫','とりどきの 作物を 夕方に とって くれる。場面は 見られない。土の 中の 作物（ジャガイモ・サツマイモなど）は とりのこしが 出る。しんちょうな 村人が いると 少ない。',pickOK?'':'村の みんなが 遺跡を こわがらなく なったら（2つ目の 遺跡の あと）')+
+    '<div class="row"><button data-n>もどる</button></div>');
   m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
-  m.q('[data-y]').onclick=()=>{G.ask=!G.ask;save();m.close();vlSay(G.ask?'水やりを 村の みんなに たのんだ。':'水やりは 自分たちで やることに した。');vlRefresh();};
+  m.bg.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;if(k==='ask')G.ask=!G.ask;else G.askPick=!G.askPick;save();sfx('stamp');m.close();
+    vlSay(k==='ask'?(G.ask?'水やりを 村の みんなに たのんだ。':'水やりは 自分たちで やることに した。'):(G.askPick?'収穫を 村の みんなに たのんだ。':'収穫は 自分たちで やることに した。'));vlRefresh();askMenu();});
 }
 // ---- 店 ----
 function shopMenu(){

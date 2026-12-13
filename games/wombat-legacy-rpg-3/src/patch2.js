@@ -59,7 +59,7 @@ function townMenu(){
     {label:'⚔ パーティ',sub:'えらぶ・装備・スキル',fn:()=>globalThis.teamMenu()},
     {label:'🐾 村人',sub:'ようすを 見る',fn:()=>globalThis.villagerList()},
     {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
-    {label:'🙋 水やりを たのむ',sub:G.ask?'たのんでいる':'たのんでいない',fn:()=>globalThis.askMenu()},
+    {label:'🙋 畑を たのむ',sub:[G.ask?'水やり':'',G.askPick?'収穫':''].filter(Boolean).join('・')+(G.ask||G.askPick?'を たのんでいる':'たのんでいない'),fn:()=>globalThis.askMenu()},
   ];
   setCmds(list);
 }
@@ -92,7 +92,7 @@ async function endBattle(){
     stopMusic();jingle('C5 E5 G5 C6 - G5 C6 - -',.1);BA.win=now;G.battles=(G.battles||0)+1;
     if(opt.boss){flashT=performance.now();shakeT=performance.now();banner('VICTORY!',B.enemies[0].name.replace(/ [A-E]$/,'')+'を 止めた','#ffd36b',2200);await sleep(900);}
     await talk('やっつけた！'+(rw.gold?'\n'+rw.gold+'ウォンを ひろった。':'')+(xp?'\nけいけんち '+xp+'（たおれていない 仲間に）':''));
-    G.gold=(G.gold||0)+rw.gold;updateTop();
+    G.gold=(G.gold||0)+rw.gold;updateTop();if(typeof RU!=='undefined'&&RU)RU.xp=(RU.xp||0)+xp; // 村に 帰ったら 話して 聞かせる
     for(const m of G.party){if(m.hp<=0||!xp)continue;const L=addExp(m,xp);const mi=G.party.indexOf(m);
       if(L){jingle('G5 C6 E6 G6',.08);banner('LEVEL UP!',m.name+'  Lv'+L,'#7cf0ff',1700);partySparkle(mi);renderParty();await talk(m.name+'は レベル'+L+'に あがった！');}}
     save();
@@ -102,9 +102,11 @@ async function endBattle(){
   if(B.over==='run'){const after=opt.after;B=null;BA=null;disp=null;mode="field";fadeT=now;renderParty();if(after)after('run');return;}
   stopMusic();snd('die');
   await talk('ウォンバットたちは ちからつきて しまった…');
-  const c=await ask('どうする？\n（どちらを えらんでも、なにも 失わないよ）',[{label:'↻ たたかいの 前から やりなおす',cls:'wide hi'},'🏠 村に もどる（HPは 全回復）']);
+  // 最初の 遺跡（チュートリアル）だけは やりなおせる。それ以外は 村の みんなが 運んで くれて、全員 けがを する
+  const c=opt.tut?await ask('どうする？\n（ここは さいしょの 遺跡。何も 失わないよ）',[{label:'↻ たたかいの 前から やりなおす',cls:'wide hi'},'🏠 村に もどる']):1;
+  if(!opt.tut)await talk('……気が つくと、村の みんなに かつがれていた。');
   const init=JSON.parse(B.init),snap=opt.snap0;
-  G.party.forEach((m,i)=>{if(snap&&snap[i])Object.assign(m,snap[i]);});
+  if(opt.tut||c===0)G.party.forEach((m,i)=>{if(snap&&snap[i])Object.assign(m,snap[i]);});
   B=null;BA=null;disp=null;mode="field";fadeT=now;
   if(c===0){startBattle(init,opt);return;}
   if(opt.after)opt.after('lose');

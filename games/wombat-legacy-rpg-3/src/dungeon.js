@@ -58,6 +58,7 @@ function robotSprite(kind){
 
 function departMenu(){
   if(busy()||night)return;
+  if(G.hero.cond==='hurt'){obabaSay(['けがが なおるまで、遺跡へは 行けない（あと '+G.hero.rest+'日）。'],'ヒント');return;}
   if(!(G.flags&&G.flags.joined)){obabaSay(['とびらの 下は まだ 暗くて、何が いるか わからない。','まずは まるい 根っこを 畑に うめよう。'],'ヒント');return;}
   let h='<h2>🗺 遺跡へ 行く</h2><p style="font-size:13px;margin-top:-4px">'+G.party.map(m=>m.name).join('・')+'で 行く。遺跡へ 行くと、その日は 畑に もどれない。もどると 夜に なる。</p>';
   for(const id in RUINS){if(!ruinOpen(id))continue;const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
@@ -75,7 +76,7 @@ function departMenu(){
 // ---- 戦闘：2の 戦闘を そのまま 使う（終わったら ここへ もどる）----
 function ruinBattle(enemies,opt){return new Promise(res=>{
   const R=RUINS[RU.ruin];RU.busy=1;
-  opt=Object.assign({ts:R.ts,snap0:G.party.map(m=>({hp:m.hp,mp:m.mp,poison:m.poison}))},opt||{});
+  opt=Object.assign({ts:R.ts,tut:!!R.tut,snap0:G.party.map(m=>({hp:m.hp,mp:m.mp,poison:m.poison}))},opt||{});
   opt.after=async r=>{
     if(r==='lose'){RU.busy=0;leaveRuin('lose');return res('lose');}
     if(r==='boss'){await ruinBossDown();return res('boss');}
@@ -107,9 +108,13 @@ function ruinBossDown(){return new Promise(res=>{
 });}
 function leaveRuin(why){
   if(!RU)return;
-  const R=RUINS[RU.ruin];const got=RU.got,fl=RU.found||[],ru=RU.ruin;RU=null;V2.fieldLeave();
-  healAll();goFarm();
-  let msg=why==='lose'?'村で 目を さました。おじいちゃんたちが 手当てを してくれた。（何も 失っていない）':why==='clear'?R.n+'から もどった。':'村へ もどった。';
+  const R=RUINS[RU.ruin];const got=RU.got,fl=RU.found||[],ru=RU.ruin,xp=RU.xp||0;RU=null;V2.fieldLeave();
+  // 帰った ときに たおれていた 仲間は けが（2日 畑しごとが できない）。全滅なら 全員。最初の 遺跡だけは けがに しない
+  const team=G.party.slice(),hurt=R.tut?[]:team.filter(m=>why==='lose'||m.hp<=0);
+  healAll();for(const m of hurt){m.cond='hurt';m.rest=HURT_DAYS+1;} // その 夜の ぶんを ふくめる
+  const story=shareStory(team,xp);
+  goFarm();
+  let msg=why==='lose'?(R.tut?'村で 目を さました。おじいちゃんたちが 手当てを してくれた。':'村で 目を さました。'):why==='clear'?R.n+'から もどった。':'村へ もどった。';
   if(fl.length)msg+='　見つけた もの：'+fl.map(i=>LEGACY[ru][i].n).join('・');
   say(msg+(got.gold||got.mat?'　ほかに：'+[got.gold?got.gold+'ウォン':'',got.mat?'ざいりょう'+got.mat:''].filter(Boolean).join('・'):''));
   // 遠い 遺跡は 何日か かかる。留守の あいだは 村の みんなが 水やり
@@ -118,7 +123,38 @@ function leaveRuin(why){
   if(G.ask)villagersWater();
   save();refresh();
   questCheck&&questCheck();
-  // その日は 夜に なる
-  sfx('night');night={t:0,k:0,tw:0,pre:evAll};refresh();
+  const toNight=()=>{sfx('night');night={t:0,k:0,tw:0,pre:story.concat(evAll)};refresh();};
+  // けがを した ときは まず その ようすを 見せる。その日は 夜に なる
+  if(hurt.length)hurtScene(hurt,why==='lose').then(toNight);else toNight();
 }
 function villagersWater(){if(!G.ask)return;G.plots.forEach((p,i)=>{if(i<plotN()&&p.crop&&!p.dead&&p.m<45)p.m=60;});}
+// ---- けがの 場面：帰ってきて、おじいちゃんたちに 手当てして もらう ----
+function bandaged(s){const c=document.createElement('canvas');c.width=s.width;c.height=s.height;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(s,0,0);
+  // 頭に ほうたい（白い 帯と 結び目）
+  const y=Math.round(s.height*.22),w=Math.round(s.width*.56),l=Math.round((s.width-w)/2);
+  x.fillStyle='#5a4a40';x.fillRect(l-1,y-1,w+2,5);x.fillStyle='#f8f4ec';x.fillRect(l,y,w,3);x.fillStyle='#d8d0c4';x.fillRect(l,y+2,w,1);
+  x.fillStyle='#f8f4ec';x.fillRect(l+w,y-2,3,2);x.fillRect(l+w+1,y+2,3,2);return c;}
+function hurtScene(list,all){return new Promise(res=>{
+  const H=list.includes(G.hero);
+  const el=document.createElement('div');el.className='cutin hvs';
+  const lines=[all?'みんな けがを して しまった。':list.map(m=>m.name).join('・')+'が けがを した。','おじいちゃんたちが 手当てを して くれた。'+HURT_DAYS+'日は 畑しごとが できない。'];
+  if(H)lines.push('けがが なおるまで、水やりや 収穫は 村の みんなに たのもう。');
+  el.innerHTML='<div class="hv-box"><canvas width="160" height="96"></canvas><p class="hz-t"></p><div class="hv-btns"><button class="go">つぎへ</button></div></div>';
+  document.body.appendChild(el);sfx('night');
+  const cv=el.querySelector('canvas'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;const t0=performance.now();
+  const spr=list.map(m=>bandaged(m.hero?sprite({eye:'half'},'front'):wombatSprite(m.look,'front',{eye:'half'})));
+  const gp=['war','mag','pri'].map(c=>wombatSprite(c,'front',{}));
+  const draw=()=>{if(!document.body.contains(el))return;const t=(performance.now()-t0)/1000;
+    // 夕方の 村
+    for(let y=0;y<60;y++){x.fillStyle=mix('#e8a070','#f8d8a8',y/60);x.fillRect(0,y,160,1);}
+    x.fillStyle='#7a9a5a';x.fillRect(0,60,160,36);x.fillStyle='#6a8a4a';for(let k=0;k<30;k++)x.fillRect((k*37)%160,62+(k*13)%32,1,1);
+    // わらの しきもの
+    x.fillStyle='#d8c070';x.fillRect(12,74,136,10);x.fillStyle='#b8a050';for(let k=0;k<16;k++)x.fillRect(14+k*8,76,1,6);
+    const n=spr.length;spr.forEach((s,i)=>{const cx=80+(i-(n-1)/2)*42,bob=G.reduce?0:Math.round(Math.sin(t*1.5+i)*.6);x.drawImage(s,Math.round(cx-s.width/2),Math.round(82-s.height+bob));});
+    // おじいちゃん 1匹が 手当てに 来る
+    const g=gp[0],gx=G.reduce?140:Math.min(140,190-t*60);x.drawImage(g,Math.round(gx-g.width/2),Math.round(72-g.height));
+    requestAnimationFrame(draw);};
+  requestAnimationFrame(draw);
+  let i=0;const tx=el.querySelector('.hz-t'),b=el.querySelector('button');tx.textContent=lines[0];
+  b.onclick=()=>{sfx('tap');i++;if(i<lines.length){tx.textContent=lines[i];if(i===lines.length-1)b.textContent='わかった';}else{el.classList.add('out');setTimeout(()=>{el.remove();res();},180);}};
+});}

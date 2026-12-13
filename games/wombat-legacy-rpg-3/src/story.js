@@ -20,7 +20,8 @@ function prologue(done){
     {who:'オババ',t:'長く 生きてきたけど、\nこんな 根っこは はじめて 見るね。',f:()=>go('ob',196)},
     {who:P1,t:'わってみたら、中は まっしろだ。\nいい においが する。',f:()=>{A.hero.pose={eye:'happy'};}},
     {who:'オババ',t:'葉っぱと 同じ 色の ところは、\nやめておきな。毒かも しれないよ。',f:()=>{A.hero.pose={};}},
-    {who:P1,t:'じゃあ、緑の ところと\nでっぱった 芽を とろう。',cook:'cut'},
+    {who:'オババ',t:'ひとつは 食べずに とっておきな。\n草の 根っこは、うめると ふえる ことが あるからね。',f:()=>{ST.keep=1;}},
+    {who:P1,t:'じゃあ、のこりの 3つから\n緑の ところと 芽を とろう。',cook:'cut'},
     {who:'オババ',t:'かたい 根っこは、煮れば やわらかく なる。\nゆでて ごらん。',cook:'boil'},
     {who:'',t:'ほくほくと 湯気が 立っている。',cook:'eat'},
     {who:'',t:'',lvl:1},
@@ -32,7 +33,7 @@ function prologue(done){
     {who:'',t:'『わたしたちの レガシーを のこす。\nいちばん 大きな レガシーは、この 先に』'},
     {who:'オババ',t:'れがしー……？\nわたしにも さっぱり わからないね。'},
     {who:P1,t:'あの まるい 根っこも、\nこの 下から 来たのかな。'},
-    {who:'オババ',t:'まずは その 根っこを 土に うめて ごらん。\n草の 根は そうやって ふえるもんさ。'},
+    {who:'オババ',t:'まずは とっておいた 根っこを、\n土に うめて ごらん。'},
     {who:'',t:'',title:1},
   ];
   let i=0,t0=performance.now(),tick=0;
@@ -59,9 +60,11 @@ function prologue(done){
         if(now-ST.flyT>1500){ST.plant=0;ST.pots=[[150,128],[162,132],[174,127],[186,131]];}}
       pullPlant(x,pot,'potato',{ox:ox+sh,oy:oy-lift,rot,roots:ST.flyT>0||ST.pulls>=2});}
     for(const [a,b] of ST.pots)x.drawImage(pot,0,0,20,20,a-8,b-8,16,16);
+    // とっておいた 1つ（オババの 足もと）
+    if(ST.keep&&!ST.hole)x.drawImage(pot,0,0,20,20,Math.round(A.ob.x-22),Math.round(A.ob.y-12),14,14);
     // 料理
     if(ST.step){const cx=140,cy=100;
-      if(ST.step==='cut'){for(let k=0;k<4;k++){const a=cx-21+k*14;x.drawImage(pot,0,0,20,20,a-7,cy+2,14,14);if(ST.cutN>k)R(a-3,cy+5,6,4,'#f4ecd0');else{R(a-3,cy+4,2,2,'#5a9a3a');R(a+1,cy+8,2,1,'#5a9a3a');}}}
+      if(ST.step==='cut'){for(let k=0;k<3;k++){const a=cx-14+k*14;x.drawImage(pot,0,0,20,20,a-7,cy+2,14,14);if(ST.cutN>k)R(a-3,cy+5,6,4,'#f4ecd0');else{R(a-3,cy+4,2,2,'#5a9a3a');R(a+1,cy+8,2,1,'#5a9a3a');}}}
       else{R(cx-14,cy-2,28,14,'#5a5a62');R(cx-16,cy-4,32,3,'#7a7a84');for(let k=0;k<5;k++)R(cx-10+k*5,cy+13+((tick>>2)+k)%2,3,3,k%2?'#ff8a2a':'#ffd040');
         if(ST.step==='boil'&&!G.reduce)for(let k=0;k<4;k++){const yy=cy-6-((t*20+k*8)%24);x.globalAlpha=.6;R(cx-8+k*5+Math.sin(t*3+k)*2,yy,3,3,'#ffffff');x.globalAlpha=1;}
         if(ST.step==='eat'){for(let k=0;k<3;k++)R(cx-7+k*5,cy-6,4,4,'#f4ecd0');}}}
@@ -86,7 +89,7 @@ function prologue(done){
     if(s.f)s.f();
     if(s.pull){btn('ひっぱる（あと 3回）',b=>{ST.pulls++;ST.pullT=performance.now();sfx('dig');
         if(ST.pulls<3)b.textContent='ひっぱる（あと '+(3-ST.pulls)+'回）';else{b.disabled=true;b.textContent='…！';setTimeout(()=>{ST.flyT=performance.now();sfx('dig');setTimeout(next,1700);},250);}},'go');return;}
-    if(s.cook==='cut'){ST.step='cut';ST.pots=[];go('hero',112);const b=btn('緑の ところと 芽を とる（あと 4こ）',b=>{ST.cutN++;sfx('pick');if(ST.cutN<4)b.textContent='緑の ところと 芽を とる（あと '+(4-ST.cutN)+'こ）';else{b.disabled=true;setTimeout(next,500);}},'go');return;}
+    if(s.cook==='cut'){ST.step='cut';ST.pots=[];go('hero',112);const b=btn('緑の ところと 芽を とる（あと 3こ）',b=>{ST.cutN++;sfx('pick');if(ST.cutN<3)b.textContent='緑の ところと 芽を とる（あと '+(3-ST.cutN)+'こ）';else{b.disabled=true;setTimeout(next,500);}},'go');return;}
     if(s.cook==='boil'){ST.step='boil';btn('ゆでる',b=>{b.disabled=true;sfx('water');setTimeout(next,1300);},'go');return;}
     if(s.cook==='eat'){ST.step='eat';btn('食べる',b=>{b.disabled=true;A.hero.pose={eye:'happy'};A.ob.pose={eye:'happy'};sfx('pick');setTimeout(next,700);},'go');return;}
     if(s.lvl){ST.step='';const before=firstMeal();

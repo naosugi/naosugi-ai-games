@@ -54,7 +54,7 @@ const QUESTS=[
 const curQ=()=>QUESTS[G.qi||0]||{id:'',t:'',done:()=>false};
 let qBusy=false;
 function questCheck(){
-  if(!G||G.qi==null||qBusy||!G.intro||document.getElementById('title')||document.getElementById('story'))return;
+  if(!G||G.qi==null||qBusy||!G.intro||document.getElementById('title')||document.getElementById('story')||document.querySelector('.hvs'))return;
   const Q=curQ();if(!Q.id){questBar();return;}
   if(!G.qStarted){G.qStarted=1;save();questBar();layout();if(Q.start)obabaSay(Q.start);return;}
   if(Q.done()){qBusy=true;

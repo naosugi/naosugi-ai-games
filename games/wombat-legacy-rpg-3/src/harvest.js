@@ -31,7 +31,7 @@ function pullPlant(x,ic,crop,o){
   x.restore();
 }
 function harvestScene(h){return new Promise(res=>{
-  const kind=HV_KIND[h.crop]||'potato',LF=HV_LEAF[h.crop]||HV_LEAF.potato;
+  const HOW=CROPS[h.crop].how,kind=h.plant?(HOW==='たねいも'?'p_imo':HOW==='たね'?'p_seed':'p_nae'):(HV_KIND[h.crop]||'potato'),LF=HV_LEAF[h.crop]||HV_LEAF.potato;
   const el=document.createElement('div');el.className='cutin hvs';
   el.innerHTML='<div class="hv-box"><canvas width="160" height="112"></canvas><div class="hv-btns"><button class="go" data-p></button><button data-s>とばす</button></div></div>';
   document.body.appendChild(el);
@@ -44,7 +44,7 @@ function harvestScene(h){return new Promise(res=>{
   const WS=sprite({},'side'),WW=WS.width;
   const t0=performance.now();let done=false;
   const now=()=>performance.now();
-  const finish=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>{el.remove();res();},180);};
+  const finish=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>{el.remove();res();try{questCheck();}catch(e){}},180);};
   // ---- 絵の 部品 ----
   const bg=()=>{for(let y=0;y<GY;y++){x.fillStyle=mix('#9fd4f0','#eef6f2',y/GY);x.fillRect(0,y,160,1);}
     for(let X=0;X<160;X++){const hh=66+Math.round(Math.sin(X*.05+.6)*4);R(X,hh,1,GY-hh,'#8aac6a');}
@@ -78,8 +78,53 @@ function harvestScene(h){return new Promise(res=>{
   el.querySelector('[data-s]').onclick=e=>{e.stopPropagation();sfx('tap');finish();};
   const end=ms=>{S.busy=true;S.step=99;label();setTimeout(finish,ms);};
 
+  // ===== 植える（植え方ごと。どれも 3か所に 植える ようすで 見せる）=====
+  const P3=[PX-22,PX+2,PX+26],per=.35;
+  const seq=(k,fn)=>{const g=since(k);if(g<0)return -1;return Math.floor(g/per);}; // いま 何か所目か
+  const ridge=()=>{ell(PX+2,GY+1,40,4,'#8a6240');ell(PX+2,GY,36,2,'#9a7048');};
+  const walkTo=(t,k)=>{const c=seq(k);return c<0?walkX(t,P3[0]-WW/2-4):P3[Math.min(2,c)]-WW/2-4;};
+  const seedling=(sx,sy,a)=>{R(sx,sy-6*a,1,6*a,'#3a7a2a');ell(sx-2,sy-6*a,3*a,2*a,LF[1]);ell(sx+3,sy-5*a,3*a,2*a,LF[0]);};
+  if(kind==='p_imo'){
+    steps=[{l:'芽を のこして 種いもを 切る',n:1,wait:500,f:()=>{mark('cut');sfx('pick');}},
+      {l:'切り口を 下に して 溝に おく',n:1,wait:3*per*1000+200,f:()=>{mark('put');for(let i=0;i<3;i++)setTimeout(()=>sfx('plant'),i*per*1000);}},
+      {l:'土を かぶせる',n:1,f:()=>{mark('cover');for(let i=0;i<3;i++)setTimeout(()=>{sfx('dig');puff(P3[i],GY,5);},i*per*1000);end(3*per*1000+600);}}];
+    scene=t=>{ridge();R(P3[0]-6,GY-1,P3[2]-P3[0]+12,2,'#5e3e24');basket();
+      const cut=since('cut'),put=seq('put'),cov=seq('cover');
+      // 種いもは うねの 上で 切る（芽が どちらにも のこるように）
+      if(put<0){const sp=cut>=0?Math.min(5,cut*14):0,cx=P3[1];if(cut<0)crop(cx,GY-6,.6,0);else{crop(cx-3-sp,GY-6,.5,0);crop(cx+3+sp,GY-6,.5,0);ell(cx-sp,GY-6,1.5,3,'#f4ecd0');ell(cx+sp,GY-6,1.5,3,'#f4ecd0');}}
+      for(let i=0;i<3;i++){if(put<i)continue;if(cov>=i)ell(P3[i],GY-1,6,3,'#7a5232');else crop(P3[i],GY-2,.45,0);}
+      const wx=put<0?walkX(t,P3[1]-WW/2-10):walkTo(t,cov>=0?'cover':'put');
+      womb(wx,t<.4?{walk:true,wp:Math.floor(t*8)%2}:cov>=2&&since('cover')>1?{eye:'happy'}:{},0);};
+  }
+  else if(kind==='p_seed'){
+    const corn=h.crop==='corn';
+    steps=[{l:'溝を つくる',n:1,wait:900,f:()=>{mark('row');sfx('dig');}},
+      {l:corn?'2〜3つぶずつ たねを まく':'すじに たねを まく',n:1,wait:3*per*1000+200,f:()=>{mark('sow');for(let i=0;i<3;i++)setTimeout(()=>sfx('plant'),i*per*1000);}},
+      {l:'土を かぶせて かるく おさえる',n:1,f:()=>{mark('cover');for(let i=0;i<3;i++)setTimeout(()=>{sfx('dig');puff(P3[i],GY,4);},i*per*1000);end(3*per*1000+600);}}];
+    scene=t=>{ridge();basket();
+      const row=since('row'),sow=seq('sow'),cov=seq('cover');
+      if(row>=0){const k=Math.min(1,row/.8);R(P3[0]-8,GY-1,(P3[2]-P3[0]+16)*k,2,'#5e3e24');}
+      for(let i=0;i<3;i++){if(sow<i)continue;const dots=corn?3:6;for(let d=0;d<dots;d++){const sx=P3[i]-6+d*(12/dots);if(cov<i)R(sx,GY-1,1,1,corn?'#e8c840':'#c8a070');}if(cov>=i)R(P3[i]-8,GY-1,16,2,'#7a5232');}
+      const wx=sow<0?walkX(t,P3[0]-WW/2-4)+(row>=0?Math.min(1,row/.8)*(P3[2]-P3[0]):0):walkTo(t,cov>=0?'cover':'sow');
+      womb(wx,t<.4||(row>=0&&row<.8)?{walk:true,wp:Math.floor(t*8)%2}:cov>=2&&since('cover')>1?{eye:'happy'}:{},0);};
+  }
+  else if(kind==='p_nae'){
+    const satsu=h.crop==='satsuma';
+    steps=[{l:satsu?'うねに なえを さす 場所を きめる':'植え穴を 掘る',n:1,wait:3*per*1000+200,f:()=>{mark('hole');for(let i=0;i<3;i++)setTimeout(()=>{sfx('dig');puff(P3[i],GY,4,'#8a6a4a',-1);},i*per*1000);}},
+      {l:satsu?'なえを ななめに さしこむ':'根の 土を くずさずに 植える',n:1,wait:3*per*1000+200,f:()=>{mark('nae');for(let i=0;i<3;i++)setTimeout(()=>sfx('plant'),i*per*1000);}},
+      {l:'水を たっぷり やる',n:1,f:()=>{mark('water');for(let i=0;i<3;i++)setTimeout(()=>sfx('water'),i*per*1000);end(3*per*1000+700);}}];
+    scene=t=>{ridge();basket();
+      const ho=seq('hole'),na=seq('nae'),wa=seq('water');
+      for(let i=0;i<3;i++){if(ho>=i&&na<i)ell(P3[i],GY,4,2,'#4a3020');
+        if(na>=i){if(satsu){x.strokeStyle='#5a7a3a';x.lineWidth=1;x.beginPath();x.moveTo(P3[i]-5,GY+2);x.lineTo(P3[i]+3,GY-6);x.stroke();ell(P3[i]+4,GY-7,3,2,LF[0]);ell(P3[i]+1,GY-4,3,2,LF[1]);}
+          else seedling(P3[i],GY-1,1.4);}
+        if(wa>=i&&since('water')-i*per<.6){for(let d=0;d<5;d++){const yy=GY-24+((since('water')-i*per)*60+d*6)%22;R(P3[i]-4+d*2,yy,1,2,'#6ab8f0');}}
+        if(wa>=i)ell(P3[i],GY,7,2,'rgba(60,40,20,.5)');}
+      const wx=ho<0?walkX(t,P3[0]-WW/2-4):walkTo(t,wa>=0?'water':na>=0?'nae':'hole');
+      womb(wx,t<.4?{walk:true,wp:Math.floor(t*8)%2}:wa>=2&&since('water')>1?{eye:'happy'}:{},0);};
+  }
   // ===== ジャガイモ =====
-  if(kind==='potato'){
+  else if(kind==='potato'){
     const att=Math.min(3,NS),hid=Math.max(0,NS-att);
     const spots=[[PX-16,GY+8],[PX+14,GY+10],[PX-2,GY+14]].slice(0,hid);let found=0;
     steps=[{l:'まわりを 掘る',n:3,f:()=>{mark('dig');sfx('dig');puff(PX-14,GY-2,8,'#8a6a4a',-1);}},

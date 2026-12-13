@@ -37,6 +37,7 @@ function exDay(ex,team,r,live){
       }
     }
     const won=B.over==='win'||B.over==='fled';
+    if(B.over==='win')ex.xp=(ex.xp||0)+Math.round(battleRewards(B).exp*BATTLE_EXP); // 遠征で 行った みんなの 経験値（帰ったら 入る）
     team.forEach((m,i)=>{const S=ex.st[i];S.dealt+=dealt[i];S.taken+=taken[i];if(downs.includes(i))S.downs++;if(m.hp>0&&m.mp<4)S.mpOut++;});
     for(const k in eDmg){ex.eDmg[k]=(ex.eDmg[k]||0)+eDmg[k];}
     for(const e of en){const nm=e.name.replace(/ [A-D]$/,'');ex.eWeak[nm]=e.weak||[];ex.eLook[nm]=e.look;}
@@ -114,15 +115,26 @@ function predictEx(ruin,ids,food,N){
 function villageNight(){
   const ev=[];G.exps=G.exps||[];
   for(const ex of G.exps){if(ex.end)continue;const team=ex.ids.map(vilOf);exDay(ex,team,rnd,true);
-    if(ex.end){finishEx(ex,team);ev.push('遠征隊が '+RUINS[ex.ruin].n+'から もどった！ 村で 報告を 読もう');}}
+    if(ex.end){const xl=finishEx(ex,team);ev.push('遠征隊が '+RUINS[ex.ruin].n+'から もどった！ 村で 報告を 読もう');ev.push(...xl);}}
   G.exps=G.exps.filter(ex=>!ex.end);
   for(const v of G.vil||[]){if(v.away)continue;if(v.rest>0){v.rest--;if(v.rest===0){v.cond='ok';fullHeal(v);ev.push(v.name+'は 元気に なった');}}}
+  const H=G.hero;if(H.rest>0){H.rest--;if(H.rest===0){H.cond='ok';fullHeal(H);ev.push(H.name+'の けがが なおった。また 畑に 出られる');}}
   return ev;
+}
+// 遺跡から もどった 仲間が 話を して、行かなかった みんなにも 経験の 半分が 入る
+function shareStory(team,xp){
+  const out=[];if(!(xp>0))return out;const ids=new Set(team.map(m=>m.id));
+  const ups=[];for(const m of team){const L=addExp(m,xp);if(L)ups.push(m.name+' Lv'+L);}
+  const home=eaters().filter(m=>!ids.has(m.id)),half=Math.round(xp/2);
+  for(const m of home){const L=addExp(m,half);if(L)ups.push(m.name+' Lv'+L);}
+  out.push(team.map(m=>m.name).join('・')+'に 経験値 '+xp+(home.length?'。遺跡の 話を 聞いた '+home.length+'匹にも '+half:''));
+  if(ups.length)out.push('レベルが 上がった：'+ups.join('・'));
+  return out;
 }
 function finishEx(ex,team){
   team.forEach((m,i)=>{m.away=null;m.full=0;m.tmpAtk=0;const S=ex.st[i];
-    if(S.hurt||m.hp<=0){m.cond='hurt';m.rest=2;m.hp=Math.max(1,m.hp);}
-    else if(ex.foodOut||m.hp<derived(m).maxhp*.3){m.cond='tired';m.rest=1;}
+    if(S.hurt||m.hp<=0){m.cond='hurt';m.rest=HURT_DAYS+1;m.hp=Math.max(1,m.hp);}
+    else if(ex.foodOut||m.hp<derived(m).maxhp*.3){m.cond='tired';m.rest=2;}
     else{m.cond='ok';m.rest=0;fullHeal(m);}});
   G.mat=(G.mat||0)+ex.loot.mat;
   G.deep=G.deep||{};const before=G.deep[ex.ruin]||0;G.deep[ex.ruin]=Math.max(before,ex.deep);
@@ -132,7 +144,8 @@ function finishEx(ex,team){
   const rep={id:ex.id,ruin:ex.ruin,ids:ex.ids,names:team.map(m=>m.name),traits:team.map(m=>m.trait),days:ex.days,end:ex.end,loot:ex.loot,st:ex.st,eDmg:ex.eDmg,eWeak:ex.eWeak,eLook:ex.eLook,tough:ex.tough,
     deep0:before,deep:ex.deep,start:ex.start,floors:RUINS[ex.ruin].floors.length,
     food:ex.food.map(l=>({c:l.c,left:l.n})),day:G.day,read:false,eq:team.map(m=>JSON.parse(JSON.stringify(m.eq))),slots:team.map(m=>m.slots.slice())};
-  G.reports=[rep].concat(G.reports||[]).slice(0,6);
+  rep.xp=ex.xp||0;G.reports=[rep].concat(G.reports||[]).slice(0,6);
+  return shareStory(team,ex.xp||0);
 }
 function addLotBack(l){const L=G.lots.find(x=>x.c===l.c&&x.r===l.r&&x.d===l.d);if(L)L.n+=l.n;else G.lots.push({c:l.c,r:l.r,n:l.n,d:l.d});}
 // 送り出す
