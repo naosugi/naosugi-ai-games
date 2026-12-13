@@ -60,7 +60,7 @@ function departMenu(){
   if(busy()||night)return;
   if(G.hero.cond==='hurt'){obabaSay(['けがが なおるまで、遺跡へは 行けない（あと '+G.hero.rest+'日）。'],'ヒント');return;}
   if(!(G.flags&&G.flags.joined)){obabaSay(['とびらの 下は まだ 暗くて、何が いるか わからない。','まずは まるい 根っこを 畑に うめよう。'],'ヒント');return;}
-  let h='<h2>🗺 遺跡へ 行く</h2><p style="font-size:13px;margin-top:-4px">'+G.party.map(m=>m.name).join('・')+'で 行く。遺跡へ 行くと、その日は 畑に もどれない。もどると 夜に なる。</p>';
+  let h='<h2>🗺 遺跡へ 行く</h2><p style="font-size:13px;margin-top:-4px">'+G.party.map(m=>m.name).join('・')+'で 行く。'+once('depart','<br>遺跡へ 行くと、その日は 畑しごとが できない（もどると 夜）。たおれて 帰ると けがで '+HURT_DAYS+'日 休む。')+(G.exOK?once('depart_ex','<br>遺跡は 村人の 遠征にも まかせられる（ボスも）。主人公は 畑に のこると いい。'):'')+'</p>';
   for(const id in RUINS){if(!ruinOpen(id))continue;const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
     const dis=R.days>1&&!G.ask?' disabled':'';
     h+='<div class="fc'+(done?' on':'')+'"><div class="fct">'+(R.sub?'⛏':'🏛')+' <b>'+R.n+'</b> '+(done?'<em class="tag">止めた</em>':'')+'</div><small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
@@ -84,16 +84,19 @@ function ruinBattle(enemies,opt){return new Promise(res=>{
   if(opt.hello)setTimeout(()=>{},0);
   V2.startBattle(enemies,opt);
 });}
-function bossBattle(){
-  const R=RUINS[RU.ruin],D=R.boss;
-  const e=mkEnemy(D.f,'normal',{boss:D.size,name:D.n,weak:D.weak});e.moves=D.moves;e.robot=D.kind;e.id='robot_'+RU.ruin;e.mag=Math.round(curve('atk',D.f)*.55);
+// ボス（主人公たちも 遠征隊も 同じ 相手と 戦う）
+function makeBoss(id){
+  const R=RUINS[id],D=R.boss;
+  const e=mkEnemy(D.f,'normal',{boss:D.size,name:D.n,weak:D.weak});e.moves=D.moves;e.robot=D.kind;e.id='robot_'+id;e.mag=Math.round(curve('atk',D.f)*.55);
   e.look={robot:D.kind};
   if(R.tut){e.hp=e.max=Math.round(e.hp*.5);e.atk=Math.round(e.atk*.7);e.mag=Math.round(e.mag*.7);}
-  return ruinBattle([e],{boss:true});
+  return e;
 }
-function ruinBossDown(){return new Promise(res=>{
-  const R=RUINS[RU.ruin],first=!(G.ruins&&G.ruins[RU.ruin]);G.ruins=G.ruins||{};G.ruins[RU.ruin]=1;
-  const rw=R.reward,lines=[R.boss.bye];
+function bossBattle(){return ruinBattle([makeBoss(RU.ruin)],{boss:true});}
+// ボスを たおした ときの ほうび。はじめての ときだけ。行を 返す（遠征の 報告にも 使う）
+function bossRewards(id){
+  const R=RUINS[id],first=!(G.ruins&&G.ruins[id]);G.ruins=G.ruins||{};G.ruins[id]=1;
+  const rw=R.reward,lines=[];
   if(first){
     if(rw.seeds){G.seeds=G.seeds||{};rw.seeds.forEach(k=>G.seeds[k]=1);lines.push('種を 手に入れた：'+rw.seeds.map(k=>CROPS[k].name).join('・'));}
     if(rw.know){G.know=G.know||{};rw.know.forEach(k=>G.know[k]=1);lines.push('農作業の 知識：'+rw.know.map(k=>KNOW[k].n).join('・'));}
@@ -101,8 +104,12 @@ function ruinBossDown(){return new Promise(res=>{
     if(rw.dev&&rw.dev>(G.dev||0)){G.dev=rw.dev;lines.push('村が 発展した（'+G.dev+'）。店の 品物が ふえた。');}
     if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('みんなの スキル枠が '+rw.slots+'つに ふえた！');}
     if(rw.info&&!(G.info&&G.info[rw.info])){G.info=G.info||{};G.info[rw.info]=1;lines.push('とびらの 奥に 地図が あった。「'+RUINS[rw.info].n+'」の 場所が わかった。');}
-    if(rw.expedition){G.exOK=1;lines.push('村の みんなが「わたしたちも 遺跡を さがしに 行きたい」と 言いだした。村の 掲示板で 遠征を たのめるように なった。');}
+    if(rw.expedition&&!G.exOK){G.exOK=1;lines.push('村の みんなが「わたしたちも 遺跡を さがしに 行きたい」と 言いだした。村の 掲示板で 遠征を たのめるように なった。');}
   }
+  return lines;
+}
+function ruinBossDown(){return new Promise(res=>{
+  const lines=[RUINS[RU.ruin].boss.bye].concat(bossRewards(RU.ruin));
   save();
   (async()=>{for(const t of lines)await V2.talk(t);RU.busy=0;leaveRuin('clear');res();})();
 });}
@@ -111,6 +118,7 @@ function leaveRuin(why){
   const R=RUINS[RU.ruin];const got=RU.got,fl=RU.found||[],ru=RU.ruin,xp=RU.xp||0;RU=null;V2.fieldLeave();
   // 帰った ときに たおれていた 仲間は けが（2日 畑しごとが できない）。全滅なら 全員。最初の 遺跡だけは けがに しない
   const team=G.party.slice(),hurt=R.tut?[]:team.filter(m=>why==='lose'||m.hp<=0);
+  G.hero.out=1; // この 日は 畑を 見回れなかった
   healAll();for(const m of hurt){m.cond='hurt';m.rest=HURT_DAYS+1;} // その 夜の ぶんを ふくめる
   const story=shareStory(team,xp);
   goFarm();

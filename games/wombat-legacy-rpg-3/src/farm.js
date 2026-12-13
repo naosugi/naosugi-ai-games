@@ -182,6 +182,7 @@ function plant(p,key,silent){
 function rank(q){return q>=90?'S':q>=75?'A':q>=55?'B':'C';}
 // 村人に 収穫を たのんだ ときは VH が 入る（とりのこしが 出る・演出なし）
 let VH=null;
+const MIMAWARI=.4; // 見回りで 1日に 上がる できばえ（16日で 約6）
 function addBasket(key,n,r){if(VH&&key!=='green'){const lost=Math.round(n*VH.loss);VH.lost+=lost;n-=lost;VH.got.push([key,n]);}if(n<=0)return;const L=G.lots.find(l=>l.c===key&&l.r===r&&l.d===G.day);if(L)L.n+=n;else G.lots.push({c:key,r,n,d:G.day});}
 function basketTotal(){return G.lots.reduce((a,l)=>a+l.n,0);}
 
@@ -410,6 +411,9 @@ function endDay(){
     const c=CROPS[p.crop];
     p.m=clamp(p.m-ev0*c.water*(p.age<2?.7:1)*(facOf(p).mulch?.6:1)*(facOf(p).house&&!facOf(p).open?1.15:1),0,100);
     let hurt=0;
+    // 見回り：主人公が 家に いて 元気なら、毎日 畑を 見て 小さな 異変（乾き・虫・倒れ）に すぐ 手を 打てる。
+    // そのぶん できばえが 少しずつ 上がる（「足音が いちばんの 肥やし」）。遺跡に 出た 日・けがの 日は つかない
+    if(G.hero.cond!=='hurt'&&!G.hero.out)p.q=Math.min(100,p.q+MIMAWARI);
     if(p.m<20){p.stress=(p.stress||0)+1;hurt+=p.crop==='satsuma'?4:12;p.q-=p.crop==='satsuma'?1:4;if(p.m<8)hurt+=6;ev.push(lbl+'が しおれている（土が からから）');}
     if(p.m>90){p.wet++;if(p.wet>=2){hurt+=p.crop==='potato'?15:8;p.q-=3;ev.push(lbl+'の 根が 水で いたんできた');}}else p.wet=0;
     if(p.weeds>=2){hurt+=3;}
@@ -1029,7 +1033,7 @@ function facMenu(i){
       (!has&&k==='net'&&p.crop&&F.tall.includes(p.crop)?'<small class="png">いまの 作物（'+CROPS[p.crop].name+'）は 背が 高くて 使えない</small>':'')+
       (!has&&k==='tube'&&!G.well?'<small class="png">遺跡「ふるい 井戸」を 止めて、水路を つなぐと 使える</small>':'')+
       '<div class="lb">'+(has?'<button data-rm="'+k+'">はずす</button>'+(k==='house'?'<button data-vent>'+(f.open?'窓を しめる':'窓を あける')+'</button>':''):'<button data-buy="'+k+'"'+(G.gold<F.cost||bad?' disabled':'')+'>取りつける（'+F.cost+'）</button>')+'</div></div>';}
-  h+='<p style="font-size:12px;color:#7a6040">設備は 作物を 植えかえても のこる。はずすと お金は もどらない。</p><div class="row"><button data-n>とじる</button></div>';
+  h+=once('fac','<p style="font-size:12px;color:#7a6040">設備は 作物を 植えかえても のこる。はずすと お金は もどらない。</p>')+'<div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;
   m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const k=b.dataset.buy;if(G.gold<FAC[k].cost||(FAC[k].mat||0)>(G.mat||0))return;G.gold-=FAC[k].cost;G.mat=(G.mat||0)-(FAC[k].mat||0);f[k]=1;if(k==='house')f.open=G.temp+6>=30?1:0;save();refresh();say(FAC[k].n+'を 取りつけた。');sfx('stamp');m.close();facMenu(i);});
   m.bg.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const k=b.dataset.rm;f[k]=0;if(k==='house')f.open=0;save();refresh();m.close();facMenu(i);});
@@ -1077,10 +1081,12 @@ function seedMenu(i){
   m.bg.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const k=b.dataset.info;m.close();cropCard(k,{go:()=>doPlant(k),back:()=>seedMenu(i)});});
 }
 function morning(ev){
+  G.hero.out=0; // 新しい 日。遺跡から 帰った 夜の ぶんは もう すんだ
   sfx('morning');refresh();
   const s=SEASONS[season()];
   let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><p>天気：'+WX[G.wx].i+WX[G.wx].n+' '+G.temp+'℃　あした：'+WX[G.fc].i+WX[G.fc].n+' '+G.ftemp+'℃</p>';
   h+=ev.length?'<ul>'+ev.map(e=>'<li>'+e+'</li>').join('')+'</ul>':'<p>畑は しずかな 夜だった。</p>';
+  if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡に 出かけた 日や、けがで 休んだ 日は 見回れない。</p>');
   h+='<div class="row"><button data-y>畑へ</button></div>';
   const m=modal(h);m.q('[data-y]').onclick=()=>{m.close();if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
   say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
@@ -1096,7 +1102,7 @@ function basketMenu(){
     h+='<div class="mkr"><canvas width="20" height="20" data-ic="'+l.c+'"></canvas><div class="mkt"><b>'+CROPS[l.c].name+'</b>（'+l.r+'）×'+l.n+unitOf(l.c)+'<br><small class="'+(f.bad?'fb':f.good?'fg':'')+'">'+f.label+'</small>'+
       '<div class="lb"><button data-sell="'+ix+'">💰 売る</button><button data-eat="'+ix+'">🍽 食べる</button></div></div></div>';});h+='</div>';}
   const gs=G.today.groups||[];
-  h+='<p style="font-size:13px">きょう 食べた なかま：'+(gs.length?gs.join('・'):'まだ なし')+'<br><small style="color:#7a6040">ちがう なかまを 食べるほど、夜に バランス ボーナス。</small></p><p style="font-size:13px">たい肥：'+G.compost+'</p>';
+  h+='<p style="font-size:13px">きょう 食べた なかま：'+(gs.length?gs.join('・'):'まだ なし')+once('bal','<br><small style="color:#7a6040">ちがう なかまを 食べるほど、夜に バランス ボーナス。</small>')+'</p><p style="font-size:13px">たい肥：'+G.compost+'</p>';
   h+='<div class="row"><button data-mk>💰 相場表</button><button data-y>とじる</button></div>';
   const m=modal(h);m.bg.querySelectorAll('[data-ic]').forEach(c=>iconCanvas(c,c.dataset.ic));
   m.q('[data-y]').onclick=m.close;m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};

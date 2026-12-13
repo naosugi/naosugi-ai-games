@@ -88,7 +88,7 @@ async function endBattle(){
   disp=null;renderParty();const opt=B.opt||{};
   if(opt.replay){await talk(B.over==='win'?'かった！':B.over==='lose'?'まけて しまった…':'見返しを やめた。');const P=opt.party0;G=opt.g0;B=null;BA=null;mode="town";opt.done&&opt.done();return;}
   if(B.over==='win'||B.over==='fled'){
-    const rw=battleRewards(B);const xp=Math.max(B.over==='win'?1:0,Math.round(rw.exp*BATTLE_EXP));
+    const rw=battleRewards(B);rw.gold=Math.round(rw.gold*RUIN_GOLD);const xp=Math.max(B.over==='win'?1:0,Math.round(rw.exp*BATTLE_EXP));
     stopMusic();jingle('C5 E5 G5 C6 - G5 C6 - -',.1);BA.win=now;G.battles=(G.battles||0)+1;
     if(opt.boss){flashT=performance.now();shakeT=performance.now();banner('VICTORY!',B.enemies[0].name.replace(/ [A-E]$/,'')+'を 止めた','#ffd36b',2200);await sleep(900);}
     await talk('やっつけた！'+(rw.gold?'\n'+rw.gold+'ウォンを ひろった。':'')+(xp?'\nけいけんち '+xp+'（たおれていない 仲間に）':''));

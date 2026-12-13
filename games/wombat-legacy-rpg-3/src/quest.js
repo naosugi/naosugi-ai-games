@@ -1,3 +1,5 @@
+// 説明・注意は 最初の 1回だけ 出す。毎回 出ると 読まれなく なり、スマホでは 大事な 中身が 下に おしやられる
+function once(k,html){G.seen=G.seen||{};if(G.seen['once_'+k])return '';G.seen['once_'+k]=1;try{save();}catch(e){}return html;}
 // ---- オババ（どうぶつ陣取りの オババ）と、少しずつ 出てくる 目標 ----
 // オババの 絵：陣取りと 同じ 正面の ウォンバット・半目。見分けやすいように 頭の ずきん・白い まゆ・つえを たした
 function obabaSprite(pose){

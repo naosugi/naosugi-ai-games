@@ -20,14 +20,12 @@ function exDay(ex,team,r,live){
   const nB=known?1:Math.max(1,3+(tr.has('sekkachi')?1:0)-(tr.has('nonbiri')?1:0));
   const f=R.floors[Math.min(ex.fl,N-1)];
   let retreat=null;
-  for(let b=0;b<nB;b++){
-    if(!team.some(m=>m.hp>0))break;
-    const seed=Math.floor(r()*1e9),rr=rng(seed);
+  // 1回の 戦い（自動）。記録を ex に のこし、勝ったかを 返す
+  const fight=(en,seed,rr,boss)=>{
     const snap=team.map(cloneChar);
-    const en=rollGroup(f,rr).slice(0,3);
     const B=newBattle({party:team,inv:ex.inv},en);
     const dealt=team.map(()=>0),taken=team.map(()=>0),downs=[];const eDmg={};let cur=null,t=0;
-    while(!B.over&&t<40){
+    while(!B.over&&t<(boss?80:40)){
       const ev=battleTurn(B,team.map((m,i)=>m.hp>0?autoCmd(B,i):null),rr);t++;
       for(const e of ev){
         if(e.t==='act')cur={side:e.side,i:e.i};
@@ -36,15 +34,22 @@ function exDay(ex,team,r,live){
         else if(e.t==='die'&&e.side==='p')downs.push(e.i);
       }
     }
-    const won=B.over==='win'||B.over==='fled';
+    const won=boss?B.over==='win':B.over==='win'||B.over==='fled';
     if(B.over==='win')ex.xp=(ex.xp||0)+Math.round(battleRewards(B).exp*BATTLE_EXP); // 遠征で 行った みんなの 経験値（帰ったら 入る）
     team.forEach((m,i)=>{const S=ex.st[i];S.dealt+=dealt[i];S.taken+=taken[i];if(downs.includes(i))S.downs++;if(m.hp>0&&m.mp<4)S.mpOut++;});
     for(const k in eDmg){ex.eDmg[k]=(ex.eDmg[k]||0)+eDmg[k];}
     for(const e of en){const nm=e.name.replace(/ [A-D]$/,'');ex.eWeak[nm]=e.weak||[];ex.eLook[nm]=e.look;}
-    const maxSum=snap.reduce((a,m)=>a+derived(m).maxhp,0),score=taken.reduce((a,b)=>a+b,0)/maxSum+downs.length*.5+(won?0:3);
-    if(!ex.tough||score>ex.tough.score)ex.tough={seed,f,snap,score,names:en.map(e=>e.name)};
+    const maxSum=snap.reduce((a,m)=>a+derived(m).maxhp,0),score=taken.reduce((a,b)=>a+b,0)/maxSum+downs.length*.5+(won?0:3)+(boss?9:0); // ボス戦は かならず 見返しに のこす
+    if(!ex.tough||score>ex.tough.score)ex.tough={seed,f,snap,score,names:en.map(e=>e.name),boss:boss?ex.ruin:null};
     const mvp=dealt.indexOf(Math.max(...dealt));
-    day.ev.push({t:'battle',names:[...new Set(en.map(e=>e.name.replace(/ [A-D]$/,'')))],won,mvp,downs:downs.map(i=>team[i].name),look:en[0].look,hard:score>.6});
+    day.ev.push({t:boss?'boss':'battle',names:[...new Set(en.map(e=>e.name.replace(/ [A-D]$/,'')))],won,mvp,downs:downs.map(i=>team[i].name),look:en[0].look,hard:score>.6});
+    return won;
+  };
+  for(let b=0;b<nB;b++){
+    if(!team.some(m=>m.hp>0))break;
+    const seed=Math.floor(r()*1e9),rr=rng(seed);
+    const en=rollGroup(f,rr).slice(0,3);
+    const won=fight(en,seed,rr,false);
     if(!won){ex.end='lose';break;}
     const fr=team.map(m=>m.hp/derived(m).maxhp),nDown=team.filter(m=>m.hp<=0).length;
     if(policy==='careful'&&(nDown>0||Math.min(...fr)<.45)){retreat=team.find(m=>m.trait==='shincho');break;}
@@ -61,7 +66,12 @@ function exDay(ex,team,r,live){
       ex.fl++;if(ex.fl>ex.deep){ex.deep=ex.fl;day.ev.push({t:'deeper',fl:ex.fl});}
     }
     if(known)day.ev.push({t:'map'});
-    if(ex.fl>=N){ex.end='door';day.ev.push({t:'door'});}
+    if(ex.fl>=N){ex.end='door';day.ev.push({t:'door'});
+      // とびらの 前に 着いたら ボスにも いどむ（主人公が 行かなくても 遺跡を 進められるように）。しんちょうな 隊は 元気な ときだけ
+      const fr=team.map(m=>m.hp/derived(m).maxhp);
+      if(!(G.ruins&&G.ruins[ex.ruin])&&(policy!=='careful'||Math.min(...fr)>=.6)){
+        team.forEach(m=>m.tmpAtk=0);const seed=Math.floor(r()*1e9);
+        ex.end=fight([makeBoss(ex.ruin)],seed,rng(seed),true)?'boss':'lose';}}
   }
   if(!ex.end&&!retreat&&tr.has('monoshiri')&&r()<.15){ex.loot.mat++;day.ev.push({t:'find',got:'mat'});}
   if(retreat&&!ex.end){ex.end='retreat';day.ev.push({t:'retreat',who:retreat.name,trait:retreat.trait});}
@@ -105,7 +115,7 @@ function predictEx(ruin,ids,food,N){
     const team=ids.map(id=>cloneChar(vilOf(id)));team.forEach(fullHeal);
     const ex=newEx(ruin,ids,food),r=rng(1234+n*7919);
     while(!ex.end)exDay(ex,team,r,false);
-    if(ex.end==='door')res.door++;else if(ex.end==='lose')res.lose++;else res.retreat++;
+    if(ex.end==='door'||ex.end==='boss')res.door++;if(ex.end==='boss')res.boss=(res.boss||0)+1;else if(ex.end==='lose')res.lose++;else if(ex.end!=='door')res.retreat++;
     res.days+=ex.day;res.deep+=ex.deep;if(ex.deep>known)res.deeper++;ex.st.forEach((s,i)=>res.downs[i]+=s.downs);if(ex.foodOut)res.hungry++;
     for(const k in ex.eDmg)res.eDmg[k]=(res.eDmg[k]||0)+ex.eDmg[k];Object.assign(res.eWeak,ex.eWeak);
   }
@@ -138,14 +148,15 @@ function finishEx(ex,team){
     else{m.cond='ok';m.rest=0;fullHeal(m);}});
   G.mat=(G.mat||0)+ex.loot.mat;
   G.deep=G.deep||{};const before=G.deep[ex.ruin]||0;G.deep[ex.ruin]=Math.max(before,ex.deep);
-  if(ex.end==='door'){G.scout=G.scout||{};G.scout[ex.ruin]=1;}
+  if(ex.end==='door'||ex.end==='boss'){G.scout=G.scout||{};G.scout[ex.ruin]=1;}
+  const bossLines=ex.end==='boss'?bossRewards(ex.ruin):[];
   // 食べのこしは かごに もどす（傷んだ ものは たい肥）
   for(const l of ex.food){if(l.n<=0)continue;if(G.day-l.d>(SHELF[l.c]||1)){G.compost+=Math.max(1,Math.ceil(l.n/10));}else addLotBack(l);}
   const rep={id:ex.id,ruin:ex.ruin,ids:ex.ids,names:team.map(m=>m.name),traits:team.map(m=>m.trait),days:ex.days,end:ex.end,loot:ex.loot,st:ex.st,eDmg:ex.eDmg,eWeak:ex.eWeak,eLook:ex.eLook,tough:ex.tough,
     deep0:before,deep:ex.deep,start:ex.start,floors:RUINS[ex.ruin].floors.length,
     food:ex.food.map(l=>({c:l.c,left:l.n})),day:G.day,read:false,eq:team.map(m=>JSON.parse(JSON.stringify(m.eq))),slots:team.map(m=>m.slots.slice())};
-  rep.xp=ex.xp||0;G.reports=[rep].concat(G.reports||[]).slice(0,6);
-  return shareStory(team,ex.xp||0);
+  rep.xp=ex.xp||0;rep.boss=bossLines;G.reports=[rep].concat(G.reports||[]).slice(0,6);
+  return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(shareStory(team,ex.xp||0));
 }
 function addLotBack(l){const L=G.lots.find(x=>x.c===l.c&&x.r===l.r&&x.d===l.d);if(L)L.n+=l.n;else G.lots.push({c:l.c,r:l.r,n:l.n,d:l.d});}
 // 送り出す

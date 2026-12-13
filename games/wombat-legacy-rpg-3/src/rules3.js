@@ -7,6 +7,10 @@ const SND={on:true,a:null};try{SND.on=localStorage.getItem(SND_KEY)!=='0';}catch
 JOBS.farm={name:'',tier:1,cap:99,expK:1,mult:{hp:1,mp:1,atk:1,mag:1,spd:1}};
 
 // ---- レベル：1匹ずつ。経験値は おもに 食べた 作物から（戦闘の 経験値は 2の 1割）。レベルで 少し 強く なるが、強さの 中心は 装備 ----
+// 主人公は 遺跡に 通うより 畑に いる ほうが 得に なるように する（農業が この 作品の 中心）
+// ・お金は 作物を 売って かせぐ。遺跡の お金は 2の 2割
+const RUIN_GOLD=.2;
+// ・経験値も 作物（食べる）が 主。戦いは 2の 1割
 const BATTLE_EXP=.1;
 const expForLv=L=>Math.round(40*(L-1)*(L-1)+60*(L-1)); // その レベルに なるのに 必要な 合計
 function lvFromExp(x){let L=1;while(L<99&&expForLv(L+1)<=x)L++;return L;}
