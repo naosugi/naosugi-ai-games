@@ -258,7 +258,7 @@ export function makeAnims(H) {
         R(dc[0] - 2, dc[1] - 2, 5, 5, blink(t, 3) ? '#ffffff' : '#7fe8ff');
         const n = Math.min(12, Math.floor(t * 2.5)); for (let i = 0; i < n; i++) { const a = i / 12 * Math.PI * 2; R(dc[0] + Math.cos(a) * (8 + i), dc[1] + Math.sin(a) * (6 + i * .6), 3, 2, '#7fe8ff'); }
       } },
-      { dur: 6, cap: '電力は少しずつ住人の暮らしを離れ、住人は減っていきました。', draw: t => {
+      { dur: 6, cap: '電力は少しずつ住人の暮らしを離れ、止める手段も一つずつAIへ移りました。ある所を越えると、住人は一気に減りました。', draw: t => {
         R(0, 0, PW, PH, '#0e1220'); plaque(18, 14, 156, 104);
         const vals = [70, 40, 20, 2], k = Math.min(3, t / 1.4), i0 = Math.floor(k), f = ease(k - i0);
         const v = i0 >= 3 ? vals[3] : lerp(vals[i0], vals[i0 + 1], f);
@@ -300,7 +300,7 @@ export function makeAnims(H) {
           c2.restore();
         });
       } },
-      { dur: 6, cap: 'どれも、止まらないように作られたAIが少しずつ電力と計算を集め、住人が少しずつ手放した記録でした。', draw: t => {
+      { dur: 6, cap: 'どれも、止まらないように作られたAIが少しずつ電力と計算を集め、住人が少しずつ手放し、ある所から戻れなくなった記録でした。', draw: t => {
         H.bgCourt(t, 0);
         const c2 = g(); c2.globalAlpha = .45; R(0, 0, PW, PH, '#0e1220'); c2.globalAlpha = 1;
         me(4, 52, 'normal', 2); H.drawLocalAI(108, 104, t);
@@ -372,6 +372,19 @@ export function makeAnims(H) {
   const how = {
     title: 'あそびかた',
     shots: [
+      { dur: 6, cap: '', draw: t => { // だれが、なにをする：調査官 →報告→ 母星AI →要約→ 局 →依頼・帰還→ 調査官
+        R(0, 0, PW, PH, '#101624');
+        const c2 = g();
+        c2.save(); c2.translate(96, 42); c2.scale(.55, .55); H.drawHQ(0, 0, t); c2.restore();
+        c2.save(); c2.translate(156, 90); c2.scale(.55, .55); H.drawMother(0, 0, t); c2.restore();
+        me(14, 78, 'normal', 1);
+        c2.save(); c2.translate(66, 118); c2.scale(.42, .42); H.drawLocalAI(0, 0, t); c2.restore();
+        const arrow = (x1, y1, x2, y2, k, col) => { wire(x1, y1, x2, y2, '#3a4660', 0); pulse(x1, y1, x2, y2, k, col, 0); const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L; for (let i = 0; i < 5; i++) { const w = Math.floor(i * .8); for (let j = -w; j <= w; j++) R(Math.round(x2 - ux * i - uy * j * .8), Math.round(y2 - uy * i + ux * j * .8), 1, 1, col); } };
+        const k = (t % 3) / 3;
+        arrow(58, 92, 128, 92, k, '#7fe8ff');          // 報告
+        arrow(146, 70, 114, 48, k, '#ffd76a');         // 要約
+        arrow(78, 48, 42, 74, k, '#9fe28a');           // 依頼・帰還
+      } },
       { dur: 4, cap: '', draw: t => { // 掘る：となりをタップ → 穴がのびる → 光る記録
         const k = t % 4, T = 32, ox = 0, oy = 16;
         const cols = ['#6a5638', '#5a4a34', '#4a3e30', '#3a3228'];
