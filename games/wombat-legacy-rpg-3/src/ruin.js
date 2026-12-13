@@ -39,7 +39,7 @@ function startRuin(id,how){
   RU={ruin:id,fl:0,got:{gold:0,mat:0},leg:Object.assign({},(G.legacy||{})[id]||{}),found:[],dir:'right',trail:[],since:0,busy:0,fx:[],t0:performance.now()};
   if(how==='door')RU.fl=R.floors.length-1;
   if(how==='short')RU.fl=G.short[id];
-  healAll();V2.setF({f:R.floors[RU.fl]});V2.fieldEnter();V2.renderParty();
+  healAll();sceneFade();V2.setF({f:R.floors[RU.fl]});V2.fieldEnter();V2.renderParty();
   try{ensureAudio();playMusic('dungeon');}catch(e){}
   enterFloor(how==='door');
 }

@@ -236,6 +236,13 @@ body[data-scene=farm] #nav,body[data-scene=town] #nav{display:grid}
 .modal .row button{flex:1}
 .modal>.row:last-child{position:sticky;bottom:calc(-16px - var(--k-sab));margin:14px -16px calc(-16px - var(--k-sab));padding:12px 16px calc(14px + var(--k-sab));background:linear-gradient(rgba(255,250,240,0),var(--k-card) 26%)}
 .dim{color:var(--k-ink2);font-size:13px}
+/* 朝の 知らせ */
+.wxrow{display:flex;gap:8px;margin:-2px 0 8px}.wxrow span{flex:1;display:flex;align-items:center;gap:8px;background:var(--k-white);border:1.5px solid var(--k-line);border-radius:14px;padding:8px 10px;font-size:22px}
+.wxrow b{font-size:18px}.wxrow small{font-size:12px;color:var(--k-ink2);margin-left:auto}
+.evl{display:flex;flex-direction:column;gap:6px}
+.ev{display:flex;gap:8px;align-items:flex-start;background:var(--k-white);border:1.5px solid var(--k-line);border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.45}
+.ev i{font-style:normal;flex:none;width:22px;text-align:center}
+.ev.bad{background:var(--k-red-l);border-color:#f0b8ad}.ev.good{background:var(--k-pri-l);border-color:#b6dfc1}
 /* 一覧の 形の メニュー */
 .mlist{background:var(--k-white);border:1.5px solid var(--k-line);border-radius:16px;overflow:hidden;margin:10px 0}
 .modal .mitem,.mitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:none;border-radius:0;box-shadow:none;border-bottom:1px solid var(--k-line);padding:10px 14px;min-height:56px;color:var(--k-ink);text-decoration:none;font:inherit;font-weight:700;font-size:15px}
@@ -244,6 +251,17 @@ body[data-scene=farm] #nav,body[data-scene=town] #nav{display:grid}
 .mitem i{font-style:normal;width:36px;height:36px;border-radius:10px;background:var(--k-sunk);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
 .mitem span{display:flex;flex-direction:column;flex:1}.mitem small{font-size:12px;font-weight:600;color:var(--k-ink2)}
 .mitem::after{content:"›";font-size:22px;color:var(--k-ink3)}
+.mitem.lk{opacity:.55}
+.mitem .mface{width:44px;height:44px;image-rendering:pixelated;background:var(--k-pri-l);border-radius:12px;flex:none}
+.mitem b small{font-size:12px;color:var(--k-ink2)}
+.mhead{display:flex;gap:12px;align-items:flex-start;margin-right:40px}
+.mhead .mbig{width:84px;height:84px;image-rendering:pixelated;background:var(--k-pri-l);border-radius:18px;flex:none}
+.mhead h2 .mini{vertical-align:2px;margin-left:4px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--k-ink2);margin-top:6px}.stats b{color:var(--k-ink)}
+.sec{font-size:12px;font-weight:800;color:var(--k-ink2);letter-spacing:.08em;margin:14px 0 -4px}
+.vlist .vchip.on{border-color:var(--k-pri);background:var(--k-pri-l)}
+.vlist .vchip .vface{width:44px;height:44px;image-rendering:pixelated}
+.vlist .vchip em{position:absolute;top:4px;right:4px}.vlist .vchip{position:relative}
 /* カード（シートの 中の まとまり）*/
 .fc,.sd,.zk,.mkr,.talk,.tip,.seed{background:var(--k-white);border:1.5px solid var(--k-line);border-radius:14px}
 .fc{padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.5}
@@ -427,6 +445,13 @@ body[data-scene=town] #app #cmd{padding-bottom:calc(var(--k-nav) + var(--k-sab) 
 #app #cmd button.sub{background:transparent;border-color:transparent;box-shadow:none;color:var(--k-ink2);min-height:44px}
 #app #cmd .head{color:var(--k-ink2);font-size:12px;font-weight:800;letter-spacing:.08em;margin-top:4px}
 #app #pad{display:none!important}
+#app #cmd .cbadge{display:inline-block;margin-left:6px;background:var(--k-red);color:#fff;font-style:normal;font-size:11px;border-radius:9px;padding:0 7px;vertical-align:2px}
+#hot{position:absolute;inset:0;z-index:4;pointer-events:none}
+body:not([data-scene=town]) #hot{display:none}
+#hot button{position:absolute;transform:translate(-50%,-100%);max-width:44%;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;font:inherit;font-size:12px;font-weight:800;color:var(--k-ink);background:rgba(255,250,240,.95);border:none;border-radius:999px;padding:4px 10px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer;animation:hotin .4s both}
+#hot button::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:none;border-top-color:rgba(255,250,240,.95)}
+#hot button:active{transform:translate(-50%,-100%) scale(.94)}
+@keyframes hotin{from{opacity:0;transform:translate(-50%,-80%)}}
 #app #cmd .nmrow{background:var(--k-white);border-color:var(--k-line)}#app #cmd .nmrow input{background:var(--k-white);color:var(--k-ink);border-color:var(--k-line2)}
 
 /* ==== PC：絵を 左、操作を 右 ==== */
@@ -446,6 +471,7 @@ body[data-scene=town] #app #cmd{padding-bottom:calc(var(--k-nav) + var(--k-sab) 
   .modal>.row:last-child{bottom:-16px;margin-bottom:-16px;padding-bottom:14px}
   #stBox,#stBtns{max-width:640px}
 }
+.sfade{position:fixed;inset:0;z-index:44;background:#1c1610;pointer-events:none;animation:sfade .5s forwards}@keyframes sfade{0%{opacity:.9}100%{opacity:0}}
 .reduce *{animation:none!important}
 
 </style>
@@ -4212,27 +4238,54 @@ async function enterTown(arrive){
   if(arrive)await talks(arrive);
   townMenu();
 }
+// 村の コマンド：「遠征」「仲間」「くらし」に 分けて 並べる（IMPROVE.md V2）。畑へ もどるは 下の ナビ
+function setCmdGroups(groups){
+  const c=$('cmd');c.innerHTML='';cmdList=[];c.className='';let n=0;
+  for(const g of groups){const h=document.createElement('div');h.className='head';h.textContent=g.h;c.appendChild(h);
+    for(const it of g.items){const b=document.createElement('button');b.innerHTML=esc(it.label)+(it.badge?'<em class="cbadge">'+esc(it.badge)+'</em>':'')+(it.sub?'<small>'+esc(it.sub)+'</small>':'');
+      if(it.cls)b.className=it.cls;if(it.dis)b.disabled=true;b.style.animationDelay=Math.min(n++,10)*22+'ms';
+      b.onclick=()=>{if(b.disabled||inputBlocked())return;snd('tap');it.fn();};c.appendChild(b);if(!it.dis)cmdList.push(it);}}
+  c.scrollTop=0;
+}
+// 村の いまの ようす（遠征中・新しい 報告・けが）を 短く。何も なければ 村の ひとこと（IMPROVE.md V3）
+function townStatus(){
+  const L=[];
+  for(const e of G.exps||[])L.push('🗺 '+e.ids.map(id=>vilOf(id).name).join('・')+'が '+RUINS[e.ruin].n+'へ 遠征中（'+(e.day+1)+'日目）');
+  const ur=(G.reports||[]).filter(r=>!r.read).length;if(ur)L.push('📜 遠征の 報告が '+ur+'つ とどいている');
+  for(const v of G.vil||[])if(!v.away&&v.cond!=='ok')L.push((v.cond==='hurt'?'🩹 ':'💤 ')+v.name+'は '+(v.cond==='hurt'?'けが':'つかれ')+'で 休んでいる（あと'+v.rest+'日）');
+  if(!L.length)L.push(['村は のどかだ。','どこかで 鳥が ないている。','風が 草を ゆらしている。'][G.day%3]);
+  return L.slice(0,3).join('\n');
+}
 function townMenu(){
-  mode='town';advance=null;updateTop('ユーカリ村');renderParty();
-  const ur=(G.reports||[]).filter(r=>!r.read).length,ex=(G.exps||[]).length;
-  setMsg('【ユーカリ村】'+(ex?'\n'+G.exps.map(e=>e.ids.map(id=>vilOf(id).name).join('・')+'が '+RUINS[e.ruin].n+'へ 遠征中（'+(e.day+1)+'日目）').join('\n'):'')+(ur?'\n遠征の 報告が '+ur+'つ とどいている。':''));
-  const list=[
-    {label:'🌱 畑へ もどる',sub:'作物の 世話を する',fn:()=>globalThis.goFarm(),cls:'wide hi'},
-    {label:'📋 掲示板',sub:G.exOK?'村人に 遠征を たのむ':'まだ たのめない',fn:()=>globalThis.boardMenu()},
-    {label:'📜 報告'+(ur?'（新しい '+ur+'）':''),sub:(G.reports||[]).length?'遠征の 日記':'まだ ない',fn:()=>globalThis.reportList(),dis:!(G.reports||[]).length},
-    {label:'🏪 店',sub:'装備',fn:()=>globalThis.shopMenu()},
-    {label:'⚔ パーティ',sub:'えらぶ・装備・スキル',fn:()=>globalThis.teamMenu()},
-    {label:'🐾 村人',sub:'ようすを 見る',fn:()=>globalThis.villagerList()},
-    {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
-    {label:'🙋 畑を たのむ',sub:[G.ask?'水やり':'',G.askPick?'収穫':''].filter(Boolean).join('・')+(G.ask||G.askPick?'を たのんでいる':'たのんでいない'),fn:()=>globalThis.askMenu()},
-  ];
-  setCmds(list);
+  mode='town';advance=null;updateTop('ユーカリ村');renderParty();hotspots(true);
+  const ur=(G.reports||[]).filter(r=>!r.read).length;
+  setMsg(townStatus());
+  setCmdGroups([
+    {h:'遠征',items:[
+      {label:'📋 掲示板',sub:G.exOK?'遠征を たのむ':'まだ たのめない',fn:()=>globalThis.boardMenu()},
+      {label:'📜 報告',badge:ur?'新しい '+ur:'',sub:(G.reports||[]).length?'遠征の 日記を 読む':'まだ ない',fn:()=>globalThis.reportList(),dis:!(G.reports||[]).length}]},
+    {h:'仲間',items:[
+      {label:'⚔ パーティ',sub:'3匹・装備・スキル',fn:()=>globalThis.teamMenu()},
+      {label:'🐾 村人',sub:'ようすを 見る',fn:()=>globalThis.villagerList()}]},
+    {h:'くらし',items:[
+      {label:'🏪 店',sub:'装備を 買う',fn:()=>globalThis.shopMenu()},
+      {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
+      {label:'🙋 畑を たのむ',sub:[G.ask?'水やり':'',G.askPick?'収穫':''].filter(Boolean).join('・')+(G.ask||G.askPick?'を たのんでいる':'たのんでいない'),fn:()=>globalThis.askMenu(),cls:'wide'}]},
+  ]);
+}
+// 村の 絵の 上の 札：絵の 中の ものを おしても 開ける（IMPROVE.md V1）。位置は drawTown の 絵に あわせた 割合
+function hotspots(on){
+  let el=document.getElementById('hot');
+  if(!el){el=document.createElement('div');el.id='hot';$('screen').appendChild(el);
+    const H=[['📋 掲示板',80,42,()=>globalThis.boardMenu()],['🚪 遺跡',63,58,()=>globalThis.departMenu()],['🌱 畑',33,66,()=>globalThis.goFarm()],['👴 おじいちゃん',15,71,()=>globalThis.grandMenu()]];
+    for(const [t,x,y,fn] of H){const b=document.createElement('button');b.textContent=t;b.style.left=x+'%';b.style.top=y+'%';b.onclick=()=>{if(mode!=='town'||inputBlocked())return;snd('tap');fn();};el.appendChild(b);}}
+  el.hidden=!on;
 }
 // ---- 遺跡の 中：歩く 操作は しない（「進む」で 自動で 歩く）。地図は 歩く ようすを 見せる ための 絵 ----
 function tryMove(){}
 function drawField(){globalThis.drawRuin(ctx,now);}
 function drawMinimap(){}
-function fieldEnter(){mode='field';busy=false;showPad(false);document.body.classList.remove('farm');}
+function fieldEnter(){hotspots(false);mode='field';busy=false;showPad(false);document.body.classList.remove('farm');}
 function fieldLeave(){mode='town';F=null;}
 // ---- 戦闘：2の 戦闘を そのまま 使い、終わりだけ 3の きまりに（経験値は 少し・ウォン）----
 async function battleLoop(){
@@ -5266,7 +5319,9 @@ function refresh(){
     const rb=$('iChips').querySelector('[data-rec]');if(rb)rb.onclick=()=>recordMenu(sel);
     iconCanvas($('icon'),p.crop);
     if(G.hero.cond==='hurt'){acts.innerHTML='<p class="hurtnote">🩹 けがで 休んでいる（あと '+G.hero.rest+'日）。<br>畑しごとは 村で みんなに たのもう。</p>';}
-    else for(const a of actions(p)){const b=document.createElement('button');b.textContent=a.n;if(a.sub)b.className='sub';else if(a.hint)b.className='hint';
+    // いちばん 大事な 作業（とりどきの 収穫）は 緑、いま やると いい 作業は 黄色、抜くは 目立たせず 最後に（IMPROVE.md F2）
+    else for(const a of actions(p).sort((x,y)=>(x.k==='pull')-(y.k==='pull'))){const b=document.createElement('button');b.textContent=a.n;
+      if(a.sub)b.className='sub';else if(a.hint&&(a.k==='pick'||a.k==='dig'))b.className='go';else if(a.hint)b.className='hint';else if(a.k==='pull')b.className='qt';
       if(TIP_OF[a.k]){const q=document.createElement('i');q.className='q';q.textContent='？';q.onclick=e=>{e.stopPropagation();showTip(TIP_OF[a.k]);};b.appendChild(q);}
       b.disabled=busy()||!!night;b.onclick=()=>onAct(sel,a.k);acts.appendChild(b);}
   }
@@ -5374,10 +5429,15 @@ function morning(ev){
   G.hero.out=0; // 新しい 日。遺跡から 帰った 夜の ぶんは もう すんだ
   sfx('morning');refresh();
   const s=SEASONS[season()];
-  let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><p>天気：'+WX[G.wx].i+WX[G.wx].n+' '+G.temp+'℃　あした：'+WX[G.fc].i+WX[G.fc].n+' '+G.ftemp+'℃</p>';
-  h+=ev.length?'<ul>'+ev.map(e=>'<li>'+e+'</li>').join('')+'</ul>':'<p>畑は しずかな 夜だった。</p>';
+  let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><div class="wxrow"><span>'+WX[G.wx].i+'<b>'+G.temp+'℃</b><small>きょう '+WX[G.wx].n+'</small></span><span>'+WX[G.fc].i+'<b>'+G.ftemp+'℃</b><small>あした '+WX[G.fc].n+'</small></span></div>';
+  // 夜の 知らせは 大事な 順に、印を つけて 並べる（IMPROVE.md F6）
+  const K=[[/とりどき|とれる|大きさに|色づ|実が/,'🧺','good'],[/しおれ|いたん|枯れ|弱って|アブラムシ|割れ|緑に|育ちが わるい|暑すぎ|倒れ|たおれ|かたい|傷ん/,'⚠','bad'],[/遠征|もどった|報告/,'🗺','info'],[/経験値|レベル|Lv/,'⭐','info'],[/けが|つかれ|元気に/,'🩹','info']];
+  const tag=e=>{for(const [re,i,c] of K)if(re.test(e))return [i,c];return ['・',''];};
+  const ord=c=>c==='bad'?0:c==='good'?1:c==='info'?2:3;
+  const evs=ev.map(e=>[e,...tag(e)]).sort((a,b)=>ord(a[2])-ord(b[2]));
+  h+=evs.length?'<div class="evl">'+evs.map(([e,i,c])=>'<div class="ev '+c+'"><i>'+i+'</i><span>'+e+'</span></div>').join('')+'</div>':'<p>畑は しずかな 夜だった。</p>';
   if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡に 出かけた 日や、けがで 休んだ 日は 見回れない。</p>');
-  h+='<div class="row"><button data-y>畑へ</button></div>';
+  h+='<div class="row"><button data-y class="go">畑へ</button></div>';
   const m=modal(h);m.q('[data-y]').onclick=()=>{m.close();if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
   say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
 }
@@ -6192,7 +6252,7 @@ function startRuin(id,how){
   RU={ruin:id,fl:0,got:{gold:0,mat:0},leg:Object.assign({},(G.legacy||{})[id]||{}),found:[],dir:'right',trail:[],since:0,busy:0,fx:[],t0:performance.now()};
   if(how==='door')RU.fl=R.floors.length-1;
   if(how==='short')RU.fl=G.short[id];
-  healAll();V2.setF({f:R.floors[RU.fl]});V2.fieldEnter();V2.renderParty();
+  healAll();sceneFade();V2.setF({f:R.floors[RU.fl]});V2.fieldEnter();V2.renderParty();
   try{ensureAudio();playMusic('dungeon');}catch(e){}
   enterFloor(how==='door');
 }
@@ -6588,9 +6648,11 @@ const condJP=v=>v.away?'遠征中':v.cond==='hurt'?'けが（あと'+v.rest+'日
 const isHeal=k=>SKILLS[k]&&['heal','healall','revive'].includes(SKILLS[k].kind);
 
 // ---- 村の 画面は 2の 村（3匹が ならんで 待つ）。ここでは 村から ひらく メニューを 作る ----
-function goVillage(){if(busy()||night)return;joinVillagers();save();V2.enterTown();}
+// 場所を かえる ときは 一瞬 暗くして 切りかえる（IMPROVE.md U6）
+function sceneFade(){if(G&&G.reduce)return;const d=document.createElement('div');d.className='sfade';document.body.appendChild(d);setTimeout(()=>d.remove(),500);}
+function goVillage(){if(busy()||night)return;joinVillagers();save();sceneFade();V2.enterTown();}
 function villageMenu(){goVillage();}
-function goFarm(){V2.setMode('farm');document.body.classList.add('farm');try{playMusic('town');}catch(e){}refresh();}
+function goFarm(){if(!document.body.classList.contains('farm'))sceneFade();V2.setMode('farm');document.body.classList.add('farm');try{playMusic('town');}catch(e){}refresh();}
 function vlRefresh(){if(V2.getMode()==='town')V2.townMenu();}
 function vlSay(t){if(V2.getMode()==='town')V2.setMsg(t);}
 function faceIcon(c,v){if(!v)return;const s=wombatSprite(v.look,'front',{eye:v.cond==='ok'?undefined:'half'});const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,40,40);x.drawImage(s,0,0,s.width,Math.min(s.height,30),0,2,s.width,Math.min(s.height,30));}
@@ -6889,29 +6951,46 @@ function partySwap(id,back){
   m.bg.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{G.pids=G.pids.map(p=>p===b.dataset.sw?id:p);save();sfx('stamp');m.close();back();});
 }
 // ---- パーティ：主人公＋村人 2匹。装備と スキル ----
+// パーティ：まず 3匹の 札だけ。札を おすと その 1匹の 装備・スキル（IMPROVE.md V4）
+// 同じ 形の「かえる」ボタンを 何十も 並べると、どれが だれの ものか 分からなく なるため
+function faceOf(m){return m.vil?wombatSprite(m.look,'front',{eye:m.cond==='ok'?undefined:'half'}):sprite({},'front');}
+function faceHTML(m,cls){const s=faceOf(m);return '<img class="'+(cls||'mface')+'" src="'+s.toDataURL()+'" alt="">';}
 function teamMenu(){
   if(!(G.flags&&G.flags.joined)){obabaSay(['いっしょに 遺跡へ 行く 仲間は、まだ いない。'],'ヒント');return;}
-  G.owned=G.owned||{};const L=G.hero.lv;
-  let h='<h2>⚔ パーティ</h2>'+once('party','<p style="font-size:12px;color:var(--dimc,#7a6040);margin-top:-4px">主人公と 村人 2匹で 遺跡へ 行く。レベルは 1匹ずつ。家で 作物を 食べると、家に いる みんなが 強く なる。HP・MPの のびと とくいな ことも 1匹ずつ ちがう。</p>');
+  G.owned=G.owned||{};
   const mems=[G.hero].concat((G.pids||[]).map(vilOf).filter(Boolean));
-  mems.forEach((m,i)=>{const d=derived(m);const off=m.vil&&!canJoin(m);
-    h+='<div class="fc'+(off?' lk':'')+'"><div class="fct"><canvas width="40" height="40" class="fic" data-fc="'+m.id+'"></canvas><b>'+m.name+'</b>'+(m.hero?' <em class="tag">主人公</em>':' <em class="tag tr">'+TRAITS[m.trait].n+'</em>')+' <button class="mini" data-nm="'+m.id+'">✏️</button>'+(off?' <em class="tag ng">'+condJP(m)+'</em>':'')+'</div><small>HP '+d.maxhp+'・MP '+d.maxmp+'・こうげき '+d.atk+'・ぼうぎょ '+d.def+'・まりょく '+d.mag+'・すばやさ '+d.spd+'</small>'+
-      ['w','a','x'].map(s=>{const E=EQUIP[m.eq[s]];return '<div class="eqr"><span>'+SLOT_JP[s]+'</span><b>'+(E?E.n:'なし')+'</b><button data-eq="'+m.id+':'+s+'"'+(m.away?' disabled':'')+'>かえる</button></div>';}).join('')+
-      '<div class="eqr"><span>スキル '+m.slots.length+'/'+slotMax()+'</span><b>'+(m.slots.map(k=>SKILLS[k].name).join('・')||'なし')+'</b><button data-sk="'+m.id+'"'+(m.away?' disabled':'')+'>つける</button></div>'+
-      (m.vil?'<div class="lb"><button data-out="'+m.id+'">はずす</button></div>':'')+'</div>';});
-  if(mems.length<3)h+='<p style="font-size:13px">あと '+(3-mems.length)+'匹 さそえる：</p>';
-  const cand=(G.vil||[]).filter(v=>!(G.pids||[]).includes(v.id));
-  if(mems.length<3)h+='<div class="vg">'+cand.map(v=>'<button data-in="'+v.id+'"'+(canJoin(v)?'':' disabled')+'>'+v.name+'<br><small>'+TRAITS[v.trait].n+(canJoin(v)?'':'・'+condJP(v))+'</small></button>').join('')+'</div>';
-  if(mems.some(m=>m.vil&&!canJoin(m)))h+='<p class="png" style="font-size:12px">遠征中や けがの 村人は いっしょに 行けない。</p>';
-  h+='<div class="row"><button data-book>📕 スキルの 解放条件</button><button data-n>もどる</button></div>';
+  let h='<h2>⚔ パーティ</h2>'+once('party','<p class="dim" style="margin-top:-6px">主人公と 村人 2匹で 遺跡へ 行く。レベルは 1匹ずつ。家で 作物を 食べると、家に いる みんなが 強く なる。</p>');
+  h+='<div class="mlist">'+mems.map(m=>{const d=derived(m),off=m.vil&&!canJoin(m);
+    return '<button class="mitem mem'+(off?' lk':'')+'" data-mem="'+m.id+'">'+faceHTML(m)+'<span><b>'+m.name+' <small style="display:inline">Lv'+m.lv+'</small></b><small>'+(m.hero?'主人公':TRAITS[m.trait].n)+'・HP '+d.maxhp+'・MP '+d.maxmp+(off?'・<b class="png">'+condJP(m)+'</b>':'')+'</small><small>'+['w','a','x'].map(s=>EQUIP[m.eq[s]]?EQUIP[m.eq[s]].n:'').filter(Boolean).join('・')+(m.slots.length?' ／ '+m.slots.map(k=>SKILLS[k].name).join('・'):'')+'</small></span></button>';}).join('')+'</div>';
+  if(mems.some(m=>m.vil&&!canJoin(m)))h+='<p class="png" style="font-size:13px">遠征中や けがの 村人は いっしょに 行けない。入れかえよう。</p>';
+  h+='<div class="row"><button data-swap>👥 メンバーを かえる</button><button data-book>📕 スキルの 解放</button></div>';
   const m=modal(h);const byId=id=>id==='hero'?G.hero:vilOf(id);
-  m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};m.q('[data-book]').onclick=()=>{m.close();skillBook();};
-  m.bg.querySelectorAll('[data-fc]').forEach(c=>{const x=byId(c.dataset.fc);if(x.vil)faceIcon(c,x);else{const s=sprite({},'front');const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(s,0,0,s.width,Math.min(s.height,30),0,6,s.width,Math.min(s.height,30));}});
-  m.bg.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const [i,s]=b.dataset.eq.split(':');m.close();equipPick(byId(i),s,teamMenu);});
-  m.bg.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{m.close();skillPick(byId(b.dataset.sk),teamMenu);});
-  m.bg.querySelectorAll('[data-nm]').forEach(b=>b.onclick=()=>{const x=byId(b.dataset.nm);m.close();nameBox(x,x.name+'の 名前',()=>{save();vlRefresh();teamMenu();});});
-  m.bg.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{G.pids=G.pids.filter(x=>x!==b.dataset.out);save();m.close();teamMenu();});
-  m.bg.querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>{G.pids=(G.pids||[]).concat([b.dataset.in]).slice(0,2);sfx('stamp');save();m.close();teamMenu();});
+  m.bg.querySelectorAll('[data-mem]').forEach(b=>b.onclick=()=>{sfx('tap');m.close();memberSheet(byId(b.dataset.mem));});
+  m.q('[data-swap]').onclick=()=>{m.close();teamSwap();};m.q('[data-book]').onclick=()=>{m.close();skillBook();};
+}
+function memberSheet(x){
+  const d=derived(x);
+  let h='<div class="mhead">'+faceHTML(x,'mbig')+'<div><h2 style="margin:0">'+x.name+' <button class="mini" data-nm>✏️ 名前</button></h2><div class="dim">'+(x.hero?'主人公':TRAITS[x.trait].n+'・'+(TRAITS[x.trait].d||''))+'</div>'+
+    '<div class="stats"><span>Lv <b>'+x.lv+'</b></span><span>HP <b>'+d.maxhp+'</b></span><span>MP <b>'+d.maxmp+'</b></span><span>こうげき <b>'+d.atk+'</b></span><span>ぼうぎょ <b>'+d.def+'</b></span><span>まりょく <b>'+d.mag+'</b></span><span>すばやさ <b>'+d.spd+'</b></span></div></div></div>';
+  h+='<div class="sec">そうび</div><div class="mlist">'+['w','a','x'].map(s=>{const E=EQUIP[x.eq[s]];return '<button class="mitem" data-eq="'+s+'"'+(x.away?' disabled':'')+'><i>'+({w:'🗡',a:'👕',x:'💍'})[s]+'</i><span>'+(E?E.n:'なし')+'<small>'+SLOT_JP[s]+'</small></span></button>';}).join('')+'</div>';
+  h+='<div class="sec">スキル（'+x.slots.length+'/'+slotMax()+'）</div><div class="mlist"><button class="mitem" data-sk'+(x.away?' disabled':'')+'><i>✨</i><span>'+(x.slots.map(k=>SKILLS[k].name).join('・')||'なし')+'<small>つけかえる</small></span></button></div>';
+  h+='<div class="row">'+(x.vil&&(G.pids||[]).includes(x.id)?'<button class="qt" data-out>パーティから はずす</button>':'')+'<button data-n>もどる</button></div>';
+  const m=modal(h);
+  m.q('[data-n]').onclick=()=>{m.close();teamMenu();};
+  m.q('[data-nm]').onclick=()=>{m.close();nameBox(x,x.name+'の 名前',()=>{save();vlRefresh();memberSheet(x);});};
+  m.bg.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{m.close();equipPick(x,b.dataset.eq,()=>memberSheet(x));});
+  m.q('[data-sk]').onclick=()=>{m.close();skillPick(x,()=>memberSheet(x));};
+  const out=m.q('[data-out]');if(out)out.onclick=()=>{G.pids=G.pids.filter(v=>v!==x.id);save();m.close();teamMenu();};
+}
+function teamSwap(){
+  const mems=(G.pids||[]).map(vilOf).filter(Boolean);
+  let h='<h2>👥 いっしょに 行く 2匹</h2><p class="dim" style="margin-top:-6px">おして えらぶ・はずす（2匹まで）</p><div class="vlist">'+(G.vil||[]).map(v=>{const on=(G.pids||[]).includes(v.id),ok=canJoin(v);
+    return '<button class="vchip'+(on?' on':'')+(ok?'':' away')+'" data-v="'+v.id+'"'+(ok||on?'':' disabled')+'>'+faceHTML(v,'vface')+v.name+'<small>'+TRAITS[v.trait].n+(ok?'':'・'+condJP(v))+'</small>'+(on?'<em class="tag">⚔</em>':'')+'</button>';}).join('')+'</div>';
+  h+='<div class="row"><button data-n class="go">きめた</button></div>';
+  const m=modal(h);
+  m.q('[data-n]').onclick=()=>{m.close();vlRefresh();teamMenu();};
+  m.bg.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const id=b.dataset.v;let P=(G.pids||[]).slice();
+    if(P.includes(id))P=P.filter(x=>x!==id);else{if(P.length>=2)P.shift();P.push(id);}G.pids=P;sfx('stamp');save();m.close();teamSwap();});
 }
 function equipPick(mem,s,back){
   const cur=mem.eq[s];

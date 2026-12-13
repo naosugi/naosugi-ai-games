@@ -50,27 +50,54 @@ async function enterTown(arrive){
   if(arrive)await talks(arrive);
   townMenu();
 }
+// 村の コマンド：「遠征」「仲間」「くらし」に 分けて 並べる（IMPROVE.md V2）。畑へ もどるは 下の ナビ
+function setCmdGroups(groups){
+  const c=$('cmd');c.innerHTML='';cmdList=[];c.className='';let n=0;
+  for(const g of groups){const h=document.createElement('div');h.className='head';h.textContent=g.h;c.appendChild(h);
+    for(const it of g.items){const b=document.createElement('button');b.innerHTML=esc(it.label)+(it.badge?'<em class="cbadge">'+esc(it.badge)+'</em>':'')+(it.sub?'<small>'+esc(it.sub)+'</small>':'');
+      if(it.cls)b.className=it.cls;if(it.dis)b.disabled=true;b.style.animationDelay=Math.min(n++,10)*22+'ms';
+      b.onclick=()=>{if(b.disabled||inputBlocked())return;snd('tap');it.fn();};c.appendChild(b);if(!it.dis)cmdList.push(it);}}
+  c.scrollTop=0;
+}
+// 村の いまの ようす（遠征中・新しい 報告・けが）を 短く。何も なければ 村の ひとこと（IMPROVE.md V3）
+function townStatus(){
+  const L=[];
+  for(const e of G.exps||[])L.push('🗺 '+e.ids.map(id=>vilOf(id).name).join('・')+'が '+RUINS[e.ruin].n+'へ 遠征中（'+(e.day+1)+'日目）');
+  const ur=(G.reports||[]).filter(r=>!r.read).length;if(ur)L.push('📜 遠征の 報告が '+ur+'つ とどいている');
+  for(const v of G.vil||[])if(!v.away&&v.cond!=='ok')L.push((v.cond==='hurt'?'🩹 ':'💤 ')+v.name+'は '+(v.cond==='hurt'?'けが':'つかれ')+'で 休んでいる（あと'+v.rest+'日）');
+  if(!L.length)L.push(['村は のどかだ。','どこかで 鳥が ないている。','風が 草を ゆらしている。'][G.day%3]);
+  return L.slice(0,3).join('\n');
+}
 function townMenu(){
-  mode='town';advance=null;updateTop('ユーカリ村');renderParty();
-  const ur=(G.reports||[]).filter(r=>!r.read).length,ex=(G.exps||[]).length;
-  setMsg('【ユーカリ村】'+(ex?'\n'+G.exps.map(e=>e.ids.map(id=>vilOf(id).name).join('・')+'が '+RUINS[e.ruin].n+'へ 遠征中（'+(e.day+1)+'日目）').join('\n'):'')+(ur?'\n遠征の 報告が '+ur+'つ とどいている。':''));
-  const list=[
-    {label:'🌱 畑へ もどる',sub:'作物の 世話を する',fn:()=>globalThis.goFarm(),cls:'wide hi'},
-    {label:'📋 掲示板',sub:G.exOK?'村人に 遠征を たのむ':'まだ たのめない',fn:()=>globalThis.boardMenu()},
-    {label:'📜 報告'+(ur?'（新しい '+ur+'）':''),sub:(G.reports||[]).length?'遠征の 日記':'まだ ない',fn:()=>globalThis.reportList(),dis:!(G.reports||[]).length},
-    {label:'🏪 店',sub:'装備',fn:()=>globalThis.shopMenu()},
-    {label:'⚔ パーティ',sub:'えらぶ・装備・スキル',fn:()=>globalThis.teamMenu()},
-    {label:'🐾 村人',sub:'ようすを 見る',fn:()=>globalThis.villagerList()},
-    {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
-    {label:'🙋 畑を たのむ',sub:[G.ask?'水やり':'',G.askPick?'収穫':''].filter(Boolean).join('・')+(G.ask||G.askPick?'を たのんでいる':'たのんでいない'),fn:()=>globalThis.askMenu()},
-  ];
-  setCmds(list);
+  mode='town';advance=null;updateTop('ユーカリ村');renderParty();hotspots(true);
+  const ur=(G.reports||[]).filter(r=>!r.read).length;
+  setMsg(townStatus());
+  setCmdGroups([
+    {h:'遠征',items:[
+      {label:'📋 掲示板',sub:G.exOK?'遠征を たのむ':'まだ たのめない',fn:()=>globalThis.boardMenu()},
+      {label:'📜 報告',badge:ur?'新しい '+ur:'',sub:(G.reports||[]).length?'遠征の 日記を 読む':'まだ ない',fn:()=>globalThis.reportList(),dis:!(G.reports||[]).length}]},
+    {h:'仲間',items:[
+      {label:'⚔ パーティ',sub:'3匹・装備・スキル',fn:()=>globalThis.teamMenu()},
+      {label:'🐾 村人',sub:'ようすを 見る',fn:()=>globalThis.villagerList()}]},
+    {h:'くらし',items:[
+      {label:'🏪 店',sub:'装備を 買う',fn:()=>globalThis.shopMenu()},
+      {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
+      {label:'🙋 畑を たのむ',sub:[G.ask?'水やり':'',G.askPick?'収穫':''].filter(Boolean).join('・')+(G.ask||G.askPick?'を たのんでいる':'たのんでいない'),fn:()=>globalThis.askMenu(),cls:'wide'}]},
+  ]);
+}
+// 村の 絵の 上の 札：絵の 中の ものを おしても 開ける（IMPROVE.md V1）。位置は drawTown の 絵に あわせた 割合
+function hotspots(on){
+  let el=document.getElementById('hot');
+  if(!el){el=document.createElement('div');el.id='hot';$('screen').appendChild(el);
+    const H=[['📋 掲示板',80,42,()=>globalThis.boardMenu()],['🚪 遺跡',63,58,()=>globalThis.departMenu()],['🌱 畑',33,66,()=>globalThis.goFarm()],['👴 おじいちゃん',15,71,()=>globalThis.grandMenu()]];
+    for(const [t,x,y,fn] of H){const b=document.createElement('button');b.textContent=t;b.style.left=x+'%';b.style.top=y+'%';b.onclick=()=>{if(mode!=='town'||inputBlocked())return;snd('tap');fn();};el.appendChild(b);}}
+  el.hidden=!on;
 }
 // ---- 遺跡の 中：歩く 操作は しない（「進む」で 自動で 歩く）。地図は 歩く ようすを 見せる ための 絵 ----
 function tryMove(){}
 function drawField(){globalThis.drawRuin(ctx,now);}
 function drawMinimap(){}
-function fieldEnter(){mode='field';busy=false;showPad(false);document.body.classList.remove('farm');}
+function fieldEnter(){hotspots(false);mode='field';busy=false;showPad(false);document.body.classList.remove('farm');}
 function fieldLeave(){mode='town';F=null;}
 // ---- 戦闘：2の 戦闘を そのまま 使い、終わりだけ 3の きまりに（経験値は 少し・ウォン）----
 async function battleLoop(){

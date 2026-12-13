@@ -983,7 +983,9 @@ function refresh(){
     const rb=$('iChips').querySelector('[data-rec]');if(rb)rb.onclick=()=>recordMenu(sel);
     iconCanvas($('icon'),p.crop);
     if(G.hero.cond==='hurt'){acts.innerHTML='<p class="hurtnote">🩹 けがで 休んでいる（あと '+G.hero.rest+'日）。<br>畑しごとは 村で みんなに たのもう。</p>';}
-    else for(const a of actions(p)){const b=document.createElement('button');b.textContent=a.n;if(a.sub)b.className='sub';else if(a.hint)b.className='hint';
+    // いちばん 大事な 作業（とりどきの 収穫）は 緑、いま やると いい 作業は 黄色、抜くは 目立たせず 最後に（IMPROVE.md F2）
+    else for(const a of actions(p).sort((x,y)=>(x.k==='pull')-(y.k==='pull'))){const b=document.createElement('button');b.textContent=a.n;
+      if(a.sub)b.className='sub';else if(a.hint&&(a.k==='pick'||a.k==='dig'))b.className='go';else if(a.hint)b.className='hint';else if(a.k==='pull')b.className='qt';
       if(TIP_OF[a.k]){const q=document.createElement('i');q.className='q';q.textContent='？';q.onclick=e=>{e.stopPropagation();showTip(TIP_OF[a.k]);};b.appendChild(q);}
       b.disabled=busy()||!!night;b.onclick=()=>onAct(sel,a.k);acts.appendChild(b);}
   }
@@ -1091,10 +1093,15 @@ function morning(ev){
   G.hero.out=0; // 新しい 日。遺跡から 帰った 夜の ぶんは もう すんだ
   sfx('morning');refresh();
   const s=SEASONS[season()];
-  let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><p>天気：'+WX[G.wx].i+WX[G.wx].n+' '+G.temp+'℃　あした：'+WX[G.fc].i+WX[G.fc].n+' '+G.ftemp+'℃</p>';
-  h+=ev.length?'<ul>'+ev.map(e=>'<li>'+e+'</li>').join('')+'</ul>':'<p>畑は しずかな 夜だった。</p>';
+  let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><div class="wxrow"><span>'+WX[G.wx].i+'<b>'+G.temp+'℃</b><small>きょう '+WX[G.wx].n+'</small></span><span>'+WX[G.fc].i+'<b>'+G.ftemp+'℃</b><small>あした '+WX[G.fc].n+'</small></span></div>';
+  // 夜の 知らせは 大事な 順に、印を つけて 並べる（IMPROVE.md F6）
+  const K=[[/とりどき|とれる|大きさに|色づ|実が/,'🧺','good'],[/しおれ|いたん|枯れ|弱って|アブラムシ|割れ|緑に|育ちが わるい|暑すぎ|倒れ|たおれ|かたい|傷ん/,'⚠','bad'],[/遠征|もどった|報告/,'🗺','info'],[/経験値|レベル|Lv/,'⭐','info'],[/けが|つかれ|元気に/,'🩹','info']];
+  const tag=e=>{for(const [re,i,c] of K)if(re.test(e))return [i,c];return ['・',''];};
+  const ord=c=>c==='bad'?0:c==='good'?1:c==='info'?2:3;
+  const evs=ev.map(e=>[e,...tag(e)]).sort((a,b)=>ord(a[2])-ord(b[2]));
+  h+=evs.length?'<div class="evl">'+evs.map(([e,i,c])=>'<div class="ev '+c+'"><i>'+i+'</i><span>'+e+'</span></div>').join('')+'</div>':'<p>畑は しずかな 夜だった。</p>';
   if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡に 出かけた 日や、けがで 休んだ 日は 見回れない。</p>');
-  h+='<div class="row"><button data-y>畑へ</button></div>';
+  h+='<div class="row"><button data-y class="go">畑へ</button></div>';
   const m=modal(h);m.q('[data-y]').onclick=()=>{m.close();if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
   say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
 }
