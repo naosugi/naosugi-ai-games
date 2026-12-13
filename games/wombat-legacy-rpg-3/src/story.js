@@ -94,7 +94,7 @@ function prologue(done){
     if(s.cook==='eat'){ST.step='eat';btn('食べる',b=>{b.disabled=true;A.hero.pose={eye:'happy'};A.ob.pose={eye:'happy'};sfx('pick');setTimeout(next,700);},'go');return;}
     if(s.lvl){ST.step='';const before=firstMeal();
       ST.glow=performance.now();sfx('fanfare');
-      const lv=document.createElement('div');lv.className='lvup';lv.innerHTML='<b>LEVEL UP!</b><span>Lv'+before+' → Lv'+G.hero.lv+'</span><span style="display:block;margin-top:4px">わざを おぼえた</span><span style="display:block;font-size:15px;font-weight:bold;color:#fff6a0">'+FIRST_SKILLS.map(k=>SKILLS[k].name).join('・')+'</span>';document.body.appendChild(lv);
+      const lv=document.createElement('div');lv.className='lvup';lv.innerHTML='<b>LEVEL UP!</b><span>Lv'+before+' → Lv'+G.hero.lv+'</span><span style="display:block;margin-top:4px">わざを おぼえた</span><span style="display:block;font-size:15px;font-weight:bold;color:#24733f">'+FIRST_SKILLS.map(k=>SKILLS[k].name).join('・')+'</span>';document.body.appendChild(lv);
       setTimeout(()=>{lv.remove();next();},2400);return;}
     if(s.hole){ST.hole=performance.now();ST.pots=[];ST.step='';sfx('dig');}
     if(s.title){el.classList.add('out');setTimeout(()=>{el.remove();titleCall(done);},500);return;}

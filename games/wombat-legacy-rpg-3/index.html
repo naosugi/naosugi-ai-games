@@ -316,7 +316,7 @@ body[data-scene=farm] #nav,body[data-scene=town] #nav{display:grid}
 .fic{width:28px;height:28px;image-rendering:pixelated;vertical-align:middle}
 .meter{height:10px;background:var(--k-sunk);border-radius:5px;overflow:hidden;display:flex;margin:6px 0}.meter i{display:block;height:100%}
 .fr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--k-line)}.fr span{flex:1;font-size:14px;line-height:1.35}.fr small{font-size:12px;color:var(--k-ink2)}
-.tip{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;margin:6px 0;flex-wrap:wrap}.tip span{flex:1;font-size:14px;line-height:1.45}
+.tip{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;margin:6px 0;flex-wrap:wrap}.tip>span{flex:none;font-size:18px;line-height:1.3}.tip>p{flex:1 1 70%;margin:0;font-size:14px;line-height:1.5}.modal .tip>button{margin-left:auto;min-height:36px;font-size:13px}
 .diary{background:#fffdf4;border:1.5px solid var(--k-line);border-radius:12px;padding:10px;color:var(--k-ink);background-image:repeating-linear-gradient(transparent 0 23px,#efe6d0 23px 24px)}
 .dhd{display:flex;justify-content:space-between;font-size:14px;color:#7a4a28;margin-bottom:6px}.diary canvas{width:100%;image-rendering:pixelated;border-radius:10px}
 .dtx p{margin:6px 0;font-size:15px;line-height:1.65}.dtx i{color:#5a4a8a}.dsg{text-align:right;font-size:13px;color:var(--k-ink2)}
@@ -386,6 +386,7 @@ body[data-scene=farm] .obb,body[data-scene=town] .obb{bottom:calc(var(--k-nav) +
 /* ==== トップページ ==== */
 #title{position:fixed;inset:0;z-index:40;background:#110d16;color:#f4eee0;display:flex;flex-direction:column;overflow:hidden}
 #title.out{animation:tout .4s forwards}
+#title.tcall .ttop,#title.tcall .tver{visibility:hidden}
 #title.shake .tsc{animation:tshk .35s}@keyframes tshk{20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,-1px)}}
 .tsc{position:absolute;inset:0;overflow:hidden;background:#000}
 .tsc canvas.tbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
@@ -443,6 +444,8 @@ body[data-scene=town] #app #cmd{padding-bottom:calc(var(--k-nav) + var(--k-sab) 
 #app #cmd button.hi{background:var(--k-pri);border-color:var(--k-pri-d);box-shadow:0 3px 0 var(--k-pri-d);color:#fff}
 #app #cmd button.hi small{color:rgba(255,255,255,.85)}
 #app #cmd button.sub{background:transparent;border-color:transparent;box-shadow:none;color:var(--k-ink2);min-height:44px}
+body[data-scene=battle] #app #cmd button:not(.sub){min-height:64px;font-size:16px}
+body[data-scene=ruin] #app #cmd button.hi{min-height:64px;font-size:17px}
 #app #cmd .head{color:var(--k-ink2);font-size:12px;font-weight:800;letter-spacing:.08em;margin-top:4px}
 #app #pad{display:none!important}
 #app #cmd .cbadge{display:inline-block;margin-left:6px;background:var(--k-red);color:#fff;font-style:normal;font-size:11px;border-radius:9px;padding:0 7px;vertical-align:2px}
@@ -486,11 +489,15 @@ body:not([data-scene=town]) #hot{display:none}
   #app #screen{grid-column:1;grid-row:1/span 4;width:100%;height:100%;aspect-ratio:auto}
   #app #cv{object-fit:contain}
   #app #msg,#app #party,#app #cmd,#rbar{grid-column:2}
-  #app #top{grid-column:1}
+  #app #top{grid-column:1;right:400px}
   .modalbg{align-items:center}
   .modal{border-radius:22px;max-width:560px;max-height:84dvh}
   .modal>.row:last-child{bottom:-16px;margin-bottom:-16px;padding-bottom:14px}
   #stBox,#stBtns{max-width:640px}
+}
+/* よこ長の 画面：序章の 絵で 画面を おおう（上下が 少し 切れる）*/
+@media (min-aspect-ratio:4/3){
+  #stCv{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
 }
 .sfade{position:fixed;inset:0;z-index:44;background:#1c1610;pointer-events:none;animation:sfade .5s forwards}@keyframes sfade{0%{opacity:.9}100%{opacity:0}}
 .reduce *{animation:none!important}
@@ -3782,7 +3789,7 @@ function inputPhase(){return new Promise(res=>{
       {label:'✨ とくぎ',sub:'MPを 使う わざ',fn:()=>skillMenu(i)},
       {label:'🛡 ぼうぎょ',sub:'うける ダメージ 半分',fn:()=>choose({k:'defend'})},
       {label:'🤖 おまかせ',sub:k===0?'みんな 自動で うごく':'のこりを 自動で',fn:auto,cls:'hi'},
-      {label:'🏃 にげる',cls:'wide sub',sub:B.boss?'ぬしからは にげられない':B.opt.raid?'討伐から にげられない':'たたかいを やめる',dis:B.boss||!!B.opt.raid,fn:()=>{clearPick();const c=[];c[order[0]]={k:'run'};res(c);}},
+      {label:'🏃 にげる',cls:'wide sub',sub:B.boss?'ボスからは にげられない':B.opt.raid?'討伐から にげられない':'たたかいを やめる',dis:B.boss||!!B.opt.raid,fn:()=>{clearPick();const c=[];c[order[0]]={k:'run'};res(c);}},
       ...(k>0?[{label:'← 前の仲間に もどる',fn:back,cls:'wide sub'}]:[]),
     ]);
   };
@@ -4083,7 +4090,7 @@ async function bossIntro(f){const L=BOSS_LINE[f];if(!L)return;stopMusic();
 function bossPlate(){
   if(!(B.boss||(B.opt&&B.opt.guard)))return;const i=B.enemies.findIndex(e=>e.boss||e.guardian);if(i<0)return;const e=B.enemies[i],a=BA.e[i];
   const r=Math.max(0,((a&&a.show!=null)?a.show:e.hp)/e.max);
-  rect(3,3,118,12,'rgba(0,0,0,.62)');ctx.font='bold 7px sans-serif';ctx.fillStyle=e.guardian?'#d8a8ff':'#ff8a6a';ctx.fillText((e.guardian?'番人 ':'ぬし ')+e.name.replace(/ [A-E]$/,''),6,10);
+  rect(3,3,118,12,'rgba(0,0,0,.62)');ctx.font='bold 7px sans-serif';ctx.fillStyle=e.guardian?'#d8a8ff':'#ff8a6a';ctx.fillText((e.guardian?'':'BOSS ')+e.name.replace(/ [A-E]$/,''),6,10);
   rect(6,12,112,2,'#3a2a2a');rect(6,12,Math.round(112*r),2,r<.3?'#ff5a5a':r<.6?'#e8d05a':'#78e070');
 }
 // ---------- 職業の 進み具合（表） ----------
@@ -5452,7 +5459,7 @@ function morning(ev){
   const s=SEASONS[season()];
   let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><div class="wxrow"><span>'+WX[G.wx].i+'<b>'+G.temp+'℃</b><small>きょう '+WX[G.wx].n+'</small></span><span>'+WX[G.fc].i+'<b>'+G.ftemp+'℃</b><small>あした '+WX[G.fc].n+'</small></span></div>';
   // 夜の 知らせは 大事な 順に、印を つけて 並べる（IMPROVE.md F6）
-  const K=[[/とりどき|とれる|大きさに|色づ|実が/,'🧺','good'],[/しおれ|いたん|枯れ|弱って|アブラムシ|割れ|緑に|育ちが わるい|暑すぎ|倒れ|たおれ|かたい|傷ん/,'⚠','bad'],[/遠征|もどった|報告/,'🗺','info'],[/経験値|レベル|Lv/,'⭐','info'],[/けが|つかれ|元気に/,'🩹','info']];
+  const K=[[/とりどき|とれる|大きさに|色づ|実が/,'🧺','good'],[/しおれ|いたん|枯れ|弱って|アブラムシ|割れ|緑に|育ちが わるい|暑すぎ|寒くて|止まって|霜|倒れ|たおれ|かたい|傷ん|きょうまで/,'⚠','bad'],[/遠征|もどった|報告/,'🗺','info'],[/経験値|レベル|Lv/,'⭐','info'],[/けが|つかれ|元気に/,'🩹','info']];
   const tag=e=>{for(const [re,i,c] of K)if(re.test(e))return [i,c];return ['・',''];};
   const ord=c=>c==='bad'?0:c==='good'?1:c==='info'?2:3;
   const evs=ev.map(e=>[e,...tag(e)]).sort((a,b)=>ord(a[2])-ord(b[2]));
@@ -6228,10 +6235,10 @@ const RUINS={
       bye:'そうじロボットは 止まった。うしろの たなに、小さな ふくろが ひとつ。中には 赤くて まるい 種。\n『はつか（20日）で とれる。まずは これから』 ― ふくろの 書きつけ'},
     reward:{seeds:['radish'],info:'r1'}},
   r1:{n:'たねの ほかんこ',ch:1,days:1,floors:[2,3,3],sz:[4,3],ts:5,col:['#4a5868','#7a8a98','#9ab0c0'],
-    boss:{n:'ほかんこの ばんにん',kind:'guard',f:4,size:'mid',weak:['fire'],
+    boss:{n:'ほかんこの 見はりロボット',kind:'guard',f:4,size:'mid',weak:['fire'],
       moves:[{n:'つめたい いき',k:'all',pow:.55,w:2},{n:'アームで なぐる',k:'atk',pow:1.2,w:3},{n:'とびらを しめる',k:'eguard',w:1}],
       hello:'「…シンニュウシャ ヲ カクニン。タネ ヲ マモレ。」',
-      bye:'ばんにんは 止まった。奥の とびらが ひらき、冷たい 空気の 中に 小さな ふくろが ならんでいる。\n『種を まもれ。いつか、だれかが 来るまで』 ― かべの 記録'},
+      bye:'見はりロボットは 止まった。奥の とびらが ひらき、冷たい 空気の 中に 小さな ふくろが ならんでいる。\n『種を まもれ。いつか、だれかが 来るまで』 ― かべの 記録'},
     reward:{seeds:['tomato','cucumber'],know:['stake'],dev:1,slots:3,info:'r2',expedition:1}},
   w1:{n:'ふるい 井戸',ch:1,days:1,floors:[2,3],sz:[4,3],ts:6,col:['#3a5a5a','#5a8a88','#8ac0c0'],
     boss:{n:'ポンプの ロボット',kind:'pump',f:5,size:'mid',weak:['thunder'],
@@ -7520,7 +7527,7 @@ function prologue(done){
     if(s.cook==='eat'){ST.step='eat';btn('食べる',b=>{b.disabled=true;A.hero.pose={eye:'happy'};A.ob.pose={eye:'happy'};sfx('pick');setTimeout(next,700);},'go');return;}
     if(s.lvl){ST.step='';const before=firstMeal();
       ST.glow=performance.now();sfx('fanfare');
-      const lv=document.createElement('div');lv.className='lvup';lv.innerHTML='<b>LEVEL UP!</b><span>Lv'+before+' → Lv'+G.hero.lv+'</span><span style="display:block;margin-top:4px">わざを おぼえた</span><span style="display:block;font-size:15px;font-weight:bold;color:#fff6a0">'+FIRST_SKILLS.map(k=>SKILLS[k].name).join('・')+'</span>';document.body.appendChild(lv);
+      const lv=document.createElement('div');lv.className='lvup';lv.innerHTML='<b>LEVEL UP!</b><span>Lv'+before+' → Lv'+G.hero.lv+'</span><span style="display:block;margin-top:4px">わざを おぼえた</span><span style="display:block;font-size:15px;font-weight:bold;color:#24733f">'+FIRST_SKILLS.map(k=>SKILLS[k].name).join('・')+'</span>';document.body.appendChild(lv);
       setTimeout(()=>{lv.remove();next();},2400);return;}
     if(s.hole){ST.hole=performance.now();ST.pots=[];ST.step='';sfx('dig');}
     if(s.title){el.classList.add('out');setTimeout(()=>{el.remove();titleCall(done);},500);return;}

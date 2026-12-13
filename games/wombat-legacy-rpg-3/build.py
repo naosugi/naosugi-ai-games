@@ -29,6 +29,8 @@ V2_PATCH = [
      '2の セーブや 音の 設定を さわらない'),
     ('ui.js', "const spr=wombatSprite(m.job,'side',pose);", "const spr=memberSprite(m,'side',pose);",
      '戦いの 絵：3の 仲間には 職業が ないので、見た目（look）で かく'),
+    ('ui.js', "ctx.fillText((e.guardian?'番人 ':'ぬし ')+e.name", "ctx.fillText((e.guardian?'':'BOSS ')+e.name", '3の 用語集：ボスは「ボス」（ぬし・番人とは 言わない）'),
+    ('ui.js', "sub:B.boss?'ぬしからは にげられない'", "sub:B.boss?'ボスからは にげられない'", '3の 用語集：ボス'),
     ('ui.js', "{label:'🏃 にげる',sub:", "{label:'🏃 にげる',cls:'wide sub',sub:", 'たたかう・とくぎ・ぼうぎょ・おまかせを 2×2 に。にげるは 目立たせない（IMPROVE.md T3）'),
     ('ui.js', "setMsg(`${m.name}（${jobName(m.job)}）は どうする？`", "setMsg(`${m.name}は どうする？`", '3には 職業が ないので「ポテ（）」の カッコを 出さない'),
     ('ui.js', "      {label:'🎒 どうぐ',sub:'やくそう など',fn:()=>itemMenu(i)},\n", "",
