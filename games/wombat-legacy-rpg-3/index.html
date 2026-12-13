@@ -5083,6 +5083,8 @@ function drawNight(){
 let last=performance.now(),T=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  // 畑が 見えていない とき（村・遺跡・見返しの 戦い）は 畑を うごかさない。見返しの あいだ G は 仮の ものに なる
+  if(!G||!G.plots||!document.body.classList.contains('farm')){requestAnimationFrame(frame);return;}
   stepWombat(dt);stepParts();
   if(night){night.t+=dt;const d=G.reduce?.3:1;if(night.t<d)night.k=night.t/d;else if(night.t<d+.5){night.k=1;if(!night.ran){night.ran=1;night.ev=(night.pre||[]).concat(endDay());refresh();}}else if(night.t<d*2+.5)night.k=1-(night.t-d-.5)/d;else{const ev=night.ev;night=null;morning(ev);}if(night)night.tw=(T*3|0);}
   draw(T);
