@@ -34,7 +34,7 @@ function titleScene(el,onFrame){
 // トップページ
 function showTitle(){
   const el=document.createElement('div');el.id='title';
-  const has=!!load();
+  const sv=load(),has=!!(sv&&sv.intro);
   el.innerHTML='<div class="tstage"><canvas width="224" height="150"></canvas>'+titleLogo(false)+'</div>'+
     '<div class="tbtns">'+(has?'<button class="go" data-c>つづきから</button>':'')+'<button '+(has?'':'class="go" ')+'data-n>はじめから</button>'+
     '<div class="trow"><button data-snd>音：'+(SND.on?'ON':'OFF')+'</button><a href="../../trial/">← ゲーム一覧</a></div></div>';

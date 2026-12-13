@@ -3,7 +3,7 @@ const W=224;let H=232;
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 ctx.imageSmoothingEnabled=false;
 const $=id=>document.getElementById(id);
-const SAVE='wombatlegacy3_save_v1';
+const SAVE='wombatlegacy3_save_v2';
 const rnd=Math.random;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
