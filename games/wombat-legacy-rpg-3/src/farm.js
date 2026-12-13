@@ -1350,7 +1350,9 @@ function zukanMenu(){
 }
 
 // ---------- 開始 ----------
-function setupG(){bindParty(G);G.exps=G.exps||[];G.reports=G.reports||[];joinVillagers();fixVillagers();if(!G.pids)G.pids=['donta','mogu'];syncLevels();}
+function setupG(){bindParty(G);G.exps=(G.exps||[]).filter(ex=>{if(ex.known!=null)return true;for(const id of ex.ids){const v=vilOf(id);if(v)v.away=null;}return false;});
+  G.info=G.info||{};if(G.ruins&&G.ruins.r1){G.info.r2=1;G.info.w1=1;}G.deep=G.deep||{};G.legacy=G.legacy||{};G.short=G.short||{};
+  for(const r of G.reports||[])if(r.loot&&!r.loot.leg){r.loot.leg=[];r.deep0=0;r.deep=0;}G.reports=G.reports||[];joinVillagers();fixVillagers();if(!G.pids)G.pids=['donta','mogu'];syncLevels();}
 function startStory(){nameBox(G.hero,'主人公の 名前',()=>{save();prologue(()=>help(()=>say('毒草の 下から 出てきた 芋。ちゃんと 育つかな。')));});}
 // 名前を つける（6文字まで）
 function nameBox(m,title,done){

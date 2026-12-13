@@ -35,7 +35,7 @@ function eqStatText(E){const t=[];for(const [k,n] of [['atk','こうげき'],['d
   for(const [k,n] of [['hp','HP'],['mp','MP']])if(E[k])t.push(n+(E[k]>0?'+':'')+Math.round(E[k]*100)+'%');return t.join(' ');}
 // 2の derived を 上書き：職業の 倍率と レベルの 伸びの かわりに、装備で きめる
 function derived(m){
-  const p=passives(m),L=m.lv,B=m.bon||{};let atk=5+(B.atk||0),def=3+(B.def||0),mag=5+(B.mag||0),spd=6+(B.spd||0),hpP=0,mpP=0;
+  const p=passives(m),L=m.lv,B=m.bon||{};let atk=5+(B.atk||0)+(m.tmpAtk||0),def=3+(B.def||0),mag=5+(B.mag||0),spd=6+(B.spd||0),hpP=0,mpP=0;
   for(const s of ['w','a','x']){const E=EQUIP[m.eq&&m.eq[s]];if(!E)continue;atk+=E.atk||0;def+=E.def||0;mag+=E.mag||0;spd+=E.spd||0;hpP+=E.hp||0;mpP+=E.mp||0;}
   hpP=Math.max(-.4,hpP);mpP=Math.max(-.5,mpP);
   const d={maxhp:Math.max(1,Math.floor(baseHp(L)*(m.gh||1)*(1+hpP)*(1+(p.hp||0)))),maxmp:Math.max(0,Math.floor(baseMp(L)*(m.gm||1)*(1+mpP)*(1+(p.mp||0)))),
