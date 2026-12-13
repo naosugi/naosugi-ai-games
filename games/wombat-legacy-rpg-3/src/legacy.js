@@ -70,10 +70,10 @@ function ruinKnown(id){
   let h='<h2>📖 '+R.n+'：わかっていること</h2>';
   h+='<p style="font-size:13px;margin:2px 0">いちばん 深く 行った 階：'+(deep?deep+'階':'まだ 入っていない')+(sc||done?'（いちばん奥の とびらまで 行った）':'')+(G.short&&G.short[id]!=null?'<br>🔑 近道：'+(G.short[id]+1)+'階から 始められる':'')+'</p>';
   const L=LEGACY[id]||[];
-  if(cat){h+='<p style="font-size:12px;color:#7a6040">'+L.filter(x=>x.k==='catalog').map(x=>x.n).join('')+'を 見つけたので、ここに ある ものが わかる。</p><ul class="leg">'+
+  if(cat){h+='<p style="font-size:12px;color:var(--dimc,#7a6040)">'+L.filter(x=>x.k==='catalog').map(x=>x.n).join('')+'を 見つけたので、ここに ある ものが わかる。</p><ul class="leg">'+
     L.map((x,i)=>'<li class="'+(legGot(id,i)?'on':'')+'">'+(legGot(id,i)?legText(id,i):x.blur?'？？？（かすれて 読めない）':LEG_ICON[x.k]+' '+x.n)+'<small>'+(x.fl+1)+'階</small></li>').join('')+'</ul>';}
   else{const got=L.map((x,i)=>i).filter(i=>legGot(id,i));
-    h+='<p style="font-size:12px;color:#7a6040">中に 何が あるかは まだ わからない。どこかに 一覧が あるかも しれない。</p>'+(got.length?'<ul class="leg">'+got.map(i=>'<li class="on">'+legText(id,i)+'<small>'+(L[i].fl+1)+'階</small></li>').join('')+'</ul>':'');}
+    h+='<p style="font-size:12px;color:var(--dimc,#7a6040)">中に 何が あるかは まだ わからない。どこかに 一覧が あるかも しれない。</p>'+(got.length?'<ul class="leg">'+got.map(i=>'<li class="on">'+legText(id,i)+'<small>'+(L[i].fl+1)+'階</small></li>').join('')+'</ul>':'');}
   if(R.boss&&!done)h+='<p style="font-size:12px">いちばん奥には 動いている 機械が いる（主人公たちで 止める）。</p>';
   return h;
 }
