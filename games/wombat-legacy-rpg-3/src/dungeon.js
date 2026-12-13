@@ -115,7 +115,7 @@ function ruinBossDown(){return new Promise(res=>{
 });}
 function leaveRuin(why){
   if(!RU)return;
-  const R=RUINS[RU.ruin];const got=RU.got,fl=RU.found||[],ru=RU.ruin,xp=RU.xp||0;RU=null;V2.fieldLeave();
+  const R=RUINS[RU.ruin];const got=RU.got,fl=RU.found||[],ru=RU.ruin,xp=RU.xp||0,usedDays=Math.max(1,Math.ceil(RU.time/DAY_STEPS));RU=null;V2.fieldLeave();
   // 帰った ときに たおれていた 仲間は けが（2日 畑しごとが できない）。全滅なら 全員。最初の 遺跡だけは けがに しない
   const team=G.party.slice(),hurt=R.tut?[]:team.filter(m=>why==='lose'||m.hp<=0);
   G.hero.out=1; // この 日は 畑を 見回れなかった
@@ -126,7 +126,8 @@ function leaveRuin(why){
   if(fl.length)msg+='　見つけた もの：'+fl.map(i=>LEGACY[ru][i].n).join('・');
   say(msg+(got.gold||got.mat?'　ほかに：'+[got.gold?got.gold+'ウォン':'',got.mat?'ざいりょう'+got.mat:''].filter(Boolean).join('・'):''));
   // 遠い 遺跡は 何日か かかる。留守の あいだは 村の みんなが 水やり
-  const extra=(R.days||1)-1;const evAll=[];
+  // 何日 かかったかは 歩いた 時間で きまる（1日 DAY_STEPS 歩）
+  const extra=Math.min((R.days||1),usedDays)-1;const evAll=[];
   for(let d=0;d<extra;d++){villagersWater();evAll.push(...endDay());}
   if(G.ask)villagersWater();
   save();refresh();

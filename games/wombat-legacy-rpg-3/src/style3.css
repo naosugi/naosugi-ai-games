@@ -311,6 +311,26 @@ body[data-scene=town] #app #cmd{padding-bottom:calc(var(--k-nav) + var(--k-sab) 
 #app #cmd .head{color:var(--k-ink2);font-size:12px;font-weight:800;letter-spacing:.08em;margin-top:4px}
 #app #pad{display:none!important}
 #app #cmd .cbadge{display:inline-block;margin-left:6px;background:var(--k-red);color:#fff;font-style:normal;font-size:11px;border-radius:9px;padding:0 7px;vertical-align:2px}
+/* 遺跡の 帯（階・時間・道すじ）*/
+#rbar{display:none;margin:8px 10px 0;background:var(--k-white);border:1.5px solid var(--k-line);border-radius:14px;padding:8px 10px}
+body[data-scene=ruin] #rbar{display:block}
+.rtop{display:flex;align-items:center;gap:10px}
+.rfl{display:flex;align-items:center;gap:3px;flex:none}.rfl i{width:14px;height:14px;border-radius:50%;background:var(--k-sunk2);font-style:normal;font-size:10px;line-height:14px;text-align:center}
+.rfl i.d{background:var(--k-pri)}.rfl i.c{background:var(--k-gold);box-shadow:0 0 0 2px var(--k-gold-l)}.rfl b{font-size:12px;margin-left:4px;color:var(--k-ink2)}
+.rtm{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--k-ink2)}.rtm span{white-space:nowrap}
+.rsun{position:relative;flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#ffe9a8,#ffc35a 60%,#e8743a 85%,#5a3a7a)}
+.rsun i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:rgba(0,0,0,.08)}
+.rsun b{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#ffd23a;box-shadow:0 0 0 3px rgba(255,210,58,.35),0 1px 2px rgba(0,0,0,.3);transform:translate(-50%,-50%);font-size:0;transition:left .3s}
+.rtm.late .rsun b{background:#ff8a3a}
+.rtm.late span{color:#b04a2a}
+.rbook{flex:none;width:34px;height:34px;border-radius:50%;border:none;background:var(--k-sunk);font-size:16px;cursor:pointer}
+.rrt{display:flex;align-items:center;margin-top:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.rrt i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--k-sunk);color:var(--k-ink3);font-style:normal;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.rrt i.d{background:var(--k-pri-l);color:var(--k-pri)}
+.rrt i.c{background:var(--k-gold-l);color:var(--k-ink);box-shadow:0 0 0 2px var(--k-gold);animation:kpulse 1.2s infinite}
+.rrt i.e{background:var(--k-ink);color:#fff}.rrt i.e.c{background:var(--k-gold-d)}
+.rrt .ln{flex:1;min-width:8px;height:3px;background:var(--k-sunk2);margin:0 2px}.rrt .ln.d{background:var(--k-pri)}
+@keyframes kpulse{50%{box-shadow:0 0 0 5px rgba(242,180,0,.25)}}
 #hot{position:absolute;inset:0;z-index:4;pointer-events:none}
 body:not([data-scene=town]) #hot{display:none}
 #hot button{position:absolute;transform:translate(-50%,-100%);max-width:44%;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;font:inherit;font-size:12px;font-weight:800;color:var(--k-ink);background:rgba(255,250,240,.95);border:none;border-radius:999px;padding:4px 10px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer;animation:hotin .4s both}
@@ -327,9 +347,10 @@ body:not([data-scene=town]) #hot{display:none}
   #stage{grid-row:1}
   #panel{grid-row:1;margin-top:0;border-radius:0;box-shadow:-6px 0 18px rgba(30,20,10,.16);overflow:auto;padding-bottom:calc(var(--k-nav) + 16px)}
   #nav{left:auto;right:max(0px,calc((100vw - 1180px) / 2));transform:none;width:400px;bottom:max(0px,calc((100dvh - 800px) / 2))}
-  #app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto auto 1fr;column-gap:0}
-  #app #screen{grid-column:1;grid-row:1/span 3;width:100%;height:100%;aspect-ratio:auto;object-fit:contain}
-  #app #msg,#app #party,#app #cmd{grid-column:2}
+  #app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto auto auto 1fr;column-gap:0}
+  #app #screen{grid-column:1;grid-row:1/span 4;width:100%;height:100%;aspect-ratio:auto}
+  #app #cv{object-fit:contain}
+  #app #msg,#app #party,#app #cmd,#rbar{grid-column:2}
   #app #top{grid-column:1}
   .modalbg{align-items:center}
   .modal{border-radius:22px;max-width:560px;max-height:84dvh}

@@ -29,6 +29,7 @@ V2_PATCH = [
      '2の セーブや 音の 設定を さわらない'),
     ('ui.js', "const spr=wombatSprite(m.job,'side',pose);", "const spr=memberSprite(m,'side',pose);",
      '戦いの 絵：3の 仲間には 職業が ないので、見た目（look）で かく'),
+    ('ui.js', "{label:'🏃 にげる',sub:", "{label:'🏃 にげる',cls:'wide sub',sub:", 'たたかう・とくぎ・ぼうぎょ・おまかせを 2×2 に。にげるは 目立たせない（IMPROVE.md T3）'),
     ('ui.js', "setMsg(`${m.name}（${jobName(m.job)}）は どうする？`", "setMsg(`${m.name}は どうする？`", '3には 職業が ないので「ポテ（）」の カッコを 出さない'),
     ('ui.js', "      {label:'🎒 どうぐ',sub:'やくそう など',fn:()=>itemMenu(i)},\n", "",
      '3には やくそうなどの どうぐが ない（回復は いやしと 村へ もどる だけ）'),
