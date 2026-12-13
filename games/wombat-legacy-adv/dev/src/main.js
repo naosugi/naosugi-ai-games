@@ -1,4 +1,4 @@
-// ウォンバット☆レガシーアドベンチャー（試作中）エンジン
+// ウォンバット☆レガシーアドベンチャー エンジン
 // 物語のデータは story.js、3Dの場所は scenes3d.js、ウォンバットのドット絵は sprites.js（kami-wombat から）。
 import anime from 'animejs/lib/anime.es.js';
 import { WebGLRenderer, Raycaster, Vector2, Vector3 } from 'three';
@@ -1589,7 +1589,7 @@ function showLogo(animate) {
   const cv = makeLogo(); const img = document.createElement('canvas'); img.width = cv.width; img.height = cv.height; img.getContext('2d').drawImage(cv, 0, 0);
   img.className = 'logo'; tc.appendChild(img);
   const sp = document.createElement('i'); sp.className = 'twinkle'; tc.appendChild(sp);
-  const sub = document.createElement('div'); sub.className = 't2'; sub.textContent = '全4話（試作版）'; tc.appendChild(sub);
+  const sub = document.createElement('div'); sub.className = 't2'; sub.textContent = '全4話'; tc.appendChild(sub);
   if (animate) {
     anime({ targets: img, scale: SET.calm ? [1, 1] : [2.4, 1], opacity: [0, 1], duration: 360, easing: 'easeInQuad', complete: () => { stampSE(true); shake(); flash('#fff6c8', .5); } });
     anime({ targets: sub, opacity: [0, 1], delay: 600, duration: 500, easing: 'linear' });
@@ -1831,7 +1831,7 @@ async function endCard(st) {
 }
 splash();
 
-// 動作確認用（試作中のみ）
+// 動作確認用
 window.__wl = {
   st: () => ({ mode, ep: S && S.ep, si: S && S.si, ev: S && S.ev.slice(), camY: DG.camY, dlg, typing, busy: DG.busy, view: R3 && R3.view, moving: R3 && (R3.moving || R3.scanning), gauge: S && S.gauge, fails: S && S.fails, inv: !!INV, ct: !!CT }),
   perf: () => { const r = { avg: perf.sum / Math.max(1, perf.n), n: perf.n, max: perf.max }; perf.sum = 0; perf.n = 0; perf.max = 0; return r; },
