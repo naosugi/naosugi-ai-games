@@ -4605,7 +4605,7 @@ const GRAM={radish:12,potato:130,tomato:15,eggplant:70,melon:1200,cucumber:95,sh
 const PRICE={radish:25,potato:40,tomato:20,eggplant:60,melon:1000,cucumber:50,shishito:10,edamame:300,satsuma:150,pumpkin:500,corn:150,strawberry:35};
 const RANK_MUL={S:1.5,A:1.2,B:1,C:.6};
 // 草弁当（遠征の 食料を ウォンで 買う）：1こ ＝ 1匹の 1日ぶん（KCAL_DAY と 同じ 260）。経験値には ならない（遠征の 食料は みな そう）
-const BENTO={kcal:260,price:150,shelf:6};
+const BENTO={kcal:260,price:3,shelf:6};   // 草は いくらでも あるので 安い（2026-12-15 持ち主の 決定）
 const expOf=k=>k==='bento'?BENTO.kcal:Math.max(1,Math.round(KCAL100[k]*GRAM[k]/100));
 const foodName=c=>c==='bento'?'草弁当':CROPS[c].name;
 const priceOf=(k,r)=>Math.max(1,Math.round(PRICE[k]*(RANK_MUL[r]||1)));
@@ -5688,11 +5688,9 @@ function morning(ev){
   // 村人の さそい（1回 押すだけで 遠征）
   const PR=exProposal();
   if(PR)h+='<div class="prop"><canvas width="40" height="40" class="pf"></canvas><div><b>'+PR.who.name+'</b>'+(PR.short?
-    '<p>「'+RUINS[PR.ruin].n+'へ 行きたいけど、持って いく 食べものが たりないんだ。」</p><small>1日ぶんの めやす：'+PR.have+' / '+PR.need+'（かごの 作物。ジャガイモなら 1こ '+expOf('potato')+'）。とれたら 声を かけてね</small>'+
-    (PR.bento?'<span class="pb"><button data-pb class="go">🍱 草弁当を 買って 行って もらう（'+PR.bento+'こ・'+PR.bento*BENTO.price+'ウォン・'+PR.days2+'日ぶん）</button></span>':''):
+    '<p>「'+RUINS[PR.ruin].n+'へ 行きたいけど、草弁当を 買う ウォンが たりないんだ。」</p><small>草弁当は 1こ '+BENTO.price+'ウォン。作物を 売ると ウォンに なる</small>':
     '<p>「'+RUINS[PR.ruin].n+'へ 行っても いい？'+(PR.seed?' '+PR.seed+'の 種が あるんだって。':'')+'」</p>'+
-    '<small>'+PR.ids.map(id=>vilOf(id).name).join('・')+'で 行く。食料は かごから おまかせ（'+PR.days+'日ぶん）</small>'+warnHtml(prepWarn(PR.ids.map(vilOf)))+'<span class="pb"><button data-pn>また こんど</button><button data-pg class="go">行って もらう</button></span>'+
-    (PR.bento?'<span class="pb"><button data-pb>🍱 草弁当も 買う（'+PR.bento+'こ・'+PR.bento*BENTO.price+'ウォン → '+PR.days2+'日ぶん）</button></span>':''))+'</div></div>';
+    '<small>'+PR.ids.map(id=>vilOf(id).name).join('・')+'で 行く。草弁当 '+PR.bento+'こ（'+PR.bento*BENTO.price+'ウォン・'+PR.days+'日ぶん）</small>'+warnHtml(prepWarn(PR.ids.map(vilOf)))+'<span class="pb"><button data-pn>また こんど</button><button data-pg class="go">行って もらう</button></span>')+'</div></div>';
   {const sg=signToday();if(sg){const S=SIGNS[sg.k];h+='<div class="sign"><i>'+S.i+'</i><div><b>'+S.t()+'</b>'+once('sign','<small>畑に いれば「'+S.a+'」で 防げる。遺跡へ 行くと 防げない。</small>')+'</div></div>';}}
   h+=evs.length?'<div class="evl">'+evs.map(([e,i,c])=>'<div class="ev '+c+'"><i>'+i+'</i><span>'+e+'</span></div>').join('')+'</div>':'<p>畑は しずかな 夜だった。</p>';
   if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡に 出かけた 日や、けがで 休んだ 日は 見回れない。</p>');
@@ -5701,9 +5699,8 @@ function morning(ev){
   h+='<div class="row">'+(un>=0?'<button data-r class="go">📜 話を 聞く</button><button data-y>畑へ</button>':'<button data-y class="go">畑へ</button>')+'</div>';
   const m=modal(h);if(un>=0)m.q('[data-r]').onclick=()=>{m.close();openReport(un,0);};
   if(PR){faceIcon(m.q('.prop .pf'),PR.who);
-    if(PR.bento)m.q('[data-pb]').onclick=()=>{sendProposal(PR,PR.bento);sfx('stamp');se3('coin');const b=m.q('.prop');b.querySelectorAll('.pb').forEach(x=>x.remove());b.querySelector('div').insertAdjacentHTML('beforeend','<small class="pok">草弁当を 持って 出発した。</small>');};
     if(!PR.short){const done=t=>{const p=m.q('.prop');p.querySelectorAll('.pb').forEach(x=>x.remove());p.querySelector('div').insertAdjacentHTML('beforeend','<small class="pok">'+t+'</small>');};
-    m.q('[data-pg]').onclick=()=>{sendProposal(PR);sfx('stamp');done('行って もらう ことに した。');};
+    m.q('[data-pg]').onclick=()=>{sendProposal(PR);sfx('stamp');se3('coin');done('草弁当を 持って 出発した。');};
     m.q('[data-pn]').onclick=()=>{G.flags.propDecl=G.day;save();done('また こんど。');};}}
   m.q('[data-y]').onclick=()=>{m.close();if(G.flags.invite===1){G.flags.invite=2;save();invite();}if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
   say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
@@ -5755,7 +5752,7 @@ function help(after){
     '<li>畑を タップすると、ようすと できる 作業が 出ます。赤く ふちどられた ボタンは、いま やると よい 作業です。</li>'+
     '<li>土の 色と 葉の ようすで、かわき具合が わかります。あしたの 天気も 見て 水やりを 決めましょう。</li>'+
     '<li>やることが 終わったら「夜にする」。1日が すぎます（実際の 約1週間ぶん）。</li>'+
-    '<li>とれた 作物は かごから 売る（ウォン）か 食べる（経験値）。同じ 物ばかりだと 安く なったり、効きめが 下がったり します。</li>'+
+    '<li>ウォンバットの ごはんは 草。作物は ごちそうで、食べると 経験値に なる。遠征には 草弁当だけを 持たせる。</li><li>とれた 作物は かごから 売る（ウォン）か 食べる（経験値）。同じ 物ばかりだと 安く なったり、効きめが 下がったり します。</li>'+
     '<li>「遺跡へ」で パーティと 遺跡へ。むかしの 人の のこした 種や 知識（レガシー）が 見つかります。</li>'+
     '<li>村では 装備を 買ったり、パーティを えらんだり できます。</li>'+
     '<li>作物が かれても、失うのは 時間だけです。</li></ul>'+
@@ -7323,22 +7320,22 @@ function finishEx(ex,team){
   const bossLines=ex.end==='boss'?bossRewards(ex.ruin):[];
   if(ex.end==='lose'&&ex.days.some(d=>d.ev.some(e=>e.t==='boss'&&!e.won)))G.flags.bossLost=1;
   // 食べのこしは かごに もどす（傷んだ ものは たい肥）
-  // のこった 草弁当は かごに もどさず、村の みんなが 半値で 買いとる（むだに なりすぎない ように）
-  const bl=ex.food.filter(l=>l.c==='bento').reduce((a,l)=>a+l.n,0),bref=Math.floor(bl*BENTO.price/2);if(bref)G.gold+=bref;
+  const bref=0; // のこった 草弁当は 帰りみちに 食べる（草は 安いので もどさない）
   for(const l of ex.food){if(l.n<=0||l.c==='bento')continue;if(G.day-l.d>(SHELF[l.c]||1)){G.compost+=Math.max(1,Math.ceil(l.n/10));}else addLotBack(l);}
   const rep={id:ex.id,ruin:ex.ruin,ids:ex.ids,names:team.map(m=>m.name),traits:team.map(m=>m.trait),days:ex.days,end:ex.end,loot:ex.loot,st:ex.st,eDmg:ex.eDmg,eWeak:ex.eWeak,eLook:ex.eLook,tough:ex.tough,
     deep0:before,deep:ex.deep,start:ex.start,floors:RUINS[ex.ruin].floors.length,
     food:ex.food.map(l=>({c:l.c,left:l.n})),day:G.day,read:false,eq:team.map(m=>JSON.parse(JSON.stringify(m.eq))),slots:team.map(m=>m.slots.slice())};
   rep.xp=ex.xp||0;rep.boss=bossLines;rep.cards=bossLines.cards||[];G.reports=[rep].concat(G.reports||[]).slice(0,6);
-  return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(shareStory(team,ex.xp||0)).concat(bref?['のこった 草弁当 '+bl+'こを、村の みんなが 買いとって くれた（+'+bref+'ウォン）']:[]).concat(kitL.length?['きゅうきゅうばこで '+kitL.join('・')+'を 手当てした（けがに ならなかった）']:[]);
+  return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(shareStory(team,ex.xp||0)).concat(kitL.length?['きゅうきゅうばこで '+kitL.join('・')+'を 手当てした（けがに ならなかった）']:[]);
 }
 function addLotBack(l){const L=G.lots.find(x=>x.c===l.c&&x.r===l.r&&x.d===l.d);if(L)L.n+=l.n;else G.lots.push({c:l.c,r:l.r,n:l.n,d:l.d});}
 // 送り出す
 // bento：草弁当の 数（ウォンで 買って 持たせる）
+// 遠征の 食料は 草弁当だけ（作物は ごちそうなので 持たせない。2026-12-15 持ち主の 決定）。bento を 決めて いなければ 行く 日数ぶん
+const bentoNeed=(ruin,ids)=>ids.reduce((a,id)=>a+((vilOf(id)||{}).trait==='kuishinbo'?2:1),0)*maxDays(RUINS[ruin]);
 function sendEx(ruin,ids,picks,bento){
   if(ids.some(id=>{const v=vilOf(id);return !v||v.away;}))return; // もう 出かけている 子は 送らない
-  const food=[];for(const p of picks){if(p.n<=0)continue;const L=G.lots[p.li];const n=Math.min(p.n,L.n);L.n-=n;food.push({c:L.c,r:L.r,n,d:L.d});}
-  G.lots=G.lots.filter(l=>l.n>0);
+  const food=[];if(bento==null)bento=bentoNeed(ruin,ids);
   if(bento>0){const n=Math.min(bento,Math.floor(G.gold/BENTO.price));if(n>0){G.gold-=n*BENTO.price;food.push({c:'bento',r:'-',n,d:G.day});}}
   const ex=newEx(ruin,ids,food);ex.food.forEach(l=>l.age0=-(G.day-l.d));
   ids.forEach(id=>{const v=vilOf(id);v.away=ruin;fullHeal(v);});
@@ -7373,16 +7370,12 @@ function exProposal(){
   const want=id=>ruinSeeds(id).filter(x=>!x.hid&&!(G.seeds&&G.seeds[x.k]));
   cand.sort((a,b)=>(RUINS[a].star||1)-(RUINS[b].star||1)||want(b).length-want(a).length);
   const id=cand[0],w=want(id)[0];
-  // 食料：夜に 食べる ぶん。ある ぶんの 日数だけ 行く（地図の ある 階は 次から 速い）。1日ぶんも なければ「たりない」と 言うだけ（畑で 育てる 理由に なる）
-  const day1=team.reduce((a,v)=>a+KCAL_DAY*(v.trait==='kuishinbo'?2:1),0),need=day1*maxDays(RUINS[id]);
-  const have=(G.lots||[]).filter(l=>KCAL100[l.c]&&G.day-l.d<=(SHELF[l.c]||1)).reduce((a,l)=>a+expOf(l.c)*l.n,0);
-  // 足りない ぶんを 草弁当で（買える だけ）
-  const md=maxDays(RUINS[id]),lackK=Math.max(0,need-have),bn=Math.min(Math.ceil(lackK/BENTO.kcal),Math.floor(G.gold/BENTO.price));
-  const days2=Math.min(md,Math.floor((have+bn*BENTO.kcal)/day1));
-  return {ruin:id,ids:team.map(v=>v.id),who:team[0],seed:w?CROPS[w.k].name:'',short:have<day1,days:Math.min(md,Math.floor(have/day1)),need:day1,have,bento:days2>Math.min(md,Math.floor(have/day1))?bn:0,days2,md};
+  // 食料は 草弁当（日数ぶん）。ウォンが 1日ぶんも なければ「たりない」
+  const md=maxDays(RUINS[id]),per=team.reduce((a,v)=>a+(v.trait==='kuishinbo'?2:1),0),n=per*md,bn=Math.min(n,Math.floor(G.gold/BENTO.price));
+  return {ruin:id,ids:team.map(v=>v.id),who:team[0],seed:w?CROPS[w.k].name:'',short:bn<per,bento:bn,days:Math.floor(bn/per),md};
 }
 function sendProposal(P,bento){
-  BD={ruin:P.ruin,ids:P.ids,food:{},bento:bento||0};autoFood();depart();
+  BD={ruin:P.ruin,ids:P.ids,food:{},bento:P.bento};depart();
   say(P.ids.map(id=>vilOf(id).name).join('・')+'が '+RUINS[P.ruin].n+'へ 出発した。報告は 朝に とどく。');refresh();
 }
 
@@ -7467,40 +7460,28 @@ function teamPick(){
   for(const v of G.vil){const on=BD.ids.includes(v.id),can=!v.away&&v.cond==='ok';const d=derived(v);
     h+='<div class="fc'+(on?' on':'')+(can?'':' lk')+'" data-t="'+v.id+'"><div class="fct"><canvas width="40" height="40" data-face="'+v.id+'" class="fic"></canvas><b>'+v.name+'</b> Lv'+v.lv+' <em class="tag tr">'+TRAITS[v.trait].n+'</em>'+(on?' <em class="tag">'+(BD.ids.indexOf(v.id)+1)+'番め</em>':'')+((G.pids||[]).includes(v.id)?' <em class="tag">⚔</em>':'')+'</div>'+
       '<small>HP '+d.maxhp+'・こうげき '+d.atk+'・ぼうぎょ '+d.def+'・まりょく '+d.mag+'　スキル：'+(v.slots.map(k=>SKILLS[k].name).join('・')||'なし')+'</small>'+(can?'':'<small class="png">'+condJP(v)+'</small>')+'</div>';}
-  h+='<div class="row"><button data-n>もどる</button><button data-y class="go"'+(BD.ids.length?'':' disabled')+'>食料を えらぶ →</button></div>';
+  h+='<div class="row"><button data-n>もどる</button><button data-y class="go"'+(BD.ids.length?'':' disabled')+'>草弁当を 決める →</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();boardMenu();};
   m.bg.querySelectorAll('[data-face]').forEach(c=>faceIcon(c,vilOf(c.dataset.face)));
   m.bg.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const id=b.dataset.t,v=vilOf(id);if(v.away||v.cond!=='ok')return;sfx('tap');
     if(BD.ids.includes(id))BD.ids=BD.ids.filter(x=>x!==id);else if(BD.ids.length<3)BD.ids.push(id);m.close();teamPick();});
-  m.q('[data-y]').onclick=()=>{m.close();if(!Object.keys(BD.food).length)autoFood();foodPick();};
+  m.q('[data-y]').onclick=()=>{m.close();if(BD.bento==null)autoFood();foodPick();};
 }
 const eatable=()=>G.lots.map((l,i)=>({l,i})).filter(o=>KCAL100[o.l.c]);
 function needKcal(){const R=RUINS[BD.ruin];return BD.ids.reduce((a,id)=>a+KCAL_DAY*(vilOf(id).trait==='kuishinbo'?2:1),0)*maxDays(R);}
 function foodKcal(){let k=(BD.bento||0)*BENTO.kcal;for(const i in BD.food){const L=G.lots[i];if(L)k+=expOf(L.c)*BD.food[i];}return k;}
-function autoFood(){
-  BD.food={};let need=needKcal();
-  const L=eatable().sort((a,b)=>(SHELF[b.l.c]||1)-(SHELF[a.l.c]||1)||(expOf(b.l.c)-expOf(a.l.c)));
-  for(const o of L){if(need<=0)break;const per=expOf(o.l.c);const n=Math.min(o.l.n,Math.ceil(need/per));if(n>0){BD.food[o.i]=n;need-=n*per;}}
-}
+function autoFood(){BD.food={};BD.bento=Math.min(Math.ceil(needKcal()/BENTO.kcal),Math.floor(G.gold/BENTO.price));}
+// 遠征の 食料は 草弁当だけ。作物は ごちそうなので 家で 食べる（経験値）か 売る
 function foodPick(){
-  const R=RUINS[BD.ruin],need=needKcal(),have=foodKcal(),days=maxDays(R);
-  let h='<h2>🥔 持たせる 食料</h2>'+once('food','<p style="font-size:12px;color:var(--dimc,#7a6040);margin-top:-4px">夜に 食べて 回復する（経験値には ならない。家で 食べれば 経験値、売れば ウォンに なる 作物を 使う）。好物だと よく 回復して 元気が 出る。日もちしない 野菜は 2日目には 傷む。</p>')+
-    '<div class="meter"><i style="width:'+Math.min(100,Math.round(have/need*100))+'%;background:'+(have>=need?'#5ab84a':'#e8a040')+'"></i></div><p style="font-size:13px;margin:2px 0">'+have+' / '+need+'（'+days+'日ぶんの めやす）'+(have>=need?'　たりる':'　<b class="png">たりない</b>')+'</p>';
-  const L=eatable();
-  if(!L.length)h+='<p>かごに 食べられる ものが ない。食料なしでも 行けるが、ほとんど 回復できない。</p>';
-  for(const o of L){const c=CROPS[o.l.c],n=BD.food[o.i]||0;const favs=BD.ids.filter(id=>vilOf(id).fav===o.l.c).map(id=>vilOf(id).name);
-    h+='<div class="fr"><canvas width="20" height="20" data-ic="'+o.l.c+'" data-rk="'+o.l.r+'"></canvas><span><b>'+c.name+'</b> <small>×'+o.l.n+'・1'+unitOf(o.l.c)+' '+expOf(o.l.c)+'・日もち '+(SHELF[o.l.c]||1)+'日'+(favs.length?'・<span style="color:#c84a3a">'+favs.join('・')+'の 好物</span>':'')+'</small></span>'+
-      '<button data-m="'+o.i+'">−</button><b class="qn">'+n+'</b><button data-p="'+o.i+'">＋</button></div>';}
-  // 草弁当：作物の かわりに ウォンで 買って 持たせる（1こ ＝ 1匹の 1日ぶん）
-  {const b=BD.bento||0,can=G.gold>=(b+1)*BENTO.price;
-    h+='<div class="fr bento"><span class="bic">🍱</span><span><b>草弁当</b> <small>1こ '+BENTO.price+'ウォン・1匹の 1日ぶん（'+BENTO.kcal+'）・日もち '+BENTO.shelf+'日　💰 '+G.gold+'</small></span>'+
-      '<button data-bm>−</button><b class="qn">'+b+'</b><button data-bp'+(can?'':' disabled')+'>＋</button></div>'+(b?'<p style="font-size:12px;margin:2px 0">草弁当 '+b+'こで '+b*BENTO.price+'ウォン（送り出す ときに はらう）</p>':'');}
-  h+='<div class="row"><button data-auto>おすすめ</button><button data-z>0に</button></div><div class="row"><button data-n>もどる</button><button data-y class="go">見込みを 見る →</button></div>';
-  const m=modal(h);bindIcons(m.bg);
+  const R=RUINS[BD.ruin],need=needKcal(),have=foodKcal(),days=maxDays(R),b=BD.bento||0,can=G.gold>=(b+1)*BENTO.price;
+  let h='<h2>🍱 持たせる 草弁当</h2>'+once('food','<p style="font-size:12px;color:var(--dimc,#7a6040);margin-top:-4px">ウォンバットの ごはんは 草。村の まわりに いくらでも 生えて いる。遺跡の 中には 生えて いないので、草を 弁当に つめて 持たせる。作物は ごちそう。家で 食べると 経験値に なる。</p>')+
+    '<div class="meter"><i style="width:'+Math.min(100,Math.round(have/need*100))+'%;background:'+(have>=need?'#5ab84a':'#e8a040')+'"></i></div><p style="font-size:13px;margin:2px 0">'+have+' / '+need+'（'+days+'日ぶんの めやす）'+(have>=need?'　たりる':'　<b class="png">たりない</b>')+'</p>'+
+    '<div class="fr bento"><span class="bic">🍱</span><span><b>草弁当</b> <small>1こ '+BENTO.price+'ウォン・1匹の 1日ぶん　💰 '+G.gold+'</small></span>'+
+      '<button data-bm>−</button><b class="qn">'+b+'</b><button data-bp'+(can?'':' disabled')+'>＋</button></div>'+(b?'<p style="font-size:12px;margin:2px 0">'+b*BENTO.price+'ウォン（送り出す ときに はらう）</p>':'');
+  h+='<div class="row"><button data-auto>日数ぶん</button><button data-z>0に</button></div><div class="row"><button data-n>もどる</button><button data-y class="go">見込みを 見る →</button></div>';
+  const m=modal(h);
   const re=()=>{m.close();foodPick();};
-  m.bg.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=b.dataset.p;BD.food[i]=Math.min(G.lots[i].n,(BD.food[i]||0)+1);re();});
-  m.bg.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const i=b.dataset.p||b.dataset.m;BD.food[i]=Math.max(0,(BD.food[i]||0)-1);if(!BD.food[i])delete BD.food[i];re();});
-  m.q('[data-auto]').onclick=()=>{autoFood();re();};m.q('[data-z]').onclick=()=>{BD.food={};BD.bento=0;re();};
+  m.q('[data-auto]').onclick=()=>{autoFood();re();};m.q('[data-z]').onclick=()=>{BD.bento=0;re();};
   m.q('[data-bp]').onclick=()=>{if(G.gold>=((BD.bento||0)+1)*BENTO.price)BD.bento=(BD.bento||0)+1;re();};m.q('[data-bm]').onclick=()=>{BD.bento=Math.max(0,(BD.bento||0)-1);re();};
   m.q('[data-n]').onclick=()=>{m.close();teamPick();};
   m.q('[data-y]').onclick=()=>{m.close();forecast();};
@@ -7517,7 +7498,7 @@ function forecast(){
     '<div class="fc"><div class="fct">⬇ たどりつく 階：平均 <b>'+res.deep.toFixed(1)+'階</b>（今の 記録 '+res.known+'階）</div><small>記録より 深く 行ける：'+Math.round(res.deeper/res.N*10)+'割。'+(res.known?'地図の ある '+res.known+'階までは 1日 2階 進める。':'')+(res.door<res.N&&res.deep<res.floors&&res.days>=maxDays(R)-0.5?'1回では 行ききれない 深さ かも。':'')+'</small></div>';
   const tips=makeTips({team,slots:team.map(v=>v.slots),eq:team.map(v=>v.eq),downs:res.downs.map(x=>x/res.N),mpOut:team.map(()=>0),dealt:null,eDmg:res.eDmg,eWeak:res.eWeak,hungry:res.hungry/res.N,ruin:BD.ruin,door:pDoor,deeper:res.deeper/res.N});
   h+=tipHtml(tips,'ためすと よさそうな こと');
-  h+='<div class="row"><button data-n>食料に もどる</button><button data-t>メンバーを かえる</button></div><div class="row"><button data-y class="go">🚩 送り出す</button></div>';
+  h+='<div class="row"><button data-n>草弁当に もどる</button><button data-t>メンバーを かえる</button></div><div class="row"><button data-y class="go">🚩 送り出す</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();foodPick();};m.q('[data-t]').onclick=()=>{m.close();teamPick();};
   bindTips(m,tips,()=>forecast());
   m.q('[data-y]').onclick=()=>{m.close();depart();};
@@ -7548,7 +7529,7 @@ function makeTips(o){
   o.mpOut.forEach((n,i)=>{if(n>=3){const v=o.team[i];tips.push({i:'💧',t:'<b>'+v.name+'</b>は MPが 切れがち。MPの ふえる 装備（つえ・すず）を。',who:v.id,act:'equip'});}});
   if(o.dealt){const avg=o.dealt.reduce((a,b)=>a+b,0)/o.dealt.length;o.dealt.forEach((n,i)=>{const v=o.team[i];if(o.team.length>1&&n<avg*.4&&!o.slots[i].some(isHeal)){const W=EQUIP[o.eq[i].w];tips.push({i:'🐾',t:'<b>'+v.name+'</b>の こうげきが 弱め。てもの（今：'+(W?W.n:'なし')+'）を かえると 戦いが 早く おわる。',who:v.id,act:'equip'});}});}
   if(o.end==='time')tips.push({i:'🗺',t:'日数ぎれで もどった。深い 遺跡は 何回かに 分けて 進む。地図の ある 階は 早く 進めるので、つぎは もっと 奥へ 行ける。'});
-  if(o.hungry>=.3)tips.push({i:'🥔',t:'食料が たりなく なった'+(o.hungry<1?'（ときどき）':'')+'。日もちする 芋を 多めに。くいしんぼうは 2倍 食べる。'});
+  if(o.hungry>=.3)tips.push({i:'🍱',t:'草弁当が たりなく なった'+(o.hungry<1?'（ときどき）':'')+'。草弁当を 多めに。くいしんぼうは 2倍 食べる。'});
   const sh=o.team.find(v=>v.trait==='shincho');
   if(sh&&o.door<.6&&mx<1)tips.push({i:'🐢',t:'しんちょうな <b>'+sh.name+'</b>が いると 早めに 引き返す。けがは 少ないが 奥まで 行きにくい。',who:sh.id});
   if(o.door>=.85&&mx<.3)tips.push({i:'🌟',t:'らくに 進めた。もっと 奥の 遺跡も ためせそう。'});
@@ -7703,7 +7684,7 @@ const TOOLS=[
 function buildMenu(){
   const have=!!G.store,cost=1500,mat=3,can=G.gold>=cost&&(G.mat||0)>=mat;
   let h='<h2>🔨 建てる</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン・🧩ざいりょう '+(G.mat||0)+'</p>'+
-    '<div class="fc'+(have?' on':'')+'"><div class="fct">🏚 <b>倉庫</b> <small>'+cost+'ウォン・ざいりょう '+mat+'</small>'+(have?' <em class="tag">ある</em>':'')+'</div><small>すずしく 暗い 所に しまうので、日もち 1〜2日の 作物（トマトや イチゴ など）が 1日 長もち（めやす）。遠征の 食料も ためやすい</small>'+
+    '<div class="fc'+(have?' on':'')+'"><div class="fct">🏚 <b>倉庫</b> <small>'+cost+'ウォン・ざいりょう '+mat+'</small>'+(have?' <em class="tag">ある</em>':'')+'</div><small>すずしく 暗い 所に しまうので、日もち 1〜2日の 作物（トマトや イチゴ など）が 1日 長もち（めやす）</small>'+
     (have?'':'<div class="lb"><button data-b'+(can?'':' disabled')+'>建てる</button></div>')+'</div><div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
   const b=m.q('[data-b]');if(b)b.onclick=async()=>{if(!can)return;G.gold-=cost;G.mat-=mat;G.store=1;applyStore();save();m.close();sfx('dig');await getCard({kind:'store',title:'倉庫が できた',sub:'日もち 1〜2日の 作物が 1日 長もち'});vlRefresh();};

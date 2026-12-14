@@ -78,40 +78,28 @@ function teamPick(){
   for(const v of G.vil){const on=BD.ids.includes(v.id),can=!v.away&&v.cond==='ok';const d=derived(v);
     h+='<div class="fc'+(on?' on':'')+(can?'':' lk')+'" data-t="'+v.id+'"><div class="fct"><canvas width="40" height="40" data-face="'+v.id+'" class="fic"></canvas><b>'+v.name+'</b> Lv'+v.lv+' <em class="tag tr">'+TRAITS[v.trait].n+'</em>'+(on?' <em class="tag">'+(BD.ids.indexOf(v.id)+1)+'番め</em>':'')+((G.pids||[]).includes(v.id)?' <em class="tag">⚔</em>':'')+'</div>'+
       '<small>HP '+d.maxhp+'・こうげき '+d.atk+'・ぼうぎょ '+d.def+'・まりょく '+d.mag+'　スキル：'+(v.slots.map(k=>SKILLS[k].name).join('・')||'なし')+'</small>'+(can?'':'<small class="png">'+condJP(v)+'</small>')+'</div>';}
-  h+='<div class="row"><button data-n>もどる</button><button data-y class="go"'+(BD.ids.length?'':' disabled')+'>食料を えらぶ →</button></div>';
+  h+='<div class="row"><button data-n>もどる</button><button data-y class="go"'+(BD.ids.length?'':' disabled')+'>草弁当を 決める →</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();boardMenu();};
   m.bg.querySelectorAll('[data-face]').forEach(c=>faceIcon(c,vilOf(c.dataset.face)));
   m.bg.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const id=b.dataset.t,v=vilOf(id);if(v.away||v.cond!=='ok')return;sfx('tap');
     if(BD.ids.includes(id))BD.ids=BD.ids.filter(x=>x!==id);else if(BD.ids.length<3)BD.ids.push(id);m.close();teamPick();});
-  m.q('[data-y]').onclick=()=>{m.close();if(!Object.keys(BD.food).length)autoFood();foodPick();};
+  m.q('[data-y]').onclick=()=>{m.close();if(BD.bento==null)autoFood();foodPick();};
 }
 const eatable=()=>G.lots.map((l,i)=>({l,i})).filter(o=>KCAL100[o.l.c]);
 function needKcal(){const R=RUINS[BD.ruin];return BD.ids.reduce((a,id)=>a+KCAL_DAY*(vilOf(id).trait==='kuishinbo'?2:1),0)*maxDays(R);}
 function foodKcal(){let k=(BD.bento||0)*BENTO.kcal;for(const i in BD.food){const L=G.lots[i];if(L)k+=expOf(L.c)*BD.food[i];}return k;}
-function autoFood(){
-  BD.food={};let need=needKcal();
-  const L=eatable().sort((a,b)=>(SHELF[b.l.c]||1)-(SHELF[a.l.c]||1)||(expOf(b.l.c)-expOf(a.l.c)));
-  for(const o of L){if(need<=0)break;const per=expOf(o.l.c);const n=Math.min(o.l.n,Math.ceil(need/per));if(n>0){BD.food[o.i]=n;need-=n*per;}}
-}
+function autoFood(){BD.food={};BD.bento=Math.min(Math.ceil(needKcal()/BENTO.kcal),Math.floor(G.gold/BENTO.price));}
+// 遠征の 食料は 草弁当だけ。作物は ごちそうなので 家で 食べる（経験値）か 売る
 function foodPick(){
-  const R=RUINS[BD.ruin],need=needKcal(),have=foodKcal(),days=maxDays(R);
-  let h='<h2>🥔 持たせる 食料</h2>'+once('food','<p style="font-size:12px;color:var(--dimc,#7a6040);margin-top:-4px">夜に 食べて 回復する（経験値には ならない。家で 食べれば 経験値、売れば ウォンに なる 作物を 使う）。好物だと よく 回復して 元気が 出る。日もちしない 野菜は 2日目には 傷む。</p>')+
-    '<div class="meter"><i style="width:'+Math.min(100,Math.round(have/need*100))+'%;background:'+(have>=need?'#5ab84a':'#e8a040')+'"></i></div><p style="font-size:13px;margin:2px 0">'+have+' / '+need+'（'+days+'日ぶんの めやす）'+(have>=need?'　たりる':'　<b class="png">たりない</b>')+'</p>';
-  const L=eatable();
-  if(!L.length)h+='<p>かごに 食べられる ものが ない。食料なしでも 行けるが、ほとんど 回復できない。</p>';
-  for(const o of L){const c=CROPS[o.l.c],n=BD.food[o.i]||0;const favs=BD.ids.filter(id=>vilOf(id).fav===o.l.c).map(id=>vilOf(id).name);
-    h+='<div class="fr"><canvas width="20" height="20" data-ic="'+o.l.c+'" data-rk="'+o.l.r+'"></canvas><span><b>'+c.name+'</b> <small>×'+o.l.n+'・1'+unitOf(o.l.c)+' '+expOf(o.l.c)+'・日もち '+(SHELF[o.l.c]||1)+'日'+(favs.length?'・<span style="color:#c84a3a">'+favs.join('・')+'の 好物</span>':'')+'</small></span>'+
-      '<button data-m="'+o.i+'">−</button><b class="qn">'+n+'</b><button data-p="'+o.i+'">＋</button></div>';}
-  // 草弁当：作物の かわりに ウォンで 買って 持たせる（1こ ＝ 1匹の 1日ぶん）
-  {const b=BD.bento||0,can=G.gold>=(b+1)*BENTO.price;
-    h+='<div class="fr bento"><span class="bic">🍱</span><span><b>草弁当</b> <small>1こ '+BENTO.price+'ウォン・1匹の 1日ぶん（'+BENTO.kcal+'）・日もち '+BENTO.shelf+'日　💰 '+G.gold+'</small></span>'+
-      '<button data-bm>−</button><b class="qn">'+b+'</b><button data-bp'+(can?'':' disabled')+'>＋</button></div>'+(b?'<p style="font-size:12px;margin:2px 0">草弁当 '+b+'こで '+b*BENTO.price+'ウォン（送り出す ときに はらう）</p>':'');}
-  h+='<div class="row"><button data-auto>おすすめ</button><button data-z>0に</button></div><div class="row"><button data-n>もどる</button><button data-y class="go">見込みを 見る →</button></div>';
-  const m=modal(h);bindIcons(m.bg);
+  const R=RUINS[BD.ruin],need=needKcal(),have=foodKcal(),days=maxDays(R),b=BD.bento||0,can=G.gold>=(b+1)*BENTO.price;
+  let h='<h2>🍱 持たせる 草弁当</h2>'+once('food','<p style="font-size:12px;color:var(--dimc,#7a6040);margin-top:-4px">ウォンバットの ごはんは 草。村の まわりに いくらでも 生えて いる。遺跡の 中には 生えて いないので、草を 弁当に つめて 持たせる。作物は ごちそう。家で 食べると 経験値に なる。</p>')+
+    '<div class="meter"><i style="width:'+Math.min(100,Math.round(have/need*100))+'%;background:'+(have>=need?'#5ab84a':'#e8a040')+'"></i></div><p style="font-size:13px;margin:2px 0">'+have+' / '+need+'（'+days+'日ぶんの めやす）'+(have>=need?'　たりる':'　<b class="png">たりない</b>')+'</p>'+
+    '<div class="fr bento"><span class="bic">🍱</span><span><b>草弁当</b> <small>1こ '+BENTO.price+'ウォン・1匹の 1日ぶん　💰 '+G.gold+'</small></span>'+
+      '<button data-bm>−</button><b class="qn">'+b+'</b><button data-bp'+(can?'':' disabled')+'>＋</button></div>'+(b?'<p style="font-size:12px;margin:2px 0">'+b*BENTO.price+'ウォン（送り出す ときに はらう）</p>':'');
+  h+='<div class="row"><button data-auto>日数ぶん</button><button data-z>0に</button></div><div class="row"><button data-n>もどる</button><button data-y class="go">見込みを 見る →</button></div>';
+  const m=modal(h);
   const re=()=>{m.close();foodPick();};
-  m.bg.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=b.dataset.p;BD.food[i]=Math.min(G.lots[i].n,(BD.food[i]||0)+1);re();});
-  m.bg.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const i=b.dataset.p||b.dataset.m;BD.food[i]=Math.max(0,(BD.food[i]||0)-1);if(!BD.food[i])delete BD.food[i];re();});
-  m.q('[data-auto]').onclick=()=>{autoFood();re();};m.q('[data-z]').onclick=()=>{BD.food={};BD.bento=0;re();};
+  m.q('[data-auto]').onclick=()=>{autoFood();re();};m.q('[data-z]').onclick=()=>{BD.bento=0;re();};
   m.q('[data-bp]').onclick=()=>{if(G.gold>=((BD.bento||0)+1)*BENTO.price)BD.bento=(BD.bento||0)+1;re();};m.q('[data-bm]').onclick=()=>{BD.bento=Math.max(0,(BD.bento||0)-1);re();};
   m.q('[data-n]').onclick=()=>{m.close();teamPick();};
   m.q('[data-y]').onclick=()=>{m.close();forecast();};
@@ -128,7 +116,7 @@ function forecast(){
     '<div class="fc"><div class="fct">⬇ たどりつく 階：平均 <b>'+res.deep.toFixed(1)+'階</b>（今の 記録 '+res.known+'階）</div><small>記録より 深く 行ける：'+Math.round(res.deeper/res.N*10)+'割。'+(res.known?'地図の ある '+res.known+'階までは 1日 2階 進める。':'')+(res.door<res.N&&res.deep<res.floors&&res.days>=maxDays(R)-0.5?'1回では 行ききれない 深さ かも。':'')+'</small></div>';
   const tips=makeTips({team,slots:team.map(v=>v.slots),eq:team.map(v=>v.eq),downs:res.downs.map(x=>x/res.N),mpOut:team.map(()=>0),dealt:null,eDmg:res.eDmg,eWeak:res.eWeak,hungry:res.hungry/res.N,ruin:BD.ruin,door:pDoor,deeper:res.deeper/res.N});
   h+=tipHtml(tips,'ためすと よさそうな こと');
-  h+='<div class="row"><button data-n>食料に もどる</button><button data-t>メンバーを かえる</button></div><div class="row"><button data-y class="go">🚩 送り出す</button></div>';
+  h+='<div class="row"><button data-n>草弁当に もどる</button><button data-t>メンバーを かえる</button></div><div class="row"><button data-y class="go">🚩 送り出す</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();foodPick();};m.q('[data-t]').onclick=()=>{m.close();teamPick();};
   bindTips(m,tips,()=>forecast());
   m.q('[data-y]').onclick=()=>{m.close();depart();};
@@ -159,7 +147,7 @@ function makeTips(o){
   o.mpOut.forEach((n,i)=>{if(n>=3){const v=o.team[i];tips.push({i:'💧',t:'<b>'+v.name+'</b>は MPが 切れがち。MPの ふえる 装備（つえ・すず）を。',who:v.id,act:'equip'});}});
   if(o.dealt){const avg=o.dealt.reduce((a,b)=>a+b,0)/o.dealt.length;o.dealt.forEach((n,i)=>{const v=o.team[i];if(o.team.length>1&&n<avg*.4&&!o.slots[i].some(isHeal)){const W=EQUIP[o.eq[i].w];tips.push({i:'🐾',t:'<b>'+v.name+'</b>の こうげきが 弱め。てもの（今：'+(W?W.n:'なし')+'）を かえると 戦いが 早く おわる。',who:v.id,act:'equip'});}});}
   if(o.end==='time')tips.push({i:'🗺',t:'日数ぎれで もどった。深い 遺跡は 何回かに 分けて 進む。地図の ある 階は 早く 進めるので、つぎは もっと 奥へ 行ける。'});
-  if(o.hungry>=.3)tips.push({i:'🥔',t:'食料が たりなく なった'+(o.hungry<1?'（ときどき）':'')+'。日もちする 芋を 多めに。くいしんぼうは 2倍 食べる。'});
+  if(o.hungry>=.3)tips.push({i:'🍱',t:'草弁当が たりなく なった'+(o.hungry<1?'（ときどき）':'')+'。草弁当を 多めに。くいしんぼうは 2倍 食べる。'});
   const sh=o.team.find(v=>v.trait==='shincho');
   if(sh&&o.door<.6&&mx<1)tips.push({i:'🐢',t:'しんちょうな <b>'+sh.name+'</b>が いると 早めに 引き返す。けがは 少ないが 奥まで 行きにくい。',who:sh.id});
   if(o.door>=.85&&mx<.3)tips.push({i:'🌟',t:'らくに 進めた。もっと 奥の 遺跡も ためせそう。'});
@@ -314,7 +302,7 @@ const TOOLS=[
 function buildMenu(){
   const have=!!G.store,cost=1500,mat=3,can=G.gold>=cost&&(G.mat||0)>=mat;
   let h='<h2>🔨 建てる</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン・🧩ざいりょう '+(G.mat||0)+'</p>'+
-    '<div class="fc'+(have?' on':'')+'"><div class="fct">🏚 <b>倉庫</b> <small>'+cost+'ウォン・ざいりょう '+mat+'</small>'+(have?' <em class="tag">ある</em>':'')+'</div><small>すずしく 暗い 所に しまうので、日もち 1〜2日の 作物（トマトや イチゴ など）が 1日 長もち（めやす）。遠征の 食料も ためやすい</small>'+
+    '<div class="fc'+(have?' on':'')+'"><div class="fct">🏚 <b>倉庫</b> <small>'+cost+'ウォン・ざいりょう '+mat+'</small>'+(have?' <em class="tag">ある</em>':'')+'</div><small>すずしく 暗い 所に しまうので、日もち 1〜2日の 作物（トマトや イチゴ など）が 1日 長もち（めやす）</small>'+
     (have?'':'<div class="lb"><button data-b'+(can?'':' disabled')+'>建てる</button></div>')+'</div><div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
   const b=m.q('[data-b]');if(b)b.onclick=async()=>{if(!can)return;G.gold-=cost;G.mat-=mat;G.store=1;applyStore();save();m.close();sfx('dig');await getCard({kind:'store',title:'倉庫が できた',sub:'日もち 1〜2日の 作物が 1日 長もち'});vlRefresh();};

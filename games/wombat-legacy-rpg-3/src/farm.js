@@ -51,7 +51,7 @@ const GRAM={radish:12,potato:130,tomato:15,eggplant:70,melon:1200,cucumber:95,sh
 const PRICE={radish:25,potato:40,tomato:20,eggplant:60,melon:1000,cucumber:50,shishito:10,edamame:300,satsuma:150,pumpkin:500,corn:150,strawberry:35};
 const RANK_MUL={S:1.5,A:1.2,B:1,C:.6};
 // 草弁当（遠征の 食料を ウォンで 買う）：1こ ＝ 1匹の 1日ぶん（KCAL_DAY と 同じ 260）。経験値には ならない（遠征の 食料は みな そう）
-const BENTO={kcal:260,price:150,shelf:6};
+const BENTO={kcal:260,price:3,shelf:6};   // 草は いくらでも あるので 安い（2026-12-15 持ち主の 決定）
 const expOf=k=>k==='bento'?BENTO.kcal:Math.max(1,Math.round(KCAL100[k]*GRAM[k]/100));
 const foodName=c=>c==='bento'?'草弁当':CROPS[c].name;
 const priceOf=(k,r)=>Math.max(1,Math.round(PRICE[k]*(RANK_MUL[r]||1)));
@@ -1134,11 +1134,9 @@ function morning(ev){
   // 村人の さそい（1回 押すだけで 遠征）
   const PR=exProposal();
   if(PR)h+='<div class="prop"><canvas width="40" height="40" class="pf"></canvas><div><b>'+PR.who.name+'</b>'+(PR.short?
-    '<p>「'+RUINS[PR.ruin].n+'へ 行きたいけど、持って いく 食べものが たりないんだ。」</p><small>1日ぶんの めやす：'+PR.have+' / '+PR.need+'（かごの 作物。ジャガイモなら 1こ '+expOf('potato')+'）。とれたら 声を かけてね</small>'+
-    (PR.bento?'<span class="pb"><button data-pb class="go">🍱 草弁当を 買って 行って もらう（'+PR.bento+'こ・'+PR.bento*BENTO.price+'ウォン・'+PR.days2+'日ぶん）</button></span>':''):
+    '<p>「'+RUINS[PR.ruin].n+'へ 行きたいけど、草弁当を 買う ウォンが たりないんだ。」</p><small>草弁当は 1こ '+BENTO.price+'ウォン。作物を 売ると ウォンに なる</small>':
     '<p>「'+RUINS[PR.ruin].n+'へ 行っても いい？'+(PR.seed?' '+PR.seed+'の 種が あるんだって。':'')+'」</p>'+
-    '<small>'+PR.ids.map(id=>vilOf(id).name).join('・')+'で 行く。食料は かごから おまかせ（'+PR.days+'日ぶん）</small>'+warnHtml(prepWarn(PR.ids.map(vilOf)))+'<span class="pb"><button data-pn>また こんど</button><button data-pg class="go">行って もらう</button></span>'+
-    (PR.bento?'<span class="pb"><button data-pb>🍱 草弁当も 買う（'+PR.bento+'こ・'+PR.bento*BENTO.price+'ウォン → '+PR.days2+'日ぶん）</button></span>':''))+'</div></div>';
+    '<small>'+PR.ids.map(id=>vilOf(id).name).join('・')+'で 行く。草弁当 '+PR.bento+'こ（'+PR.bento*BENTO.price+'ウォン・'+PR.days+'日ぶん）</small>'+warnHtml(prepWarn(PR.ids.map(vilOf)))+'<span class="pb"><button data-pn>また こんど</button><button data-pg class="go">行って もらう</button></span>')+'</div></div>';
   {const sg=signToday();if(sg){const S=SIGNS[sg.k];h+='<div class="sign"><i>'+S.i+'</i><div><b>'+S.t()+'</b>'+once('sign','<small>畑に いれば「'+S.a+'」で 防げる。遺跡へ 行くと 防げない。</small>')+'</div></div>';}}
   h+=evs.length?'<div class="evl">'+evs.map(([e,i,c])=>'<div class="ev '+c+'"><i>'+i+'</i><span>'+e+'</span></div>').join('')+'</div>':'<p>畑は しずかな 夜だった。</p>';
   if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡に 出かけた 日や、けがで 休んだ 日は 見回れない。</p>');
@@ -1147,9 +1145,8 @@ function morning(ev){
   h+='<div class="row">'+(un>=0?'<button data-r class="go">📜 話を 聞く</button><button data-y>畑へ</button>':'<button data-y class="go">畑へ</button>')+'</div>';
   const m=modal(h);if(un>=0)m.q('[data-r]').onclick=()=>{m.close();openReport(un,0);};
   if(PR){faceIcon(m.q('.prop .pf'),PR.who);
-    if(PR.bento)m.q('[data-pb]').onclick=()=>{sendProposal(PR,PR.bento);sfx('stamp');se3('coin');const b=m.q('.prop');b.querySelectorAll('.pb').forEach(x=>x.remove());b.querySelector('div').insertAdjacentHTML('beforeend','<small class="pok">草弁当を 持って 出発した。</small>');};
     if(!PR.short){const done=t=>{const p=m.q('.prop');p.querySelectorAll('.pb').forEach(x=>x.remove());p.querySelector('div').insertAdjacentHTML('beforeend','<small class="pok">'+t+'</small>');};
-    m.q('[data-pg]').onclick=()=>{sendProposal(PR);sfx('stamp');done('行って もらう ことに した。');};
+    m.q('[data-pg]').onclick=()=>{sendProposal(PR);sfx('stamp');se3('coin');done('草弁当を 持って 出発した。');};
     m.q('[data-pn]').onclick=()=>{G.flags.propDecl=G.day;save();done('また こんど。');};}}
   m.q('[data-y]').onclick=()=>{m.close();if(G.flags.invite===1){G.flags.invite=2;save();invite();}if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
   say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
@@ -1201,7 +1198,7 @@ function help(after){
     '<li>畑を タップすると、ようすと できる 作業が 出ます。赤く ふちどられた ボタンは、いま やると よい 作業です。</li>'+
     '<li>土の 色と 葉の ようすで、かわき具合が わかります。あしたの 天気も 見て 水やりを 決めましょう。</li>'+
     '<li>やることが 終わったら「夜にする」。1日が すぎます（実際の 約1週間ぶん）。</li>'+
-    '<li>とれた 作物は かごから 売る（ウォン）か 食べる（経験値）。同じ 物ばかりだと 安く なったり、効きめが 下がったり します。</li>'+
+    '<li>ウォンバットの ごはんは 草。作物は ごちそうで、食べると 経験値に なる。遠征には 草弁当だけを 持たせる。</li><li>とれた 作物は かごから 売る（ウォン）か 食べる（経験値）。同じ 物ばかりだと 安く なったり、効きめが 下がったり します。</li>'+
     '<li>「遺跡へ」で パーティと 遺跡へ。むかしの 人の のこした 種や 知識（レガシー）が 見つかります。</li>'+
     '<li>村では 装備を 買ったり、パーティを えらんだり できます。</li>'+
     '<li>作物が かれても、失うのは 時間だけです。</li></ul>'+
