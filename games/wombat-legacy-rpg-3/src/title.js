@@ -26,19 +26,29 @@ function settingsMenu(back){
 let logoCv=null;
 function makeLogo(){
   if(logoCv)return logoCv;
-  const W=200,H=58,font='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif';
+  // 「3」の 上に 双葉（畑の ゲーム だから）。双葉の ぶん 2行目を 下げて、上の 行の ☆と 重ならない ように
+  const W=200,H=69,font='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif';
   const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const t=tmp.getContext('2d');
   t.fillStyle='#fff';t.textAlign='center';t.textBaseline='middle';
   t.font='900 21px '+font;t.fillText('ウォンバット☆',W/2,16);
-  t.font='900 17px '+font;t.fillText('レガシーRPG',W/2-12,41);t.font='900 25px '+font;t.fillText('3',W/2+52,40);
+  t.font='900 17px '+font;t.fillText('レガシーRPG',W/2-12,51);t.font='900 25px '+font;t.fillText('3',W/2+52,50);
+  // 「3」の いちばん 上を さがして、そこから 双葉を 生やす
+  const d0=t.getImageData(0,0,W,H).data;let top3=H,xs=[];
+  for(let y=30;y<H;y++)for(let x=W/2+40;x<W;x++)if(d0[(y*W+x)*4+3]>120){if(y<top3){top3=y;xs=[x];}else if(y===top3)xs.push(x);}
+  const sx=xs.length?Math.round((xs[0]+xs[xs.length-1])/2):W/2+52,sy=top3;
+  t.fillRect(sx-1,sy-6,2,7);                                              // くき
+  const leaf=(cx,cy,rx,ry,a)=>{t.beginPath();t.ellipse(cx,cy,rx,ry,a,0,Math.PI*2);t.fill();};
+  leaf(sx-5,sy-9,5,3,-.7);leaf(sx+5,sy-10,5.4,3.2,.7);                // 双葉（右を 少し 大きく）
   const d=t.getImageData(0,0,W,H).data,M=new Uint8Array(W*H);for(let i=0;i<W*H;i++)M[i]=d[i*4+3]>120?1:0;
   const m=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&M[y*W+x];
+  const isLeaf=(x,y)=>y<sy&&Math.abs(x-sx)<13&&y>sy-14;
   const c=document.createElement('canvas');c.width=W;c.height=H+3;const g=c.getContext('2d');
   const near=(x,y,r)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(m(x+dx,y+dy))return true;return false;};
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(near(x,y,2)){g.fillStyle='#120a04';g.fillRect(x,y+2,1,1);}          // 影
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!m(x,y)&&near(x,y,2)){g.fillStyle='#3e2410';g.fillRect(x,y,1,1);}   // 縁
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!m(x,y))continue;                                                // 面：金。「3」だけ 若葉色
-    const top=y<28,k=top?(y-5)/22:(y-30)/22,is3=!top&&x>W/2+40;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!m(x,y)&&near(x,y,2)){g.fillStyle=isLeaf(x,y)?'#1f4a14':'#3e2410';g.fillRect(x,y,1,1);}   // 縁（双葉は こい 緑）
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!m(x,y))continue;                                                // 面：金。「3」と 双葉は 若葉色
+    if(isLeaf(x,y)){const stem=Math.abs(x-sx)<=1&&y>sy-6;g.fillStyle=stem?'#4f9a34':(!m(x,y-1)||!m(x,y-2))?'#d8f8a0':y<sy-8?'#8ad048':'#5ab038';g.fillRect(x,y,1,1);continue;}
+    const top=y<30,k=top?(y-5)/22:(y-40)/22,is3=!top&&x>W/2+40;
     g.fillStyle=is3?(k<.3?'#f4ffd0':k<.6?'#a8e060':k<.85?'#6ab838':'#3f8a2a'):(k<.25?'#fff6c8':k<.55?'#ffd060':k<.8?'#f0a838':'#c87a28');g.fillRect(x,y,1,1);
     if(!m(x,y-1)){g.fillStyle='#ffffff';g.fillRect(x,y,1,1);}}
   logoCv=c;return c;
