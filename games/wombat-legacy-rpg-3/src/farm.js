@@ -509,7 +509,8 @@ function endDay(){
   // 次の日
   G.day++;G.wx=G.fc;G.temp=G.ftemp??rollTemp(G.day,G.wx);G.fc=pickWx();G.ftemp=rollTemp(G.day+1,G.fc);
   // 霜：寒い 日に おりやすい
-  G.frostToday=G.temp<7&&rnd()<(7-G.temp)/6;
+  // 霜は 前の 日の 朝に「兆し」として 知らせる（happen.js）。覆いを かけて いれば おりても 守れる
+  G.frostToday=false;signNight(ev);
   // かごの 中身が 傷む
   G.lots=G.lots.filter(l=>{if(l.c==='green')return true;const S=SHELF[l.c]||1;
     if(G.day-l.d>S){const cp=Math.max(1,Math.ceil(l.n/10));G.compost+=cp;ev.push(CROPS[l.c].name+' '+l.n+unitOf(l.c)+'が 傷んでしまった。たい肥に した（たい肥 +'+cp+'）');return false;}
@@ -536,6 +537,7 @@ function endDay(){
   // かん水チューブ
   G.plots.forEach((p,i)=>{if(facOf(p).tube&&p.m<45){p.m=62;p.tubed=1;}else p.tubed=0;});
   ev.push(...villageNight());
+  rollSign(G.flags&&G.flags.invite===1);
   save();
   return [...new Set(ev)];
 }
@@ -703,7 +705,7 @@ function drawPlot(i,t){
   for(let k=0;k<p.weeds;k++){const [wx,wy]=wpos[k];const sw=G.reduce?0:Math.round(Math.sin(t*2+k)*.6);
     const X=pl.x+wx,Y=pl.y+wy+3;for(let h=0;h<5;h++){P(X+Math.round(sw*h/4)-Math.floor(h/2),Y-h,'#4a9a32');P(X+2+Math.round(sw*h/4),Y-h-1,'#5aa83a');P(X+4+Math.round(sw*h/4)+Math.floor(h/2),Y-h,'#3a8a2a');}P(X+2,Y-6,'#8ad04a');}
 }
-function plantEntity(i){const pl=PLOTS[i];return {y:pl.y+pl.h-8,draw:t=>{drawCrop(i,t);drawCover(i,t);drawTag(i,t);}};}
+function plantEntity(i){const pl=PLOTS[i];return {y:pl.y+pl.h-8,draw:t=>{drawCrop(i,t);drawCover(i,t);drawSign(i,t);drawTag(i,t);}};}
 function drawCover(i,t){
   const pl=PLOTS[i],F=facOf(G.plots[i]);
   if(F.net&&!F.house){const top=pl.y-14;ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(pl.x+1,top,pl.w-2,pl.y+pl.h-2-top);
@@ -969,6 +971,8 @@ function refresh(){
   $('hWx').innerHTML=WX[G.wx].i+G.temp+'℃ <small>あした '+WX[G.fc].i+G.ftemp+'℃</small>';
   {const n=basketTotal();$('hBasket').textContent=n?n:'';}$('fWal').innerHTML='<span class="gd">💰 '+G.gold+'</span><small>⭐Lv'+G.party[0].lv+'</small>';
   const acts=$('acts');acts.innerHTML='';
+  // 兆しへの ひと手間（どの 畑を えらんでいても いちばん 上に。IMPROVE.md 13章）
+  {const sg=signToday();if(sg&&!sg.done&&G.hero.cond!=='hurt'&&!G.hero.out){const b=document.createElement('button');b.className='go wide';b.textContent=SIGNS[sg.k].a;b.disabled=busy()||!!night;b.onclick=signAct;acts.appendChild(b);}}
   if(sel<0){
     $('iName').textContent='畑';$('iStage').textContent='畑を タップして、ようすを 見よう。';$('iChips').innerHTML='';iconCanvas($('icon'),null);
   }else if(sel>=plotN()){
@@ -1097,17 +1101,18 @@ function morning(ev){
   const s=SEASONS[season()];
   let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><div class="wxrow"><span>'+WX[G.wx].i+'<b>'+G.temp+'℃</b><small>きょう '+WX[G.wx].n+'</small></span><span>'+WX[G.fc].i+'<b>'+G.ftemp+'℃</b><small>あした '+WX[G.fc].n+'</small></span></div>';
   // 夜の 知らせは 大事な 順に、印を つけて 並べる（IMPROVE.md F6）
-  const K=[[/とりどき|とれる|大きさに|色づ|実が/,'🧺','good'],[/しおれ|いたん|枯れ|弱って|アブラムシ|割れ|緑に|育ちが わるい|暑すぎ|寒くて|止まって|霜|倒れ|たおれ|かたい|傷ん|きょうまで/,'⚠','bad'],[/遠征|もどった|報告|帰って きた|出かけた/,'🗺','info'],[/経験値|レベル|Lv/,'⭐','info'],[/けが|つかれ|元気に/,'🩹','info']];
+  const K=[[/守れた|ぶじ|たまらなかった/,'🛡','good'],[/とりどき|とれる|大きさに|色づ|実が/,'🧺','good'],[/しおれ|いたん|枯れ|アオムシ|水が たまった|覆いを かけられ|弱って|アブラムシ|割れ|緑に|育ちが わるい|暑すぎ|寒くて|止まって|霜|倒れ|たおれ|かたい|傷ん|きょうまで/,'⚠','bad'],[/遠征|もどった|報告|帰って きた|出かけた/,'🗺','info'],[/経験値|レベル|Lv/,'⭐','info'],[/けが|つかれ|元気に/,'🩹','info']];
   const tag=e=>{for(const [re,i,c] of K)if(re.test(e))return [i,c];return ['・',''];};
   const ord=c=>c==='bad'?0:c==='good'?1:c==='info'?2:3;
   const evs=ev.map(e=>[e,...tag(e)]).sort((a,b)=>ord(a[2])-ord(b[2]));
+  {const sg=signToday();if(sg){const S=SIGNS[sg.k];h+='<div class="sign"><i>'+S.i+'</i><div><b>'+S.t()+'</b>'+once('sign','<small>畑に いれば「'+S.a+'」で 防げる。遺跡へ 行くと 防げない。</small>')+'</div></div>';}}
   h+=evs.length?'<div class="evl">'+evs.map(([e,i,c])=>'<div class="ev '+c+'"><i>'+i+'</i><span>'+e+'</span></div>').join('')+'</div>':'<p>畑は しずかな 夜だった。</p>';
   if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡に 出かけた 日や、けがで 休んだ 日は 見回れない。</p>');
   // 帰って きた 仲間の 話は、村へ 行かなくても ここから 聞ける
   const un=(G.reports||[]).findIndex(r=>!r.read);
   h+='<div class="row">'+(un>=0?'<button data-r class="go">📜 話を 聞く</button><button data-y>畑へ</button>':'<button data-y class="go">畑へ</button>')+'</div>';
   const m=modal(h);if(un>=0)m.q('[data-r]').onclick=()=>{m.close();openReport(un,0);};
-  m.q('[data-y]').onclick=()=>{m.close();if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
+  m.q('[data-y]').onclick=()=>{m.close();if(G.flags.invite===1){G.flags.invite=2;save();invite();}if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
   say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
 }
 function gauge(v,cls,label){return '<div class="gg"><span>'+label+'</span><div class="ggb"><i class="'+cls+'" style="width:'+Math.round(v*100)+'%"></i></div></div>';}

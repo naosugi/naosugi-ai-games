@@ -543,6 +543,12 @@ body.reduce .flcard{animation:flc .9s forwards}
 .getc .grow:nth-child(2){animation-delay:.12s}.getc .grow:nth-child(3){animation-delay:.24s}.getc .grow:nth-child(4){animation-delay:.36s}
 .getc .grow canvas{width:44px;height:44px;image-rendering:pixelated}
 .getc .grow b{display:block;font-size:15px}.getc .grow small{display:block;font-size:12px;color:var(--k-ink2);line-height:1.4}
+/* 畑の 兆し（IMPROVE.md 13章） */
+.modal .sign{display:flex;gap:10px;align-items:flex-start;background:#fff1d6;border:2px solid #f0b050;border-radius:12px;padding:8px 10px;margin:8px 0}
+.modal .sign>i{font-style:normal;font-size:22px;line-height:1.2}
+.modal .sign b{display:block;font-size:14px;color:#8a4a00}
+.modal .sign small{display:block;font-size:12px;color:var(--k-ink2);margin-top:2px}
+#acts button.wide{grid-column:1/-1}
 
 </style>
 </head>
@@ -5022,7 +5028,8 @@ function endDay(){
   // 次の日
   G.day++;G.wx=G.fc;G.temp=G.ftemp??rollTemp(G.day,G.wx);G.fc=pickWx();G.ftemp=rollTemp(G.day+1,G.fc);
   // 霜：寒い 日に おりやすい
-  G.frostToday=G.temp<7&&rnd()<(7-G.temp)/6;
+  // 霜は 前の 日の 朝に「兆し」として 知らせる（happen.js）。覆いを かけて いれば おりても 守れる
+  G.frostToday=false;signNight(ev);
   // かごの 中身が 傷む
   G.lots=G.lots.filter(l=>{if(l.c==='green')return true;const S=SHELF[l.c]||1;
     if(G.day-l.d>S){const cp=Math.max(1,Math.ceil(l.n/10));G.compost+=cp;ev.push(CROPS[l.c].name+' '+l.n+unitOf(l.c)+'が 傷んでしまった。たい肥に した（たい肥 +'+cp+'）');return false;}
@@ -5049,6 +5056,7 @@ function endDay(){
   // かん水チューブ
   G.plots.forEach((p,i)=>{if(facOf(p).tube&&p.m<45){p.m=62;p.tubed=1;}else p.tubed=0;});
   ev.push(...villageNight());
+  rollSign(G.flags&&G.flags.invite===1);
   save();
   return [...new Set(ev)];
 }
@@ -5216,7 +5224,7 @@ function drawPlot(i,t){
   for(let k=0;k<p.weeds;k++){const [wx,wy]=wpos[k];const sw=G.reduce?0:Math.round(Math.sin(t*2+k)*.6);
     const X=pl.x+wx,Y=pl.y+wy+3;for(let h=0;h<5;h++){P(X+Math.round(sw*h/4)-Math.floor(h/2),Y-h,'#4a9a32');P(X+2+Math.round(sw*h/4),Y-h-1,'#5aa83a');P(X+4+Math.round(sw*h/4)+Math.floor(h/2),Y-h,'#3a8a2a');}P(X+2,Y-6,'#8ad04a');}
 }
-function plantEntity(i){const pl=PLOTS[i];return {y:pl.y+pl.h-8,draw:t=>{drawCrop(i,t);drawCover(i,t);drawTag(i,t);}};}
+function plantEntity(i){const pl=PLOTS[i];return {y:pl.y+pl.h-8,draw:t=>{drawCrop(i,t);drawCover(i,t);drawSign(i,t);drawTag(i,t);}};}
 function drawCover(i,t){
   const pl=PLOTS[i],F=facOf(G.plots[i]);
   if(F.net&&!F.house){const top=pl.y-14;ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(pl.x+1,top,pl.w-2,pl.y+pl.h-2-top);
@@ -5482,6 +5490,8 @@ function refresh(){
   $('hWx').innerHTML=WX[G.wx].i+G.temp+'℃ <small>あした '+WX[G.fc].i+G.ftemp+'℃</small>';
   {const n=basketTotal();$('hBasket').textContent=n?n:'';}$('fWal').innerHTML='<span class="gd">💰 '+G.gold+'</span><small>⭐Lv'+G.party[0].lv+'</small>';
   const acts=$('acts');acts.innerHTML='';
+  // 兆しへの ひと手間（どの 畑を えらんでいても いちばん 上に。IMPROVE.md 13章）
+  {const sg=signToday();if(sg&&!sg.done&&G.hero.cond!=='hurt'&&!G.hero.out){const b=document.createElement('button');b.className='go wide';b.textContent=SIGNS[sg.k].a;b.disabled=busy()||!!night;b.onclick=signAct;acts.appendChild(b);}}
   if(sel<0){
     $('iName').textContent='畑';$('iStage').textContent='畑を タップして、ようすを 見よう。';$('iChips').innerHTML='';iconCanvas($('icon'),null);
   }else if(sel>=plotN()){
@@ -5610,17 +5620,18 @@ function morning(ev){
   const s=SEASONS[season()];
   let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><div class="wxrow"><span>'+WX[G.wx].i+'<b>'+G.temp+'℃</b><small>きょう '+WX[G.wx].n+'</small></span><span>'+WX[G.fc].i+'<b>'+G.ftemp+'℃</b><small>あした '+WX[G.fc].n+'</small></span></div>';
   // 夜の 知らせは 大事な 順に、印を つけて 並べる（IMPROVE.md F6）
-  const K=[[/とりどき|とれる|大きさに|色づ|実が/,'🧺','good'],[/しおれ|いたん|枯れ|弱って|アブラムシ|割れ|緑に|育ちが わるい|暑すぎ|寒くて|止まって|霜|倒れ|たおれ|かたい|傷ん|きょうまで/,'⚠','bad'],[/遠征|もどった|報告|帰って きた|出かけた/,'🗺','info'],[/経験値|レベル|Lv/,'⭐','info'],[/けが|つかれ|元気に/,'🩹','info']];
+  const K=[[/守れた|ぶじ|たまらなかった/,'🛡','good'],[/とりどき|とれる|大きさに|色づ|実が/,'🧺','good'],[/しおれ|いたん|枯れ|アオムシ|水が たまった|覆いを かけられ|弱って|アブラムシ|割れ|緑に|育ちが わるい|暑すぎ|寒くて|止まって|霜|倒れ|たおれ|かたい|傷ん|きょうまで/,'⚠','bad'],[/遠征|もどった|報告|帰って きた|出かけた/,'🗺','info'],[/経験値|レベル|Lv/,'⭐','info'],[/けが|つかれ|元気に/,'🩹','info']];
   const tag=e=>{for(const [re,i,c] of K)if(re.test(e))return [i,c];return ['・',''];};
   const ord=c=>c==='bad'?0:c==='good'?1:c==='info'?2:3;
   const evs=ev.map(e=>[e,...tag(e)]).sort((a,b)=>ord(a[2])-ord(b[2]));
+  {const sg=signToday();if(sg){const S=SIGNS[sg.k];h+='<div class="sign"><i>'+S.i+'</i><div><b>'+S.t()+'</b>'+once('sign','<small>畑に いれば「'+S.a+'」で 防げる。遺跡へ 行くと 防げない。</small>')+'</div></div>';}}
   h+=evs.length?'<div class="evl">'+evs.map(([e,i,c])=>'<div class="ev '+c+'"><i>'+i+'</i><span>'+e+'</span></div>').join('')+'</div>':'<p>畑は しずかな 夜だった。</p>';
   if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡に 出かけた 日や、けがで 休んだ 日は 見回れない。</p>');
   // 帰って きた 仲間の 話は、村へ 行かなくても ここから 聞ける
   const un=(G.reports||[]).findIndex(r=>!r.read);
   h+='<div class="row">'+(un>=0?'<button data-r class="go">📜 話を 聞く</button><button data-y>畑へ</button>':'<button data-y class="go">畑へ</button>')+'</div>';
   const m=modal(h);if(un>=0)m.q('[data-r]').onclick=()=>{m.close();openReport(un,0);};
-  m.q('[data-y]').onclick=()=>{m.close();if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
+  m.q('[data-y]').onclick=()=>{m.close();if(G.flags.invite===1){G.flags.invite=2;save();invite();}if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
   say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
 }
 function gauge(v,cls,label){return '<div class="gg"><span>'+label+'</span><div class="ggb"><i class="'+cls+'" style="width:'+Math.round(v*100)+'%"></i></div></div>';}
@@ -5945,6 +5956,73 @@ function zukanMenu(){
   const m=modal(h);m.bg.querySelectorAll('[data-cc]').forEach(x=>x.onclick=()=>{m.close();cropCard(x.dataset.cc);});m.bg.querySelectorAll('[data-ic]').forEach(c=>{if(c.dataset.ic)prodIcon(c,c.dataset.ic,c.dataset.rk);else{const x=c.getContext('2d');x.fillStyle='#b8a078';x.fillRect(6,6,8,8);}});m.q('[data-n]').onclick=m.close;
 }
 
+
+// ---- src/happen.js ----
+// ---- 畑の できごと（IMPROVE.md 13章）----
+// 朝の 知らせに「兆し」が 出る。主人公が 畑に いれば、その日の ひと手間で 防げる。遺跡へ 行くと 防げない。
+// ねらい：「自分で 戦って 早く 進む」か「畑を 守る」かを、遊ぶ 人が 兆しを 見て 選べる ように する。
+// 被害は 一部だけ（シリーズの「負けても 失うのは 時間だけ」）。
+// どれも 現実に 合わせた：
+//  霜：覆い（不織布など）を 夜に かけると 軽い 霜から 守れる
+//  アオムシ：モンシロチョウの 幼虫。オーストラリアの 南部・東部にも 多く、ラディッシュなど アブラナ科の 葉を 食べる。小さい うちに 手で とる
+//  大雨：畑に 水が たまると 芋が 息が できず いたみやすい。水の 逃げ道（みぞ）を ほる
+const SIGNS={
+  frost:{i:'❄',t:()=>'あしたの 朝は 冷えこみそう（'+G.ftemp+'℃）。しもが おりるかも',a:'🧣 覆いを かける',
+    done:'畑に 覆いを かけた。これで しもから 守れる。',ok:'覆いの おかげで、しもから 畑を 守れた'},
+  cater:{i:'🦋',t:()=>'モンシロチョウが ラディッシュの まわりを 飛んでいる。葉の うらに アオムシが いるかも',a:'🐛 アオムシを とる',
+    done:'葉の うらを 見て、小さな アオムシを 手で とった。',ok:'アオムシを とって おいたので、ラディッシュの 葉は ぶじ'},
+  rain:{i:'☔',t:()=>'あしたは 大雨に なりそう。畑に 水が たまるかも',a:'⛏ 水の 逃げ道を ほる',
+    done:'畑の まわりに みぞを ほった。水が 流れて いく。',ok:'みぞの おかげで、大雨でも 畑に 水が たまらなかった'},
+};
+const live=p=>p.crop&&!p.dead;
+const plotsOf=f=>G.plots.slice(0,plotN()).filter(p=>live(p)&&!facOf(p).house&&f(p));
+// その日に 起こりうる 兆し（作物と 天気から）
+function signCands(){
+  const out=[];
+  if(G.ftemp<7&&plotsOf(p=>(p.crop==='potato'&&!p.frost)||(p.crop==='satsuma'&&!p.frost)||TENDER.includes(p.crop)).length)out.push('frost');
+  if(G.temp>=12&&plotsOf(p=>p.crop==='radish'&&!facOf(p).net).length)out.push('cater');
+  if(G.fc==='rain'&&plotsOf(p=>p.crop==='potato'||p.crop==='satsuma').length)out.push('rain');
+  return out;
+}
+// 新しい 日の 兆しを 決める（endDay の 最後）。force：かならず 1つ 出す（はじめて さそわれた 朝）
+function rollSign(force){
+  G.sign=null;let c=signCands();
+  if(force&&!c.length){ // 出せる ものが ないときは、天気の ほうを 合わせる（芋が ある ときは 大雨）
+    if(plotsOf(p=>p.crop==='potato'||p.crop==='satsuma').length){G.fc='rain';G.ftemp=rollTemp(G.day+1,'rain');c=['rain'];}
+  }
+  if(!c.length)return;
+  const k=force?c[0]:c.find(k=>rnd()<(k==='frost'?Math.min(1,(7-G.ftemp)/6):k==='cater'?.08:.3));
+  if(k)G.sign={k,day:G.day,done:false};
+}
+const signToday=()=>G.sign&&G.sign.day===G.day?G.sign:null;
+// 畑で できる ひと手間（主人公が 畑に いて、けがを していない とき）
+function signAct(){
+  const s=signToday();if(!s||s.done||busy()||night||G.hero.cond==='hurt')return;
+  s.done=true;const S=SIGNS[s.k];sfx('dig');
+  G.plots.forEach((p,i)=>{if(i<plotN()&&live(p))fx.bits(i,s.k==='frost'?'#f4f4f0':s.k==='cater'?'#a8e070':'#7a5a3a');});
+  say(S.done);save();refresh();
+}
+// 夜：兆しの 結果（endDay の 中。G.day は もう 次の日）
+function signNight(ev){
+  const s=G.sign;if(!s||s.day!==G.day-1)return;const S=SIGNS[s.k];
+  if(s.done){ev.unshift(S.ok);if(s.k==='frost')G.frostToday=false;return;}
+  // 防げなかった（遺跡へ 行った・けが・しなかった）
+  const away=G.hero.out?'遺跡へ 行って いる あいだに、':'';
+  if(s.k==='frost'){G.frostToday=true;if(away)ev.push(away+'覆いを かけられなかった');}   // 霜の 中身は farm.js の いつもの 霜
+  else if(s.k==='cater'){for(const p of plotsOf(p=>p.crop==='radish'&&!facOf(p).net)){p.q-=12;p.cater=G.day;}
+    ev.push(away+'アオムシに ラディッシュの 葉を 食べられた（できばえが 下がった）');}
+  else if(s.k==='rain'&&G.wx==='rain'){for(const p of plotsOf(p=>p.crop==='potato'||p.crop==='satsuma')){p.q-=8;p.m=100;}
+    ev.push(away+'大雨で 畑に 水が たまった。芋が いたみやすい（できばえが 下がった）');}
+}
+// 絵：兆しが 出ている 日の 畑（チョウ・覆い・空の くもり は 天気の 絵に まかせる）
+function drawSign(i,t){
+  const s=signToday(),pl=PLOTS[i],p=G.plots[i];if(!s||i>=plotN())return;
+  if(s.k==='cater'&&!s.done&&p.crop==='radish'){
+    for(let k=0;k<2;k++){const x=Math.round(pl.x+pl.w*(.3+.4*k)+(G.reduce?0:Math.sin(t*2+k*3)*6)),y=Math.round(pl.y-6-(G.reduce?0:Math.abs(Math.sin(t*5+k))*4));
+      const up=G.reduce||(t*8+k)%2<1;R(x-2,y,2,up?2:1,'#fbfbf4');R(x+1,y,2,up?2:1,'#fbfbf4');R(x,y,1,3,'#3a3a3a');R(x-2,y,1,1,'#3a3a3a');}}
+  if(s.k==='frost'&&s.done&&live(p)){R(pl.x+1,pl.y+pl.h-14,pl.w-2,10,'rgba(248,248,240,.78)');for(let x=pl.x+3;x<pl.x+pl.w-2;x+=6)R(x,pl.y+pl.h-14,1,10,'rgba(210,210,200,.8)');}
+  if(s.k==='rain'&&s.done){R(pl.x-2,pl.y+pl.h-1,pl.w+4,2,'#5a3e24');R(pl.x-2,pl.y+pl.h-1,pl.w+4,1,'#7ab0d8');}
+}
 
 // ---- src/produce.js ----
 // ---- 収穫物の ドット絵（IMPROVE.md P1〜P3）。このゲームの 肝 ----
@@ -7041,9 +7119,12 @@ function villageNight(){
   for(const ex of G.exps){if(ex.end)continue;const team=ex.ids.map(vilOf);exDay(ex,team,rnd,true);
     if(ex.end){const xl=finishEx(ex,team);ev.push(RUINS[ex.ruin].home?team.map(m=>m.name).join('と ')+'が '+RUINS[ex.ruin].n+'から 帰って きた。話を 聞こう':'遠征隊が '+RUINS[ex.ruin].n+'から もどった！ 話を 聞こう');ev.push(...xl);}}
   G.exps=G.exps.filter(ex=>!ex.end);
-  autoScout(ev);
+  if(G.flags.inviteDay!==G.day)autoScout(ev);
   for(const v of G.vil||[]){if(v.away)continue;if(v.rest>0){v.rest--;if(v.rest===0){v.cond='ok';fullHeal(v);ev.push(v.name+'は 元気に なった');}}}
   const H=G.hero;if(H.rest>0){H.rest--;if(H.rest===0){H.cond='ok';fullHeal(H);ev.push(H.name+'の けがが なおった。また 畑に 出られる');}}
+  // ボスに 負けた あと、2匹が 元気に なった 朝：主人公を さそう（その日は 2匹だけでは 行かない）
+  {const T=['donta','mogu'].map(vilOf);
+    if(G.flags.bossLost&&!G.flags.invited&&!(G.ruins&&G.ruins.r0)&&T.every(v=>v&&!v.away&&v.cond==='ok')){G.flags.invited=1;G.flags.invite=1;G.flags.inviteDay=G.day;}}
   return ev;
 }
 // 遺跡から もどった 仲間が 話を して、行かなかった みんなにも 経験の 半分が 入る
@@ -7065,6 +7146,7 @@ function finishEx(ex,team){
   G.deep=G.deep||{};const before=G.deep[ex.ruin]||0;G.deep[ex.ruin]=Math.max(before,ex.deep);
   if(ex.end==='door'||ex.end==='boss'){G.scout=G.scout||{};G.scout[ex.ruin]=1;}
   const bossLines=ex.end==='boss'?bossRewards(ex.ruin):[];
+  if(ex.end==='lose'&&ex.days.some(d=>d.ev.some(e=>e.t==='boss'&&!e.won)))G.flags.bossLost=1;
   // 食べのこしは かごに もどす（傷んだ ものは たい肥）
   for(const l of ex.food){if(l.n<=0)continue;if(G.day-l.d>(SHELF[l.c]||1)){G.compost+=Math.max(1,Math.ceil(l.n/10));}else addLotBack(l);}
   const rep={id:ex.id,ruin:ex.ruin,ids:ex.ids,names:team.map(m=>m.name),traits:team.map(m=>m.trait),days:ex.days,end:ex.end,loot:ex.loot,st:ex.st,eDmg:ex.eDmg,eWeak:ex.eWeak,eLook:ex.eLook,tough:ex.tough,
@@ -7094,6 +7176,14 @@ function autoScout(ev){
   if(G.flags.scouted&&!G.flags.fedSince&&G.seeds&&G.seeds.radish)return; // 1階を ぬけて 赤い 種を 持ち帰るまでは、食べなくても また 行く
   sendEx('r0',['donta','mogu'],[]);G.flags.scouted=1;G.flags.fedSince=0;
   ev.push('けさ、'+T.map(v=>v.name).join('と ')+'が また '+RUINS.r0.n+'へ 出かけた');
+}
+
+// 2匹が 主人公を さそう（1回だけ）。モグは 畑の 兆しを 気に する（しんちょう）
+function invite(){
+  const D=vilOf('donta'),M=vilOf('mogu');
+  obabaSay([[D.name,'ロボットに まけちゃった。'+G.hero.name+'が いっしょなら 勝てる 気が する！'],
+    [M.name,'でも、畑を あける ことに なるよ。きょうの 畑の ようすを 見てから 決めて。'],
+    ['ヒント','いっしょに 行くなら 下の「遺跡」から。行かなくても、みんなで 食べて 強く なれば 2匹で 勝てる。']]);
 }
 
 // ---- src/village.js ----

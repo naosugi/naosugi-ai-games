@@ -127,9 +127,12 @@ function villageNight(){
   for(const ex of G.exps){if(ex.end)continue;const team=ex.ids.map(vilOf);exDay(ex,team,rnd,true);
     if(ex.end){const xl=finishEx(ex,team);ev.push(RUINS[ex.ruin].home?team.map(m=>m.name).join('と ')+'が '+RUINS[ex.ruin].n+'から 帰って きた。話を 聞こう':'遠征隊が '+RUINS[ex.ruin].n+'から もどった！ 話を 聞こう');ev.push(...xl);}}
   G.exps=G.exps.filter(ex=>!ex.end);
-  autoScout(ev);
+  if(G.flags.inviteDay!==G.day)autoScout(ev);
   for(const v of G.vil||[]){if(v.away)continue;if(v.rest>0){v.rest--;if(v.rest===0){v.cond='ok';fullHeal(v);ev.push(v.name+'は 元気に なった');}}}
   const H=G.hero;if(H.rest>0){H.rest--;if(H.rest===0){H.cond='ok';fullHeal(H);ev.push(H.name+'の けがが なおった。また 畑に 出られる');}}
+  // ボスに 負けた あと、2匹が 元気に なった 朝：主人公を さそう（その日は 2匹だけでは 行かない）
+  {const T=['donta','mogu'].map(vilOf);
+    if(G.flags.bossLost&&!G.flags.invited&&!(G.ruins&&G.ruins.r0)&&T.every(v=>v&&!v.away&&v.cond==='ok')){G.flags.invited=1;G.flags.invite=1;G.flags.inviteDay=G.day;}}
   return ev;
 }
 // 遺跡から もどった 仲間が 話を して、行かなかった みんなにも 経験の 半分が 入る
@@ -151,6 +154,7 @@ function finishEx(ex,team){
   G.deep=G.deep||{};const before=G.deep[ex.ruin]||0;G.deep[ex.ruin]=Math.max(before,ex.deep);
   if(ex.end==='door'||ex.end==='boss'){G.scout=G.scout||{};G.scout[ex.ruin]=1;}
   const bossLines=ex.end==='boss'?bossRewards(ex.ruin):[];
+  if(ex.end==='lose'&&ex.days.some(d=>d.ev.some(e=>e.t==='boss'&&!e.won)))G.flags.bossLost=1;
   // 食べのこしは かごに もどす（傷んだ ものは たい肥）
   for(const l of ex.food){if(l.n<=0)continue;if(G.day-l.d>(SHELF[l.c]||1)){G.compost+=Math.max(1,Math.ceil(l.n/10));}else addLotBack(l);}
   const rep={id:ex.id,ruin:ex.ruin,ids:ex.ids,names:team.map(m=>m.name),traits:team.map(m=>m.trait),days:ex.days,end:ex.end,loot:ex.loot,st:ex.st,eDmg:ex.eDmg,eWeak:ex.eWeak,eLook:ex.eLook,tough:ex.tough,
@@ -180,4 +184,12 @@ function autoScout(ev){
   if(G.flags.scouted&&!G.flags.fedSince&&G.seeds&&G.seeds.radish)return; // 1階を ぬけて 赤い 種を 持ち帰るまでは、食べなくても また 行く
   sendEx('r0',['donta','mogu'],[]);G.flags.scouted=1;G.flags.fedSince=0;
   ev.push('けさ、'+T.map(v=>v.name).join('と ')+'が また '+RUINS.r0.n+'へ 出かけた');
+}
+
+// 2匹が 主人公を さそう（1回だけ）。モグは 畑の 兆しを 気に する（しんちょう）
+function invite(){
+  const D=vilOf('donta'),M=vilOf('mogu');
+  obabaSay([[D.name,'ロボットに まけちゃった。'+G.hero.name+'が いっしょなら 勝てる 気が する！'],
+    [M.name,'でも、畑を あける ことに なるよ。きょうの 畑の ようすを 見てから 決めて。'],
+    ['ヒント','いっしょに 行くなら 下の「遺跡」から。行かなくても、みんなで 食べて 強く なれば 2匹で 勝てる。']]);
 }
