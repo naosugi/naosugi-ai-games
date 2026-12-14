@@ -50,7 +50,10 @@ const GRAM={radish:12,potato:130,tomato:15,eggplant:70,melon:1200,cucumber:95,sh
 // 売値の もと（1つあたり）。日本の お店での 値段の 感覚から 置いた 仮の 値（1ウォン≒1円、未確認）
 const PRICE={radish:25,potato:40,tomato:20,eggplant:60,melon:1000,cucumber:50,shishito:10,edamame:300,satsuma:150,pumpkin:500,corn:150,strawberry:35};
 const RANK_MUL={S:1.5,A:1.2,B:1,C:.6};
-const expOf=k=>Math.max(1,Math.round(KCAL100[k]*GRAM[k]/100));
+// 草弁当（遠征の 食料を ウォンで 買う）：1こ ＝ 1匹の 1日ぶん（KCAL_DAY と 同じ 260）。経験値には ならない（遠征の 食料は みな そう）
+const BENTO={kcal:260,price:150,shelf:6};
+const expOf=k=>k==='bento'?BENTO.kcal:Math.max(1,Math.round(KCAL100[k]*GRAM[k]/100));
+const foodName=c=>c==='bento'?'草弁当':CROPS[c].name;
 const priceOf=(k,r)=>Math.max(1,Math.round(PRICE[k]*(RANK_MUL[r]||1)));
 // 上手に 育てた ときの 1区画あたりの 収穫と 期間（試作の 計算で 出した めやす）
 const YIELD={radish:[40,5],potato:[24,14],tomato:[84,30],eggplant:[24,30],melon:[2,12],cucumber:[68,24],shishito:[84,30],edamame:[4,10],satsuma:[10,17],pumpkin:[2,13],corn:[6,13],strawberry:[60,43]};
@@ -111,7 +114,7 @@ const facOf=p=>p.fac||(p.fac={});
 function tempOffset(p,T){const f=facOf(p);let o=0;if(f.house)o+=f.open?1:6;if(f.mulch&&T<18)o+=2;if(f.net&&T>25)o-=1;return o;}
 const effTemp=(p,T)=>(T??G.temp)+tempOffset(p,T??G.temp);
 // もつ 日数（ゲームの 1日＝約1週間）。1〜2は 傷みやすい 作物、26は 長く 保存できる 作物
-const SHELF={radish:1,tomato:1,strawberry:1,cucumber:1,eggplant:1,shishito:1,edamame:1,corn:1,melon:2,potato:26,satsuma:26,pumpkin:26};
+const SHELF={bento:6,radish:1,tomato:1,strawberry:1,cucumber:1,eggplant:1,shishito:1,edamame:1,corn:1,melon:2,potato:26,satsuma:26,pumpkin:26};
 // 村で 1日に 売れる 量の めやす（これを こえると 値が 下がっていく）
 const CAP={radish:20,potato:15,tomato:30,eggplant:10,melon:1,cucumber:15,shishito:20,edamame:3,satsuma:6,pumpkin:1,corn:4,strawberry:20};
 // 続けて 食べても あきない 量の めやす
@@ -1115,9 +1118,11 @@ function morning(ev){
   // 村人の さそい（1回 押すだけで 遠征）
   const PR=exProposal();
   if(PR)h+='<div class="prop"><canvas width="40" height="40" class="pf"></canvas><div><b>'+PR.who.name+'</b>'+(PR.short?
-    '<p>「'+RUINS[PR.ruin].n+'へ 行きたいけど、持って いく 食べものが たりないんだ。」</p><small>1日ぶんの めやす：'+PR.have+' / '+PR.need+'（かごの 作物。ジャガイモなら 1こ '+expOf('potato')+'）。とれたら 声を かけてね</small>':
+    '<p>「'+RUINS[PR.ruin].n+'へ 行きたいけど、持って いく 食べものが たりないんだ。」</p><small>1日ぶんの めやす：'+PR.have+' / '+PR.need+'（かごの 作物。ジャガイモなら 1こ '+expOf('potato')+'）。とれたら 声を かけてね</small>'+
+    (PR.bento?'<span class="pb"><button data-pb class="go">🍱 草弁当を 買って 行って もらう（'+PR.bento+'こ・'+PR.bento*BENTO.price+'ウォン・'+PR.days2+'日ぶん）</button></span>':''):
     '<p>「'+RUINS[PR.ruin].n+'へ 行っても いい？'+(PR.seed?' '+PR.seed+'の 種が あるんだって。':'')+'」</p>'+
-    '<small>'+PR.ids.map(id=>vilOf(id).name).join('・')+'で 行く。食料は かごから おまかせ（'+PR.days+'日ぶん）</small><span class="pb"><button data-pn>また こんど</button><button data-pg class="go">行って もらう</button></span>')+'</div></div>';
+    '<small>'+PR.ids.map(id=>vilOf(id).name).join('・')+'で 行く。食料は かごから おまかせ（'+PR.days+'日ぶん）</small><span class="pb"><button data-pn>また こんど</button><button data-pg class="go">行って もらう</button></span>'+
+    (PR.bento?'<span class="pb"><button data-pb>🍱 草弁当も 買う（'+PR.bento+'こ・'+PR.bento*BENTO.price+'ウォン → '+PR.days2+'日ぶん）</button></span>':''))+'</div></div>';
   {const sg=signToday();if(sg){const S=SIGNS[sg.k];h+='<div class="sign"><i>'+S.i+'</i><div><b>'+S.t()+'</b>'+once('sign','<small>畑に いれば「'+S.a+'」で 防げる。遺跡へ 行くと 防げない。</small>')+'</div></div>';}}
   h+=evs.length?'<div class="evl">'+evs.map(([e,i,c])=>'<div class="ev '+c+'"><i>'+i+'</i><span>'+e+'</span></div>').join('')+'</div>':'<p>畑は しずかな 夜だった。</p>';
   if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡に 出かけた 日や、けがで 休んだ 日は 見回れない。</p>');
@@ -1125,7 +1130,9 @@ function morning(ev){
   const un=(G.reports||[]).findIndex(r=>!r.read);
   h+='<div class="row">'+(un>=0?'<button data-r class="go">📜 話を 聞く</button><button data-y>畑へ</button>':'<button data-y class="go">畑へ</button>')+'</div>';
   const m=modal(h);if(un>=0)m.q('[data-r]').onclick=()=>{m.close();openReport(un,0);};
-  if(PR){faceIcon(m.q('.prop .pf'),PR.who);if(!PR.short){const done=t=>{const b=m.q('.prop .pb');if(b)b.innerHTML='<small class="pok">'+t+'</small>';};
+  if(PR){faceIcon(m.q('.prop .pf'),PR.who);
+    if(PR.bento)m.q('[data-pb]').onclick=()=>{sendProposal(PR,PR.bento);sfx('stamp');se3('coin');const b=m.q('.prop');b.querySelectorAll('.pb').forEach(x=>x.remove());b.querySelector('div').insertAdjacentHTML('beforeend','<small class="pok">草弁当を 持って 出発した。</small>');};
+    if(!PR.short){const done=t=>{const p=m.q('.prop');p.querySelectorAll('.pb').forEach(x=>x.remove());p.querySelector('div').insertAdjacentHTML('beforeend','<small class="pok">'+t+'</small>');};
     m.q('[data-pg]').onclick=()=>{sendProposal(PR);sfx('stamp');done('行って もらう ことに した。');};
     m.q('[data-pn]').onclick=()=>{G.flags.propDecl=G.day;save();done('また こんど。');};}}
   m.q('[data-y]').onclick=()=>{m.close();if(G.flags.invite===1){G.flags.invite=2;save();invite();}if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};

@@ -156,19 +156,23 @@ function finishEx(ex,team){
   const bossLines=ex.end==='boss'?bossRewards(ex.ruin):[];
   if(ex.end==='lose'&&ex.days.some(d=>d.ev.some(e=>e.t==='boss'&&!e.won)))G.flags.bossLost=1;
   // 食べのこしは かごに もどす（傷んだ ものは たい肥）
-  for(const l of ex.food){if(l.n<=0)continue;if(G.day-l.d>(SHELF[l.c]||1)){G.compost+=Math.max(1,Math.ceil(l.n/10));}else addLotBack(l);}
+  // のこった 草弁当は かごに もどさず、村の みんなが 半値で 買いとる（むだに なりすぎない ように）
+  const bl=ex.food.filter(l=>l.c==='bento').reduce((a,l)=>a+l.n,0),bref=Math.floor(bl*BENTO.price/2);if(bref)G.gold+=bref;
+  for(const l of ex.food){if(l.n<=0||l.c==='bento')continue;if(G.day-l.d>(SHELF[l.c]||1)){G.compost+=Math.max(1,Math.ceil(l.n/10));}else addLotBack(l);}
   const rep={id:ex.id,ruin:ex.ruin,ids:ex.ids,names:team.map(m=>m.name),traits:team.map(m=>m.trait),days:ex.days,end:ex.end,loot:ex.loot,st:ex.st,eDmg:ex.eDmg,eWeak:ex.eWeak,eLook:ex.eLook,tough:ex.tough,
     deep0:before,deep:ex.deep,start:ex.start,floors:RUINS[ex.ruin].floors.length,
     food:ex.food.map(l=>({c:l.c,left:l.n})),day:G.day,read:false,eq:team.map(m=>JSON.parse(JSON.stringify(m.eq))),slots:team.map(m=>m.slots.slice())};
   rep.xp=ex.xp||0;rep.boss=bossLines;rep.cards=bossLines.cards||[];G.reports=[rep].concat(G.reports||[]).slice(0,6);
-  return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(shareStory(team,ex.xp||0));
+  return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(shareStory(team,ex.xp||0)).concat(bref?['のこった 草弁当 '+bl+'こを、村の みんなが 買いとって くれた（+'+bref+'ウォン）']:[]);
 }
 function addLotBack(l){const L=G.lots.find(x=>x.c===l.c&&x.r===l.r&&x.d===l.d);if(L)L.n+=l.n;else G.lots.push({c:l.c,r:l.r,n:l.n,d:l.d});}
 // 送り出す
-function sendEx(ruin,ids,picks){
+// bento：草弁当の 数（ウォンで 買って 持たせる）
+function sendEx(ruin,ids,picks,bento){
   if(ids.some(id=>{const v=vilOf(id);return !v||v.away;}))return; // もう 出かけている 子は 送らない
   const food=[];for(const p of picks){if(p.n<=0)continue;const L=G.lots[p.li];const n=Math.min(p.n,L.n);L.n-=n;food.push({c:L.c,r:L.r,n,d:L.d});}
   G.lots=G.lots.filter(l=>l.n>0);
+  if(bento>0){const n=Math.min(bento,Math.floor(G.gold/BENTO.price));if(n>0){G.gold-=n*BENTO.price;food.push({c:'bento',r:'-',n,d:G.day});}}
   const ex=newEx(ruin,ids,food);ex.food.forEach(l=>l.age0=-(G.day-l.d));
   ids.forEach(id=>{const v=vilOf(id);v.away=ruin;fullHeal(v);});
   G.exps=(G.exps||[]).concat([ex]);save();
@@ -205,9 +209,12 @@ function exProposal(){
   // 食料：夜に 食べる ぶん。ある ぶんの 日数だけ 行く（地図の ある 階は 次から 速い）。1日ぶんも なければ「たりない」と 言うだけ（畑で 育てる 理由に なる）
   const day1=team.reduce((a,v)=>a+KCAL_DAY*(v.trait==='kuishinbo'?2:1),0),need=day1*maxDays(RUINS[id]);
   const have=(G.lots||[]).filter(l=>KCAL100[l.c]&&G.day-l.d<=(SHELF[l.c]||1)).reduce((a,l)=>a+expOf(l.c)*l.n,0);
-  return {ruin:id,ids:team.map(v=>v.id),who:team[0],seed:w?CROPS[w.k].name:'',short:have<day1,days:Math.min(maxDays(RUINS[id]),Math.floor(have/day1)),need:day1,have};
+  // 足りない ぶんを 草弁当で（買える だけ）
+  const md=maxDays(RUINS[id]),lackK=Math.max(0,need-have),bn=Math.min(Math.ceil(lackK/BENTO.kcal),Math.floor(G.gold/BENTO.price));
+  const days2=Math.min(md,Math.floor((have+bn*BENTO.kcal)/day1));
+  return {ruin:id,ids:team.map(v=>v.id),who:team[0],seed:w?CROPS[w.k].name:'',short:have<day1,days:Math.min(md,Math.floor(have/day1)),need:day1,have,bento:days2>Math.min(md,Math.floor(have/day1))?bn:0,days2,md};
 }
-function sendProposal(P){
-  BD={ruin:P.ruin,ids:P.ids,food:{}};autoFood();depart();
+function sendProposal(P,bento){
+  BD={ruin:P.ruin,ids:P.ids,food:{},bento:bento||0};autoFood();depart();
   say(P.ids.map(id=>vilOf(id).name).join('・')+'が '+RUINS[P.ruin].n+'へ 出発した。報告は 朝に とどく。');refresh();
 }

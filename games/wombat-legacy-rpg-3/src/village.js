@@ -87,7 +87,7 @@ function teamPick(){
 }
 const eatable=()=>G.lots.map((l,i)=>({l,i})).filter(o=>KCAL100[o.l.c]);
 function needKcal(){const R=RUINS[BD.ruin];return BD.ids.reduce((a,id)=>a+KCAL_DAY*(vilOf(id).trait==='kuishinbo'?2:1),0)*maxDays(R);}
-function foodKcal(){let k=0;for(const i in BD.food){const L=G.lots[i];if(L)k+=expOf(L.c)*BD.food[i];}return k;}
+function foodKcal(){let k=(BD.bento||0)*BENTO.kcal;for(const i in BD.food){const L=G.lots[i];if(L)k+=expOf(L.c)*BD.food[i];}return k;}
 function autoFood(){
   BD.food={};let need=needKcal();
   const L=eatable().sort((a,b)=>(SHELF[b.l.c]||1)-(SHELF[a.l.c]||1)||(expOf(b.l.c)-expOf(a.l.c)));
@@ -102,18 +102,23 @@ function foodPick(){
   for(const o of L){const c=CROPS[o.l.c],n=BD.food[o.i]||0;const favs=BD.ids.filter(id=>vilOf(id).fav===o.l.c).map(id=>vilOf(id).name);
     h+='<div class="fr"><canvas width="20" height="20" data-ic="'+o.l.c+'" data-rk="'+o.l.r+'"></canvas><span><b>'+c.name+'</b> <small>×'+o.l.n+'・1'+unitOf(o.l.c)+' '+expOf(o.l.c)+'・日もち '+(SHELF[o.l.c]||1)+'日'+(favs.length?'・<span style="color:#c84a3a">'+favs.join('・')+'の 好物</span>':'')+'</small></span>'+
       '<button data-m="'+o.i+'">−</button><b class="qn">'+n+'</b><button data-p="'+o.i+'">＋</button></div>';}
+  // 草弁当：作物の かわりに ウォンで 買って 持たせる（1こ ＝ 1匹の 1日ぶん）
+  {const b=BD.bento||0,can=G.gold>=(b+1)*BENTO.price;
+    h+='<div class="fr bento"><span class="bic">🍱</span><span><b>草弁当</b> <small>1こ '+BENTO.price+'ウォン・1匹の 1日ぶん（'+BENTO.kcal+'）・日もち '+BENTO.shelf+'日　💰 '+G.gold+'</small></span>'+
+      '<button data-bm>−</button><b class="qn">'+b+'</b><button data-bp'+(can?'':' disabled')+'>＋</button></div>'+(b?'<p style="font-size:12px;margin:2px 0">草弁当 '+b+'こで '+b*BENTO.price+'ウォン（送り出す ときに はらう）</p>':'');}
   h+='<div class="row"><button data-auto>おすすめ</button><button data-z>0に</button></div><div class="row"><button data-n>もどる</button><button data-y class="go">見込みを 見る →</button></div>';
   const m=modal(h);bindIcons(m.bg);
   const re=()=>{m.close();foodPick();};
   m.bg.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=b.dataset.p;BD.food[i]=Math.min(G.lots[i].n,(BD.food[i]||0)+1);re();});
   m.bg.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const i=b.dataset.p||b.dataset.m;BD.food[i]=Math.max(0,(BD.food[i]||0)-1);if(!BD.food[i])delete BD.food[i];re();});
-  m.q('[data-auto]').onclick=()=>{autoFood();re();};m.q('[data-z]').onclick=()=>{BD.food={};re();};
+  m.q('[data-auto]').onclick=()=>{autoFood();re();};m.q('[data-z]').onclick=()=>{BD.food={};BD.bento=0;re();};
+  m.q('[data-bp]').onclick=()=>{if(G.gold>=((BD.bento||0)+1)*BENTO.price)BD.bento=(BD.bento||0)+1;re();};m.q('[data-bm]').onclick=()=>{BD.bento=Math.max(0,(BD.bento||0)-1);re();};
   m.q('[data-n]').onclick=()=>{m.close();teamPick();};
   m.q('[data-y]').onclick=()=>{m.close();forecast();};
 }
 function picks(){return Object.keys(BD.food).map(i=>({li:+i,n:BD.food[i]}));}
 function forecast(){
-  const food=picks().map(p=>({c:G.lots[p.li].c,r:G.lots[p.li].r,n:p.n,d:G.lots[p.li].d}));
+  const food=picks().map(p=>({c:G.lots[p.li].c,r:G.lots[p.li].r,n:p.n,d:G.lots[p.li].d}));if(BD.bento)food.push({c:'bento',r:'-',n:BD.bento,d:G.day});
   const res=predictEx(BD.ruin,BD.ids,food,24);const R=RUINS[BD.ruin];
   const pDoor=res.door/res.N,pLose=res.lose/res.N;const team=BD.ids.map(vilOf);
   const word=p=>{const k=Math.round(p*10);return k>=9?'ほぼ 行ける':k>=6?'たぶん 行ける':k>=4?'半々':k>=1?'きびしい':p>0?'まれに 行ける':'まず むり';};
@@ -129,7 +134,7 @@ function forecast(){
   m.q('[data-y]').onclick=()=>{m.close();depart();};
 }
 function depart(){
-  const ids=BD.ids.slice(),R=RUINS[BD.ruin];sendEx(BD.ruin,ids,picks());BD=null;G.flags.boardSent=1;
+  const ids=BD.ids.slice(),R=RUINS[BD.ruin];sendEx(BD.ruin,ids,picks(),BD.bento||0);BD=null;G.flags.boardSent=1;
   sfx('stamp');vlSay(''+ids.map(id=>vilOf(id).name).join('・')+'が '+R.n+'へ 出発した！ 毎晩 1日ずつ 進む。');
   vlRefresh();
 }
@@ -224,7 +229,7 @@ function diaryLines(r,d,tr){
     else if(e.t==='home')out.push('日が くれる 前に 村へ 帰った。');
     else if(e.t==='foodout')out.push('食料が つきたので 帰る ことに した。');
     else if(e.t==='camp'){const foods={};e.meals.forEach(m=>{for(const c in m.ate)foods[c]=(foods[c]||0)+m.ate[c];});
-      const fs=Object.keys(foods).map(c=>CROPS[c].name).join('と ');
+      const fs=Object.keys(foods).map(foodName).join('と ');
       out.push(fs?''+fill(V.camp,{f:fs}):'夜。食べる ものが なかった。');
       const fv=e.meals.find(m=>m.fav);if(fv)out.push(fill(V.fav,{w:fv.who,c:CROPS[fv.fav].name}));
       if(e.hungry&&fs)out.push(V.hungry);}
@@ -257,7 +262,7 @@ function reviewPage(ri){
   if(r.end==='time'&&r.deep>r.deep0)h+='<p style="font-size:12px;color:var(--dimc,#7a6040)">日数ぎれ。でも つぎは '+r.deep+'階までは 地図が あるので 早く 進める。</p>';
   h+='<table class="rv"><tr><th></th><th>あたえた</th><th>うけた</th><th>🩹</th><th>🍽</th></tr>'+r.st.map((s,i)=>'<tr><td>'+r.names[i]+'</td><td><i class="rbar" style="width:'+Math.round(s.dealt/mxD*48)+'px"></i>'+s.dealt+'</td><td><i class="rbar rd" style="width:'+Math.round(s.taken/mxT*48)+'px"></i>'+s.taken+'</td><td>'+(s.downs||'')+'</td><td>'+(s.ate||s.xp||0)+'</td></tr>').join('')+'</table>'+
     '<small style="color:var(--dimc,#7a6040)">🩹＝たおれた 回数・🍽＝食べた 量（kcal）</small>';
-  const left=r.food.filter(f=>f.left>0);if(left.length)h+='<p style="font-size:12px;margin:4px 0">食べのこし：'+left.map(f=>CROPS[f.c].name+'×'+f.left).join('・')+'（かごに もどした）</p>';
+  const left=r.food.filter(f=>f.left>0);if(left.length)h+='<p style="font-size:12px;margin:4px 0">食べのこし：'+left.filter(f=>f.c!=='bento').map(f=>CROPS[f.c].name+'×'+f.left).join('・')+'（かごに もどした）</p>';
   const tips=makeTips({team,slots:r.slots,eq:r.eq,downs:r.st.map(s=>s.downs),mpOut:r.st.map(s=>s.mpOut),dealt:r.st.map(s=>s.dealt),eDmg:r.eDmg,eWeak:r.eWeak,hungry:r.days.some(d=>d.ev.some(e=>e.t==='camp'&&e.hungry))?1:0,ruin:r.ruin,door:r.end==='door'?1:0,end:r.end});
   h+=tipHtml(tips,'つぎに ためすと よさそうな こと');
   h+='<div class="row">'+(r.tough?'<button data-rp>🎬 '+(r.tough.boss?'ボス戦を 見る':'いちばん くるしかった 戦いを 見る')+'</button>':'')+'</div><div class="row"><button data-b>◀ 日記</button><button data-n class="go">とじる</button></div>';
