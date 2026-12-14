@@ -122,7 +122,7 @@ function forecast(){
   const res=predictEx(BD.ruin,BD.ids,food,24);const R=RUINS[BD.ruin];
   const pDoor=res.door/res.N,pLose=res.lose/res.N;const team=BD.ids.map(vilOf);
   const word=p=>{const k=Math.round(p*10);return k>=9?'ほぼ 行ける':k>=6?'たぶん 行ける':k>=4?'半々':k>=1?'きびしい':p>0?'まれに 行ける':'まず むり';};
-  let h='<h2>🔮 見込み</h2><p style="font-size:12px;color:var(--dimc,#7a6040);margin-top:-4px">今の 装備と 食料で '+res.N+'回 ためしに 行かせた けっか（本番は 運で かわる）。</p>'+
+  let h=warnHtml(prepWarn(BD.ids.map(vilOf)))+'<h2>🔮 見込み</h2><p style="font-size:12px;color:var(--dimc,#7a6040);margin-top:-4px">今の 装備と 食料で '+res.N+'回 ためしに 行かせた けっか（本番は 運で かわる）。</p>'+
     '<div class="fc"><div class="fct">🚪 いちばん 奥まで：<b>'+word(pDoor)+'</b>（'+Math.round(pDoor*10)+'割）</div><div class="meter"><i style="width:'+Math.round(pDoor*100)+'%;background:#5ab84a"></i><i style="width:'+Math.round(pLose*100)+'%;background:#d8463a"></i></div>'+
     '<small>🟩 奥まで '+res.door+'回'+(G.ruins&&G.ruins[BD.ruin]?'':'（ボスを たおす '+(res.boss||0)+'回）')+'・🟥 たおれて もどる '+res.lose+'回・⬜ 引き返す など '+res.retreat+'回　かかる 日数 平均 '+res.days.toFixed(1)+'日</small></div>'+
     '<div class="fc"><div class="fct">⬇ たどりつく 階：平均 <b>'+res.deep.toFixed(1)+'階</b>（今の 記録 '+res.known+'階）</div><small>記録より 深く 行ける：'+Math.round(res.deeper/res.N*10)+'割。'+(res.known?'地図の ある '+res.known+'階までは 1日 2階 進める。':'')+(res.door<res.N&&res.deep<res.floors&&res.days>=maxDays(R)-0.5?'1回では 行ききれない 深さ かも。':'')+'</small></div>';
@@ -462,3 +462,18 @@ function grandMenu(){
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
   m.bg.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{G.prevSel=+b.dataset.ps;save();m.close();grandMenu();});
 }
+
+// ---- 出発の 前の「つけわすれ」（スキル枠が あいている・使っていない 装備が ある）----
+// 表は 適当でも 勝てる つりあい だが、わすれて いると 損なので 知らせる（IMPROVE.md 16章）
+function prepWarn(mems){
+  const got=Object.keys(G.skills||{}).filter(k=>SKILLS[k]),out=[];G.owned=G.owned||{};
+  for(const m of mems){if(!m)continue;
+    const free=got.filter(k=>!m.slots.includes(k)&&!(UNIQUE.has(k)&&allChars().some(x=>x!==m&&x.slots.includes(k))));
+    if(m.slots.length<slotCap(m)&&free.length)out.push(m.name+'の スキル枠が あいている（'+m.slots.length+'/'+slotCap(m)+'）');
+  }
+  // 装備は まとめて 1行：使っていない もので、つけて いない（か 最初の まま）の 子が いる 場所の もの
+  const un=Object.keys(G.owned).filter(id=>EQUIP[id]&&EQUIP[id].price!==0&&freeCount(id)>0&&mems.some(m=>m&&(!EQUIP[m.eq&&m.eq[EQUIP[id].slot]]||EQUIP[m.eq[EQUIP[id].slot]].price===0)));
+  if(un.length)out.push('使っていない 装備：'+un.map(id=>EQUIP[id].n).join('・'));
+  return out;
+}
+function warnHtml(L){return L.length?'<div class="pwarn"><b>⚠ つけわすれ かも</b>'+L.slice(0,4).map(t=>'<small>・'+t+'</small>').join('')+(L.length>4?'<small>ほか '+(L.length-4)+'こ</small>':'')+'<small>村の「パーティ」「村人」で つけかえられる</small></div>':'';}

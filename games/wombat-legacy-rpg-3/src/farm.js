@@ -1125,7 +1125,7 @@ function morning(ev){
     '<p>「'+RUINS[PR.ruin].n+'へ 行きたいけど、持って いく 食べものが たりないんだ。」</p><small>1日ぶんの めやす：'+PR.have+' / '+PR.need+'（かごの 作物。ジャガイモなら 1こ '+expOf('potato')+'）。とれたら 声を かけてね</small>'+
     (PR.bento?'<span class="pb"><button data-pb class="go">🍱 草弁当を 買って 行って もらう（'+PR.bento+'こ・'+PR.bento*BENTO.price+'ウォン・'+PR.days2+'日ぶん）</button></span>':''):
     '<p>「'+RUINS[PR.ruin].n+'へ 行っても いい？'+(PR.seed?' '+PR.seed+'の 種が あるんだって。':'')+'」</p>'+
-    '<small>'+PR.ids.map(id=>vilOf(id).name).join('・')+'で 行く。食料は かごから おまかせ（'+PR.days+'日ぶん）</small><span class="pb"><button data-pn>また こんど</button><button data-pg class="go">行って もらう</button></span>'+
+    '<small>'+PR.ids.map(id=>vilOf(id).name).join('・')+'で 行く。食料は かごから おまかせ（'+PR.days+'日ぶん）</small>'+warnHtml(prepWarn(PR.ids.map(vilOf)))+'<span class="pb"><button data-pn>また こんど</button><button data-pg class="go">行って もらう</button></span>'+
     (PR.bento?'<span class="pb"><button data-pb>🍱 草弁当も 買う（'+PR.bento+'こ・'+PR.bento*BENTO.price+'ウォン → '+PR.days2+'日ぶん）</button></span>':''))+'</div></div>';
   {const sg=signToday();if(sg){const S=SIGNS[sg.k];h+='<div class="sign"><i>'+S.i+'</i><div><b>'+S.t()+'</b>'+once('sign','<small>畑に いれば「'+S.a+'」で 防げる。遺跡へ 行くと 防げない。</small>')+'</div></div>';}}
   h+=evs.length?'<div class="evl">'+evs.map(([e,i,c])=>'<div class="ev '+c+'"><i>'+i+'</i><span>'+e+'</span></div>').join('')+'</div>':'<p>畑は しずかな 夜だった。</p>';
