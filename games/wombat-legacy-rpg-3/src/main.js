@@ -1,6 +1,6 @@
 // ---------- 開始 ----------
 function setupG(){bindParty(G);G.exps=(G.exps||[]).filter(ex=>{if(ex.known!=null)return true;for(const id of ex.ids){const v=vilOf(id);if(v)v.away=null;}return false;});
-  G.info=G.info||{};if(G.ruins&&G.ruins.r1){G.info.r2=1;G.info.w1=1;}G.deep=G.deep||{};G.legacy=G.legacy||{};G.short=G.short||{};
+  G.info=G.info||{};if(G.ruins&&G.ruins.r1){G.info.r2=1;G.info.w1=1;}G.deep=G.deep||{};if(G.ruins&&G.ruins.r0){G.info.r1=1;G.info.w1=1;G.info.r2=1;} /* 地下室の 地図で 3つ わかる（14章） */G.legacy=G.legacy||{};G.short=G.short||{};
   for(const r of G.reports||[])if(r.loot&&!r.loot.leg){r.loot.leg=[];r.deep0=0;r.deep=0;}G.reports=G.reports||[];joinVillagers();fixVillagers();if(!G.pids)G.pids=['donta','mogu'];syncLevels();}
 function startStory(){nameBox(G.hero,'主人公の 名前',()=>{save();prologue(()=>{G.intro=true;G.snd=SND.on;goFarm();G.qi=G.qi||0;save();refresh();say('毒草の 下から 出てきた 芋。たねいもに して、畑で ふやそう。');setTimeout(questCheck,300);});});}
 // 名前を つける（6文字まで）

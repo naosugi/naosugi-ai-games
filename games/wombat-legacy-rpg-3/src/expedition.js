@@ -193,3 +193,21 @@ function invite(){
     [M.name,'でも、畑を あける ことに なるよ。きょうの 畑の ようすを 見てから 決めて。'],
     ['ヒント','いっしょに 行くなら 下の「遺跡」から。行かなくても、みんなで 食べて 強く なれば 2匹で 勝てる。']]);
 }
+// ---- 朝の さそい：村人が「◯◯へ 行っても いい？」（IMPROVE.md 14章 M7）----
+// 畑から 出ない 人にも 遠征が とどく ように、朝の 知らせで 1回 押すだけで 送れる。くわしく 決めたい ときは 掲示板
+function exProposal(){
+  if(!G.exOK||(G.exps||[]).some(e=>!e.end)||G.flags.propDecl===G.day-1||G.flags.propDecl===G.day)return null;
+  const team=(G.vil||[]).filter(v=>!v.away&&v.cond==='ok').sort((a,b)=>b.lv-a.lv).slice(0,2);if(team.length<2)return null;
+  const cand=Object.keys(RUINS).filter(id=>ruinOpen(id)&&!(G.ruins&&G.ruins[id])&&!RUINS[id].home);if(!cand.length)return null;
+  const want=id=>ruinSeeds(id).filter(x=>!x.hid&&!(G.seeds&&G.seeds[x.k]));
+  cand.sort((a,b)=>(RUINS[a].star||1)-(RUINS[b].star||1)||want(b).length-want(a).length);
+  const id=cand[0],w=want(id)[0];
+  // 食料：夜に 食べる ぶん。ある ぶんの 日数だけ 行く（地図の ある 階は 次から 速い）。1日ぶんも なければ「たりない」と 言うだけ（畑で 育てる 理由に なる）
+  const day1=team.reduce((a,v)=>a+KCAL_DAY*(v.trait==='kuishinbo'?2:1),0),need=day1*maxDays(RUINS[id]);
+  const have=(G.lots||[]).filter(l=>KCAL100[l.c]&&G.day-l.d<=(SHELF[l.c]||1)).reduce((a,l)=>a+expOf(l.c)*l.n,0);
+  return {ruin:id,ids:team.map(v=>v.id),who:team[0],seed:w?CROPS[w.k].name:'',short:have<day1,days:Math.min(maxDays(RUINS[id]),Math.floor(have/day1)),need:day1,have};
+}
+function sendProposal(P){
+  BD={ruin:P.ruin,ids:P.ids,food:{}};autoFood();depart();
+  say(P.ids.map(id=>vilOf(id).name).join('・')+'が '+RUINS[P.ruin].n+'へ 出発した。報告は 朝に とどく。');refresh();
+}

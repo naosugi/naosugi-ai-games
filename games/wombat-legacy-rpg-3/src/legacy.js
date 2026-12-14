@@ -14,21 +14,27 @@ const LEGACY={
     {fl:0,k:'know',v:'thin',n:'芋の 育て方（1）',t:'『芽が たくさん 出たら、元気な 2本を のこして 抜く』'},
     {fl:1,k:'know',v:'earth',n:'芋の 育て方（2）',t:'『芋が 日に あたると 緑に なって 毒が ふえる。根もとに 土を 寄せる こと』'},
     {fl:1,k:'mat',n:'ビニールの きれはし',v:1},
-    {fl:0,k:'seed',n:'赤い 種',v:'radish',t:'小さな ふくろに、赤くて まるい 種。『はつか（20日）で とれる。まずは これから』'},  // 番号を 変えない ため 最後に（古い セーブ）
+    {fl:0,k:'seed',n:'赤い 種',v:'radish',t:'小さな ふくろに、赤くて まるい 種。『はつか（20日）で とれる。まずは これから』'},  // 番号を 変えない ため（あたらしい ものは 最後に たす）
+    {fl:1,k:'cal',v:['potato','radish'],n:'畑の 暦（芋・はつか）',t:'『芋と はつかを、いつ まいて いつ とるか』'},
   ],
   r1:[
     {fl:0,k:'catalog',n:'保管庫の 在庫表',t:'『保管品 一覧。温度 マイナス18度、湿度 低め を たもつ こと』'},
     {fl:0,k:'mat',n:'ビニールの まき',v:2},
-    {fl:1,k:'info',n:'井戸の 配管図',v:'w1',t:'『地下水は 東の 井戸から くむ。ポンプは 手でも 動く』'},
+    {fl:1,k:'record',n:'井戸の 配管図',t:'『地下水は 東の 井戸から くむ。ポンプは 手でも 動く』'}, // 場所は 地下室の 地図で わかる ように なった
     {fl:1,k:'know',v:'fert',n:'たい肥の つくり方',bonus:3,t:'『落ち葉と 草と 土を かさねて、ときどき まぜる』'},
     {fl:1,k:'record',n:'当番の 日誌',t:'『芽が 出る 力は、年ごとに 弱く なる。ときどき まいて、種を とりなおす こと』',hid:1},
     {fl:2,k:'seed',n:'エダマメの 種',v:'edamame',hid:1},
     {fl:2,k:'know',v:'fac',n:'設備の 図面',t:'『黒い ビニールで 土を おおうと、草が はえにくく、土が かわきにくい』'},
     {fl:2,k:'record',n:'かべの 書きつけ',t:'『わたしたちが いなくなっても、種は のこる』',blur:1},
+    {fl:2,k:'seed',n:'カボチャの 種',v:'pumpkin'},
+    {fl:1,k:'cal',v:['edamame','pumpkin','corn','satsuma'],n:'保管庫の 種の 暦',t:'『しまって ある 種ごとに、まく 季節と とれる 季節を 書いておく』'},
   ],
   w1:[
     {fl:0,k:'record',n:'水位の 記録',t:'『…年目 夏、水位が 少し 下がった。節水を』'},
     {fl:1,k:'mat',n:'ホースの きれはし',v:1,hid:1},
+    {fl:0,k:'seed',n:'トウモロコシの 種',v:'corn'},
+    {fl:1,k:'seed',n:'サツマイモの 種いも',v:'satsuma',hid:1,t:'種いもを 土に ふせて おくと、つる（なえ）が とれる。'},
+    {fl:1,k:'cal',v:['tomato','cucumber'],n:'水やり当番の 暦',t:'『夏の 実もの。いつ 植えて、いつ 水を たくさん やるか』'},
   ],
   r2:[
     {fl:0,k:'mat',n:'ビニールの まき',v:2},
@@ -40,9 +46,11 @@ const LEGACY={
     {fl:4,k:'mat',n:'防虫ネットの きれはし',v:2,hid:1},
     {fl:5,k:'record',n:'栽培日誌（2）',t:'『春に まき、夏に とり、秋に 種を とる。それを くりかえせば、また 春が 来る』'},
     {fl:6,k:'seed',n:'メロンの 種',v:'melon',hid:1,blur:1},
+    {fl:3,k:'seed',n:'イチゴの 株',v:'strawberry',t:'温室の すみで、野生に もどった イチゴが ランナーで ふえていた。'},
+    {fl:1,k:'cal',v:['eggplant','shishito','melon','strawberry'],n:'温室の 栽培ごよみ',t:'『区画ごとに、植える 日と とれる 日』'},
   ],
 };
-const LEG_ICON={know:'💡',catalog:'📋',seed:'🌱',mat:'🧩',compost:'🍂',record:'📖',info:'🗺',key:'🔑'};
+const LEG_ICON={cal:'📅',know:'💡',catalog:'📋',seed:'🌱',mat:'🧩',compost:'🍂',record:'📖',info:'🗺',key:'🔑'};
 const legGot=(r,i)=>!!(G.legacy&&G.legacy[r]&&G.legacy[r][i]);
 const hasCatalog=r=>(LEGACY[r]||[]).some((L,i)=>L.k==='catalog'&&legGot(r,i));
 // その階を 通りぬけた ときに 見つかる もの（live のときは 村の 持ち物に 入れる）
@@ -60,11 +68,12 @@ function applyLegacy(ruin,i){
   else if(L.k==='compost')G.compost=(G.compost||0)+L.v;
   else if(L.k==='info'){G.info=G.info||{};G.info[L.v]=1;}
   else if(L.k==='key'){G.short=G.short||{};G.short[ruin]=L.fl;}
+  else if(L.k==='cal'){G.cal=G.cal||{};L.v.forEach(k=>G.cal[k]=1);}
   else if(L.k==='know'){G.know=G.know||{};G.know[L.v]=1;if(L.bonus)G.compost=(G.compost||0)+L.bonus;}
   if(L.t)G.records=(G.records||[]).concat([L.t]);
 }
 function legText(ruin,i){const L=LEGACY[ruin][i];
-  return LEG_ICON[L.k]+' '+L.n+(L.k==='seed'?'（畑で 育てられる）':L.k==='mat'?'（ざいりょう +'+L.v+'）':L.k==='compost'?'（たい肥 +'+L.v+'）':L.k==='info'?'（'+RUINS[L.v].n+'の 場所が わかった）':L.k==='key'?'（つぎから '+(L.fl+1)+'階から 始められる）':L.k==='know'?'（'+KNOW[L.v].n+'：'+KNOW[L.v].d+'）':'');}
+  return LEG_ICON[L.k]+' '+L.n+(L.k==='cal'?'（'+L.v.map(k=>CROPS[k].name).join('・')+'の 植えどきが わかる）':L.k==='seed'?'（畑で 育てられる）':L.k==='mat'?'（ざいりょう +'+L.v+'）':L.k==='compost'?'（たい肥 +'+L.v+'）':L.k==='info'?'（'+RUINS[L.v].n+'の 場所が わかった）':L.k==='key'?'（つぎから '+(L.fl+1)+'階から 始められる）':L.k==='know'?'（'+KNOW[L.v].n+'：'+KNOW[L.v].d+'）':'');}
 // 遺跡の「わかっていること」
 function ruinKnown(id){
   const R=RUINS[id],deep=(G.deep&&G.deep[id])||0,cat=hasCatalog(id),done=G.ruins&&G.ruins[id],sc=G.scout&&G.scout[id];
@@ -119,3 +128,22 @@ async function rewardCards(cards){
   for(const c of big){if(c.know)await knowShow(c.know);else await getCard(c);}
   if(small.length>1)await getCard({title:'そのほかの ほうび',list:small});else if(small.length)await getCard(small[0]);
 }
+
+// ---- 暦（植えどき・とれる 時期）：遺跡の 暦の 書きつけか、自分で 1回 とれると わかる（IMPROVE.md 14章 M1）----
+const calKnown=k=>!!(G.cal&&G.cal[k])||!!(G.harv&&G.harv[k]&&G.harv[k].n>0);
+// 暦を 手に入れた ときの カード
+const calCard=v=>({crops:v,title:'暦を 手に入れた',name:v.map(k=>CROPS[k].name).join('・'),sub:'植えどきと とれる 時期が わかる ように なった'});
+// ---- 遺跡の 地図：どこに 何の 種が あるか（地下室の 古い 地図で わかる。IMPROVE.md 14章 M2）----
+// 種は たなの もの と ボスの ほうび。かくれて いる もの（hid）は 見つけるまで ？？？
+function ruinSeeds(id){
+  const out=[];(LEGACY[id]||[]).forEach((L,i)=>{if(L.k==='seed')out.push({k:L.v,got:legGot(id,i),hid:L.hid&&!legGot(id,i)});});
+  const rw=RUINS[id].reward||{};(rw.seeds||[]).forEach(k=>out.push({k,got:!!(G.ruins&&G.ruins[id]),boss:1}));
+  return out;
+}
+function ruinSeedsLine(id){
+  const L=ruinSeeds(id);if(!L.length)return '';
+  return '<small class="rseeds">🌱 '+L.map(x=>x.hid?'？？？':'<span class="'+(x.got||(G.seeds&&G.seeds[x.k])?'got':'')+'">'+CROPS[x.k].name+(x.boss?'（ボス）':'')+'</span>').join('・')+'</small>';
+}
+// まだ もって いない 種が どの 遺跡に あるか（地図で 場所が わかって いる ものだけ）
+function seedWhere(k){for(const id in RUINS){if(!ruinOpen(id))continue;if(ruinSeeds(id).some(x=>x.k===k&&!x.hid))return RUINS[id].n;}return '';}
+const nCleared=()=>['r1','w1','r2'].filter(id=>G.ruins&&G.ruins[id]).length;

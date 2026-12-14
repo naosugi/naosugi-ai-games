@@ -149,6 +149,7 @@ async function openShelf(i){
   await new Promise(r=>setTimeout(r,G.reduce?250:750));
   await V2.talk('たなに '+L.n+'が あった。'+(L.t?'\n'+L.t:''));
   if(L.k==='know')await knowShow(L.v);
+  else if(L.k==='cal'||L.k==='seed')await getCard(L.k==='cal'?calCard(L.v):{crops:[L.v],title:'種を 手に入れた',name:CROPS[L.v].name,sub:'畑で 育てられる ように なった'});
   else{const s=legText(RU.ruin,i).replace(/^\S+ /,'');if(s!==L.n)await V2.talk(s);}
   if(RU)RU.hold=null;
 }

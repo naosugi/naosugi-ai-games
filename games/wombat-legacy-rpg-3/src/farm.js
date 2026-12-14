@@ -84,6 +84,8 @@ function predict(k,start,p){
   }
   return {never:1};
 }
+// 暦が まだ ない ときの 説明（はじめの 1回だけ くわしく）
+function calUnknown(){return '<p class="png">📅 植えどき：？（暦が まだ ない）</p>'+once('calun','<p style="font-size:12px">遺跡で 暦の 書きつけを 見つけるか、1回 育てて とれると、植えどきと とれる 時期が わかる。</p>');}
 function predictText(k,start,p){
   const P=predict(k,start,p);
   if(P.first){const n=P.first-start;return {ok:true,t:'いま 植えると：'+(k==='strawberry'?'来年の ':'')+'約'+n+'日後（'+SEASONS[seasonOf(P.first)]+'）から とれる'+(P.last&&P.last>P.first?'。'+SEASONS[seasonOf(P.last)]+'ごろまで':'')};}
@@ -1058,17 +1060,18 @@ function cropCard(k,onPlant){
   const harvTxt=k==='melon'?'植えて 約5日で 花→授粉から 約6日':k==='pumpkin'?'植えて 約5日で 花→授粉から 約7日':k==='strawberry'?'冬を こして 春に とれる':'適温なら 約'+HARV[k]+'日'+(END_AGE[k]?'で とれはじめ、しばらく とれる':'');
   const row=(a,b)=>'<div class="cr"><span>'+a+'</span><b>'+b+'</b></div>';
   let h='<div class="cch"><canvas width="20" height="20" class="cci"></canvas><div><h2 style="margin:0">'+c.name+'</h2><small>'+c.fam+'・'+c.how+'で 植える</small></div></div>'+
-    calStrip(k)+'<p class="'+(pr.ok?'pok':'png')+'">'+pr.t+'</p>'+
+    // 暦（植えどき・気温・とれるまで）は 遺跡の 暦か、自分で 育てて わかる（IMPROVE.md 14章 M1）
+    (calKnown(k)?calStrip(k)+'<p class="'+(pr.ok?'pok':'png')+'">'+pr.t+'</p>'+
     row('育つ 気温',T[1]+'〜'+T[2]+'℃（'+T[0]+'℃ 以下で 止まる）')+
     row('霜',TENDER.includes(k)?'弱い（かれる）':k==='potato'||k==='satsuma'?'葉や つるが かれる':'強い')+
-    row('収穫まで',harvTxt)+
+    row('収穫まで',harvTxt):calUnknown())+
     row('1区画（約1㎡）',PLANTS[k]+'株 → 約'+YIELD[k][0]+unitOf(k))+
     row('水',waterWord(k))+
     row('手入れ',CARE[k].join('・'))+
     row('連作',ROT[k]?ROT[k]+'年 あける':(ROT_NOTE[k]||'気に しなくて いい'))+
     row('保存',SHELF[k]<=2?SHELF[k]+'日（傷みやすい）':SHELF[k]+'日 もつ')+
     row('売ると／食べると','1'+unitOf(k)+' '+PRICE[k]+'ウォン／'+expOf(k)+'けいけん')+
-    '<p style="font-size:13px">'+c.desc+'</p>'+
+    (calKnown(k)?'<p style="font-size:13px">'+c.desc+'</p>':'')+ // 説明にも とれるまでの 日数が ある ので、暦が ない うちは 出さない
     '<div class="row"><button data-n>'+(onPlant?'もどる':'とじる')+'</button>'+(onPlant?'<button data-y class="go">植える</button>':'')+'</div>';
   const m=modal(h);iconCanvas(m.q('.cci'),k);
   m.q('[data-n]').onclick=()=>{m.close();if(onPlant&&onPlant.back)onPlant.back();};
@@ -1078,14 +1081,18 @@ function seedMenu(i){
   const p=G.plots[i];
   let h='<h2>'+(i+1)+'番の 畑に 植える</h2><p style="font-size:12px;color:#7a6040;margin-top:-4px">いまは '+dateLabel(G.day)+'・'+G.temp+'℃。<b style="color:#4f8a3a">■</b>植えどき <b style="color:#e89a3a">■</b>とれる時期</p>';
   const have=k=>!!(G.seeds&&G.seeds[k]);
-  const keys=Object.keys(CROPS).filter(have).sort((x,y)=>(inWin(y,G.day)?1:0)-(inWin(x,G.day)?1:0));
+  const win0=k=>calKnown(k)&&inWin(k,G.day);
+  const keys=Object.keys(CROPS).filter(have).sort((x,y)=>(win0(y)?1:0)-(win0(x)?1:0));
   const lack=Object.keys(CROPS).filter(k=>!have(k));
-  for(const k of keys){const c=CROPS[k];const pr=predictText(k,G.day,p);const win=inWin(k,G.day);
+  for(const k of keys){const c=CROPS[k];const pr=predictText(k,G.day,p);const win=win0(k);
     h+='<div class="seed sd'+(win?' win':'')+'"><canvas width="20" height="20" data-ic="'+k+'"></canvas><span>'+c.name+'（'+c.how+'）'+(win?'<em class="tag">いまが 植えどき</em>':'')+
-      calStrip(k)+'<span class="d '+(pr.ok?'pok':'png')+'">'+pr.t+'</span>'+rotNote(p,k,true)+
+      (calKnown(k)?calStrip(k)+'<span class="d '+(pr.ok?'pok':'png')+'">'+pr.t+'</span>':'<span class="d png">📅 植えどき：？（暦が まだ ない）</span>')+rotNote(p,k,true)+
       (k==='satsuma'&&p.fert>0?'<span class="w">たい肥が 入った 畑。つるぼけ するかも。<u data-tip="tsuruboke">つるぼけって？</u></span>':'')+
       '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button><button class="go" data-k="'+k+'">植える</button></span></span></div>';}
-  if(lack.length)h+='<p style="font-size:12px;color:#7a6040">まだ たねが ない：'+lack.map(k=>CROPS[k].name).join('・')+'（遺跡で 見つかる）</p>';
+  // まだ ない 種は、地図で わかった 遺跡の 名前を そえる（畑の 中に「ほしい」を 置く。IMPROVE.md 14章 M5）
+  if(lack.length){const w=lack.map(k=>[k,seedWhere(k)]),kn=w.filter(x=>x[1]),un=w.filter(x=>!x[1]);
+    h+='<div class="lack"><b>まだ 種が ない</b>'+kn.map(([k,r])=>'<span><canvas width="20" height="20" data-ic="'+k+'"></canvas>'+CROPS[k].name+'<small>🗺 '+r+'</small></span>').join('')+
+      (un.length?'<small class="un">ほかにも '+un.length+'しゅるい。どこかの 遺跡に ねむって いるらしい</small>':'')+'</div>';}
   h+='<div class="row"><button data-n>やめる</button></div>';
   const m=modal(h);bindIcons(m.bg);
   m.q('[data-n]').onclick=m.close;
@@ -1105,6 +1112,12 @@ function morning(ev){
   const tag=e=>{for(const [re,i,c] of K)if(re.test(e))return [i,c];return ['・',''];};
   const ord=c=>c==='bad'?0:c==='good'?1:c==='info'?2:3;
   const evs=ev.map(e=>[e,...tag(e)]).sort((a,b)=>ord(a[2])-ord(b[2]));
+  // 村人の さそい（1回 押すだけで 遠征）
+  const PR=exProposal();
+  if(PR)h+='<div class="prop"><canvas width="40" height="40" class="pf"></canvas><div><b>'+PR.who.name+'</b>'+(PR.short?
+    '<p>「'+RUINS[PR.ruin].n+'へ 行きたいけど、持って いく 食べものが たりないんだ。」</p><small>1日ぶんの めやす：'+PR.have+' / '+PR.need+'（かごの 作物。ジャガイモなら 1こ '+expOf('potato')+'）。とれたら 声を かけてね</small>':
+    '<p>「'+RUINS[PR.ruin].n+'へ 行っても いい？'+(PR.seed?' '+PR.seed+'の 種が あるんだって。':'')+'」</p>'+
+    '<small>'+PR.ids.map(id=>vilOf(id).name).join('・')+'で 行く。食料は かごから おまかせ（'+PR.days+'日ぶん）</small><span class="pb"><button data-pn>また こんど</button><button data-pg class="go">行って もらう</button></span>')+'</div></div>';
   {const sg=signToday();if(sg){const S=SIGNS[sg.k];h+='<div class="sign"><i>'+S.i+'</i><div><b>'+S.t()+'</b>'+once('sign','<small>畑に いれば「'+S.a+'」で 防げる。遺跡へ 行くと 防げない。</small>')+'</div></div>';}}
   h+=evs.length?'<div class="evl">'+evs.map(([e,i,c])=>'<div class="ev '+c+'"><i>'+i+'</i><span>'+e+'</span></div>').join('')+'</div>':'<p>畑は しずかな 夜だった。</p>';
   if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡に 出かけた 日や、けがで 休んだ 日は 見回れない。</p>');
@@ -1112,6 +1125,9 @@ function morning(ev){
   const un=(G.reports||[]).findIndex(r=>!r.read);
   h+='<div class="row">'+(un>=0?'<button data-r class="go">📜 話を 聞く</button><button data-y>畑へ</button>':'<button data-y class="go">畑へ</button>')+'</div>';
   const m=modal(h);if(un>=0)m.q('[data-r]').onclick=()=>{m.close();openReport(un,0);};
+  if(PR){faceIcon(m.q('.prop .pf'),PR.who);if(!PR.short){const done=t=>{const b=m.q('.prop .pb');if(b)b.innerHTML='<small class="pok">'+t+'</small>';};
+    m.q('[data-pg]').onclick=()=>{sendProposal(PR);sfx('stamp');done('行って もらう ことに した。');};
+    m.q('[data-pn]').onclick=()=>{G.flags.propDecl=G.day;save();done('また こんど。');};}}
   m.q('[data-y]').onclick=()=>{m.close();if(G.flags.invite===1){G.flags.invite=2;save();invite();}if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
   say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
 }

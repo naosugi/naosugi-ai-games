@@ -7,29 +7,31 @@ const RUINS={
     boss:{n:'そうじロボット',kind:'clean',f:2,size:'mid',weak:['thunder'],exHp:.8,exAtk:1.4, // 遠征の とき（村人だけ）。2匹が Lv4 で 2〜3割、ジャガイモを みんなで 食べた Lv5 で 8割、Lv6 で 9割 勝つ。約7ターン（見返しが 長く ならない ように）
       moves:[{n:'ほこりを まきあげる',k:'all',pow:.45,w:2},{n:'ブラシで こする',k:'atk',pow:1,w:3}],
       hello:'「…ソウジ ノ ジカン デス。ゴミ ヲ トリノゾキマス」',
-      bye:'そうじロボットは 止まった。うしろの かべに、古い 地図が はってある。'},
-    reward:{info:'r1',expedition:1}},
-  r1:{bgm:'dungeon2',n:'たねの ほかんこ',ch:1,days:1,floors:[2,3,3],sz:[4,3],ts:5,col:['#4a5868','#7a8a98','#9ab0c0'],
+      bye:'そうじロボットは 止まった。うしろの かべに、古い 地図が はってある。\n3つの 遺跡の 場所と、しまってある 種の 一覧だ。'},
+    reward:{info:['r1','w1','r2'],expedition:1}},
+  // star：むずかしさ（遺跡を 好きな 順に えらぶ ときの めやす）
+  r1:{bgm:'dungeon2',n:'たねの ほかんこ',star:1,ch:1,days:1,floors:[2,3,3],sz:[4,3],ts:5,col:['#4a5868','#7a8a98','#9ab0c0'],
     boss:{n:'ほかんこの 見はりロボット',kind:'guard',f:4,size:'mid',weak:['fire'],
       moves:[{n:'つめたい いき',k:'all',pow:.55,w:2},{n:'アームで なぐる',k:'atk',pow:1.2,w:3},{n:'とびらを しめる',k:'eguard',w:1}],
       hello:'「…シンニュウシャ ヲ カクニン。タネ ヲ マモレ。」',
       bye:'見はりロボットは 止まった。奥の とびらが ひらき、冷たい 空気の 中に 小さな ふくろが ならんでいる。\n『種を まもれ。いつか、だれかが 来るまで』 ― かべの 記録'},
-    reward:{seeds:['tomato','cucumber'],know:['stake'],dev:1,slots:3,info:'r2'}},
-  w1:{bgm:'dungeon3',n:'ふるい 井戸',ch:1,days:1,floors:[2,3],sz:[4,3],ts:6,col:['#3a5a5a','#5a8a88','#8ac0c0'],
+    reward:{seeds:['tomato','cucumber'],know:['stake']}},
+  w1:{bgm:'dungeon3',n:'ふるい 井戸',star:1,ch:1,days:1,floors:[2,3],sz:[4,3],ts:6,col:['#3a5a5a','#5a8a88','#8ac0c0'],
     boss:{n:'ポンプの ロボット',kind:'pump',f:5,size:'mid',weak:['thunder'],
       moves:[{n:'みずを ふきだす',k:'magic',pow:1,w:2},{n:'ぶつかる',k:'atk',w:3}],
       hello:'「スイイ ヲ ケイソク チュウ…」',
       bye:'ポンプが 止まると、井戸の そこで 水の 音が した。水路を つなげば 畑まで 水を 引けそうだ。'},
-    reward:{well:1},sub:true},
-  r2:{bgm:'dungeon4',n:'こわれた 温室',ch:2,days:2,floors:[4,4,5,5,6,6,7],sz:[5,4],ts:7,col:['#3a5a3a','#6a9a5a','#c8e0b0'],
+    reward:{well:1}},
+  r2:{bgm:'dungeon4',n:'こわれた 温室',star:2,ch:2,days:2,floors:[4,4,5,5,6,6,7],sz:[5,4],ts:7,col:['#3a5a3a','#6a9a5a','#c8e0b0'],
     boss:{n:'温室の 農作業ロボット',kind:'farm',f:7,size:'mid',weak:['ice'],
       moves:[{n:'くさとり（よわった ものを ねらう）',k:'snipe',pow:1.3,w:3},{n:'せんていばさみ',k:'atk',pow:1.1,w:3},{n:'じゅふんドローンの むれ',k:'all',pow:.6,w:2},{n:'みずまき',k:'healAllE',w:1}],
       hello:'「サギョウ ヲ サイカイ シマス。ジャマナ 草 ヲ トリノゾキマス」',
       bye:'ロボットは 止まった。たなには、何年ぶんもの 栽培日誌が のこっていた。\n『春に まき、夏に とり、秋に 種を とる。それを くりかえせば、また 春が 来る』'},
-    reward:{seeds:['eggplant'],dev:2,slots:4}},
+    reward:{seeds:['eggplant']}},
 };
 // bgm：遺跡ごとの 曲（2の dungeon〜dungeon4。音で どの 遺跡か わかる ように）
 // 遺跡の 場所は、はじめは いもの 下の 地下室だけ わかっている。ほかは 遺跡の 中の 記録で わかる（legacy.js）
+const stars=R=>R.star?'<span class="stars">'+'★'.repeat(R.star)+'</span>':'';
 const ruinOpen=id=>id==='r0'||!!(G.info&&G.info[id]);
 // 遺跡の 色（2の TILESETS に たす）：5 コンクリート / 6 水の しみた コンクリート / 7 植物の はえた ガラス温室
 TILESETS[5]={f:'#6a6a64',f2:'#7a7a72',f3:'#55554e',face:'#8a8a80',face2:'#a4a498',top:'#2a2a28',top2:'#363632',bg:['#1a1a18','#3a3a36'],grid:true};
@@ -66,7 +68,7 @@ function departMenu(){
   let h='<h2>🗺 遺跡へ 行く</h2><p style="font-size:13px;margin-top:-4px">'+G.party.map(m=>m.name).join('・')+'で 行く。'+once('depart','<br>遺跡へ 行くと、その日は 畑しごとが できない（もどると 夜）。たおれて 帰ると けがで '+HURT_DAYS+'日 休む。')+(G.exOK?once('depart_ex','<br>遺跡は 村人の 遠征にも まかせられる（ボスも）。主人公は 畑に のこると いい。'):'')+'</p>';
   for(const id in RUINS){if(!ruinOpen(id))continue;const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
     const dis=R.days>1&&!G.ask?' disabled':'';
-    h+='<div class="fc'+(done?' on':'')+'"><div class="fct">'+(R.sub?'⛏':'🏛')+' <b>'+R.n+'</b> '+(done?'<em class="tag">止めた</em>':'')+'</div><small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
+    h+='<div class="fc'+(done?' on':'')+'"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">止めた</em>':'')+'</div>'+ruinSeedsLine(id)+'<small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
       '<div class="lb">'+(sc&&!done?'<button data-dr="'+id+'"'+dis+'>🚪 とびらへ 直行</button>':'')+(sh!=null&&sh<=deep&&!sc?'<button data-sh="'+id+'"'+dis+'>🔑 '+(sh+1)+'階から</button>':'')+'<button data-go="'+id+'"'+dis+(sc&&!done||sh!=null&&sh<=deep&&!sc?'':' class="go"')+'>▶ 1階から</button></div><button class="qt" data-kn="'+id+'" style="min-height:34px;font-size:13px;margin-top:4px">📖 わかっている こと</button></div>';}
   h+='<div class="row"><button data-n>やめる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;
@@ -109,7 +111,13 @@ function bossRewards(id){
     if(rw.well){G.well=1;lines.push('井戸と 水路が つながった。設備で かん水チューブが 使えるように なった。');cards.push({kind:'well',title:'井戸と 水路が つながった',sub:'設備で かん水チューブが 使える ように なった'});}
     if(rw.dev&&rw.dev>(G.dev||0)){G.dev=rw.dev;lines.push('村が 発展した（'+G.dev+'）。店の 品物が ふえた。');cards.push({kind:'dev',title:'村が 発展した',sub:'店の 品物が ふえた'});}
     if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('みんなの スキル枠が '+rw.slots+'つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな わざを '+rw.slots+'つまで つけられる'});}
-    if(rw.info&&!(G.info&&G.info[rw.info])){G.info=G.info||{};G.info[rw.info]=1;lines.push('とびらの 奥に 地図が あった。「'+RUINS[rw.info].n+'」の 場所が わかった。');cards.push({kind:'info',title:'地図を 見つけた',name:RUINS[rw.info].n,sub:'場所が わかった'});}
+    if(rw.info){const ids=[].concat(rw.info).filter(x=>!(G.info&&G.info[x]));if(ids.length){G.info=G.info||{};ids.forEach(x=>G.info[x]=1);const nm=ids.map(x=>RUINS[x].n).join('・');
+      lines.push('古い 地図が あった。'+nm+'の 場所と、しまってある 種が わかった。');cards.push({kind:'info',title:'地図を 見つけた',name:nm,sub:'どこに 何の 種が あるか わかる。好きな 順に 行ける'});}}
+    // 地図の 遺跡を 何こ 止めたかで 村が 育つ（どの 順でも 同じ。IMPROVE.md 14章 M3）
+    if(['r1','w1','r2'].includes(id)){const n=nCleared();
+      if(n===1&&plotN()<6){G.plotN=6;lines.push('村の みんなが 草はらを たがやして くれた。畑が 6つに なった。');cards.push({kind:'dev',title:'畑が 6つに なった',sub:'村の みんなが 草はらを たがやして くれた'});}
+      const dv=n>=3?2:1;if(dv>(G.dev||0)){G.dev=dv;lines.push('村が 発展した（'+G.dev+'）。店の 品物が ふえた。');cards.push({kind:'dev',title:'村が 発展した',sub:'店の 品物が ふえた'});}
+      const sl=n>=3?4:n>=1?3:2;if(sl>slotMax()){G.slotMax=sl;lines.push('みんなの スキル枠が '+sl+'つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな わざを '+sl+'つまで つけられる'});}}
     if(rw.expedition&&!G.exOK){G.exOK=1;lines.push('村の 掲示板で、だれが どの 遺跡へ 行くかを 決められる ように なった。');
       cards.push({kind:'expedition',title:'掲示板で 遠征を たのめる',sub:'だれが どの 遺跡へ 行くかを 決められる'});}
   }

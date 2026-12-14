@@ -49,13 +49,13 @@ const QUESTS=[
     end:['みんな いい 顔に なったね。']},
   {id:'r0',t:'そうじロボットを 止めよう',how:'みんなで 食べて 強く なると、2匹が また 地下室へ 行く。自分で 行く ことも できる（下の「遺跡」）',done:()=>!!(G.ruins&&G.ruins.r0),
     start:['地下室の 奥に、動く 鉄の かたまりが いるんだってね。','むりは しないで おくれよ。']},
-  {id:'exped',t:'掲示板で 遠征を たのもう',how:'村の「掲示板」',done:()=>!!(G.flags&&G.flags.boardSent)||!!(G.ruins&&G.ruins.r1),
+  {id:'exped',t:'掲示板で 遠征を たのもう',how:'村の「掲示板」',done:()=>!!(G.flags&&G.flags.boardSent)||nCleared()>0,
     start:['むかしの 人の のこした 場所だね。「遺跡」とでも よぼうかね。','掲示板に 紙を はっておいたよ。だれが どこへ 行くか、そこで 決めな。']},
-  {id:'r1',t:'たねの ほかんこの 奥へ 行こう',how:'掲示板で 遠征を たのむ。自分で 行く ことも できる',done:()=>!!(G.ruins&&G.ruins.r1),
-    start:['地図に のってた「たねの ほかんこ」……。どんな ところだろうね。'],
-    end:['村じゅう 大さわぎだよ。','それと、みんなで 草はらを たがやして くれた。畑が 6つに なったよ。']},
-  {id:'r2',t:'こわれた 温室の 奥へ',how:'遠征で 道を さがしてから「遺跡へ」',done:()=>!!(G.ruins&&G.ruins.r2),
-    start:['温室は 深いそうだね。いっぺんには 行けないよ。村の みんなと 手分けするんだね。']},
+  // 地下室の 地図の 3つの 遺跡は 好きな 順に（IMPROVE.md 14章）
+  {id:'ruins',t:'地図の 遺跡を しらべよう',how:'どれからでも いい。掲示板で 遠征を たのむか、自分で 行く',done:()=>nCleared()>=1,
+    start:['地図の 遺跡には、まだ 種が ねむって いるんだね。','どこから 行くかは、おまえさんたちが 決めな。'],
+    end:['村じゅう 大さわぎだよ。']},
+  {id:'ruinsAll',t:'地図の 遺跡を ぜんぶ 止めよう',how:'のこりの 遺跡も、好きな 順で',done:()=>nCleared()>=3},
 ];
 // 古い セーブ（目標の 並びが ちがう）の 番号を 読みかえる
 function migrateQuests(){
@@ -72,7 +72,6 @@ function questCheck(){
   const Q=curQ();if(!Q.id){questBar();return;}
   if(!G.qStarted){G.qStarted=1;save();questBar();layout();if(Q.start)obabaSay(Q.start);return;}
   if(Q.done()){qBusy=true;
-    if(Q.id==='r1'){G.plotN=Math.max(plotN(),6);}
     G.qi++;G.qStarted=0;save();layout();refresh();
     sfx('fanfare');(Q.end?obabaSay(typeof Q.end==='function'?Q.end():Q.end):Promise.resolve()).then(()=>Q.after&&Q.after()).then(()=>{qBusy=false;questCheck();});}
   questBar();

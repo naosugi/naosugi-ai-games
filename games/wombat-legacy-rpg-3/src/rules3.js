@@ -150,7 +150,8 @@ function addExp(m,n){
   const before=derived(m);m.lv=L;const after=derived(m);const u={};for(const [k] of UPN)u[k]=(after[k]||0)-(before[k]||0);LVUP.set(m,u);m.hp=Math.max(1,Math.min(after.maxhp,m.hp+(after.maxhp-before.maxhp)));m.mp=Math.min(after.maxmp,m.mp+(after.maxmp-before.maxmp));return L;
 }
 // 家で 食べた ぶんは、村に いる みんな（主人公と、遠征に 出ていない 村人）に 入る
-const eaters=()=>[G.hero].concat((G.vil||[]).filter(v=>!v.away));
+// 日帰りの 遺跡（地下室）に 出かけた 子も、夜は 家で いっしょに 食べる（昼に 食べても 経験値が 入る。食べた あと また 出かける ので、いつも 留守で 強く なれない のを ふせぐ）
+const eaters=()=>[G.hero].concat((G.vil||[]).filter(v=>!v.away||(RUINS[v.away]&&RUINS[v.away].home)));
 function feedAll(n){const ups=[];for(const m of eaters()){const L=addExp(m,n);if(L)ups.push({m,L});}return ups;}
 // 読みこんだ ときに レベルを 経験値に 合わせる
 function syncLevels(){for(const m of allChars()){const L=lvFromExp(m.exp||0);if(m.lv!==L){m.lv=L;const d=derived(m);m.hp=Math.min(m.hp,d.maxhp)||d.maxhp;m.mp=Math.min(m.mp,d.maxmp);}}}

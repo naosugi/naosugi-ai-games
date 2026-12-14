@@ -62,10 +62,10 @@ function boardMenu(){
   h+=once('board','<p style="font-size:13px;margin:4px 0">遺跡に のこる 種・知識・ざいりょう（レガシー）を さがしに 行ってもらう。はじめての 階は 1日 1階、地図の ある 階は 1日 2階 進む。夜は 持たせた 食料で 休む。深い 遺跡は 何回かに 分けて 進む。とびらの 前まで 行けたら、ボスにも いどむ。</p>');
   for(const id in RUINS){if(!ruinOpen(id))continue;const R=RUINS[id],done=G.ruins&&G.ruins[id],sc=G.scout&&G.scout[id],deep=(G.deep||{})[id]||0;
     const L=LEGACY[id]||[],nGot=L.filter((x,i)=>legGot(id,i)).length,cat=hasCatalog(id);
-    h+='<div class="fc"><div class="fct">'+(R.sub?'⛏':'🏛')+' <b>'+R.n+'</b> '+(done?'<em class="tag">ボスを 止めた</em>':sc?'<em class="tag">とびらまで 行けた</em>':'')+'</div>'+
-      '<small>いちばん深く：'+(deep?deep+'階':'まだ 入っていない')+(G.short&&G.short[id]!=null&&G.short[id]<=deep?'・🔑 '+(G.short[id]+1)+'階から':'')+'　見つけた もの：'+nGot+(cat?'/'+L.length:'')+(cat&&nGot<L.length?'':cat?' ぜんぶ':'')+'</small>'+
+    h+='<div class="fc"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">ボスを 止めた</em>':sc?'<em class="tag">とびらまで 行けた</em>':'')+'</div>'+
+      '<small>いちばん深く：'+(deep?deep+'階':'まだ 入っていない')+(G.short&&G.short[id]!=null&&G.short[id]<=deep?'・🔑 '+(G.short[id]+1)+'階から':'')+'　見つけた もの：'+nGot+(cat?'/'+L.length:'')+(cat&&nGot<L.length?'':cat?' ぜんぶ':'')+'</small>'+ruinSeedsLine(id)+
       '<div class="lb"><button data-kn="'+id+'">📖 わかっていること</button><button data-r="'+id+'"'+(ok.length?'':' disabled')+'>ここへ 送る</button></div></div>';}
-  h+='<p style="font-size:12px;color:var(--dimc,#7a6040)">ほかの 遺跡の 場所は、遺跡の 中の 記録で わかる。</p>';
+  h+='<p style="font-size:12px;color:var(--dimc,#7a6040)">'+(nCleared()<3&&G.info&&G.info.r1?'地図の 遺跡は、どれからでも 行ける。★が 多いほど 手ごわい。':'')+'</p>';
   if(!ok.length)h+='<p class="png" style="font-size:12px">いま 行ける 村人が いない（遠征中か 休んでいる）。</p>';
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
@@ -129,7 +129,7 @@ function forecast(){
   m.q('[data-y]').onclick=()=>{m.close();depart();};
 }
 function depart(){
-  const ids=BD.ids.slice(),R=RUINS[BD.ruin];sendEx(BD.ruin,ids,picks());BD=null;
+  const ids=BD.ids.slice(),R=RUINS[BD.ruin];sendEx(BD.ruin,ids,picks());BD=null;G.flags.boardSent=1;
   sfx('stamp');vlSay(''+ids.map(id=>vilOf(id).name).join('・')+'が '+R.n+'へ 出発した！ 毎晩 1日ずつ 進む。');
   vlRefresh();
 }
@@ -273,6 +273,7 @@ async function reportFirst(ri){
   if(r.end==='boss'&&r.tough&&r.tough.boss)await new Promise(res=>replay(ri,res));
   for(const i of (r.loot&&r.loot.leg)||[]){const L=LEGACY[r.ruin][i];
     if(L.k==='seed')await getCard({crops:[L.v],title:'種を 手に入れた',name:CROPS[L.v].name,sub:'畑で 育てられる ように なった'});
+    else if(L.k==='cal')await getCard(calCard(L.v));
     else if(L.k==='know')await knowShow(L.v);}
   await rewardCards(r.cards);
   if(RUINS[r.ruin].home){refresh();vlRefresh();questCheck();return;} // 日帰りの 遺跡は ふりかえりの 表を 出さない（はじめの うちは 読む ものを へらす）
