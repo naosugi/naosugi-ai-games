@@ -7015,7 +7015,9 @@ const LEGACY={
     {fl:1,k:'know',v:'earth',n:'芋の 育て方（2）',t:'『芋が 日に あたると 緑に なって 毒が ふえる。根もとに 土を 寄せる こと』'},
     {fl:1,k:'mat',n:'ビニールの きれはし',v:1},
     {fl:0,k:'seed',n:'赤い 種',v:'radish',t:'小さな ふくろに、赤くて まるい 種。『はつか（20日）で とれる。まずは これから』'},  // 番号を 変えない ため（あたらしい ものは 最後に たす）
-    {fl:1,k:'cal',v:['potato','radish'],n:'畑の 暦（芋・はつか）',t:'『芋と はつかを、いつ まいて いつ とるか』'},
+    {fl:1,k:'cal',v:['potato','radish','satsuma'],n:'畑の 暦（芋・はつか）',t:'『芋と はつかを、いつ まいて いつ とるか』'},
+    // 経験値が よく 入って 日もちする 作物を 早めに（2026-12-15 自動プレイで 最初の 40日 ほとんど 強く ならなかった ため）
+    {fl:1,k:'seed',n:'サツマイモの 種いも',v:'satsuma',t:'地下室の すみに、芽の 出た 芋。『ふせて おくと つる（なえ）が とれる』'},
   ],
   r1:[
     {fl:0,k:'catalog',n:'保管庫の 在庫表',t:'『保管品 一覧。温度 マイナス18度、湿度 低め を たもつ こと』'},
@@ -7023,7 +7025,7 @@ const LEGACY={
     {fl:1,k:'record',n:'井戸の 配管図',t:'『地下水は 東の 井戸から くむ。ポンプは 手でも 動く』'}, // 場所は 地下室の 地図で わかる ように なった
     {fl:1,k:'know',v:'fert',n:'たい肥の つくり方',bonus:3,t:'『落ち葉と 草と 土を かさねて、ときどき まぜる』'},
     {fl:1,k:'record',n:'当番の 日誌',t:'『芽が 出る 力は、年ごとに 弱く なる。ときどき まいて、種を とりなおす こと』',hid:1},
-    {fl:2,k:'seed',n:'エダマメの 種',v:'edamame',hid:1},
+    {fl:1,k:'seed',n:'エダマメの 種',v:'edamame'},
     {fl:2,k:'know',v:'fac',n:'設備の 図面',t:'『黒い ビニールで 土を おおうと、草が はえにくく、土が かわきにくい』'},
     {fl:2,k:'record',n:'かべの 書きつけ',t:'『わたしたちが いなくなっても、種は のこる』',blur:1},
     {fl:2,k:'seed',n:'カボチャの 種',v:'pumpkin'},
@@ -7035,7 +7037,7 @@ const LEGACY={
     {fl:0,k:'record',n:'水位の 記録',t:'『…年目 夏、水位が 少し 下がった。節水を』'},
     {fl:1,k:'mat',n:'ホースの きれはし',v:1,hid:1},
     {fl:0,k:'seed',n:'トウモロコシの 種',v:'corn'},
-    {fl:1,k:'seed',n:'サツマイモの 種いも',v:'satsuma',hid:1,t:'種いもを 土に ふせて おくと、つる（なえ）が とれる。'},
+    {fl:1,k:'record',n:'ポンプの 当番表',t:'『夏は 朝と 夕方に くむ』',hid:1}, // サツマイモは 地下室（r0）へ うつした。番号を 変えない ため 置きかえ
     {fl:1,k:'cal',v:['tomato','cucumber'],n:'水やり当番の 暦',t:'『夏の 実もの。いつ 植えて、いつ 水を たくさん やるか』'},
     {fl:1,k:'equip',v:'w6',n:'ロボットの アーム',t:'こわれた ポンプの ロボットの うで。ぴりぴり する。',hid:1},
   ],
@@ -7365,11 +7367,13 @@ function invite(){
 // 畑から 出ない 人にも 遠征が とどく ように、朝の 知らせで 1回 押すだけで 送れる。くわしく 決めたい ときは 掲示板
 function exProposal(){
   if(!G.exOK||(G.exps||[]).some(e=>!e.end)||G.flags.propDecl===G.day-1||G.flags.propDecl===G.day)return null;
-  const team=(G.vil||[]).filter(v=>!v.away&&v.cond==='ok').sort((a,b)=>b.lv-a.lv).slice(0,2);if(team.length<2)return null;
+  const free=(G.vil||[]).filter(v=>!v.away&&v.cond==='ok').sort((a,b)=>b.lv-a.lv);if(free.length<2)return null;
   const cand=Object.keys(RUINS).filter(id=>ruinOpen(id)&&!(G.ruins&&G.ruins[id])&&!RUINS[id].home&&!(RUINS[id].gate&&!G.vaultOpen));if(!cand.length)return null;
   const want=id=>ruinSeeds(id).filter(x=>!x.hid&&!(G.seeds&&G.seeds[x.k]));
   cand.sort((a,b)=>(RUINS[a].star||1)-(RUINS[b].star||1)||want(b).length-want(a).length);
   const id=cand[0],w=want(id)[0];
+  // ★2 からは 3匹で（2匹だと 何度も 負けた。2026-12-15 自動プレイ）
+  const team=free.slice(0,(RUINS[id].star||1)>=2?3:2);
   // 食料は 草弁当（日数ぶん）。ウォンが 1日ぶんも なければ「たりない」
   const md=maxDays(RUINS[id]),per=team.reduce((a,v)=>a+(v.trait==='kuishinbo'?2:1),0),n=per*md,bn=Math.min(n,Math.floor(G.gold/BENTO.price));
   return {ruin:id,ids:team.map(v=>v.id),who:team[0],seed:w?CROPS[w.k].name:'',short:bn<per,bento:bn,days:Math.floor(bn/per),md};
@@ -8384,7 +8388,7 @@ if(!G.lots){G.lots=[];for(const k in (G.basket||{})){const [c,r]=k.split('|');if
 if(G.temp==null){G.temp=rollTemp(G.day,G.wx);G.ftemp=rollTemp(G.day+1,G.fc);}
 bindParty(G);if(!G.hero)G.hero=newHero();G.inv=G.inv||{};delete G.inv.herb;if(G.hero){G.hero.cond=G.hero.cond||'ok';G.hero.rest=G.hero.rest||0;}G.flags=G.flags||{};if((G.pids||[]).length)G.flags.joined=1;if(G.intro){G.skills=G.skills||{};for(const k of FIRST_SKILLS)G.skills[k]=1;}G.owned=G.owned||{};G.skills=G.skills||{};G.harv=G.harv||{};if(!G.slv){G.slotMax=(G.slotMax||0)>=6?3:2;G.slv=1;}G.dev=G.dev||0;G.ruins=G.ruins||{};G.seeds=G.seeds||{potato:1,radish:1};G.mat=G.mat||0;
 if(G.qi==null){G.qi=1;G.plotN=6;G.know=Object.assign({thin:1,earth:1,fert:1,fac:1},G.know||{});if(G.ruins&&G.ruins.r1)G.exOK=1;}
-migrateQuests();applyStore();
+migrateQuests();(()=>{if(G.legacy&&G.legacy.r0&&G.legacy.r0[4]){G.cal=G.cal||{};G.cal.satsuma=1;}if(G.ruins&&G.ruins.r0&&!(G.seeds&&G.seeds.satsuma)){G.seeds=G.seeds||{};G.seeds.satsuma=1;G.legacy=G.legacy||{};(G.legacy.r0=G.legacy.r0||{})[5]=1;}})(),applyStore();
 if(G.won!=null){G.gold=(G.gold||0)+G.won;delete G.won;}G.gold=G.gold||0;G.flags=G.flags||{};G.seen=G.seen||{};
 if(G.exp){for(const c of [G.hero].concat(G.vil||[]))if(!c.exp)c.exp=G.exp;delete G.exp;}
 setupG();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};

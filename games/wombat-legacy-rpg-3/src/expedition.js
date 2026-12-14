@@ -205,11 +205,13 @@ function invite(){
 // 畑から 出ない 人にも 遠征が とどく ように、朝の 知らせで 1回 押すだけで 送れる。くわしく 決めたい ときは 掲示板
 function exProposal(){
   if(!G.exOK||(G.exps||[]).some(e=>!e.end)||G.flags.propDecl===G.day-1||G.flags.propDecl===G.day)return null;
-  const team=(G.vil||[]).filter(v=>!v.away&&v.cond==='ok').sort((a,b)=>b.lv-a.lv).slice(0,2);if(team.length<2)return null;
+  const free=(G.vil||[]).filter(v=>!v.away&&v.cond==='ok').sort((a,b)=>b.lv-a.lv);if(free.length<2)return null;
   const cand=Object.keys(RUINS).filter(id=>ruinOpen(id)&&!(G.ruins&&G.ruins[id])&&!RUINS[id].home&&!(RUINS[id].gate&&!G.vaultOpen));if(!cand.length)return null;
   const want=id=>ruinSeeds(id).filter(x=>!x.hid&&!(G.seeds&&G.seeds[x.k]));
   cand.sort((a,b)=>(RUINS[a].star||1)-(RUINS[b].star||1)||want(b).length-want(a).length);
   const id=cand[0],w=want(id)[0];
+  // ★2 からは 3匹で（2匹だと 何度も 負けた。2026-12-15 自動プレイ）
+  const team=free.slice(0,(RUINS[id].star||1)>=2?3:2);
   // 食料は 草弁当（日数ぶん）。ウォンが 1日ぶんも なければ「たりない」
   const md=maxDays(RUINS[id]),per=team.reduce((a,v)=>a+(v.trait==='kuishinbo'?2:1),0),n=per*md,bn=Math.min(n,Math.floor(G.gold/BENTO.price));
   return {ruin:id,ids:team.map(v=>v.id),who:team[0],seed:w?CROPS[w.k].name:'',short:bn<per,bento:bn,days:Math.floor(bn/per),md};
