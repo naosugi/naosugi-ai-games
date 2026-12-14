@@ -97,9 +97,14 @@ function getIcon(kind){return cached('gi|'+kind,()=>{const c=document.createElem
 // card：{kind, title, name, sub, crops}
 function getCard(card){return new Promise(res=>{
   const el=document.createElement('div');el.className='getc'+(G&&G.reduce?' calm':'');
-  el.innerHTML='<div class="gbox"><div class="gart"><i class="grays"></i><div class="gic"></div></div><div class="gt">'+card.title+'</div>'+(card.name?'<div class="gn">'+card.name+'</div>':'')+(card.sub?'<div class="gs">'+card.sub+'</div>':'')+'<button class="go">つぎへ</button></div>';
+  // list：小さな ほうびを 1枚に まとめる（カードが 続きすぎない ように。IMPROVE.md 11章）
+  const row=c=>'<div class="grow"><canvas data-gk="'+c.kind+'" width="24" height="24"></canvas><div><b>'+c.title+(c.name?'：'+c.name:'')+'</b><small>'+(c.sub||'')+'</small></div></div>';
+  el.innerHTML='<div class="gbox'+(card.list?' glistb':'')+'">'+(card.list?'':'<div class="gart"><i class="grays"></i><div class="gic"></div></div>')+'<div class="gt">'+card.title+'</div>'+(card.name?'<div class="gn">'+card.name+'</div>':'')+(card.sub?'<div class="gs">'+card.sub+'</div>':'')+
+    (card.list?'<div class="glist">'+card.list.map(row).join('')+'</div>':'')+'<button class="go">つぎへ</button></div>';
+  el.querySelectorAll('[data-gk]').forEach(c=>c.getContext('2d').drawImage(getIcon(c.dataset.gk),0,0));
   const ic=el.querySelector('.gic');
-  if(card.crops){for(const k of card.crops){const c=produceSprite(k,'A',48);c.className='gcrop';ic.appendChild(c);}}
+  if(card.list){}
+  else if(card.crops){for(const k of card.crops){const c=produceSprite(k,'A',48);c.className='gcrop';ic.appendChild(c);}}
   else{const src=getIcon(card.kind),c=document.createElement('canvas');c.width=24;c.height=24;c.getContext('2d').drawImage(src,0,0);c.className='gpix';ic.appendChild(c);}
   document.body.appendChild(el);se3('get');
   let ok=false;setTimeout(()=>ok=true,450); // 鳴った すぐ あとの 連打で 読みとばさない
@@ -107,4 +112,9 @@ function getCard(card){return new Promise(res=>{
   el.querySelector('button').onclick=e=>{e.stopPropagation();sfx('tap');close();};el.onclick=close;
 });}
 // ボスの ほうび（bossRewards が 作った cards）を 1つずつ 見せる。知識は 畑と 同じ 図解
-async function rewardCards(cards){for(const c of cards||[]){if(c.know)await knowShow(c.know);else await getCard(c);}}
+// 種と 知識は 1つずつ。ほかの 小さな ほうびは 2つ以上 あれば 1枚に まとめる（r1 で カードが 6枚 続いた ため）
+async function rewardCards(cards){
+  cards=cards||[];const big=cards.filter(c=>c.crops||c.know),small=cards.filter(c=>!c.crops&&!c.know);
+  for(const c of big){if(c.know)await knowShow(c.know);else await getCard(c);}
+  if(small.length>1)await getCard({title:'そのほかの ほうび',list:small});else if(small.length)await getCard(small[0]);
+}
