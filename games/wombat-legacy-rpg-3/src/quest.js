@@ -29,40 +29,52 @@ function obabaSay(lines,who){
 // ---- 畑の 数：はじめは 1つ。目標を こなすと ふえる ----
 const plotN=()=>G.plotN||1;
 // ---- 目標（クエスト）：1つずつ 出る ----
+// 2026-12-14：はじめから 遺跡は ドンタと モグに まかせる（IMPROVE.md 12章）。主人公は 畑に 専念できる。
+// 「畑で 育てて 食べる → 仲間が 強く なる → 遺跡が 進む」を 最初の 30分で わかる ように する
 const QUESTS=[
   {id:'plant',t:'まるい 根っこを 畑に うめよう',how:'1番の 畑を タップして「植える」',done:()=>G.plots.some(p=>p.crop==='potato')||(G.harv.potato&&G.harv.potato.n>0),
     start:['その まるい 根っこ、畑に うめて ごらん。','草だって、日照りが つづけば しおれる。土が かわいたら 水を やるんだよ。'],
     end:['うまく 根づくと いいね。','……ところで、あの とびらの 下は どうなってるんだい。わたしは こわくて のぞけないよ。'],after:joinScene},
-  {id:'r0',t:'とびらの 下を しらべよう',how:'下の「遺跡へ」から',done:()=>!!(G.ruins&&G.ruins.r0),
-    start:['3匹なら 心強いね。','おじいさんたちが 若いころ もぐった 穴には、動物が すみついてたそうだよ。','あぶなく なったら、すぐ もどって おいで。'],
-    end:['赤い 種に、根っこの 育て方の 書きつけ……。','むかしの 人の のこした 場所だね。「遺跡」とでも よぼうかね。','その 種を まくには、畑が たりないね。となりの 草はらを たがやして ごらん。']},
+  {id:'scout',t:'ドンタと モグの 帰りを まとう',how:'畑の 世話を しながら。帰って きたら、朝に 話が 聞ける',done:()=>!!(G.seeds&&G.seeds.radish)&&(G.reports||[]).some(r=>r.read),
+    start:['あの 2匹、だいじょうぶかね。','帰って くるまで、畑を 見てて おやり。'],
+    end:['赤い 種を ひろって きたんだね。','まくには 畑が たりないね。となりの 草はらを たがやして ごらん。']},
   {id:'expand',t:'となりの 草はらを たがやそう',how:'くいと なわの ところを タップして「たがやす」',done:()=>plotN()>=3,
     start:['石を どけて、草の 根を 抜いて……ほれ、やって ごらん。'],
     end:['畑が 3つに なったね。']},
   {id:'radish',t:'赤い 種を まこう',how:'新しい 畑で「植える」',done:()=>G.plots.some(p=>p.crop==='radish')||(G.harv.radish&&G.harv.radish.n>0),
-    start:['ふくろの 書きつけには「はつか（20日）で とれる」と あったね。ほんとうかね。'],
+    start:['ふくろの 書きつけには「はつか（20日）で とれる」と あったそうだね。ほんとうかね。'],
     end:['あとは 世話を しながら、とれるのを まとう。']},
-  {id:'harvest',t:'とれた 作物を 食べよう',how:'とりどきに なったら「収穫」、かごで「食べる」',done:()=>(G.hero.exp||0)>=expForLv(4),
-    start:['とれたら 食べて ごらん。あの 根っこの ときみたいに、力が わくかもしれないよ。'],
-    end:['また 強く なったね。そろそろ、地図に あった 場所へ 行けそうだ。']},
-  {id:'r1',t:'たねの ほかんこの 奥へ 行こう',how:'「遺跡へ」から',done:()=>!!(G.ruins&&G.ruins.r1),
-    start:['地下室の 地図に のってた「たねの ほかんこ」……。どんな ところだろうね。'],
-    end:['村じゅう 大さわぎだよ。みんな「わたしたちも 行きたい」ってさ。','村の 掲示板で、村人に 遠征を たのめるように なったよ。','それと、みんなで 草はらを たがやして くれた。畑が 6つに なったよ。']},
-  {id:'exped',t:'村人に 遠征を たのもう',how:'村の「掲示板」',done:()=>(G.reports||[]).length>0,
-    start:['遠征に 出た 子は、毎晩 少しずつ 進む。帰ってきたら 話を 聞いて あげておくれ。']},
+  {id:'feast',t:'とれた ものを みんなで 食べよう',how:'「収穫」して、かごで「食べる」。村に いる みんなが 強く なる',done:()=>!!(G.flags&&G.flags.feast),
+    start:['2匹とも、おなかを すかせて 帰って くるよ。','とれたら みんなで 食べな。あの 根っこの ときみたいに、力が わくかもしれないよ。'],
+    end:['みんな いい 顔に なったね。']},
+  {id:'r0',t:'そうじロボットを 止めよう',how:'みんなで 食べて 強く なると、2匹が また 地下室へ 行く。自分で 行く ことも できる（下の「遺跡」）',done:()=>!!(G.ruins&&G.ruins.r0),
+    start:['地下室の 奥に、動く 鉄の かたまりが いるんだってね。','むりは しないで おくれよ。']},
+  {id:'exped',t:'掲示板で 遠征を たのもう',how:'村の「掲示板」',done:()=>!!(G.flags&&G.flags.boardSent)||!!(G.ruins&&G.ruins.r1),
+    start:['むかしの 人の のこした 場所だね。「遺跡」とでも よぼうかね。','掲示板に 紙を はっておいたよ。だれが どこへ 行くか、そこで 決めな。']},
+  {id:'r1',t:'たねの ほかんこの 奥へ 行こう',how:'掲示板で 遠征を たのむ。自分で 行く ことも できる',done:()=>!!(G.ruins&&G.ruins.r1),
+    start:['地図に のってた「たねの ほかんこ」……。どんな ところだろうね。'],
+    end:['村じゅう 大さわぎだよ。','それと、みんなで 草はらを たがやして くれた。畑が 6つに なったよ。']},
   {id:'r2',t:'こわれた 温室の 奥へ',how:'遠征で 道を さがしてから「遺跡へ」',done:()=>!!(G.ruins&&G.ruins.r2),
     start:['温室は 深いそうだね。いっぺんには 行けないよ。村の みんなと 手分けするんだね。']},
 ];
+// 古い セーブ（目標の 並びが ちがう）の 番号を 読みかえる
+function migrateQuests(){
+  if(!G||G.qi==null||G.qv===2)return;
+  const OLD=['plant','r0','expand','radish','harvest','r1','exped','r2'],id=OLD[G.qi]||'r2';
+  const map={r0:'scout',harvest:'feast',exped:'r2'};let ni=QUESTS.findIndex(q=>q.id===(map[id]||id));if(ni<0)ni=QUESTS.length-1;
+  G.qi=ni;G.qv=2;if(G.ruins&&G.ruins.r0)G.exOK=1;
+}
 const curQ=()=>QUESTS[G.qi||0]||{id:'',t:'',done:()=>false};
 let qBusy=false;
 function questCheck(){
-  if(!G||G.qi==null||qBusy||!G.intro||document.getElementById('title')||document.getElementById('story')||document.querySelector('.hvs'))return;
+  // オババは 畑に いる とき だけ 話す（読みこんだ 直後の タイトル画面や、村・遺跡の 上に 出さない）
+  if(!G||G.qi==null||qBusy||!G.intro||!document.body.classList.contains('farm')||document.getElementById('title')||document.getElementById('story')||document.querySelector('.hvs'))return;
   const Q=curQ();if(!Q.id){questBar();return;}
   if(!G.qStarted){G.qStarted=1;save();questBar();layout();if(Q.start)obabaSay(Q.start);return;}
   if(Q.done()){qBusy=true;
     if(Q.id==='r1'){G.plotN=Math.max(plotN(),6);}
     G.qi++;G.qStarted=0;save();layout();refresh();
-    sfx('fanfare');(Q.end?obabaSay(Q.end):Promise.resolve()).then(()=>Q.after&&Q.after()).then(()=>{qBusy=false;questCheck();});}
+    sfx('fanfare');(Q.end?obabaSay(typeof Q.end==='function'?Q.end():Q.end):Promise.resolve()).then(()=>Q.after&&Q.after()).then(()=>{qBusy=false;questCheck();});}
   questBar();
 }
 function questBar(){
@@ -85,10 +97,10 @@ function joinScene(){return new Promise(res=>{
   const S=[
     {who:'',t:'畑の 土を ならしていると、\nだれかが 走って きた。',f:()=>{A.d.tx=114;A.d.fast=1;}},
     {who:D.name,t:'ねえ、きのう 光ってたの、\n'+P1+'だよね！',f:()=>{A.d.pose={eye:'happy'};}},
-    {who:D.name,t:'とびらの 下に 行くんでしょ？\nぼくも 行く！　いま すぐ 行こう！'},
-    {who:M.name,t:'まって、'+D.name+'。\n下に 何が いるか、まだ わからないよ。',f:()=>{A.m.tx=156;A.d.pose={};}},
-    {who:M.name,t:'でも、ひとりで もぐるのは もっと あぶない。\nわたしも 手伝う。'},
-    {who:P1,t:'ありがとう。\n3匹で 行こう。',f:()=>{A.hero.pose={eye:'happy'};}},
+    {who:D.name,t:'とびらの 下、ぼくが 見てくる！\nいま すぐ 行って くる！'},
+    {who:M.name,t:'まって、'+D.name+'。ひとりは あぶないよ。\nわたしも 行く。',f:()=>{A.m.tx=156;A.d.pose={};}},
+    {who:M.name,t:P1+'は 畑を 見てて。\nその 芽、まだ 小さいから。'},
+    {who:P1,t:'うん。\n気を つけてね。',f:()=>{A.hero.pose={eye:'happy'};}},
     {who:'',t:'',join:1},
   ];
   let i=0;
@@ -109,6 +121,7 @@ function joinScene(){return new Promise(res=>{
     for(const id of Object.keys(A).sort((p,q)=>A[p].y-A[q].y)){const a=A[id];
       if(a.tx!=null){const sp=G.reduce?99:a.fast?3.2:1.1,d=a.tx-a.x;a.x+=Math.sign(d)*Math.min(Math.abs(d),sp);
         if(a.fast&&!G.reduce&&Math.random()<.5)ST.dust.push({x:a.x+8,y:a.y-2,t:now});if(Math.abs(d)<.5)a.tx=null;}
+      if(a.hide)continue;if(ST.leave&&id!=='hero'&&a.tx==null&&a.x>=170){a.hide=1;ST.dust.push({x:a.x-2,y:a.y-4,t:now},{x:a.x+3,y:a.y-6,t:now});sfx('step');continue;}
       const s=a.s(),walking=a.tx!=null,bob=walking&&!G.reduce?Math.abs(Math.sin(now/(a.fast?60:110)))*2:0;
       const jump=ST.jump&&!G.reduce?Math.abs(Math.sin((now-ST.jump)/140+(id==='d'?0:id==='m'?1:2)))*7*Math.max(0,1-(now-ST.jump)/1800):0;
       x.drawImage(s,Math.round(a.x-s.width/2),Math.round(a.y-s.height-bob-jump));}
@@ -119,14 +132,18 @@ function joinScene(){return new Promise(res=>{
       x.fillText(D.name+'と '+M.name+'が 仲間に なった',112,26);x.textAlign='left';x.globalAlpha=1;}
     requestAnimationFrame(draw);};
   const btns=el.querySelector('#stBtns');
-  const finish=()=>{G.pids=['donta','mogu'];G.flags=G.flags||{};G.flags.joined=1;
+  let fin=false;
+  const finish=()=>{if(fin)return;fin=true; // 2回 押しても 1回だけ（遠征が ふたつ 出ない ように）
+    G.pids=['donta','mogu'];G.flags=G.flags||{};G.flags.joined=1;
     if(!D.slots.length)D.slots=['guard','thunder'];if(!M.slots.length)M.slots=['heal','guard'];
-    fullHeal(D);fullHeal(M);save();el.classList.add('out');setTimeout(()=>{el.remove();refresh();res();},500);};
+    fullHeal(D);fullHeal(M);sendEx('r0',['donta','mogu'],[]);G.flags.scouted=1;G.flags.fedSince=0;save();el.classList.add('out');setTimeout(()=>{el.remove();refresh();res();},500);};
   const show=()=>{const s=S[i];el.querySelector('#stWho').textContent=s.who;el.querySelector('#stTxt').textContent=s.t;btns.innerHTML='';
     el.querySelector('#stBox').style.visibility=s.t?'':'hidden';if(s.f)s.f();
     if(s.join){ST.join=ST.jump=performance.now();A.hero.pose=A.d.pose=A.m.pose={eye:'happy'};sfx('fanfare');
+      // 2匹は そのまま とびらへ。主人公は 畑に のこる（遺跡は まかせる。IMPROVE.md 12章）
+      setTimeout(()=>{ST.join=0;ST.leave=1;A.hero.pose={};A.d.tx=178;A.m.tx=182;A.d.fast=0;A.d.pose=A.m.pose={};},1700);
       setTimeout(()=>{el.querySelector('#stBox').style.visibility='';el.querySelector('#stWho').textContent='';
-        el.querySelector('#stTxt').textContent='仲間にも わざを つけられる。\n（村の「パーティ」で かえられる）';
-        const b=document.createElement('button');b.className='go';b.textContent='つぎへ';b.onclick=()=>{sfx('tap');finish();};btns.appendChild(b);},1600);return;}
+        el.querySelector('#stTxt').textContent='2匹は とびらの 下へ おりて いった。';
+        const b=document.createElement('button');b.className='go';b.textContent='つぎへ';b.onclick=()=>{sfx('tap');finish();};btns.appendChild(b);},G.reduce?1900:4200);return;}
     const b=document.createElement('button');b.className='go';b.textContent='つぎへ';b.onclick=()=>{sfx('tap');i++;show();};btns.appendChild(b);};
   show();requestAnimationFrame(draw);});}

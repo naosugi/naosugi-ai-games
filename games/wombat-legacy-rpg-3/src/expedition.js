@@ -4,7 +4,7 @@
 // 深い 遺跡は 1回では 行ききれない。一度 通った 階は 地図が あるので 1日に 2階 進める。かぎで 近道が ひらく
 const KCAL_DAY=260;             // 1匹が 1日に 食べる 量（kcal の めやす）
 const EX_DAYS=5;                // 1回の 遠征の 日数の 上限（めやす）
-const maxDays=R=>Math.min(EX_DAYS,R.floors.length+2);
+const maxDays=R=>R.home?1:Math.min(EX_DAYS,R.floors.length+2);
 const cloneChar=m=>JSON.parse(JSON.stringify(m));
 const teamTraits=T=>new Set(T.map(m=>m.trait));
 // 1日ぶん 進める。live のときは 本物の 村人と 村の 持ち物が 変わる
@@ -17,7 +17,7 @@ function exDay(ex,team,r,live){
   const known=ex.fl<ex.known;           // 地図の ある 階
   let detour=false;
   if(tr.has('hoko')&&r()<.35){detour=true;if(r()<.5){ex.loot.mat++;day.ev.push({t:'detour',got:'mat'});}else day.ev.push({t:'detour'});}
-  const nB=known?1:Math.max(1,3+(tr.has('sekkachi')?1:0)-(tr.has('nonbiri')?1:0));
+  const nB=R.nB?R.nB[known?1:0]:known?1:Math.max(1,3+(tr.has('sekkachi')?1:0)-(tr.has('nonbiri')?1:0));
   const f=R.floors[Math.min(ex.fl,N-1)];
   let retreat=null;
   // 1回の 戦い（自動）。記録を ex に のこし、勝ったかを 返す
@@ -71,13 +71,13 @@ function exDay(ex,team,r,live){
       const fr=team.map(m=>m.hp/derived(m).maxhp);
       if(!(G.ruins&&G.ruins[ex.ruin])&&(policy!=='careful'||Math.min(...fr)>=.6)){
         team.forEach(m=>m.tmpAtk=0);const seed=Math.floor(r()*1e9);
-        ex.end=fight([makeBoss(ex.ruin)],seed,rng(seed),true)?'boss':'lose';}}
+        ex.end=fight([makeBoss(ex.ruin,1)],seed,rng(seed),true)?'boss':'lose';}}
   }
   if(!ex.end&&!retreat&&tr.has('monoshiri')&&r()<.15){ex.loot.mat++;day.ev.push({t:'find',got:'mat'});}
   if(retreat&&!ex.end){ex.end='retreat';day.ev.push({t:'retreat',who:retreat.name,trait:retreat.trait});}
-  camp(ex,team,day);
+  if(!R.home)camp(ex,team,day); // 日帰りの 遺跡は 野営しない（夕ごはんは 家で）
   ex.day++;
-  if(!ex.end&&ex.day>=maxDays(R)){ex.end='time';day.ev.push({t:'time'});}
+  if(!ex.end&&ex.day>=maxDays(R)){ex.end='time';day.ev.push({t:R.home?'home':'time'});}
   if(!ex.end&&ex.foodOut>=1&&policy!=='bold'){ex.end='food';day.ev.push({t:'foodout'});}
 }
 // 野営：食べて 回復する（経験値には ならない）。好物だと よく 回復して 元気が 出る
@@ -125,8 +125,9 @@ function predictEx(ruin,ids,food,N){
 function villageNight(){
   const ev=[];G.exps=G.exps||[];
   for(const ex of G.exps){if(ex.end)continue;const team=ex.ids.map(vilOf);exDay(ex,team,rnd,true);
-    if(ex.end){const xl=finishEx(ex,team);ev.push('遠征隊が '+RUINS[ex.ruin].n+'から もどった！ 村で 報告を 読もう');ev.push(...xl);}}
+    if(ex.end){const xl=finishEx(ex,team);ev.push(RUINS[ex.ruin].home?team.map(m=>m.name).join('と ')+'が '+RUINS[ex.ruin].n+'から 帰って きた。話を 聞こう':'遠征隊が '+RUINS[ex.ruin].n+'から もどった！ 話を 聞こう');ev.push(...xl);}}
   G.exps=G.exps.filter(ex=>!ex.end);
+  autoScout(ev);
   for(const v of G.vil||[]){if(v.away)continue;if(v.rest>0){v.rest--;if(v.rest===0){v.cond='ok';fullHeal(v);ev.push(v.name+'は 元気に なった');}}}
   const H=G.hero;if(H.rest>0){H.rest--;if(H.rest===0){H.cond='ok';fullHeal(H);ev.push(H.name+'の けがが なおった。また 畑に 出られる');}}
   return ev;
@@ -155,15 +156,28 @@ function finishEx(ex,team){
   const rep={id:ex.id,ruin:ex.ruin,ids:ex.ids,names:team.map(m=>m.name),traits:team.map(m=>m.trait),days:ex.days,end:ex.end,loot:ex.loot,st:ex.st,eDmg:ex.eDmg,eWeak:ex.eWeak,eLook:ex.eLook,tough:ex.tough,
     deep0:before,deep:ex.deep,start:ex.start,floors:RUINS[ex.ruin].floors.length,
     food:ex.food.map(l=>({c:l.c,left:l.n})),day:G.day,read:false,eq:team.map(m=>JSON.parse(JSON.stringify(m.eq))),slots:team.map(m=>m.slots.slice())};
-  rep.xp=ex.xp||0;rep.boss=bossLines;G.reports=[rep].concat(G.reports||[]).slice(0,6);
+  rep.xp=ex.xp||0;rep.boss=bossLines;rep.cards=bossLines.cards||[];G.reports=[rep].concat(G.reports||[]).slice(0,6);
   return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(shareStory(team,ex.xp||0));
 }
 function addLotBack(l){const L=G.lots.find(x=>x.c===l.c&&x.r===l.r&&x.d===l.d);if(L)L.n+=l.n;else G.lots.push({c:l.c,r:l.r,n:l.n,d:l.d});}
 // 送り出す
 function sendEx(ruin,ids,picks){
+  if(ids.some(id=>{const v=vilOf(id);return !v||v.away;}))return; // もう 出かけている 子は 送らない
   const food=[];for(const p of picks){if(p.n<=0)continue;const L=G.lots[p.li];const n=Math.min(p.n,L.n);L.n-=n;food.push({c:L.c,r:L.r,n,d:L.d});}
   G.lots=G.lots.filter(l=>l.n>0);
   const ex=newEx(ruin,ids,food);ex.food.forEach(l=>l.age0=-(G.day-l.d));
   ids.forEach(id=>{const v=vilOf(id);v.away=ruin;fullHeal(v);});
   G.exps=(G.exps||[]).concat([ex]);save();
+}
+
+// ---- r0 は 2匹が 自分で 行く（掲示板が 開く 前。IMPROVE.md 12章）----
+// 休んで 元気で、帰って から みんなで 食べたら（腹ごしらえ）また 出かける。
+// 強く なる 道は 畑で 育てて 食べる こと、と わかる ように：食べないと 2匹は 出かけない
+function autoScout(ev){
+  if(G.exOK||(G.ruins&&G.ruins.r0)||!(G.flags&&G.flags.joined))return;
+  if((G.exps||[]).some(e=>!e.end))return;
+  const T=['donta','mogu'].map(vilOf);if(T.some(v=>!v||v.away||v.cond!=='ok'))return;
+  if(G.flags.scouted&&!G.flags.fedSince&&G.seeds&&G.seeds.radish)return; // 1階を ぬけて 赤い 種を 持ち帰るまでは、食べなくても また 行く
+  sendEx('r0',['donta','mogu'],[]);G.flags.scouted=1;G.flags.fedSince=0;
+  ev.push('けさ、'+T.map(v=>v.name).join('と ')+'が また '+RUINS.r0.n+'へ 出かけた');
 }

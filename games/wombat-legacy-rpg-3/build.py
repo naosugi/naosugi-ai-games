@@ -45,6 +45,8 @@ V2_PATCH = [
      'ボスを 倒した ときの 小さな 爆発（ぬりつぶした 火の 玉）'),
     ('ui.js', "await bwait(e.poison?300:460);", "await bwait(e.poison?300:e.side==='e'&&e.hp<=0&&B.enemies[e.i].boss&&B.over==='win'?140:460);",
      'ボスへの とどめは、間を おかずに 倒れる 演出へ（手本の クロノ・トリガーも とどめで すぐ 止まる）'),
+    ('ui.js', "function bwait(ms){const f=mode==='battle'?MSG_SPEEDS[msgSpd].f:1;", "function bwait(ms){const f=mode==='battle'?(B&&B.opt&&B.opt.replay?Math.min(.7,MSG_SPEEDS[msgSpd].f||.7):MSG_SPEEDS[msgSpd].f):1;",
+     '見返しは「はやい」で 流す（遠征の 報告で 自動で 流す ので、長く しない）'),
     ('ui.js', "      {label:'🎒 どうぐ',sub:'やくそう など',fn:()=>itemMenu(i)},\n", "",
      '3には やくそうなどの どうぐが ない（回復は いやしと 村へ もどる だけ）'),
 ]

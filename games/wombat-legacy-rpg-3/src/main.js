@@ -16,6 +16,7 @@ if(!G.lots){G.lots=[];for(const k in (G.basket||{})){const [c,r]=k.split('|');if
 if(G.temp==null){G.temp=rollTemp(G.day,G.wx);G.ftemp=rollTemp(G.day+1,G.fc);}
 bindParty(G);if(!G.hero)G.hero=newHero();G.inv=G.inv||{};delete G.inv.herb;if(G.hero){G.hero.cond=G.hero.cond||'ok';G.hero.rest=G.hero.rest||0;}G.flags=G.flags||{};if((G.pids||[]).length)G.flags.joined=1;if(G.intro){G.skills=G.skills||{};for(const k of FIRST_SKILLS)G.skills[k]=1;}G.owned=G.owned||{};G.skills=G.skills||{};G.harv=G.harv||{};if(!G.slv){G.slotMax=(G.slotMax||0)>=6?3:2;G.slv=1;}G.dev=G.dev||0;G.ruins=G.ruins||{};G.seeds=G.seeds||{potato:1,radish:1};G.mat=G.mat||0;
 if(G.qi==null){G.qi=1;G.plotN=6;G.know=Object.assign({thin:1,earth:1,fert:1,fac:1},G.know||{});if(G.ruins&&G.ruins.r1)G.exOK=1;}
+migrateQuests();
 if(G.won!=null){G.gold=(G.gold||0)+G.won;delete G.won;}G.gold=G.gold||0;G.flags=G.flags||{};G.seen=G.seen||{};
 if(G.exp){for(const c of [G.hero].concat(G.vil||[]))if(!c.exp)c.exp=G.exp;delete G.exp;}
 setupG();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};

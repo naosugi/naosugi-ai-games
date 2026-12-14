@@ -2,18 +2,19 @@
 // f：2の 地下何階 相当の 強さで 動物が 出るか（2の 敵の 表を 使い回す）。sz：1階の 大きさ（へやの 数 よこ×たて）
 // ボスの 強さの めやす（おまかせ・満タン）は DESIGN.md
 const RUINS={
-  r0:{bgm:'dungeon',n:'いもの 下の 地下室',ch:1,days:1,floors:[1,1],sz:[3,3],ts:5,col:['#4a4a44','#7a7a70','#a8a898'],tut:1,
-    boss:{n:'そうじロボット',kind:'clean',f:2,size:'mid',weak:['thunder'],
+  // home：畑の すぐ 下なので 遠征は 日帰り（野営なし・ごはんは 家で）。nB：1日の 戦いの 数［はじめての 階, 地図の ある 階］
+  r0:{bgm:'dungeon',n:'いもの 下の 地下室',ch:1,days:1,floors:[1,1],sz:[3,3],ts:5,col:['#4a4a44','#7a7a70','#a8a898'],tut:1,home:1,nB:[1,1],
+    boss:{n:'そうじロボット',kind:'clean',f:2,size:'mid',weak:['thunder'],exHp:.8,exAtk:1.4, // 遠征の とき（村人だけ）。2匹が Lv4 で 2〜3割、ジャガイモを みんなで 食べた Lv5 で 8割、Lv6 で 9割 勝つ。約7ターン（見返しが 長く ならない ように）
       moves:[{n:'ほこりを まきあげる',k:'all',pow:.45,w:2},{n:'ブラシで こする',k:'atk',pow:1,w:3}],
       hello:'「…ソウジ ノ ジカン デス。ゴミ ヲ トリノゾキマス」',
-      bye:'そうじロボットは 止まった。うしろの たなに、小さな ふくろが ひとつ。中には 赤くて まるい 種。\n『はつか（20日）で とれる。まずは これから』 ― ふくろの 書きつけ'},
-    reward:{seeds:['radish'],info:'r1'}},
+      bye:'そうじロボットは 止まった。うしろの かべに、古い 地図が はってある。'},
+    reward:{info:'r1',expedition:1}},
   r1:{bgm:'dungeon2',n:'たねの ほかんこ',ch:1,days:1,floors:[2,3,3],sz:[4,3],ts:5,col:['#4a5868','#7a8a98','#9ab0c0'],
     boss:{n:'ほかんこの 見はりロボット',kind:'guard',f:4,size:'mid',weak:['fire'],
       moves:[{n:'つめたい いき',k:'all',pow:.55,w:2},{n:'アームで なぐる',k:'atk',pow:1.2,w:3},{n:'とびらを しめる',k:'eguard',w:1}],
       hello:'「…シンニュウシャ ヲ カクニン。タネ ヲ マモレ。」',
       bye:'見はりロボットは 止まった。奥の とびらが ひらき、冷たい 空気の 中に 小さな ふくろが ならんでいる。\n『種を まもれ。いつか、だれかが 来るまで』 ― かべの 記録'},
-    reward:{seeds:['tomato','cucumber'],know:['stake'],dev:1,slots:3,info:'r2',expedition:1}},
+    reward:{seeds:['tomato','cucumber'],know:['stake'],dev:1,slots:3,info:'r2'}},
   w1:{bgm:'dungeon3',n:'ふるい 井戸',ch:1,days:1,floors:[2,3],sz:[4,3],ts:6,col:['#3a5a5a','#5a8a88','#8ac0c0'],
     boss:{n:'ポンプの ロボット',kind:'pump',f:5,size:'mid',weak:['thunder'],
       moves:[{n:'みずを ふきだす',k:'magic',pow:1,w:2},{n:'ぶつかる',k:'atk',w:3}],
@@ -87,11 +88,13 @@ function ruinBattle(enemies,opt){return new Promise(res=>{
   V2.startBattle(enemies,opt);
 });}
 // ボス（主人公たちも 遠征隊も 同じ 相手と 戦う）
-function makeBoss(id){
+// ex：遠征（村人だけ）で 戦う とき。r0 の「やさしく する」は 主人公たちが 行く ときだけ（村人は 食べて 強く なってから 勝つ ように。IMPROVE.md 12章）
+function makeBoss(id,ex){
   const R=RUINS[id],D=R.boss;
   const e=mkEnemy(D.f,'normal',{boss:D.size,name:D.n,weak:D.weak});e.moves=D.moves;e.robot=D.kind;e.id='robot_'+id;e.mag=Math.round(curve('atk',D.f)*.55);
   e.look={robot:D.kind};
-  if(R.tut){e.hp=e.max=Math.round(e.hp*.5);e.atk=Math.round(e.atk*.7);e.mag=Math.round(e.mag*.7);}
+  if(R.tut&&!ex){e.hp=e.max=Math.round(e.hp*.5);e.atk=Math.round(e.atk*.7);e.mag=Math.round(e.mag*.7);}
+  if(ex&&D.exHp){e.hp=e.max=Math.round(e.hp*D.exHp);e.atk=Math.round(e.atk*D.exAtk);}
   return e;
 }
 function bossBattle(){return ruinBattle([makeBoss(RU.ruin)],{boss:true});}
@@ -107,8 +110,8 @@ function bossRewards(id){
     if(rw.dev&&rw.dev>(G.dev||0)){G.dev=rw.dev;lines.push('村が 発展した（'+G.dev+'）。店の 品物が ふえた。');cards.push({kind:'dev',title:'村が 発展した',sub:'店の 品物が ふえた'});}
     if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('みんなの スキル枠が '+rw.slots+'つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな わざを '+rw.slots+'つまで つけられる'});}
     if(rw.info&&!(G.info&&G.info[rw.info])){G.info=G.info||{};G.info[rw.info]=1;lines.push('とびらの 奥に 地図が あった。「'+RUINS[rw.info].n+'」の 場所が わかった。');cards.push({kind:'info',title:'地図を 見つけた',name:RUINS[rw.info].n,sub:'場所が わかった'});}
-    if(rw.expedition&&!G.exOK){G.exOK=1;lines.push('村の みんなが「わたしたちも 遺跡を さがしに 行きたい」と 言いだした。村の 掲示板で 遠征を たのめるように なった。');
-      cards.push({kind:'expedition',title:'遠征を たのめる ように なった',sub:'村の 掲示板から、村の みんなが 遺跡へ 行く'});}
+    if(rw.expedition&&!G.exOK){G.exOK=1;lines.push('村の 掲示板で、だれが どの 遺跡へ 行くかを 決められる ように なった。');
+      cards.push({kind:'expedition',title:'掲示板で 遠征を たのめる',sub:'だれが どの 遺跡へ 行くかを 決められる'});}
   }
   return lines;
 }
