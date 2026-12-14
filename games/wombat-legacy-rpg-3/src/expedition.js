@@ -17,7 +17,8 @@ function exDay(ex,team,r,live){
   const known=ex.fl<ex.known;           // 地図の ある 階
   let detour=false;
   if(tr.has('hoko')&&r()<.35){detour=true;if(r()<.5){ex.loot.mat++;day.ev.push({t:'detour',got:'mat'});}else day.ev.push({t:'detour'});}
-  const nB=R.nB?R.nB[known?1:0]:known?1:Math.max(1,3+(tr.has('sekkachi')?1:0)-(tr.has('nonbiri')?1:0));
+  let nB=R.nB?R.nB[known?1:0]:known?1:Math.max(1,3+(tr.has('sekkachi')?1:0)-(tr.has('nonbiri')?1:0));
+  if(!known&&G.tools&&G.tools.lantern)nB=Math.max(1,nB-1); // ランタン：明るいので 動物を さけやすい
   const f=R.floors[Math.min(ex.fl,N-1)];
   let retreat=null;
   // 1回の 戦い（自動）。記録を ex に のこし、勝ったかを 返す
@@ -146,8 +147,11 @@ function shareStory(team,xp){
   return out;
 }
 function finishEx(ex,team){
+  const kitL=[];
   team.forEach((m,i)=>{m.away=null;m.full=0;m.tmpAtk=0;const S=ex.st[i];
-    if(S.hurt||m.hp<=0){m.cond='hurt';m.rest=HURT_DAYS+1;m.hp=Math.max(1,m.hp);}
+    // きゅうきゅうばこ（店で 買う 使いきり）が あれば、けがに ならず つかれる だけ
+    if((S.hurt||m.hp<=0)&&G.tools&&G.tools.kit>0){G.tools.kit--;m.cond='tired';m.rest=1;m.hp=Math.max(1,m.hp);kitL.push(m.name);}
+    else if(S.hurt||m.hp<=0){m.cond='hurt';m.rest=HURT_DAYS+1;m.hp=Math.max(1,m.hp);}
     else if(ex.foodOut||m.hp<derived(m).maxhp*.3){m.cond='tired';m.rest=2;}
     else{m.cond='ok';m.rest=0;fullHeal(m);}});
   G.mat=(G.mat||0)+ex.loot.mat;
@@ -163,7 +167,7 @@ function finishEx(ex,team){
     deep0:before,deep:ex.deep,start:ex.start,floors:RUINS[ex.ruin].floors.length,
     food:ex.food.map(l=>({c:l.c,left:l.n})),day:G.day,read:false,eq:team.map(m=>JSON.parse(JSON.stringify(m.eq))),slots:team.map(m=>m.slots.slice())};
   rep.xp=ex.xp||0;rep.boss=bossLines;rep.cards=bossLines.cards||[];G.reports=[rep].concat(G.reports||[]).slice(0,6);
-  return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(shareStory(team,ex.xp||0)).concat(bref?['のこった 草弁当 '+bl+'こを、村の みんなが 買いとって くれた（+'+bref+'ウォン）']:[]);
+  return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(shareStory(team,ex.xp||0)).concat(bref?['のこった 草弁当 '+bl+'こを、村の みんなが 買いとって くれた（+'+bref+'ウォン）']:[]).concat(kitL.length?['きゅうきゅうばこで '+kitL.join('・')+'を 手当てした（けがに ならなかった）']:[]);
 }
 function addLotBack(l){const L=G.lots.find(x=>x.c===l.c&&x.r===l.r&&x.d===l.d);if(L)L.n+=l.n;else G.lots.push({c:l.c,r:l.r,n:l.n,d:l.d});}
 // 送り出す

@@ -61,20 +61,25 @@ function robotSprite(kind,off){
 }
 
 
+const KEEP_COST=80;
 function departMenu(){
   if(busy()||night)return;
   if(G.hero.cond==='hurt'){obabaSay(['けがが なおるまで、遺跡へは 行けない（あと '+G.hero.rest+'日）。'],'ヒント');return;}
   if(!(G.flags&&G.flags.joined)){obabaSay(['とびらの 下は まだ 暗くて、何が いるか わからない。','まずは まるい 根っこを 畑に うめよう。'],'ヒント');return;}
   let h='<h2>🗺 遺跡へ 行く</h2><p style="font-size:13px;margin-top:-4px">'+G.party.map(m=>m.name).join('・')+'で 行く。'+once('depart','<br>遺跡へ 行くと、その日は 畑しごとが できない（もどると 夜）。たおれて 帰ると けがで '+HURT_DAYS+'日 休む。')+(G.exOK?once('depart_ex','<br>遺跡は 村人の 遠征にも まかせられる（ボスも）。主人公は 畑に のこると いい。'):'')+'</p>';
+  // 留守番（IMPROVE.md 15章 W1）：おじいちゃんたちに ウォンで たのむと、兆しを 防いで 水やりも して くれる
+  {const sg=signToday(),need=sg&&!sg.done;h+='<label class="keep'+(need?' need':'')+'"><input type="checkbox" data-kp'+(G.gold<KEEP_COST?' disabled':need?' checked':'')+'><span><b>🏠 おじいちゃんたちに 留守番を たのむ（'+KEEP_COST+'ウォン）</b><small>'+(need?'きょうは 兆しが 出ている。':'')+'兆しを 防いで、水やりも して くれる'+(G.gold<KEEP_COST?'（ウォンが たりない）':'')+'</small></span></label>';}
   for(const id in RUINS){if(!ruinOpen(id))continue;const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
     const dis=R.days>1&&!G.ask?' disabled':'';
     h+='<div class="fc'+(done?' on':'')+'"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">止めた</em>':'')+'</div>'+ruinSeedsLine(id)+'<small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
       '<div class="lb">'+(sc&&!done?'<button data-dr="'+id+'"'+dis+'>🚪 とびらへ 直行</button>':'')+(sh!=null&&sh<=deep&&!sc?'<button data-sh="'+id+'"'+dis+'>🔑 '+(sh+1)+'階から</button>':'')+'<button data-go="'+id+'"'+dis+(sc&&!done||sh!=null&&sh<=deep&&!sc?'':' class="go"')+'>▶ 1階から</button></div><button class="qt" data-kn="'+id+'" style="min-height:34px;font-size:13px;margin-top:4px">📖 わかっている こと</button></div>';}
   h+='<div class="row"><button data-n>やめる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;
-  m.bg.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{m.close();startRuin(b.dataset.go);});
-  m.bg.querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{m.close();startRuin(b.dataset.dr,'door');});
-  m.bg.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{m.close();startRuin(b.dataset.sh,'short');});
+  // 留守番を たのんで いたら ここで はらう
+  const kp=()=>{const c=m.q('[data-kp]');if(c&&c.checked&&G.gold>=KEEP_COST){G.gold-=KEEP_COST;G.keeper=G.day;se3('coin');save();}};
+  m.bg.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{kp();m.close();startRuin(b.dataset.go);});
+  m.bg.querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{kp();m.close();startRuin(b.dataset.dr,'door');});
+  m.bg.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{kp();m.close();startRuin(b.dataset.sh,'short');});
   m.bg.querySelectorAll('[data-kn]').forEach(b=>b.onclick=()=>{m.close();const k=modal(ruinKnown(b.dataset.kn)+'<div class="row"><button data-n>もどる</button></div>');k.q('[data-n]').onclick=()=>{k.close();departMenu();};});
 }
 

@@ -115,6 +115,9 @@ function tempOffset(p,T){const f=facOf(p);let o=0;if(f.house)o+=f.open?1:6;if(f.
 const effTemp=(p,T)=>(T??G.temp)+tempOffset(p,T??G.temp);
 // もつ 日数（ゲームの 1日＝約1週間）。1〜2は 傷みやすい 作物、26は 長く 保存できる 作物
 const SHELF={bento:6,radish:1,tomato:1,strawberry:1,cucumber:1,eggplant:1,shishito:1,edamame:1,corn:1,melon:2,potato:26,satsuma:26,pumpkin:26};
+// 倉庫（村で 建てる）が あると、日もち 1〜2日の 作物が 1日 長もち（すずしく 暗い 所に おく。めやす。IMPROVE.md 15章 W2）
+const SHELF0=Object.assign({},SHELF);
+function applyStore(){for(const k in SHELF0)SHELF[k]=SHELF0[k]+(G&&G.store&&k!=='bento'&&SHELF0[k]<=2?1:0);}
 // 村で 1日に 売れる 量の めやす（これを こえると 値が 下がっていく）
 const CAP={radish:20,potato:15,tomato:30,eggplant:10,melon:1,cucumber:15,shishito:20,edamame:3,satsuma:6,pumpkin:1,corn:4,strawberry:20};
 // 続けて 食べても あきない 量の めやす
@@ -405,6 +408,7 @@ function pickWx(){const P=WX_P[seasonOf(G.day+1)];const r=rnd();return r<P[0]?'s
 function endDay(){
   const ev=[];
   if(G.hero.cond==='hurt'||G.hero.away)villagersWater();
+  if(G.keeper===G.day)G.plots.forEach((p,i)=>{if(i<plotN()&&p.crop&&!p.dead&&p.m<45)p.m=60;}); // 留守番の おじいちゃんたちが 水やり
   villagerHarvest(ev);const ev0=WX[G.wx].ev*(.6+Math.max(0,G.temp)/40);const s0=season();
   G.plots.forEach((p,i)=>{
     if(i>=plotN())return;
@@ -418,7 +422,7 @@ function endDay(){
     let hurt=0;
     // 見回り：主人公が 家に いて 元気なら、毎日 畑を 見て 小さな 異変（乾き・虫・倒れ）に すぐ 手を 打てる。
     // そのぶん できばえが 少しずつ 上がる（「足音が いちばんの 肥やし」）。遺跡に 出た 日・けがの 日は つかない
-    if(G.hero.cond!=='hurt'&&!G.hero.out)p.q=Math.min(100,p.q+MIMAWARI);
+    if(G.hero.cond!=='hurt'&&!G.hero.out)p.q=Math.min(100,p.q+MIMAWARI*(G.hero.eq&&G.hero.eq.x==='x7'?1.5:1)); // むぎわらぼうし
     if(p.m<20){p.stress=(p.stress||0)+1;hurt+=p.crop==='satsuma'?4:12;p.q-=p.crop==='satsuma'?1:4;if(p.m<8)hurt+=6;ev.push(lbl+'が しおれている（土が からから）');}
     if(p.m>90){p.wet++;if(p.wet>=2){hurt+=p.crop==='potato'?15:8;p.q-=3;ev.push(lbl+'の 根が 水で いたんできた');}}else p.wet=0;
     if(p.weeds>=2){hurt+=3;}

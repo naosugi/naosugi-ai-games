@@ -28,6 +28,7 @@ const LEGACY={
     {fl:2,k:'record',n:'かべの 書きつけ',t:'『わたしたちが いなくなっても、種は のこる』',blur:1},
     {fl:2,k:'seed',n:'カボチャの 種',v:'pumpkin'},
     {fl:1,k:'cal',v:['edamame','pumpkin','corn','satsuma'],n:'保管庫の 種の 暦',t:'『しまって ある 種ごとに、まく 季節と とれる 季節を 書いておく』'},
+    {fl:2,k:'equip',v:'a7',n:'ほかんこの ぼうかんぎ',t:'冷たい 部屋で 着る、あつい 作業着。'},
   ],
   w1:[
     {fl:0,k:'record',n:'水位の 記録',t:'『…年目 夏、水位が 少し 下がった。節水を』'},
@@ -35,6 +36,7 @@ const LEGACY={
     {fl:0,k:'seed',n:'トウモロコシの 種',v:'corn'},
     {fl:1,k:'seed',n:'サツマイモの 種いも',v:'satsuma',hid:1,t:'種いもを 土に ふせて おくと、つる（なえ）が とれる。'},
     {fl:1,k:'cal',v:['tomato','cucumber'],n:'水やり当番の 暦',t:'『夏の 実もの。いつ 植えて、いつ 水を たくさん やるか』'},
+    {fl:1,k:'equip',v:'w6',n:'ロボットの アーム',t:'こわれた ポンプの ロボットの うで。ぴりぴり する。',hid:1},
   ],
   r2:[
     {fl:0,k:'mat',n:'ビニールの まき',v:2},
@@ -48,9 +50,10 @@ const LEGACY={
     {fl:6,k:'seed',n:'メロンの 種',v:'melon',hid:1,blur:1},
     {fl:3,k:'seed',n:'イチゴの 株',v:'strawberry',t:'温室の すみで、野生に もどった イチゴが ランナーで ふえていた。'},
     {fl:1,k:'cal',v:['eggplant','shishito','melon','strawberry'],n:'温室の 栽培ごよみ',t:'『区画ごとに、植える 日と とれる 日』'},
+    {fl:4,k:'equip',v:'w7',n:'せんていばさみ',t:'温室の 作業台に のこっていた、よく 切れる はさみ。'},
   ],
 };
-const LEG_ICON={cal:'📅',know:'💡',catalog:'📋',seed:'🌱',mat:'🧩',compost:'🍂',record:'📖',info:'🗺',key:'🔑'};
+const LEG_ICON={equip:'🗡',cal:'📅',know:'💡',catalog:'📋',seed:'🌱',mat:'🧩',compost:'🍂',record:'📖',info:'🗺',key:'🔑'};
 const legGot=(r,i)=>!!(G.legacy&&G.legacy[r]&&G.legacy[r][i]);
 const hasCatalog=r=>(LEGACY[r]||[]).some((L,i)=>L.k==='catalog'&&legGot(r,i));
 // その階を 通りぬけた ときに 見つかる もの（live のときは 村の 持ち物に 入れる）
@@ -69,11 +72,12 @@ function applyLegacy(ruin,i){
   else if(L.k==='info'){G.info=G.info||{};G.info[L.v]=1;}
   else if(L.k==='key'){G.short=G.short||{};G.short[ruin]=L.fl;}
   else if(L.k==='cal'){G.cal=G.cal||{};L.v.forEach(k=>G.cal[k]=1);}
+  else if(L.k==='equip'){G.owned=G.owned||{};G.owned[L.v]=(G.owned[L.v]||0)+1;}
   else if(L.k==='know'){G.know=G.know||{};G.know[L.v]=1;if(L.bonus)G.compost=(G.compost||0)+L.bonus;}
   if(L.t)G.records=(G.records||[]).concat([L.t]);
 }
 function legText(ruin,i){const L=LEGACY[ruin][i];
-  return LEG_ICON[L.k]+' '+L.n+(L.k==='cal'?'（'+L.v.map(k=>CROPS[k].name).join('・')+'の 植えどきが わかる）':L.k==='seed'?'（畑で 育てられる）':L.k==='mat'?'（ざいりょう +'+L.v+'）':L.k==='compost'?'（たい肥 +'+L.v+'）':L.k==='info'?'（'+RUINS[L.v].n+'の 場所が わかった）':L.k==='key'?'（つぎから '+(L.fl+1)+'階から 始められる）':L.k==='know'?'（'+KNOW[L.v].n+'：'+KNOW[L.v].d+'）':'');}
+  return LEG_ICON[L.k]+' '+L.n+(L.k==='equip'?'（装備：'+eqStatText(EQUIP[L.v])+'）':L.k==='cal'?'（'+L.v.map(k=>CROPS[k].name).join('・')+'の 植えどきが わかる）':L.k==='seed'?'（畑で 育てられる）':L.k==='mat'?'（ざいりょう +'+L.v+'）':L.k==='compost'?'（たい肥 +'+L.v+'）':L.k==='info'?'（'+RUINS[L.v].n+'の 場所が わかった）':L.k==='key'?'（つぎから '+(L.fl+1)+'階から 始められる）':L.k==='know'?'（'+KNOW[L.v].n+'：'+KNOW[L.v].d+'）':'');}
 // 遺跡の「わかっていること」
 function ruinKnown(id){
   const R=RUINS[id],deep=(G.deep&&G.deep[id])||0,cat=hasCatalog(id),done=G.ruins&&G.ruins[id],sc=G.scout&&G.scout[id];
@@ -101,6 +105,9 @@ function getIcon(kind){return cached('gi|'+kind,()=>{const c=document.createElem
   else if(kind==='slots'){for(let i=0;i<4;i++){const ox=2+(i%2)*11,oy=2+Math.floor(i/2)*11;R(ox,oy,9,9,i<3?'#3a6ab8':'#f2c84a');R(ox+1,oy+1,7,7,i<3?'#7aaaf0':'#fff0a0');R(ox+3,oy+3,3,3,i<3?'#ffffff':'#e8a018');}}
   else if(kind==='info'){R(2,4,20,16,'#f4ecd0');R(2,4,20,1,'#c8b088');R(8,4,1,16,'#d8c8a0');R(15,4,1,16,'#d8c8a0');R(4,8,4,3,'#8ac07a');R(10,12,5,4,'#7ab0d8');R(17,7,3,3,'#8ac07a');
     for(let i=0;i<5;i++)R(5+i*3,16-(i%2)*2,2,1,'#c8483a');R(18,14,3,3,'#c8483a');R(19,15,1,1,'#fff');}
+  else if(kind==='equip'){R(4,14,4,8,'#a8783a');R(8,10,4,12,'#c8985a');R(12,6,3,10,'#d8d8d0');R(16,4,3,10,'#d8d8d0');R(19,7,3,8,'#d8d8d0');R(12,6,3,1,'#fff');R(16,4,3,1,'#fff');R(5,21,14,2,'#7a5228');}
+  else if(kind==='lantern'){R(9,3,6,2,'#5a5a52');R(7,5,10,14,'#7a7a70');R(9,7,6,10,'#ffd860');R(10,8,4,8,'#fff6b0');R(7,19,10,2,'#5a5a52');R(11,1,2,2,'#5a5a52');}
+  else if(kind==='store'){R(3,10,18,11,'#b8885a');R(3,10,18,1,'#d8a878');R(1,7,22,4,'#8a5a3a');R(4,4,16,4,'#a8683a');R(9,13,6,8,'#6a4a2a');R(9,16,6,1,'#4a3218');R(1,21,22,2,'#6a8a4a');}
   else if(kind==='expedition'){R(11,2,2,20,'#7a5228');R(13,3,9,7,'#d8584a');R(13,3,9,1,'#f08070');R(15,5,4,3,'#fff4d8');R(3,15,8,6,'#a8783a');R(3,15,8,1,'#c8985a');R(4,17,6,1,'#7a5228');R(1,21,22,2,'#6a8a4a');}
   else{R(6,6,12,12,'#f2c84a');R(8,8,8,8,'#fff0a0');}
   return c;});}
@@ -132,6 +139,7 @@ async function rewardCards(cards){
 // ---- 暦（植えどき・とれる 時期）：遺跡の 暦の 書きつけか、自分で 1回 とれると わかる（IMPROVE.md 14章 M1）----
 const calKnown=k=>!!(G.cal&&G.cal[k])||!!(G.harv&&G.harv[k]&&G.harv[k].n>0);
 // 暦を 手に入れた ときの カード
+const eqCard=id=>({kind:'equip',title:'装備を 見つけた',name:EQUIP[id].n,sub:eqStatText(EQUIP[id])});
 const calCard=v=>({crops:v,title:'暦を 手に入れた',name:v.map(k=>CROPS[k].name).join('・'),sub:'植えどきと とれる 時期が わかる ように なった'});
 // ---- 遺跡の 地図：どこに 何の 種が あるか（地下室の 古い 地図で わかる。IMPROVE.md 14章 M2）----
 // 種は たなの もの と ボスの ほうび。かくれて いる もの（hid）は 見つけるまで ？？？

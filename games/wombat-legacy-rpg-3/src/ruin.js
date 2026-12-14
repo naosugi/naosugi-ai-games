@@ -41,7 +41,7 @@ const BATTLE_TIME=4;      // 1回 戦うと すぎる 時間（歩数ぶん）
 function startRuin(id,how){
   const R=RUINS[id];
   RU={ruin:id,fl:0,got:{gold:0,mat:0},leg:Object.assign({},(G.legacy||{})[id]||{}),found:[],dir:'right',trail:[],since:0,busy:0,fx:[],t0:performance.now(),
-    time:0,budget:DAY_STEPS*(R.days||1),xp:0};
+    time:0,budget:Math.round(DAY_STEPS*(R.days||1)*(G.tools&&G.tools.lantern?1.25:1)),xp:0}; // ランタンが あると 長く 歩ける
   if(how==='door')RU.fl=R.floors.length-1;
   if(how==='short')RU.fl=G.short[id];
   healAll();sceneFade();V2.setF({f:R.floors[RU.fl]});V2.fieldEnter();V2.renderParty();
@@ -149,6 +149,7 @@ async function openShelf(i){
   await new Promise(r=>setTimeout(r,G.reduce?250:750));
   await V2.talk('たなに '+L.n+'が あった。'+(L.t?'\n'+L.t:''));
   if(L.k==='know')await knowShow(L.v);
+  else if(L.k==='equip')await getCard(eqCard(L.v));
   else if(L.k==='cal'||L.k==='seed')await getCard(L.k==='cal'?calCard(L.v):{crops:[L.v],title:'種を 手に入れた',name:CROPS[L.v].name,sub:'畑で 育てられる ように なった'});
   else{const s=legText(RU.ruin,i).replace(/^\S+ /,'');if(s!==L.n)await V2.talk(s);}
   if(RU)RU.hold=null;

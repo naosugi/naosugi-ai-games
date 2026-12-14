@@ -279,6 +279,7 @@ async function reportFirst(ri){
   for(const i of (r.loot&&r.loot.leg)||[]){const L=LEGACY[r.ruin][i];
     if(L.k==='seed')await getCard({crops:[L.v],title:'種を 手に入れた',name:CROPS[L.v].name,sub:'畑で 育てられる ように なった'});
     else if(L.k==='cal')await getCard(calCard(L.v));
+    else if(L.k==='equip')await getCard(eqCard(L.v));
     else if(L.k==='know')await knowShow(L.v);}
   await rewardCards(r.cards);
   if(RUINS[r.ruin].home){refresh();vlRefresh();questCheck();return;} // 日帰りの 遺跡は ふりかえりの 表を 出さない（はじめの うちは 読む ものを へらす）
@@ -305,14 +306,33 @@ function askMenu(){
     vlSay(k==='ask'?(G.ask?'水やりを 村の みんなに たのんだ。':'水やりは 自分たちで やることに した。'):(G.askPick?'収穫を 村の みんなに たのんだ。':'収穫は 自分たちで やることに した。'));vlRefresh();askMenu();});
 }
 // ---- 店 ----
+const TOOLS=[
+  {id:'lantern',i:'🏮',n:'ランタン',price:600,once:1,d:'主人公たちが 遺跡に いられる 時間 +25%。遠征でも はじめての 階の 戦いが 1回 へる'},
+  {id:'kit',i:'🩹',n:'きゅうきゅうばこ',price:120,d:'使いきり。遠征で たおれた 子が けがに ならず、1日 休むだけで すむ（1匹に 1こ）'},
+];
+// ---- 建てる（IMPROVE.md 15章 W2）----
+function buildMenu(){
+  const have=!!G.store,cost=1500,mat=3,can=G.gold>=cost&&(G.mat||0)>=mat;
+  let h='<h2>🔨 建てる</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン・🧩ざいりょう '+(G.mat||0)+'</p>'+
+    '<div class="fc'+(have?' on':'')+'"><div class="fct">🏚 <b>倉庫</b> <small>'+cost+'ウォン・ざいりょう '+mat+'</small>'+(have?' <em class="tag">ある</em>':'')+'</div><small>すずしく 暗い 所に しまうので、日もち 1〜2日の 作物（トマトや イチゴ など）が 1日 長もち（めやす）。遠征の 食料も ためやすい</small>'+
+    (have?'':'<div class="lb"><button data-b'+(can?'':' disabled')+'>建てる</button></div>')+'</div><div class="row"><button data-n>もどる</button></div>';
+  const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
+  const b=m.q('[data-b]');if(b)b.onclick=async()=>{if(!can)return;G.gold-=cost;G.mat-=mat;G.store=1;applyStore();save();m.close();sfx('dig');await getCard({kind:'store',title:'倉庫が できた',sub:'日もち 1〜2日の 作物が 1日 長もち'});vlRefresh();};
+}
 function shopMenu(){
   const dev=G.dev||0;G.owned=G.owned||{};
   let h='<h2>🏪 店</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン。'+once('shop','村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。')+'</p>';
   for(const id in EQUIP){const E=EQUIP[id];if(!E.price)continue;const locked=E.dev>dev;
     h+='<div class="fc'+(locked?' lk':'')+'"><div class="fct">'+SLOT_JP[E.slot]+'：<b>'+E.n+'</b> <small>'+E.price+'ウォン</small>'+(G.owned[id]?' <em class="tag">もっている '+G.owned[id]+'</em>':'')+'</div><small>'+eqStatText(E)+'</small>'+
       (locked?'<small class="png">村の 発展 '+E.dev+'で 店に ならぶ</small>':'<div class="lb"><button data-buy="'+id+'"'+(G.gold<E.price?' disabled':'')+'>買う</button></div>')+'</div>';}
+  // 遠征の 道具（IMPROVE.md 15章 W3）
+  G.tools=G.tools||{};
+  h+='<h3 style="margin:10px 0 4px;font-size:14px">🎒 遠征の 道具</h3>'+TOOLS.map(T=>{const have=G.tools[T.id]||0,done=T.once&&have;
+    return '<div class="fc'+(done?' on':'')+'"><div class="fct">'+T.i+' <b>'+T.n+'</b> <small>'+T.price+'ウォン</small>'+(have?' <em class="tag">'+(T.once?'もっている':'のこり '+have)+'</em>':'')+'</div><small>'+T.d+'</small>'+
+      (done?'':'<div class="lb"><button data-tool="'+T.id+'"'+(G.gold<T.price?' disabled':'')+'>買う</button></div>')+'</div>';}).join('');
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
+  m.bg.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const T=TOOLS.find(t=>t.id===b.dataset.tool);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();refresh();m.close();shopMenu();});
   m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy;if(G.gold<EQUIP[id].price)return;G.gold-=EQUIP[id].price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();refresh();m.close();shopMenu();});
 }
 // 持っている 装備のうち、だれも つけていない 数（主人公と 村人 ぜんぶで 数える）

@@ -62,7 +62,19 @@ def v2src(name):
         s = s.replace(a, b)
     return s
 
-GLOBAL1 = [('v2/core.js', read('v2/core.js')), ('v2/render.js', read('v2/render.js')),
+# 2の core.js への 書きかえ（1か所ずつ、かならず 1回だけ 当たる こと）
+CORE_PATCH = [
+    ("const physHit=(m,t,pow,o)=>{const e=EN[t];o=o||{};", "const physHit=(m,t,pow,o)=>{const e=EN[t];o=o||{};if(!o.el&&m.eq&&EQUIP[m.eq.w]&&EQUIP[m.eq.w].el)o=Object.assign({},o,{el:EQUIP[m.eq.w].el});",
+     '武器の 属性（ほのおの ツメ など）を ふつうの こうげきと 属性の ない 技に（IMPROVE.md 15章）'),
+]
+def core_src():
+    s = read('v2/core.js')
+    for a, b, why in CORE_PATCH:
+        n = s.count(a)
+        if n != 1: raise SystemExit(f'CORE_PATCH が {n} 回 当たった: {why}')
+        s = s.replace(a, b)
+    return s
+GLOBAL1 = [('v2/core.js', core_src()), ('v2/render.js', read('v2/render.js')),
            ('src/render_back.js', read('src/render_back.js')), ('src/rules3.js', read('src/rules3.js'))]
 V2 = ("const V2=(()=>{\n'use strict';\n" + f"// ---- v2/game.js ----\n{v2src('game.js')}\n// ---- v2/ui.js ----\n{v2src('ui.js')}\n"
       + f"// ---- src/patch2.js ----\n{read('src/patch2.js')}\n"

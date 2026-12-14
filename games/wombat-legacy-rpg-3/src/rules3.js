@@ -78,10 +78,24 @@ const EQUIP={
   x2:{slot:'x',n:'まほうの すず',mag:5,mp:.4,hp:-.15,price:400,dev:1},
   x3:{slot:'x',n:'がんじょうな ベルト',def:3,hp:.25,spd:-3,price:350,dev:1},
   x4:{slot:'x',n:'はやおきの とけい',spd:3,mp:.15,price:600,dev:2},
+  // とくちょうの ある 装備（IMPROVE.md 15章 W4）。el：ふつうの こうげきの 属性。eff：2の パッシブと 同じ 効果。d：説明
+  w4:{slot:'w',n:'ひうちいしの ツメ',atk:11,el:'fire',d:'こうげきが ほのおに なる',price:480,dev:1},
+  w5:{slot:'w',n:'こおりいわの ツメ',atk:11,el:'ice',d:'こうげきが こおりに なる',price:480,dev:1},
+  a5:{slot:'a',n:'ユーカリの マント',def:5,eff:{statusResist:.5},d:'みんな 毒や ねむりに かかりにくい',price:450,dev:1},
+  a6:{slot:'a',n:'トゲの こうら',def:9,eff:{counter:.2},d:'なぐられると ときどき やりかえす',price:950,dev:2},
+  x5:{slot:'x',n:'みどりの はちまき',spd:2,eff:{evade:.08},d:'こうげきを かわしやすい',price:500,dev:1},
+  x6:{slot:'x',n:'はちみつの つぼ',hp:.05,eff:{pinchRegen:.06},d:'HPが へると 少しずつ 回復',price:700,dev:2},
+  x7:{slot:'x',n:'むぎわらぼうし',farm:1,d:'主人公が つけると 見回りの 効果 +50%（畑）',price:300,dev:0},
+  // 遺跡で 見つかる（店に ない）
+  a7:{slot:'a',n:'ほかんこの ぼうかんぎ',def:8,hp:.1,eff:{statusResist:.3},d:'さむさに 強い 作業着。毒や ねむりにも',ruin:1},
+  w6:{slot:'w',n:'ロボットの アーム',atk:18,el:'thunder',d:'こうげきが いかずちに なる',ruin:1},
+  w7:{slot:'w',n:'せんていばさみ',atk:16,spd:2,eff:{counter:.1},d:'すばやく、ときどき やりかえす',ruin:1},
 };
+// 装備の とくちょう（eff）を パッシブに たす。2の 戦いは passives() を 見る ので、ここで まぜる
+{const _p=passives;passives=function(m){const e=_p(m);if(m&&m.eq)for(const s of ['w','a','x']){const E=EQUIP[m.eq[s]];if(E&&E.eff)for(const x in E.eff)e[x]=(e[x]||0)+E.eff[x];}return e;};}
 const SLOT_JP={w:'てもの',a:'きもの',x:'こもの'};
 function eqStatText(E){const t=[];for(const [k,n] of [['atk','こうげき'],['def','ぼうぎょ'],['mag','まりょく'],['spd','すばやさ']])if(E[k])t.push(n+(E[k]>0?'+':'')+E[k]);
-  for(const [k,n] of [['hp','HP'],['mp','MP']])if(E[k])t.push(n+(E[k]>0?'+':'')+Math.round(E[k]*100)+'%');return t.join(' ');}
+  for(const [k,n] of [['hp','HP'],['mp','MP']])if(E[k])t.push(n+(E[k]>0?'+':'')+Math.round(E[k]*100)+'%');if(E.d)t.push('★'+E.d);return t.join(' ');}
 // 2の derived を 上書き：職業の 倍率と レベルの 伸びの かわりに、装備で きめる
 function derived(m){
   const p=passives(m),L=m.lv,B=m.bon||{},g=k=>Math.floor((L-1)*k);let atk=5+(B.atk||0)+(m.tmpAtk||0)+g(.5),def=3+(B.def||0)+g(.35),mag=5+(B.mag||0)+g(.5),spd=6+(B.spd||0)+g(.25),hpP=0,mpP=0;

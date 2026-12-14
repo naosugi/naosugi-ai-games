@@ -81,6 +81,7 @@ function townMenu(){
       {label:'🐾 村人',sub:'ようすを 見る',fn:()=>globalThis.villagerList()}]},
     {h:'くらし',items:[
       {label:'🏪 店',sub:'装備を 買う',fn:()=>globalThis.shopMenu()},
+      {label:'🔨 建てる',sub:G.store?'倉庫が ある':'倉庫',fn:()=>globalThis.buildMenu()},
       {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
       {label:'🙋 畑を たのむ',sub:[G.ask?'水やり':'',G.askPick?'収穫':''].filter(Boolean).join('・')+(G.ask||G.askPick?'を たのんでいる':'たのんでいない'),fn:()=>globalThis.askMenu(),cls:'wide'}]},
   ]);

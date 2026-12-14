@@ -563,6 +563,10 @@ body.reduce .flcard{animation:flc .9s forwards}
 .modal .prop b{font-size:13px}.modal .prop p{margin:2px 0;font-size:14px}.modal .prop small{display:block;font-size:11px;color:#6a7a60}
 .modal .prop .pb{display:flex;gap:6px;margin-top:6px}.modal .prop .pb button{flex:1;min-height:40px;font-size:13px}
 .modal .fr.bento .bic{font-size:18px;width:20px;text-align:center}
+.modal .keep{display:flex;gap:8px;align-items:flex-start;background:#f6f0e2;border-radius:12px;padding:8px 10px;margin:6px 0 8px}
+.modal .keep.need{background:#fff1d6;border:2px solid #f0b050}
+.modal .keep input{width:20px;height:20px;margin-top:2px;flex:none}
+.modal .keep b{display:block;font-size:13px}.modal .keep small{display:block;font-size:12px;color:var(--k-ink2)}
 
 </style>
 </head>
@@ -1522,7 +1526,7 @@ function battleTurn(B,cmds,r){
   const pickEnemy=t=>{const al=aliveEnemies(B);
     if(B.eguard!=null&&EN[B.eguard]&&EN[B.eguard].hp>0&&B.eguard!==t&&al.includes(t)){ev.push({t:'msg',text:`${EN[B.eguard].name}が なかまを かばった！`});return B.eguard;}
     if(al.includes(t))return t;return al[Math.floor(r()*al.length)];};
-  const physHit=(m,t,pow,o)=>{const e=EN[t];o=o||{};if(!e||e.hp<=0)return;
+  const physHit=(m,t,pow,o)=>{const e=EN[t];o=o||{};if(!o.el&&m.eq&&EQUIP[m.eq.w]&&EQUIP[m.eq.w].el)o=Object.assign({},o,{el:EQUIP[m.eq.w].el});if(!e||e.hp<=0)return;
     if(e.evade&&r()<e.evade){ev.push({t:'msg',text:`${e.name}は すばやく よけた！`});return;}
     const crit=r()<1/20;const atk=memberAtk(B,m)*(m.cheer?1.6:1);pow*=elemMult(e,o.el);
     const dmg=metalDmg(e,crit?Math.round(atk*(1.4+r()*.2)*pow):physDmg(atk,o.ignoreDef?0:enemyDef(e),pow,r,'e'),crit);
@@ -2622,10 +2626,24 @@ const EQUIP={
   x2:{slot:'x',n:'まほうの すず',mag:5,mp:.4,hp:-.15,price:400,dev:1},
   x3:{slot:'x',n:'がんじょうな ベルト',def:3,hp:.25,spd:-3,price:350,dev:1},
   x4:{slot:'x',n:'はやおきの とけい',spd:3,mp:.15,price:600,dev:2},
+  // とくちょうの ある 装備（IMPROVE.md 15章 W4）。el：ふつうの こうげきの 属性。eff：2の パッシブと 同じ 効果。d：説明
+  w4:{slot:'w',n:'ひうちいしの ツメ',atk:11,el:'fire',d:'こうげきが ほのおに なる',price:480,dev:1},
+  w5:{slot:'w',n:'こおりいわの ツメ',atk:11,el:'ice',d:'こうげきが こおりに なる',price:480,dev:1},
+  a5:{slot:'a',n:'ユーカリの マント',def:5,eff:{statusResist:.5},d:'みんな 毒や ねむりに かかりにくい',price:450,dev:1},
+  a6:{slot:'a',n:'トゲの こうら',def:9,eff:{counter:.2},d:'なぐられると ときどき やりかえす',price:950,dev:2},
+  x5:{slot:'x',n:'みどりの はちまき',spd:2,eff:{evade:.08},d:'こうげきを かわしやすい',price:500,dev:1},
+  x6:{slot:'x',n:'はちみつの つぼ',hp:.05,eff:{pinchRegen:.06},d:'HPが へると 少しずつ 回復',price:700,dev:2},
+  x7:{slot:'x',n:'むぎわらぼうし',farm:1,d:'主人公が つけると 見回りの 効果 +50%（畑）',price:300,dev:0},
+  // 遺跡で 見つかる（店に ない）
+  a7:{slot:'a',n:'ほかんこの ぼうかんぎ',def:8,hp:.1,eff:{statusResist:.3},d:'さむさに 強い 作業着。毒や ねむりにも',ruin:1},
+  w6:{slot:'w',n:'ロボットの アーム',atk:18,el:'thunder',d:'こうげきが いかずちに なる',ruin:1},
+  w7:{slot:'w',n:'せんていばさみ',atk:16,spd:2,eff:{counter:.1},d:'すばやく、ときどき やりかえす',ruin:1},
 };
+// 装備の とくちょう（eff）を パッシブに たす。2の 戦いは passives() を 見る ので、ここで まぜる
+{const _p=passives;passives=function(m){const e=_p(m);if(m&&m.eq)for(const s of ['w','a','x']){const E=EQUIP[m.eq[s]];if(E&&E.eff)for(const x in E.eff)e[x]=(e[x]||0)+E.eff[x];}return e;};}
 const SLOT_JP={w:'てもの',a:'きもの',x:'こもの'};
 function eqStatText(E){const t=[];for(const [k,n] of [['atk','こうげき'],['def','ぼうぎょ'],['mag','まりょく'],['spd','すばやさ']])if(E[k])t.push(n+(E[k]>0?'+':'')+E[k]);
-  for(const [k,n] of [['hp','HP'],['mp','MP']])if(E[k])t.push(n+(E[k]>0?'+':'')+Math.round(E[k]*100)+'%');return t.join(' ');}
+  for(const [k,n] of [['hp','HP'],['mp','MP']])if(E[k])t.push(n+(E[k]>0?'+':'')+Math.round(E[k]*100)+'%');if(E.d)t.push('★'+E.d);return t.join(' ');}
 // 2の derived を 上書き：職業の 倍率と レベルの 伸びの かわりに、装備で きめる
 function derived(m){
   const p=passives(m),L=m.lv,B=m.bon||{},g=k=>Math.floor((L-1)*k);let atk=5+(B.atk||0)+(m.tmpAtk||0)+g(.5),def=3+(B.def||0)+g(.35),mag=5+(B.mag||0)+g(.5),spd=6+(B.spd||0)+g(.25),hpP=0,mpP=0;
@@ -4409,6 +4427,7 @@ function townMenu(){
       {label:'🐾 村人',sub:'ようすを 見る',fn:()=>globalThis.villagerList()}]},
     {h:'くらし',items:[
       {label:'🏪 店',sub:'装備を 買う',fn:()=>globalThis.shopMenu()},
+      {label:'🔨 建てる',sub:G.store?'倉庫が ある':'倉庫',fn:()=>globalThis.buildMenu()},
       {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
       {label:'🙋 畑を たのむ',sub:[G.ask?'水やり':'',G.askPick?'収穫':''].filter(Boolean).join('・')+(G.ask||G.askPick?'を たのんでいる':'たのんでいない'),fn:()=>globalThis.askMenu(),cls:'wide'}]},
   ]);
@@ -4649,6 +4668,9 @@ function tempOffset(p,T){const f=facOf(p);let o=0;if(f.house)o+=f.open?1:6;if(f.
 const effTemp=(p,T)=>(T??G.temp)+tempOffset(p,T??G.temp);
 // もつ 日数（ゲームの 1日＝約1週間）。1〜2は 傷みやすい 作物、26は 長く 保存できる 作物
 const SHELF={bento:6,radish:1,tomato:1,strawberry:1,cucumber:1,eggplant:1,shishito:1,edamame:1,corn:1,melon:2,potato:26,satsuma:26,pumpkin:26};
+// 倉庫（村で 建てる）が あると、日もち 1〜2日の 作物が 1日 長もち（すずしく 暗い 所に おく。めやす。IMPROVE.md 15章 W2）
+const SHELF0=Object.assign({},SHELF);
+function applyStore(){for(const k in SHELF0)SHELF[k]=SHELF0[k]+(G&&G.store&&k!=='bento'&&SHELF0[k]<=2?1:0);}
 // 村で 1日に 売れる 量の めやす（これを こえると 値が 下がっていく）
 const CAP={radish:20,potato:15,tomato:30,eggplant:10,melon:1,cucumber:15,shishito:20,edamame:3,satsuma:6,pumpkin:1,corn:4,strawberry:20};
 // 続けて 食べても あきない 量の めやす
@@ -4939,6 +4961,7 @@ function pickWx(){const P=WX_P[seasonOf(G.day+1)];const r=rnd();return r<P[0]?'s
 function endDay(){
   const ev=[];
   if(G.hero.cond==='hurt'||G.hero.away)villagersWater();
+  if(G.keeper===G.day)G.plots.forEach((p,i)=>{if(i<plotN()&&p.crop&&!p.dead&&p.m<45)p.m=60;}); // 留守番の おじいちゃんたちが 水やり
   villagerHarvest(ev);const ev0=WX[G.wx].ev*(.6+Math.max(0,G.temp)/40);const s0=season();
   G.plots.forEach((p,i)=>{
     if(i>=plotN())return;
@@ -4952,7 +4975,7 @@ function endDay(){
     let hurt=0;
     // 見回り：主人公が 家に いて 元気なら、毎日 畑を 見て 小さな 異変（乾き・虫・倒れ）に すぐ 手を 打てる。
     // そのぶん できばえが 少しずつ 上がる（「足音が いちばんの 肥やし」）。遺跡に 出た 日・けがの 日は つかない
-    if(G.hero.cond!=='hurt'&&!G.hero.out)p.q=Math.min(100,p.q+MIMAWARI);
+    if(G.hero.cond!=='hurt'&&!G.hero.out)p.q=Math.min(100,p.q+MIMAWARI*(G.hero.eq&&G.hero.eq.x==='x7'?1.5:1)); // むぎわらぼうし
     if(p.m<20){p.stress=(p.stress||0)+1;hurt+=p.crop==='satsuma'?4:12;p.q-=p.crop==='satsuma'?1:4;if(p.m<8)hurt+=6;ev.push(lbl+'が しおれている（土が からから）');}
     if(p.m>90){p.wet++;if(p.wet>=2){hurt+=p.crop==='potato'?15:8;p.q-=3;ev.push(lbl+'の 根が 水で いたんできた');}}else p.wet=0;
     if(p.weeds>=2){hurt+=3;}
@@ -6043,6 +6066,8 @@ function signAct(){
 // 夜：兆しの 結果（endDay の 中。G.day は もう 次の日）
 function signNight(ev){
   const s=G.sign;if(!s||s.day!==G.day-1)return;const S=SIGNS[s.k];
+  // 留守番（おじいちゃんたち。ウォンで たのむ）が いれば、主人公の かわりに 防いで くれる
+  if(!s.done&&G.keeper===s.day){s.done=true;ev.unshift('留守番の おじいちゃんたちが 手を 打って くれた。'+S.ok);if(s.k==='frost')G.frostToday=false;return;}
   if(s.done){ev.unshift(S.ok);if(s.k==='frost')G.frostToday=false;return;}
   // 防げなかった（遺跡へ 行った・けが・しなかった）
   const away=G.hero.out?'遺跡へ 行って いる あいだに、':'';
@@ -6559,20 +6584,25 @@ function robotSprite(kind,off){
 }
 
 
+const KEEP_COST=80;
 function departMenu(){
   if(busy()||night)return;
   if(G.hero.cond==='hurt'){obabaSay(['けがが なおるまで、遺跡へは 行けない（あと '+G.hero.rest+'日）。'],'ヒント');return;}
   if(!(G.flags&&G.flags.joined)){obabaSay(['とびらの 下は まだ 暗くて、何が いるか わからない。','まずは まるい 根っこを 畑に うめよう。'],'ヒント');return;}
   let h='<h2>🗺 遺跡へ 行く</h2><p style="font-size:13px;margin-top:-4px">'+G.party.map(m=>m.name).join('・')+'で 行く。'+once('depart','<br>遺跡へ 行くと、その日は 畑しごとが できない（もどると 夜）。たおれて 帰ると けがで '+HURT_DAYS+'日 休む。')+(G.exOK?once('depart_ex','<br>遺跡は 村人の 遠征にも まかせられる（ボスも）。主人公は 畑に のこると いい。'):'')+'</p>';
+  // 留守番（IMPROVE.md 15章 W1）：おじいちゃんたちに ウォンで たのむと、兆しを 防いで 水やりも して くれる
+  {const sg=signToday(),need=sg&&!sg.done;h+='<label class="keep'+(need?' need':'')+'"><input type="checkbox" data-kp'+(G.gold<KEEP_COST?' disabled':need?' checked':'')+'><span><b>🏠 おじいちゃんたちに 留守番を たのむ（'+KEEP_COST+'ウォン）</b><small>'+(need?'きょうは 兆しが 出ている。':'')+'兆しを 防いで、水やりも して くれる'+(G.gold<KEEP_COST?'（ウォンが たりない）':'')+'</small></span></label>';}
   for(const id in RUINS){if(!ruinOpen(id))continue;const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
     const dis=R.days>1&&!G.ask?' disabled':'';
     h+='<div class="fc'+(done?' on':'')+'"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">止めた</em>':'')+'</div>'+ruinSeedsLine(id)+'<small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
       '<div class="lb">'+(sc&&!done?'<button data-dr="'+id+'"'+dis+'>🚪 とびらへ 直行</button>':'')+(sh!=null&&sh<=deep&&!sc?'<button data-sh="'+id+'"'+dis+'>🔑 '+(sh+1)+'階から</button>':'')+'<button data-go="'+id+'"'+dis+(sc&&!done||sh!=null&&sh<=deep&&!sc?'':' class="go"')+'>▶ 1階から</button></div><button class="qt" data-kn="'+id+'" style="min-height:34px;font-size:13px;margin-top:4px">📖 わかっている こと</button></div>';}
   h+='<div class="row"><button data-n>やめる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;
-  m.bg.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{m.close();startRuin(b.dataset.go);});
-  m.bg.querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{m.close();startRuin(b.dataset.dr,'door');});
-  m.bg.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{m.close();startRuin(b.dataset.sh,'short');});
+  // 留守番を たのんで いたら ここで はらう
+  const kp=()=>{const c=m.q('[data-kp]');if(c&&c.checked&&G.gold>=KEEP_COST){G.gold-=KEEP_COST;G.keeper=G.day;se3('coin');save();}};
+  m.bg.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{kp();m.close();startRuin(b.dataset.go);});
+  m.bg.querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{kp();m.close();startRuin(b.dataset.dr,'door');});
+  m.bg.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{kp();m.close();startRuin(b.dataset.sh,'short');});
   m.bg.querySelectorAll('[data-kn]').forEach(b=>b.onclick=()=>{m.close();const k=modal(ruinKnown(b.dataset.kn)+'<div class="row"><button data-n>もどる</button></div>');k.q('[data-n]').onclick=()=>{k.close();departMenu();};});
 }
 
@@ -6726,7 +6756,7 @@ const BATTLE_TIME=4;      // 1回 戦うと すぎる 時間（歩数ぶん）
 function startRuin(id,how){
   const R=RUINS[id];
   RU={ruin:id,fl:0,got:{gold:0,mat:0},leg:Object.assign({},(G.legacy||{})[id]||{}),found:[],dir:'right',trail:[],since:0,busy:0,fx:[],t0:performance.now(),
-    time:0,budget:DAY_STEPS*(R.days||1),xp:0};
+    time:0,budget:Math.round(DAY_STEPS*(R.days||1)*(G.tools&&G.tools.lantern?1.25:1)),xp:0}; // ランタンが あると 長く 歩ける
   if(how==='door')RU.fl=R.floors.length-1;
   if(how==='short')RU.fl=G.short[id];
   healAll();sceneFade();V2.setF({f:R.floors[RU.fl]});V2.fieldEnter();V2.renderParty();
@@ -6834,6 +6864,7 @@ async function openShelf(i){
   await new Promise(r=>setTimeout(r,G.reduce?250:750));
   await V2.talk('たなに '+L.n+'が あった。'+(L.t?'\n'+L.t:''));
   if(L.k==='know')await knowShow(L.v);
+  else if(L.k==='equip')await getCard(eqCard(L.v));
   else if(L.k==='cal'||L.k==='seed')await getCard(L.k==='cal'?calCard(L.v):{crops:[L.v],title:'種を 手に入れた',name:CROPS[L.v].name,sub:'畑で 育てられる ように なった'});
   else{const s=legText(RU.ruin,i).replace(/^\S+ /,'');if(s!==L.n)await V2.talk(s);}
   if(RU)RU.hold=null;
@@ -6944,6 +6975,7 @@ const LEGACY={
     {fl:2,k:'record',n:'かべの 書きつけ',t:'『わたしたちが いなくなっても、種は のこる』',blur:1},
     {fl:2,k:'seed',n:'カボチャの 種',v:'pumpkin'},
     {fl:1,k:'cal',v:['edamame','pumpkin','corn','satsuma'],n:'保管庫の 種の 暦',t:'『しまって ある 種ごとに、まく 季節と とれる 季節を 書いておく』'},
+    {fl:2,k:'equip',v:'a7',n:'ほかんこの ぼうかんぎ',t:'冷たい 部屋で 着る、あつい 作業着。'},
   ],
   w1:[
     {fl:0,k:'record',n:'水位の 記録',t:'『…年目 夏、水位が 少し 下がった。節水を』'},
@@ -6951,6 +6983,7 @@ const LEGACY={
     {fl:0,k:'seed',n:'トウモロコシの 種',v:'corn'},
     {fl:1,k:'seed',n:'サツマイモの 種いも',v:'satsuma',hid:1,t:'種いもを 土に ふせて おくと、つる（なえ）が とれる。'},
     {fl:1,k:'cal',v:['tomato','cucumber'],n:'水やり当番の 暦',t:'『夏の 実もの。いつ 植えて、いつ 水を たくさん やるか』'},
+    {fl:1,k:'equip',v:'w6',n:'ロボットの アーム',t:'こわれた ポンプの ロボットの うで。ぴりぴり する。',hid:1},
   ],
   r2:[
     {fl:0,k:'mat',n:'ビニールの まき',v:2},
@@ -6964,9 +6997,10 @@ const LEGACY={
     {fl:6,k:'seed',n:'メロンの 種',v:'melon',hid:1,blur:1},
     {fl:3,k:'seed',n:'イチゴの 株',v:'strawberry',t:'温室の すみで、野生に もどった イチゴが ランナーで ふえていた。'},
     {fl:1,k:'cal',v:['eggplant','shishito','melon','strawberry'],n:'温室の 栽培ごよみ',t:'『区画ごとに、植える 日と とれる 日』'},
+    {fl:4,k:'equip',v:'w7',n:'せんていばさみ',t:'温室の 作業台に のこっていた、よく 切れる はさみ。'},
   ],
 };
-const LEG_ICON={cal:'📅',know:'💡',catalog:'📋',seed:'🌱',mat:'🧩',compost:'🍂',record:'📖',info:'🗺',key:'🔑'};
+const LEG_ICON={equip:'🗡',cal:'📅',know:'💡',catalog:'📋',seed:'🌱',mat:'🧩',compost:'🍂',record:'📖',info:'🗺',key:'🔑'};
 const legGot=(r,i)=>!!(G.legacy&&G.legacy[r]&&G.legacy[r][i]);
 const hasCatalog=r=>(LEGACY[r]||[]).some((L,i)=>L.k==='catalog'&&legGot(r,i));
 // その階を 通りぬけた ときに 見つかる もの（live のときは 村の 持ち物に 入れる）
@@ -6985,11 +7019,12 @@ function applyLegacy(ruin,i){
   else if(L.k==='info'){G.info=G.info||{};G.info[L.v]=1;}
   else if(L.k==='key'){G.short=G.short||{};G.short[ruin]=L.fl;}
   else if(L.k==='cal'){G.cal=G.cal||{};L.v.forEach(k=>G.cal[k]=1);}
+  else if(L.k==='equip'){G.owned=G.owned||{};G.owned[L.v]=(G.owned[L.v]||0)+1;}
   else if(L.k==='know'){G.know=G.know||{};G.know[L.v]=1;if(L.bonus)G.compost=(G.compost||0)+L.bonus;}
   if(L.t)G.records=(G.records||[]).concat([L.t]);
 }
 function legText(ruin,i){const L=LEGACY[ruin][i];
-  return LEG_ICON[L.k]+' '+L.n+(L.k==='cal'?'（'+L.v.map(k=>CROPS[k].name).join('・')+'の 植えどきが わかる）':L.k==='seed'?'（畑で 育てられる）':L.k==='mat'?'（ざいりょう +'+L.v+'）':L.k==='compost'?'（たい肥 +'+L.v+'）':L.k==='info'?'（'+RUINS[L.v].n+'の 場所が わかった）':L.k==='key'?'（つぎから '+(L.fl+1)+'階から 始められる）':L.k==='know'?'（'+KNOW[L.v].n+'：'+KNOW[L.v].d+'）':'');}
+  return LEG_ICON[L.k]+' '+L.n+(L.k==='equip'?'（装備：'+eqStatText(EQUIP[L.v])+'）':L.k==='cal'?'（'+L.v.map(k=>CROPS[k].name).join('・')+'の 植えどきが わかる）':L.k==='seed'?'（畑で 育てられる）':L.k==='mat'?'（ざいりょう +'+L.v+'）':L.k==='compost'?'（たい肥 +'+L.v+'）':L.k==='info'?'（'+RUINS[L.v].n+'の 場所が わかった）':L.k==='key'?'（つぎから '+(L.fl+1)+'階から 始められる）':L.k==='know'?'（'+KNOW[L.v].n+'：'+KNOW[L.v].d+'）':'');}
 // 遺跡の「わかっていること」
 function ruinKnown(id){
   const R=RUINS[id],deep=(G.deep&&G.deep[id])||0,cat=hasCatalog(id),done=G.ruins&&G.ruins[id],sc=G.scout&&G.scout[id];
@@ -7017,6 +7052,9 @@ function getIcon(kind){return cached('gi|'+kind,()=>{const c=document.createElem
   else if(kind==='slots'){for(let i=0;i<4;i++){const ox=2+(i%2)*11,oy=2+Math.floor(i/2)*11;R(ox,oy,9,9,i<3?'#3a6ab8':'#f2c84a');R(ox+1,oy+1,7,7,i<3?'#7aaaf0':'#fff0a0');R(ox+3,oy+3,3,3,i<3?'#ffffff':'#e8a018');}}
   else if(kind==='info'){R(2,4,20,16,'#f4ecd0');R(2,4,20,1,'#c8b088');R(8,4,1,16,'#d8c8a0');R(15,4,1,16,'#d8c8a0');R(4,8,4,3,'#8ac07a');R(10,12,5,4,'#7ab0d8');R(17,7,3,3,'#8ac07a');
     for(let i=0;i<5;i++)R(5+i*3,16-(i%2)*2,2,1,'#c8483a');R(18,14,3,3,'#c8483a');R(19,15,1,1,'#fff');}
+  else if(kind==='equip'){R(4,14,4,8,'#a8783a');R(8,10,4,12,'#c8985a');R(12,6,3,10,'#d8d8d0');R(16,4,3,10,'#d8d8d0');R(19,7,3,8,'#d8d8d0');R(12,6,3,1,'#fff');R(16,4,3,1,'#fff');R(5,21,14,2,'#7a5228');}
+  else if(kind==='lantern'){R(9,3,6,2,'#5a5a52');R(7,5,10,14,'#7a7a70');R(9,7,6,10,'#ffd860');R(10,8,4,8,'#fff6b0');R(7,19,10,2,'#5a5a52');R(11,1,2,2,'#5a5a52');}
+  else if(kind==='store'){R(3,10,18,11,'#b8885a');R(3,10,18,1,'#d8a878');R(1,7,22,4,'#8a5a3a');R(4,4,16,4,'#a8683a');R(9,13,6,8,'#6a4a2a');R(9,16,6,1,'#4a3218');R(1,21,22,2,'#6a8a4a');}
   else if(kind==='expedition'){R(11,2,2,20,'#7a5228');R(13,3,9,7,'#d8584a');R(13,3,9,1,'#f08070');R(15,5,4,3,'#fff4d8');R(3,15,8,6,'#a8783a');R(3,15,8,1,'#c8985a');R(4,17,6,1,'#7a5228');R(1,21,22,2,'#6a8a4a');}
   else{R(6,6,12,12,'#f2c84a');R(8,8,8,8,'#fff0a0');}
   return c;});}
@@ -7048,6 +7086,7 @@ async function rewardCards(cards){
 // ---- 暦（植えどき・とれる 時期）：遺跡の 暦の 書きつけか、自分で 1回 とれると わかる（IMPROVE.md 14章 M1）----
 const calKnown=k=>!!(G.cal&&G.cal[k])||!!(G.harv&&G.harv[k]&&G.harv[k].n>0);
 // 暦を 手に入れた ときの カード
+const eqCard=id=>({kind:'equip',title:'装備を 見つけた',name:EQUIP[id].n,sub:eqStatText(EQUIP[id])});
 const calCard=v=>({crops:v,title:'暦を 手に入れた',name:v.map(k=>CROPS[k].name).join('・'),sub:'植えどきと とれる 時期が わかる ように なった'});
 // ---- 遺跡の 地図：どこに 何の 種が あるか（地下室の 古い 地図で わかる。IMPROVE.md 14章 M2）----
 // 種は たなの もの と ボスの ほうび。かくれて いる もの（hid）は 見つけるまで ？？？
@@ -7084,7 +7123,8 @@ function exDay(ex,team,r,live){
   const known=ex.fl<ex.known;           // 地図の ある 階
   let detour=false;
   if(tr.has('hoko')&&r()<.35){detour=true;if(r()<.5){ex.loot.mat++;day.ev.push({t:'detour',got:'mat'});}else day.ev.push({t:'detour'});}
-  const nB=R.nB?R.nB[known?1:0]:known?1:Math.max(1,3+(tr.has('sekkachi')?1:0)-(tr.has('nonbiri')?1:0));
+  let nB=R.nB?R.nB[known?1:0]:known?1:Math.max(1,3+(tr.has('sekkachi')?1:0)-(tr.has('nonbiri')?1:0));
+  if(!known&&G.tools&&G.tools.lantern)nB=Math.max(1,nB-1); // ランタン：明るいので 動物を さけやすい
   const f=R.floors[Math.min(ex.fl,N-1)];
   let retreat=null;
   // 1回の 戦い（自動）。記録を ex に のこし、勝ったかを 返す
@@ -7213,8 +7253,11 @@ function shareStory(team,xp){
   return out;
 }
 function finishEx(ex,team){
+  const kitL=[];
   team.forEach((m,i)=>{m.away=null;m.full=0;m.tmpAtk=0;const S=ex.st[i];
-    if(S.hurt||m.hp<=0){m.cond='hurt';m.rest=HURT_DAYS+1;m.hp=Math.max(1,m.hp);}
+    // きゅうきゅうばこ（店で 買う 使いきり）が あれば、けがに ならず つかれる だけ
+    if((S.hurt||m.hp<=0)&&G.tools&&G.tools.kit>0){G.tools.kit--;m.cond='tired';m.rest=1;m.hp=Math.max(1,m.hp);kitL.push(m.name);}
+    else if(S.hurt||m.hp<=0){m.cond='hurt';m.rest=HURT_DAYS+1;m.hp=Math.max(1,m.hp);}
     else if(ex.foodOut||m.hp<derived(m).maxhp*.3){m.cond='tired';m.rest=2;}
     else{m.cond='ok';m.rest=0;fullHeal(m);}});
   G.mat=(G.mat||0)+ex.loot.mat;
@@ -7230,7 +7273,7 @@ function finishEx(ex,team){
     deep0:before,deep:ex.deep,start:ex.start,floors:RUINS[ex.ruin].floors.length,
     food:ex.food.map(l=>({c:l.c,left:l.n})),day:G.day,read:false,eq:team.map(m=>JSON.parse(JSON.stringify(m.eq))),slots:team.map(m=>m.slots.slice())};
   rep.xp=ex.xp||0;rep.boss=bossLines;rep.cards=bossLines.cards||[];G.reports=[rep].concat(G.reports||[]).slice(0,6);
-  return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(shareStory(team,ex.xp||0)).concat(bref?['のこった 草弁当 '+bl+'こを、村の みんなが 買いとって くれた（+'+bref+'ウォン）']:[]);
+  return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(shareStory(team,ex.xp||0)).concat(bref?['のこった 草弁当 '+bl+'こを、村の みんなが 買いとって くれた（+'+bref+'ウォン）']:[]).concat(kitL.length?['きゅうきゅうばこで '+kitL.join('・')+'を 手当てした（けがに ならなかった）']:[]);
 }
 function addLotBack(l){const L=G.lots.find(x=>x.c===l.c&&x.r===l.r&&x.d===l.d);if(L)L.n+=l.n;else G.lots.push({c:l.c,r:l.r,n:l.n,d:l.d});}
 // 送り出す
@@ -7568,6 +7611,7 @@ async function reportFirst(ri){
   for(const i of (r.loot&&r.loot.leg)||[]){const L=LEGACY[r.ruin][i];
     if(L.k==='seed')await getCard({crops:[L.v],title:'種を 手に入れた',name:CROPS[L.v].name,sub:'畑で 育てられる ように なった'});
     else if(L.k==='cal')await getCard(calCard(L.v));
+    else if(L.k==='equip')await getCard(eqCard(L.v));
     else if(L.k==='know')await knowShow(L.v);}
   await rewardCards(r.cards);
   if(RUINS[r.ruin].home){refresh();vlRefresh();questCheck();return;} // 日帰りの 遺跡は ふりかえりの 表を 出さない（はじめの うちは 読む ものを へらす）
@@ -7594,14 +7638,33 @@ function askMenu(){
     vlSay(k==='ask'?(G.ask?'水やりを 村の みんなに たのんだ。':'水やりは 自分たちで やることに した。'):(G.askPick?'収穫を 村の みんなに たのんだ。':'収穫は 自分たちで やることに した。'));vlRefresh();askMenu();});
 }
 // ---- 店 ----
+const TOOLS=[
+  {id:'lantern',i:'🏮',n:'ランタン',price:600,once:1,d:'主人公たちが 遺跡に いられる 時間 +25%。遠征でも はじめての 階の 戦いが 1回 へる'},
+  {id:'kit',i:'🩹',n:'きゅうきゅうばこ',price:120,d:'使いきり。遠征で たおれた 子が けがに ならず、1日 休むだけで すむ（1匹に 1こ）'},
+];
+// ---- 建てる（IMPROVE.md 15章 W2）----
+function buildMenu(){
+  const have=!!G.store,cost=1500,mat=3,can=G.gold>=cost&&(G.mat||0)>=mat;
+  let h='<h2>🔨 建てる</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン・🧩ざいりょう '+(G.mat||0)+'</p>'+
+    '<div class="fc'+(have?' on':'')+'"><div class="fct">🏚 <b>倉庫</b> <small>'+cost+'ウォン・ざいりょう '+mat+'</small>'+(have?' <em class="tag">ある</em>':'')+'</div><small>すずしく 暗い 所に しまうので、日もち 1〜2日の 作物（トマトや イチゴ など）が 1日 長もち（めやす）。遠征の 食料も ためやすい</small>'+
+    (have?'':'<div class="lb"><button data-b'+(can?'':' disabled')+'>建てる</button></div>')+'</div><div class="row"><button data-n>もどる</button></div>';
+  const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
+  const b=m.q('[data-b]');if(b)b.onclick=async()=>{if(!can)return;G.gold-=cost;G.mat-=mat;G.store=1;applyStore();save();m.close();sfx('dig');await getCard({kind:'store',title:'倉庫が できた',sub:'日もち 1〜2日の 作物が 1日 長もち'});vlRefresh();};
+}
 function shopMenu(){
   const dev=G.dev||0;G.owned=G.owned||{};
   let h='<h2>🏪 店</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン。'+once('shop','村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。')+'</p>';
   for(const id in EQUIP){const E=EQUIP[id];if(!E.price)continue;const locked=E.dev>dev;
     h+='<div class="fc'+(locked?' lk':'')+'"><div class="fct">'+SLOT_JP[E.slot]+'：<b>'+E.n+'</b> <small>'+E.price+'ウォン</small>'+(G.owned[id]?' <em class="tag">もっている '+G.owned[id]+'</em>':'')+'</div><small>'+eqStatText(E)+'</small>'+
       (locked?'<small class="png">村の 発展 '+E.dev+'で 店に ならぶ</small>':'<div class="lb"><button data-buy="'+id+'"'+(G.gold<E.price?' disabled':'')+'>買う</button></div>')+'</div>';}
+  // 遠征の 道具（IMPROVE.md 15章 W3）
+  G.tools=G.tools||{};
+  h+='<h3 style="margin:10px 0 4px;font-size:14px">🎒 遠征の 道具</h3>'+TOOLS.map(T=>{const have=G.tools[T.id]||0,done=T.once&&have;
+    return '<div class="fc'+(done?' on':'')+'"><div class="fct">'+T.i+' <b>'+T.n+'</b> <small>'+T.price+'ウォン</small>'+(have?' <em class="tag">'+(T.once?'もっている':'のこり '+have)+'</em>':'')+'</div><small>'+T.d+'</small>'+
+      (done?'':'<div class="lb"><button data-tool="'+T.id+'"'+(G.gold<T.price?' disabled':'')+'>買う</button></div>')+'</div>';}).join('');
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
+  m.bg.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const T=TOOLS.find(t=>t.id===b.dataset.tool);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();refresh();m.close();shopMenu();});
   m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy;if(G.gold<EQUIP[id].price)return;G.gold-=EQUIP[id].price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();refresh();m.close();shopMenu();});
 }
 // 持っている 装備のうち、だれも つけていない 数（主人公と 村人 ぜんぶで 数える）
@@ -8166,7 +8229,7 @@ if(!G.lots){G.lots=[];for(const k in (G.basket||{})){const [c,r]=k.split('|');if
 if(G.temp==null){G.temp=rollTemp(G.day,G.wx);G.ftemp=rollTemp(G.day+1,G.fc);}
 bindParty(G);if(!G.hero)G.hero=newHero();G.inv=G.inv||{};delete G.inv.herb;if(G.hero){G.hero.cond=G.hero.cond||'ok';G.hero.rest=G.hero.rest||0;}G.flags=G.flags||{};if((G.pids||[]).length)G.flags.joined=1;if(G.intro){G.skills=G.skills||{};for(const k of FIRST_SKILLS)G.skills[k]=1;}G.owned=G.owned||{};G.skills=G.skills||{};G.harv=G.harv||{};if(!G.slv){G.slotMax=(G.slotMax||0)>=6?3:2;G.slv=1;}G.dev=G.dev||0;G.ruins=G.ruins||{};G.seeds=G.seeds||{potato:1,radish:1};G.mat=G.mat||0;
 if(G.qi==null){G.qi=1;G.plotN=6;G.know=Object.assign({thin:1,earth:1,fert:1,fac:1},G.know||{});if(G.ruins&&G.ruins.r1)G.exOK=1;}
-migrateQuests();
+migrateQuests();applyStore();
 if(G.won!=null){G.gold=(G.gold||0)+G.won;delete G.won;}G.gold=G.gold||0;G.flags=G.flags||{};G.seen=G.seen||{};
 if(G.exp){for(const c of [G.hero].concat(G.vil||[]))if(!c.exp)c.exp=G.exp;delete G.exp;}
 setupG();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};

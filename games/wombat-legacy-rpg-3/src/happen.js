@@ -45,6 +45,8 @@ function signAct(){
 // 夜：兆しの 結果（endDay の 中。G.day は もう 次の日）
 function signNight(ev){
   const s=G.sign;if(!s||s.day!==G.day-1)return;const S=SIGNS[s.k];
+  // 留守番（おじいちゃんたち。ウォンで たのむ）が いれば、主人公の かわりに 防いで くれる
+  if(!s.done&&G.keeper===s.day){s.done=true;ev.unshift('留守番の おじいちゃんたちが 手を 打って くれた。'+S.ok);if(s.k==='frost')G.frostToday=false;return;}
   if(s.done){ev.unshift(S.ok);if(s.k==='frost')G.frostToday=false;return;}
   // 防げなかった（遺跡へ 行った・けが・しなかった）
   const away=G.hero.out?'遺跡へ 行って いる あいだに、':'';
