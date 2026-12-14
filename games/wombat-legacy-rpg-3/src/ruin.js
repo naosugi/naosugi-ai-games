@@ -39,6 +39,7 @@ const DAY_STEPS=64;
 const BATTLE_TIME=4;      // 1回 戦うと すぎる 時間（歩数ぶん）
 // ---- 出発 ----
 function startRuin(id,how){
+  if(RUINS[id].gate&&!G.vaultOpen)return vaultGate();
   const R=RUINS[id];
   RU={ruin:id,fl:0,got:{gold:0,mat:0},leg:Object.assign({},(G.legacy||{})[id]||{}),found:[],dir:'right',trail:[],since:0,busy:0,fx:[],t0:performance.now(),
     time:0,budget:Math.round(DAY_STEPS*(R.days||1)*(G.tools&&G.tools.lantern?1.25:1)),xp:0}; // ランタンが あると 長く 歩ける

@@ -28,6 +28,13 @@ const RUINS={
       hello:'「サギョウ ヲ サイカイ シマス。ジャマナ 草 ヲ トリノゾキマス」',
       bye:'ロボットは 止まった。たなには、何年ぶんもの 栽培日誌が のこっていた。\n『春に まき、夏に とり、秋に 種を とる。それを くりかえせば、また 春が 来る』'},
     reward:{seeds:['eggplant']}},
+  // 終章（IMPROVE.md 17章）：種の 保存庫の 本体。とびらは 自分で とった 種を 5しゅるい とどけると ひらく（gate）
+  v0:{bgm:'dungeon5',n:'種の 保存庫',star:2,ch:3,days:2,floors:[8,8,9,9],sz:[5,4],ts:8,col:['#3a4a5a','#6a7a8a','#c8d8e8'],gate:5,
+    boss:{n:'記録庫の 防衛機械',kind:'vault',f:10,size:'mid',weak:['ice'],
+      moves:[{n:'けいこくの サイレン',k:'all',pow:.55,w:2},{n:'アームで はさむ',k:'atk',pow:1.25,w:3},{n:'とびらを とざす',k:'eguard',w:1},{n:'冷やす 風',k:'magic',pow:.9,w:2}],
+      hello:'「…キロクコ ヘノ シンニュウ ヲ ケンチ。ハイジョ シマス」',
+      bye:'防衛機械は 止まった。奥の 重い とびらが、ゆっくりと ひらいていく。'},
+    reward:{ending:1}},
 };
 // bgm：遺跡ごとの 曲（2の dungeon〜dungeon4。音で どの 遺跡か わかる ように）
 // 遺跡の 場所は、はじめは いもの 下の 地下室だけ わかっている。ほかは 遺跡の 中の 記録で わかる（legacy.js）
@@ -36,6 +43,7 @@ const ruinOpen=id=>id==='r0'||!!(G.info&&G.info[id]);
 // 遺跡の 色（2の TILESETS に たす）：5 コンクリート / 6 水の しみた コンクリート / 7 植物の はえた ガラス温室
 TILESETS[5]={f:'#6a6a64',f2:'#7a7a72',f3:'#55554e',face:'#8a8a80',face2:'#a4a498',top:'#2a2a28',top2:'#363632',bg:['#1a1a18','#3a3a36'],grid:true};
 TILESETS[6]={f:'#4f6a6a',f2:'#5f7c7a',f3:'#3c5454',face:'#6a8a88',face2:'#86a8a4',top:'#1a2828',top2:'#243434',bg:['#0f2020','#2a4444'],grid:true,shell:true};
+TILESETS[8]={f:'#5a6470',f2:'#6a7480',f3:'#4a5460',face:'#8a96a4',face2:'#aab6c4',top:'#1a222a',top2:'#26303a',bg:['#10161c','#2a3440'],grid:true};
 TILESETS[7]={f:'#5a6a4a',f2:'#6c7e58',f3:'#46553a',face:'#7a9a6a',face2:'#a8c890',top:'#1e2a18',top2:'#2a3a22',bg:['#141e10','#34482a'],grid:true,beam:'#9aa890'};
 
 // ---- ロボットの ドット絵（ネットワークに つながらない、古い 単独の ロボット）----
@@ -44,7 +52,10 @@ function robotSprite(kind,off){
   const key='robot|'+kind+(off?'|off':'');return cached(key,()=>{
     const c=document.createElement('canvas');c.width=56;c.height=56;const x=c.getContext('2d');
     const R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};
-    const C={clean:['#8a8a7a','#b8b8a8','#4a4a40','#9aff6a'],guard:['#6a7c90','#9ab0c4','#3a4858','#6af0ff'],pump:['#4a7a7a','#7ab0a8','#284848','#ffd060'],farm:['#5a7a48','#8ab070','#2e4a26','#ffb040']}[kind]||['#777','#aaa','#444','#f44'];
+    if(kind==='keeper'){R(18,18,20,26,'#7a8478');R(18,18,20,3,'#a8b4a6');R(18,41,20,3,'#4a524a');R(21,8,14,10,'#7a8478');R(21,8,14,2,'#a8b4a6');R(23,11,10,4,'#111');R(25,12,2,2,off?'#2a2e30':'#9ae8ff');R(29,12,2,2,off?'#2a2e30':'#9ae8ff');
+      R(12,22,6,14,'#4a524a');R(38,22,6,14,'#4a524a');R(10,34,6,4,'#7a8478');R(40,34,6,4,'#7a8478');R(22,26,12,8,'#5a6a5a');for(let i=0;i<3;i++)R(24+i*4,28,2,4,'#c8a060');
+      R(20,44,6,8,'#4a524a');R(30,44,6,8,'#4a524a');R(27,4,2,4,'#4a524a');R(26,2,4,2,'#ffd060');for(let i=0;i<6;i++)R(16+i*5,46,1,1,'#3a6a2a');return c;}
+    const C={vault:['#5a6474','#8a98aa','#2e3644','#ff5a4a'],clean:['#8a8a7a','#b8b8a8','#4a4a40','#9aff6a'],guard:['#6a7c90','#9ab0c4','#3a4858','#6af0ff'],pump:['#4a7a7a','#7ab0a8','#284848','#ffd060'],farm:['#5a7a48','#8ab070','#2e4a26','#ffb040']}[kind]||['#777','#aaa','#444','#f44'];
     const [m,l,d]=C,eye=off?'#2a2e30':C[3];
     if(kind==='pump'){R(14,22,28,26,m);R(14,22,28,3,l);R(14,45,28,3,d);R(10,30,6,10,d);R(40,30,6,10,d);R(20,12,16,10,m);R(20,12,16,2,l);R(24,15,8,4,'#111');R(26,16,4,2,eye);
       for(let i=0;i<4;i++)R(18+i*6,34,3,8,d);R(42,8,4,16,d);R(44,6,6,3,d);R(12,48,32,4,'#222');}
@@ -56,7 +67,8 @@ function robotSprite(kind,off){
       R(8,32,6,3,d);R(42,32,6,3,d);R(4,34,6,2,'#c8b890');R(46,34,6,2,'#c8b890');for(let i=0;i<5;i++)R(14+i*6,46,4,3,'#222');R(26,18,4,6,d);R(25,16,6,2,'#ff6a3a');}
     else{R(10,14,36,32,m);R(10,14,36,4,l);R(10,42,36,4,d);R(14,20,28,8,'#111');R(18,22,6,4,eye);R(32,22,6,4,eye);
       R(4,20,6,18,d);R(46,20,6,18,d);R(2,36,10,6,m);R(44,36,10,6,m);R(16,32,24,8,d);for(let i=0;i<5;i++)R(18+i*5,34,3,4,l);
-      R(14,46,10,8,d);R(32,46,10,8,d);for(let i=0;i<8;i++){R(10+i*5,13,1,1,'#e8f4ff');}}
+      R(14,46,10,8,d);R(32,46,10,8,d);for(let i=0;i<8;i++){R(10+i*5,13,1,1,'#e8f4ff');}
+      if(kind==='vault'){R(8,6,7,7,d);R(9,7,5,5,off?'#4a2a2a':'#ff5a4a');R(41,6,7,7,d);R(42,7,5,5,off?'#4a2a2a':'#ff5a4a');R(18,6,20,6,d);R(20,7,16,2,'#c8d0d8');}}
     return c;});
 }
 
@@ -70,7 +82,7 @@ function departMenu(){
   h+=warnHtml(prepWarn(G.party));
   // 留守番（IMPROVE.md 15章 W1）：おじいちゃんたちに ウォンで たのむと、兆しを 防いで 水やりも して くれる
   {const sg=signToday(),need=sg&&!sg.done;h+='<label class="keep'+(need?' need':'')+'"><input type="checkbox" data-kp'+(G.gold<KEEP_COST?' disabled':need?' checked':'')+'><span><b>🏠 おじいちゃんたちに 留守番を たのむ（'+KEEP_COST+'ウォン）</b><small>'+(need?'きょうは 兆しが 出ている。':'')+'兆しを 防いで、水やりも して くれる'+(G.gold<KEEP_COST?'（ウォンが たりない）':'')+'</small></span></label>';}
-  for(const id in RUINS){if(!ruinOpen(id))continue;const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
+  for(const id in RUINS){if(!ruinOpen(id))continue;if(RUINS[id].gate&&!G.vaultOpen){h+=gateCard(id);continue;}const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
     const dis=R.days>1&&!G.ask?' disabled':'';
     h+='<div class="fc'+(done?' on':'')+'"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">止めた</em>':'')+'</div>'+ruinSeedsLine(id)+'<small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
       '<div class="lb">'+(sc&&!done?'<button data-dr="'+id+'"'+dis+'>🚪 とびらへ 直行</button>':'')+(sh!=null&&sh<=deep&&!sc?'<button data-sh="'+id+'"'+dis+'>🔑 '+(sh+1)+'階から</button>':'')+'<button data-go="'+id+'"'+dis+(sc&&!done||sh!=null&&sh<=deep&&!sc?'':' class="go"')+'>▶ 1階から</button></div><button class="qt" data-kn="'+id+'" style="min-height:34px;font-size:13px;margin-top:4px">📖 わかっている こと</button></div>';}
@@ -82,6 +94,7 @@ function departMenu(){
   m.bg.querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{kp();m.close();startRuin(b.dataset.dr,'door');});
   m.bg.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{kp();m.close();startRuin(b.dataset.sh,'short');});
   m.bg.querySelectorAll('[data-kn]').forEach(b=>b.onclick=()=>{m.close();const k=modal(ruinKnown(b.dataset.kn)+'<div class="row"><button data-n>もどる</button></div>');k.q('[data-n]').onclick=()=>{k.close();departMenu();};});
+  m.bg.querySelectorAll('[data-gate]').forEach(b=>b.onclick=()=>{m.close();vaultGate();});
 }
 
 // ---- 戦闘：2の 戦闘を そのまま 使う（終わったら ここへ もどる）----
@@ -189,3 +202,24 @@ function hurtScene(list,all){return new Promise(res=>{
   let i=0;const tx=el.querySelector('.hz-t'),b=el.querySelector('button');tx.textContent=lines[0];
   b.onclick=()=>{sfx('tap');i++;if(i<lines.length){tx.textContent=lines[i];if(i===lines.length-1)b.textContent='わかった';}else{el.classList.add('out');setTimeout(()=>{el.remove();res();},180);}};
 });}
+
+// ---- 種の 保存庫の とびら（IMPROVE.md 17章 F2）----
+// 種は しまって おくだけでは 芽を 出す 力が 弱る。番の ロボットは「新しく とった 種を 持って くる 者」を 待って いた
+function gateCard(id){
+  const R=RUINS[id],n=Object.keys(G.delivered||{}).length,have=Object.keys(G.saved||{}).filter(k=>!(G.delivered&&G.delivered[k])).length;
+  return '<div class="fc"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' <em class="tag">とびらが しまっている</em></div><small>前に 古い ロボットが 立っている。とどけた 種：'+n+' / '+R.gate+'しゅるい'+(have?'（とどけられる 種 '+have+'しゅるい）':'')+'</small>'+
+    '<div class="lb"><button data-gate class="go">🌰 '+(have?'種を とどける':'ロボットと 話す')+'</button></div></div>';
+}
+function vaultGate(){
+  const R=RUINS.v0,K='ばんの ロボット';G.delivered=G.delivered||{};
+  const L=[];
+  if(!G.flags.gateMet){G.flags.gateMet=1;L.push(['','大きな とびらの 前に、古い ロボットが 立っていた。'],[K,'「…ホゾン ノ タネ ハ、メ ヲ ダス チカラ ヲ ウシナイ マシタ」'],[K,'「ソダテテ、トリナオシタ タネ ヲ\n'+R.gate+'シュルイ。ソレヲ マッテ イマシタ」']);}
+  const now=Object.keys(G.saved||{}).filter(k=>!G.delivered[k]);
+  now.forEach(k=>G.delivered[k]=1);
+  const n=Object.keys(G.delivered).length;
+  if(now.length)L.push(['',now.map(k=>CROPS[k].name).join('・')+'の 種を わたした（'+n+' / '+R.gate+'）。']);
+  if(n>=R.gate){G.vaultOpen=1;L.push([K,'「…タシカニ、イキテ イル タネ デス。トビラ ヲ ヒラキマス」'],[K,'「オク ノ キロクコ ハ、\nボウエイキカイ ガ マモッテ イマス」'],[K,'「アレハ モウ、\nワタシ ノ イウコト ヲ キキマセン」']);}
+  else{L.push([K,'「アト '+(R.gate-n)+'シュルイ。マッテ イマス」']);if(!KN('seed'))L.push(['ヒント','種とりの やり方は、どこかの 遺跡の 記録に あるかも しれない。']);}
+  save();
+  obabaSay(L).then(()=>{if(G.vaultOpen&&!G.flags.gateCard){G.flags.gateCard=1;save();getCard({kind:'info',title:'とびらが ひらいた',name:'種の 保存庫',sub:'奥の 記録庫を 守る 防衛機械を 止めよう'}).then(()=>{refresh();questCheck();});}else{refresh();questCheck();}});
+}

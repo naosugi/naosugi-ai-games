@@ -198,6 +198,7 @@ function basketTotal(){return G.lots.reduce((a,l)=>a+l.n,0);}
 function stageText(p){
   if(!p.crop)return p.fert?'土づくり ずみの 畑。':'あいている 畑。';
   if(p.dead)return p.done?'役目を おえた。ありがとう。':p.dz?'かれてしまった…（'+p.dz+'）。病気の 株は 畑の 外へ。':'かれてしまった…。抜いて たい肥に しよう。';
+  if(p.seedFrom!=null){const n=SEEDABLE[p.crop]-(G.day-p.seedFrom);return n>0?'種用に のこしている。熟して かれるまで あと '+n+'日（めやす）。':'種が とれる ころ。';}
   if(p.dz&&p.dzk==='wilt')return '葉が 緑のまま しおれている。'+p.dz+'かもしれない。水では なおらない。';
   const a=p.age;
   switch(p.crop){
@@ -326,8 +327,15 @@ function actions(p){
   if(facOf(p).house){const hot=G.temp+6>=30,cold=G.temp+1<12;A.push({k:'vent',n:facOf(p).open?'🪟 窓を しめる':'🪟 窓を あける',hint:(!facOf(p).open&&hot)||(facOf(p).open&&cold)});}
   if(KN('fac')||G.well)A.push({k:'facmenu',n:'🛠 設備',sub:true});
   if(p.crop&&!p.dead)A.push({k:'pull',n:'抜く',sub:true});
+  // 種とり（IMPROVE.md 17章 F1）：とりどきの 株を 種用に のこし、熟して かれるまで 待って 種を とる
+  if(p.crop&&!p.dead&&KN('seed')&&SEEDABLE[p.crop]!=null){
+    if(p.seedFrom!=null){for(let j=A.length-1;j>=0;j--)if(A[j].k==='pick'||A[j].k==='dig')A.splice(j,1);
+      if(G.day-p.seedFrom>=SEEDABLE[p.crop])A.unshift({k:'seedtake',n:'🌰 種を とる',hint:true});}
+    else if(A.some(a=>a.k==='pick'||a.k==='dig'))A.push({k:'seedkeep',n:'🌰 種用に のこす',sub:true});}
   return A;
 }
+// 種で ふやす 作物と、とりどきから 種が とれるまでの 日数（めやす）。ジャガイモ・サツマイモ・イチゴは 芋や 株で ふえるので のぞく
+const SEEDABLE={tomato:1,shishito:2,eggplant:3,cucumber:4,pumpkin:2,melon:2,edamame:3,radish:6,corn:3};
 
 // ---------- 作業の結果 ----------
 function doAction(i,k){
@@ -345,6 +353,10 @@ function doAction(i,k){
       if(p.dz&&p.dzk==='wilt')msg='水を やったけど、しおれたまま もどらない。根の 病気だ…。';
       fx.water(i);sfx('water');break;}
     case 'weed':p.weeds=0;msg='草を 取った。すっきり。';fx.bits(i,'#6aa83a');sfx('dig');break;
+    case 'seedkeep':p.seedFrom=G.day;msg='いちばん よい 株を 種用に のこした。熟して かれるまで 待つ（あと '+SEEDABLE[p.crop]+'日 めやす）。';fx.bits(i,'#c8a060');sfx('pick');break;
+    case 'seedtake':{const cr=p.crop,first=!(G.saved&&G.saved[cr]);G.saved=G.saved||{};G.saved[cr]=(G.saved[cr]||0)+1;p.dead=true;p.done=true;p.seedFrom=null;
+      msg=CROPS[cr].name+'の 種を とった。よく かわかして しまっておく。';fx.bits(i,'#8a6a3a');sfx('harvest');
+      if(first)setTimeout(()=>getCard({crops:[cr],title:'種を とった',name:CROPS[cr].name,sub:'自分で 育てて、自分で とった 種'}),300);break;}
     case 'bug':p.aphid=false;msg='アブラムシを 手で とった。';fx.bits(i,'#c8f080');sfx('pick');break;
     case 'fert':G.compost--;p.fert++;msg='たい肥を まぜて 土づくり。次の 作物が よく 育ちそう。';fx.bits(i,'#3a2a1a');sfx('dig');break;
     case 'thin':p.thinned=true;msg='元気な 芽を 2本 のこして、ほかを 抜いた。';fx.bits(i,'#7ac04a');sfx('pick');break;
@@ -1229,6 +1241,13 @@ function tipKit(g){
 }
 const lerp=(a,b,k)=>a+(b-a)*k;
 const TIPS={
+  seed:{t:'種とり',crop:'種で ふえる 作物',steps:['いちばん よく 育った 株を、食べずに 種用に のこす。','実が 熟して かれる まで 待つ。マメは さやが カラカラに なるまで。','種を とって、よく かわかして しまう。また まける。'],
+    draw(g,st,k,t){const K=tipKit(g);K.scene();
+      K.R(59,30,2,20,'#3a7a2a');K.leafE(63,36);K.leafE(56,40);
+      if(st===0){K.E(60,28,6,5,'#d8382a');K.P(58,26,'#ff8a7a');if(k>.5)K.mark(70,16,true);}
+      else if(st===1){const c=k<.5?'#c8382a':'#7a4a2a';K.E(60,28,6,5,c);K.R(54,40,12,2,k<.5?'#5aa83a':'#a8844a');for(let j=0;j<3;j++)K.P(56+j*4,22-Math.round(k*3)-j%2,'#e8d8b0');}
+      else{K.E(60,28,6,5,'#7a4a2a');const n=Math.floor(k*6);for(let j=0;j<n;j++)K.E(36+j*8,64,2,1.4,'#e8d8a8');K.R(30,68,56,2,'#c8a878');}}},
+
   thin:{t:'芽かき（めかき）',crop:'ジャガイモ',steps:['たねいもから、芽が 何本も 出てくる。','元気な 芽を 2〜3本 のこして、ほかは 根もとから 抜く。','のこした 芽に 栄養が あつまり、芋が 大きく 育つ。'],
     draw(g,st,k,t){const K=tipKit(g);K.scene();
       if(st===2)[[44,66],[76,64],[60,73]].forEach(([x,y],j)=>{const r=Math.min(5.5,k*8-j);if(r>.8){K.E(x,y,r,r*.75,'#c8a060');K.P(x-1,y-1,'#e0c080');}});
@@ -1351,7 +1370,7 @@ Object.assign(TIPS,{
       if(st===1){for(let i=0;i<14;i++){const ph=(k+i/14)%1;const x=30+ph*70+Math.sin(i*3+t*4)*3,y=10+ph*22+Math.sin(i)*4;K.P(x,y,'#f8d838');}for(let j=0;j<6;j++)K.P(8+((t*40+j*20)%100),20+j*6,'#ffffff');}
       if(st===2){for(const x of [30,60,90]){K.E(x+4,40,3,6,'#f0d040');for(let y=35;y<46;y+=2)K.R(x+2,y,5,1,'#e0b820');}if(k>.5)K.mark(100,52,true);}}},
 });
-const TIP_OF={runner:'runner',thin:'thin',earth:'earth',stake:'stake',prune:'prune',poll:'poll',fert:'fert',bug:'bug'};
+const TIP_OF={seedkeep:'seed',runner:'runner',thin:'thin',earth:'earth',stake:'stake',prune:'prune',poll:'poll',fert:'fert',bug:'bug'};
 // 知識の 図解（手順つき）。畑の「作業の ことば」と、遺跡で 手に入れた ときの 両方で 同じ ものを 使う（IMPROVE.md K1）
 // opt.fresh：手に入れた ばかり（見出しと 効きめを 出す）。opt.done：閉じたら よぶ
 function showTip(key,onDo,opt){

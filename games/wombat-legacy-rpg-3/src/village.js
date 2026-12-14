@@ -60,7 +60,7 @@ function boardMenu(){
   if((G.exps||[]).length)h+=(G.exps).map(ex=>'<div class="fc on"><div class="fct">🗺 <b>'+RUINS[ex.ruin].n+'</b> <em class="tag">遠征中 '+(ex.day+1)+'日目</em></div><small>'+ex.ids.map(id=>vilOf(id).name).join('・')+'</small></div>').join('');
   if(!G.exOK){h+='<p style="font-size:13px">村の みんなは まだ 遺跡を こわがっている。主人公たちが 遺跡で 力を 見せれば、手つだって くれるかも しれない。</p><div class="row"><button data-n>もどる</button></div>';const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};return;}
   h+=once('board','<p style="font-size:13px;margin:4px 0">遺跡に のこる 種・知識・ざいりょう（レガシー）を さがしに 行ってもらう。はじめての 階は 1日 1階、地図の ある 階は 1日 2階 進む。夜は 持たせた 食料で 休む。深い 遺跡は 何回かに 分けて 進む。とびらの 前まで 行けたら、ボスにも いどむ。</p>');
-  for(const id in RUINS){if(!ruinOpen(id))continue;const R=RUINS[id],done=G.ruins&&G.ruins[id],sc=G.scout&&G.scout[id],deep=(G.deep||{})[id]||0;
+  for(const id in RUINS){if(!ruinOpen(id))continue;if(RUINS[id].gate&&!G.vaultOpen)continue;const R=RUINS[id],done=G.ruins&&G.ruins[id],sc=G.scout&&G.scout[id],deep=(G.deep||{})[id]||0;
     const L=LEGACY[id]||[],nGot=L.filter((x,i)=>legGot(id,i)).length,cat=hasCatalog(id);
     h+='<div class="fc"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">ボスを 止めた</em>':sc?'<em class="tag">とびらまで 行けた</em>':'')+'</div>'+
       '<small>いちばん深く：'+(deep?deep+'階':'まだ 入っていない')+(G.short&&G.short[id]!=null&&G.short[id]<=deep?'・🔑 '+(G.short[id]+1)+'階から':'')+'　見つけた もの：'+nGot+(cat?'/'+L.length:'')+(cat&&nGot<L.length?'':cat?' ぜんぶ':'')+'</small>'+ruinSeedsLine(id)+

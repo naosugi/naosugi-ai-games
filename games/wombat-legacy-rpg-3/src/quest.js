@@ -13,14 +13,16 @@ function obabaSprite(pose){
     return c;});
 }
 // オババが 話す（順番に 1つずつ）
+// 村人 以外の 話し手の 絵
+const SPEAKER_SPR={'ばんの ロボット':()=>robotSprite('keeper')};
 let obQ=Promise.resolve();
 function obabaSay(lines,who){
   obQ=obQ.then(()=>new Promise(res=>{
     let i=0;const el=document.createElement('div');el.className='obb';document.body.appendChild(el);
     const show=()=>{const L=lines[i];const [w,t]=Array.isArray(L)?L:[who||'オババ',L];
-      el.innerHTML='<div class="obw">'+(w==='ヒント'?'':'<canvas width="44" height="32"></canvas>')+'<div><b>'+w+'</b><p>'+t+'</p></div></div><button class="go">'+(i<lines.length-1?'つぎへ':'わかった')+'</button>';
+      el.innerHTML='<div class="obw">'+(w==='ヒント'||!w?'':'<canvas width="44" height="32"></canvas>')+'<div>'+(w?'<b>'+w+'</b>':'')+'<p>'+t+'</p></div></div><button class="go">'+(i<lines.length-1?'つぎへ':'わかった')+'</button>';
       const cv=el.querySelector('canvas');if(cv){const x=cv.getContext('2d');x.imageSmoothingEnabled=false;
-      const s=w==='オババ'?obabaSprite():w===G.hero.name?sprite({},'front'):(()=>{const v=(G.vil||[]).find(v=>v.name===w);return v?wombatSprite(v.look,'front',{}):sprite({},'front');})();
+      const s=SPEAKER_SPR[w]?SPEAKER_SPR[w]():w==='オババ'?obabaSprite():w===G.hero.name?sprite({},'front'):(()=>{const v=(G.vil||[]).find(v=>v.name===w);return v?wombatSprite(v.look,'front',{}):sprite({},'front');})();
       cv.width=s.width;cv.height=s.height;x.drawImage(s,0,0);}
       el.querySelector('button').onclick=()=>{sfx('tap');i++;if(i<lines.length)show();else{el.remove();res();}};};
     show();}));
@@ -55,7 +57,12 @@ const QUESTS=[
   {id:'ruins',t:'地図の 遺跡を しらべよう',how:'どれからでも いい。掲示板で 遠征を たのむか、自分で 行く',done:()=>nCleared()>=1,
     start:['地図の 遺跡には、まだ 種が ねむって いるんだね。','どこから 行くかは、おまえさんたちが 決めな。'],
     end:['村じゅう 大さわぎだよ。']},
-  {id:'ruinsAll',t:'地図の 遺跡を ぜんぶ 止めよう',how:'のこりの 遺跡も、好きな 順で',done:()=>nCleared()>=3},
+  {id:'ruinsAll',t:'地図の 遺跡を ぜんぶ 止めよう',how:'のこりの 遺跡も、好きな 順で',done:()=>nCleared()>=3,
+    // 3つの 遺跡の 記録に 同じ 名前 → 地図の まん中の 印が わかる（終章。IMPROVE.md 17章）
+    end:()=>{G.info=G.info||{};G.info.v0=1;save();const H=G.hero.name;return [[H,'3つの 遺跡の 記録に、どれも 同じ 名前が あった。'],[H,'地図の まん中の 大きな 印……「種の 保存庫」。']];}},
+  {id:'seeds5',t:'保存庫へ 自分で とった 種を とどけよう',how:'作物を「種用に のこす」→「種を とる」。下の「遺跡」の 種の 保存庫で とどける',done:()=>!!G.vaultOpen,
+    start:['保存庫の 前には、古い ロボットが ずっと 立って いるそうだよ。']},
+  {id:'vault',t:'記録庫を 守る 機械を 止めよう',how:'下の「遺跡」か、掲示板の 遠征で 種の 保存庫へ',done:()=>!!(G.ruins&&G.ruins.v0),after:()=>endingScene()},
 ];
 // 古い セーブ（目標の 並びが ちがう）の 番号を 読みかえる
 function migrateQuests(){

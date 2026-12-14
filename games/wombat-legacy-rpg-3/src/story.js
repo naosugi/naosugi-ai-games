@@ -104,3 +104,98 @@ function prologue(done){
     if(i===0)btn('とばす',()=>{firstMeal();el.remove();done&&done();});};
   show();requestAnimationFrame(draw);
 }
+
+// ---- 終章：種の 保存庫の 記録 → エンディング（IMPROVE.md 17章 F4）----
+// オババは 説明しない。記録の 字と、村の 移りかわりと、ごはんで 見せる。文は 1回 2行まで
+function endingScene(){return new Promise(res=>{
+  try{ensureAudio();playMusic('ending');}catch(e){}
+  G.cleared=G.cleared||G.day;save();
+  const H=G.hero.name,K='ばんの ロボット',D=(G.vil||[]).find(v=>v.id==='donta'),M=(G.vil||[]).find(v=>v.id==='mogu');
+  const S=[
+    {p:'vault',who:'',t:'奥の とびらの 先は、\nひんやりと つめたい 部屋だった。'},
+    {p:'vault',who:'',t:'たなに 小さな びんが どこまでも ならぶ。\nどの びんにも、種が 入っている。'},
+    {p:'vault',who:K,t:'「ココ ハ キロクコ。\nタネ ト、ソダテカタ ノ キロク ガ アリマス」',rob:1},
+    {p:'wall',who:'',t:'かべに 字が きざまれている。'},
+    {p:'wall',who:'',t:'『種は、まいて 育てて また とらなければ、\nいつか 芽を 出す 力を なくす』',ln:1},
+    {p:'wall',who:'',t:'『だから わたしたちは、種と 育て方を\nあちこちの 遺跡に のこした』',ln:2},
+    {p:'wall',who:'',t:'『いちばん 大きな レガシーは、ここに ある。\n種を まき、育て、また 種を とる こと』',ln:3},
+    {p:'vault',who:H,t:'畑で ずっと やってきた ことだ……。'},
+    D&&{p:'vault',who:D.name,t:'じゃあ ここの 種、\nぜんぶ まいて いいのか！？'},
+    M&&{p:'vault',who:M.name,t:'……いっぺんには むり。\nすこしずつ 育てて、とりなおそう。'},
+    {p:'vault',who:K,t:'「タネ ヲ、オネガイ シマス」',rob:1},
+    {p:'village',who:'',t:'それから、いくつもの 季節が すぎた。'},
+    {p:'village',who:'',t:'村の はずれの 草はらは、\nいまでは 畑に なっている。'},
+    {p:'meal',who:'オババ',t:'長く 生きてきたけど、\nこんなに にぎやかな ごはんは はじめてだよ。'},
+    {p:'fin',who:'',t:''},
+  ].filter(Boolean);
+  let i=0,t0=performance.now(),pt0=t0,cur='';
+  const el=document.createElement('div');el.id='story';el.className='ending';
+  el.innerHTML='<canvas id="stCv" width="224" height="150"></canvas><div id="stBox"><b id="stWho"></b><p id="stTxt"></p></div><div id="stBtns"></div>';
+  document.body.appendChild(el);
+  const cv=el.querySelector('#stCv'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;
+  const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h));};
+  const E=(cx,cy,rx,ry,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(Math.round(cx),Math.round(cy),rx,ry,0,0,7);x.fill();};
+  const rm=G.reduce;
+  const jarC=['#e8d8a8','#c8a060','#8a5a3a','#f0e8d0','#6a8a3a','#d8b880','#3a2a1a','#e8c860'];
+  const mates=[D,M].filter(Boolean).map(v=>v.look),crowd=['pri','sin','poi','kar','war'];
+  const crops=['potato','tomato','cucumber','eggplant','pumpkin','radish'];
+  const food=crops.map(k=>{try{return produceSprite(k,'S',24);}catch(e){return null;}});
+  const draw=()=>{if(!document.body.contains(el))return;const now=performance.now(),t=(now-pt0)/1000,s=S[i]||S[S.length-1];
+    if(s.p==='vault'||s.p==='wall'){
+      const g=x.createLinearGradient(0,0,0,150);g.addColorStop(0,'#1a2430');g.addColorStop(1,'#34465a');x.fillStyle=g;x.fillRect(0,0,224,150);
+      if(s.p==='vault'){
+        // 天井の あかりが 順に ともる
+        for(let k=0;k<5;k++){const on=rm||t>k*.25;E(22+k*45,8,14,3,on?'rgba(200,230,255,.5)':'rgba(80,100,120,.4)');}
+        for(let r=0;r<4;r++){const sy=22+r*22;R(4,sy+16,216,2,'#6a7a8a');R(4,sy+18,216,1,'#2a3440');
+          for(let c=0;c<26;c++){const jx=8+c*8.2,cc=jarC[(c*7+r*3)%8];R(jx,sy+6,6,10,'rgba(200,230,255,.35)');R(jx+1,sy+10,4,6,cc);R(jx,sy+5,6,2,'#8a96a4');
+            if(!rm&&((c+r*5+Math.floor(t*2))%23)===0)R(jx+1,sy+7,1,1,'#ffffff');}}
+        R(0,112,224,38,'#2a3644');for(let X=0;X<224;X+=16)R(X,112,1,38,'#3a4858');
+        // 冷たい 白い いき
+        if(!rm)for(let n=0;n<8;n++){const a=(t*.3+n*.13)%1;x.globalAlpha=.25*(1-a);E(20+n*26+Math.sin(t+n)*6,112-a*20,8,3,'#e8f4ff');}x.globalAlpha=1;
+        const hero=sprite({eye:i>=7?'happy':undefined},'front');x.drawImage(hero,104-hero.width/2,140-hero.height);
+        mates.forEach((lk,j)=>{const sp=wombatSprite(lk,'front',{bob:rm?0:Math.floor(t*2+j)%2});x.drawImage(sp,Math.round((j?150:58)-sp.width/2),138-sp.height);});
+        if(s.rob||i>=2){const rb=robotSprite('keeper');x.drawImage(rb,Math.round(188-rb.width/2),140-rb.height);}
+      }else{
+        // かべの 字：1行ずつ 光って うかぶ
+        R(0,0,224,150,'#3a4654');for(let y=0;y<150;y+=12)for(let X=(y/12%2)*14;X<224;X+=28)R(X,y,27,11,'#46525e');
+        const n=s.ln||0;for(let l=0;l<3;l++){const vis=l<n-1?1:l===n-1?Math.min(1,rm?1:t/1.2):0;x.globalAlpha=vis;
+          // きざまれた 字（読めない 古い 字の かたち）
+          for(let c=0;c<16;c++){const gx=34+c*10,gy=36+l*28,q=(c*37+l*11)%16;R(gx,gy+(q&1?0:3),7,1,'#e8f0c8');R(gx+(q&2?1:5),gy,1,8,'#e8f0c8');if(q&4)R(gx+1,gy+6,6,1,'#e8f0c8');if(q&8)R(gx+3,gy+2,1,4,'#e8f0c8');}
+          x.globalAlpha=1;
+          if(l===n-1&&vis<1){x.globalAlpha=(1-vis)*.6;R(28,36+l*28,170,10,'#fff8c0');x.globalAlpha=1;}}
+        if(n===3){x.globalAlpha=rm?.4:.25+.15*Math.sin(t*3);const gg=x.createRadialGradient(112,96,4,112,96,60);gg.addColorStop(0,'#fff8c0');gg.addColorStop(1,'rgba(255,248,192,0)');x.fillStyle=gg;x.fillRect(0,0,224,150);x.globalAlpha=1;
+          // 芽の しるし
+          R(111,104,2,10,'#5aa83a');E(107,104,4,2.4,'#6ac04a');E(117,103,4,2.4,'#6ac04a');}
+      }
+    }else if(s.p==='village'){
+      const n=6,st={plots:crops.slice(0,n).map(k=>({crop:k,age:6+Math.min(6,t*2)})),mates:[],door:1};
+      const L=drawTitleBack(x,224,150,t,st);
+      // まわりにも 畑が ひろがっている
+      for(const [px,py] of [[8,L.fy+2],[176,L.fy+2],[4,L.fy+34],[184,L.fy+34]]){R(px,py,36,16,'#6a4a2a');R(px,py,36,2,'#8a6a42');for(let c=0;c<3;c++)for(let l=0;l<3;l++)E(px+6+c*12+(l-1)*2,py+8-l%2*2,3,2,l%2?'#5aa83a':'#468e2e');}
+      crowd.forEach((lk,j)=>{const sp=wombatSprite(lk,'side',{bob:rm?0:Math.floor(t*3+j)%2});const wx=rm?30+j*40:((t*14+j*52)%260)-20;x.save();if(j%2){x.translate(224,0);x.scale(-1,1);}x.drawImage(sp,Math.round((j%2?224-wx:wx)-sp.width/2),146-sp.height);x.restore();});
+    }else if(s.p==='meal'||s.p==='fin'){
+      const g=x.createLinearGradient(0,0,0,80);g.addColorStop(0,'#f0a070');g.addColorStop(1,'#ffd8a0');x.fillStyle=g;x.fillRect(0,0,224,80);E(170,70,16,16,'#fff0c0');
+      R(0,74,224,76,'#7cb256');for(let k=0;k<50;k++)R((k*53)%224,78+(k*29)%70,1,1,'#94c86a');
+      // 長い 机と 料理
+      R(24,102,176,6,'#a8865a');R(24,102,176,2,'#c8a878');R(30,108,4,20,'#7a5a3a');R(190,108,4,20,'#7a5a3a');
+      food.forEach((sp,j)=>{E(40+j*29,101,11,3,'#f4f0e8');if(sp)x.drawImage(sp,0,0,24,24,Math.round(30+j*29),82,20,20);
+        if(!rm){x.globalAlpha=.4;for(let k=0;k<2;k++)R(38+j*29+k*4,78-((t*8+j*3+k*5)%10),1,3,'#ffffff');x.globalAlpha=1;}});
+      const ob=obabaSprite({eye:'happy'});x.drawImage(ob,Math.round(112-ob.width/2),100-ob.height);
+      const hero=sprite({eye:'happy',bob:rm?0:Math.floor(t*2)%2},'front');x.drawImage(hero,Math.round(72-hero.width/2),100-hero.height);
+      mates.concat(crowd.slice(0,3)).forEach((lk,j)=>{const sp=wombatSprite(lk,'front',{bob:rm?0:Math.floor(t*2+j)%2,eye:j%2?'happy':undefined});const xs=[150,38,186,16,206][j];x.drawImage(sp,Math.round(xs-sp.width/2),(j<1?100:146)-sp.height);});
+      if(s.p==='fin'){x.globalAlpha=Math.min(.55,rm?.55:t*.4);R(0,0,224,150,'#1a1020');x.globalAlpha=Math.min(1,rm?1:t*.6);
+        x.font='bold 22px sans-serif';x.textAlign='center';x.lineWidth=4;x.strokeStyle='#5a3a1a';x.strokeText('おしまい',112,62);x.fillStyle='#fff6d0';x.fillText('おしまい',112,62);
+        x.font='bold 8px sans-serif';x.fillStyle='#fff';x.fillText('ウォンバット☆レガシーRPG 3',112,78);x.textAlign='left';x.globalAlpha=1;}
+    }
+    requestAnimationFrame(draw);};
+  requestAnimationFrame(draw);
+  const btns=el.querySelector('#stBtns');
+  const btn=(label,fn,cls)=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=()=>{sfx('tap');fn(b);};btns.appendChild(b);return b;};
+  const show=()=>{const s=S[i];el.querySelector('#stWho').textContent=s.who;el.querySelector('#stTxt').textContent=s.t;btns.innerHTML='';
+    el.querySelector('#stBox').style.visibility=s.t?'':'hidden';
+    if(s.p!==cur){cur=s.p;pt0=performance.now();}else if(s.ln)pt0=performance.now();
+    if(s.ln===3)sfx('fanfare');
+    if(s.p==='fin'){btn('畑を つづける',b=>{b.disabled=true;el.remove();try{playMusic('farm');}catch(e){}refresh();res();},'go');return;}
+    btn('つぎへ',()=>{i++;show();},'go');};
+  show();
+});}
