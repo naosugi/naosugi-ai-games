@@ -569,7 +569,8 @@ function endDay(){
   G.today={exp:0,groups:[]};
   for(const k in CROPS){G.demand[k]=Math.min(1,dem(k)+DEM_REC);G.app[k]=Math.min(1,app(k)+APP_REC);}
   // 次の日
-  G.day++;G.wx=G.fc;G.temp=G.ftemp??rollTemp(G.day,G.wx);G.fc=pickWx();G.ftemp=rollTemp(G.day+1,G.fc);
+  G.day++;G.wx=G.fc;G.temp=G.ftemp??rollTemp(G.day,G.wx);if(G.fc3&&G.fc2!=null){G.fc=G.fc2;G.ftemp=G.ftemp2;}else{G.fc=pickWx();G.ftemp=rollTemp(G.day+1,G.fc);}
+  if(G.fc3){G.fc2=pickWx();G.ftemp2=rollTemp(G.day+2,G.fc2);} // 観測所の 予報：あさって まで
   // 霜：寒い 日に おりやすい
   // 霜は 前の 日の 朝に「兆し」として 知らせる（happen.js）。覆いを かけて いれば おりても 守れる
   G.frostToday=false;signNight(ev);
@@ -1049,7 +1050,7 @@ function refresh(){
   {const n=basketTotal();$('hBasket').textContent=n?n:'';}$('fWal').innerHTML='<span class="gd">💰 '+G.gold+'</span><small>⭐Lv'+G.party[0].lv+'</small>';
   const acts=$('acts');acts.innerHTML='';
   // 兆しへの ひと手間（どの 畑を えらんでいても いちばん 上に。IMPROVE.md 13章）
-  {const sg=signToday();if(sg&&!sg.done&&G.hero.cond!=='hurt'&&!G.hero.out){const b=document.createElement('button');b.className='go wide';b.textContent=SIGNS[sg.k].a;b.disabled=busy()||!!night;b.onclick=signAct;acts.appendChild(b);}}
+  {const sg=signToday();if(sg&&!sg.done&&G.hero.cond!=='hurt'&&!G.hero.out){const b=document.createElement('button');b.className='go wide';b.textContent=signLabel(SIGNS[sg.k]);b.disabled=busy()||!!night;b.onclick=signAct;acts.appendChild(b);}}
   if(sel<0){
     $('iName').textContent='畑';$('iStage').textContent='畑を タップして、ようすを 見よう。';$('iChips').innerHTML='';iconCanvas($('icon'),null);
   }else if(sel>=plotN()){
@@ -1194,7 +1195,8 @@ function morning(ev){
     '<p>「'+RUINS[PR.ruin].n+'へ 行きたいけど、草弁当を 買う ウォンが たりないんだ。」</p><small>草弁当は 1こ '+BENTO.price+'ウォン。作物を 売ると ウォンに なる</small>':
     '<p>「'+RUINS[PR.ruin].n+'へ 行っても いい？'+(PR.seed?' '+PR.seed+'の 種が あるんだって。':'')+'」</p>'+
     '<small>'+PR.ids.map(id=>vilOf(id).name).join('・')+'で 行く。草弁当 '+PR.bento+'こ（'+PR.bento*BENTO.price+'ウォン・'+PR.days+'日ぶん）</small>'+warnHtml(prepWarn(PR.ids.map(vilOf)))+'<span class="pb"><button data-pn>また こんど</button><button data-pg class="go">行って もらう</button></span>')+'</div></div>';
-  {const sg=signToday();if(sg){const S=SIGNS[sg.k];h+='<div class="sign"><i>'+S.i+'</i><div><b>'+S.t()+'</b>'+once('sign','<small>畑に いれば「'+S.a+'」で 防げる。遺跡へ 行くと 防げない。</small>')+'</div></div>';}}
+  h+=fc2Line();
+  {const sg=signToday();if(sg){const S=SIGNS[sg.k];h+='<div class="sign"><i>'+S.i+'</i><div><b>'+S.t()+'</b>'+once('sign','<small>畑に いれば「'+signLabel(S)+'」で 防げる。遺跡へ 行くと 防げない。</small>')+'</div></div>';}}
   h+=evs.length?'<div class="evl">'+evs.map(([e,i,c])=>'<div class="ev '+c+'"><i>'+i+'</i><span>'+e+'</span></div>').join('')+'</div>':'<p>畑は しずかな 夜だった。</p>';
   if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡に 出かけた 日や、けがで 休んだ 日は 見回れない。</p>');
   // 帰って きた 仲間の 話は、村へ 行かなくても ここから 聞ける

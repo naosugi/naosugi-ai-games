@@ -79,7 +79,7 @@ GLOBAL1 = [('v2/core.js', core_src()), ('v2/render.js', read('v2/render.js')),
 V2 = ("const V2=(()=>{\n'use strict';\n" + f"// ---- v2/game.js ----\n{v2src('game.js')}\n// ---- v2/ui.js ----\n{v2src('ui.js')}\n"
       + f"// ---- src/patch2.js ----\n{read('src/patch2.js')}\n"
       + "return {" + ','.join(EXPORTS) + "};\n})();\n")
-FILES3 = ['src/farm.js', 'src/happen.js', 'src/produce.js', 'src/harvest.js', 'src/dungeon.js', 'src/ruin.js', 'src/legacy.js', 'src/expedition.js', 'src/village.js', 'src/quest.js',
+FILES3 = ['src/farm.js', 'src/happen.js', 'src/produce.js', 'src/harvest.js', 'src/dungeon.js', 'src/ruin.js', 'src/legacy.js', 'src/expedition.js', 'src/village.js', 'src/quest.js', 'src/ura.js',
           'src/story.js', 'src/title.js', 'src/main.js']
 js = '\n'.join(f'// ---- {n} ----\n{s}' for n, s in GLOBAL1) + '\n' + V2 + '\n' + \
      '\n'.join(f'// ---- {n} ----\n{read(n)}' for n in FILES3 if os.path.exists(os.path.join(D, n)))

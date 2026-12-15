@@ -206,7 +206,7 @@ function invite(){
 function exProposal(){
   if(!G.exOK||(G.exps||[]).some(e=>!e.end)||G.flags.propDecl===G.day-1||G.flags.propDecl===G.day)return null;
   const free=(G.vil||[]).filter(v=>!v.away&&v.cond==='ok').sort((a,b)=>b.lv-a.lv);if(free.length<2)return null;
-  const cand=Object.keys(RUINS).filter(id=>ruinOpen(id)&&!(G.ruins&&G.ruins[id])&&!RUINS[id].home&&!(RUINS[id].gate&&!G.vaultOpen));if(!cand.length)return null;
+  const cand=Object.keys(RUINS).filter(id=>ruinOpen(id)&&!(G.ruins&&G.ruins[id])&&!RUINS[id].home&&!(RUINS[id].gate&&!G.vaultOpen)&&!(RUINS[id].share&&!shared(id)));if(!cand.length)return null;
   const want=id=>ruinSeeds(id).filter(x=>!x.hid&&!(G.seeds&&G.seeds[x.k]));
   cand.sort((a,b)=>(RUINS[a].star||1)-(RUINS[b].star||1)||want(b).length-want(a).length);
   const id=cand[0],w=want(id)[0];

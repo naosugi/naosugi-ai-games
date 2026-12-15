@@ -63,7 +63,7 @@ function robotSprite(kind,off){
     if(kind==='keeper'){R(18,18,20,26,'#7a8478');R(18,18,20,3,'#a8b4a6');R(18,41,20,3,'#4a524a');R(21,8,14,10,'#7a8478');R(21,8,14,2,'#a8b4a6');R(23,11,10,4,'#111');R(25,12,2,2,off?'#2a2e30':'#9ae8ff');R(29,12,2,2,off?'#2a2e30':'#9ae8ff');
       R(12,22,6,14,'#4a524a');R(38,22,6,14,'#4a524a');R(10,34,6,4,'#7a8478');R(40,34,6,4,'#7a8478');R(22,26,12,8,'#5a6a5a');for(let i=0;i<3;i++)R(24+i*4,28,2,4,'#c8a060');
       R(20,44,6,8,'#4a524a');R(30,44,6,8,'#4a524a');R(27,4,2,4,'#4a524a');R(26,2,4,2,'#ffd060');for(let i=0;i<6;i++)R(16+i*5,46,1,1,'#3a6a2a');return c;}
-    const C={vault:['#5a6474','#8a98aa','#2e3644','#ff5a4a'],clean:['#8a8a7a','#b8b8a8','#4a4a40','#9aff6a'],guard:['#6a7c90','#9ab0c4','#3a4858','#6af0ff'],pump:['#4a7a7a','#7ab0a8','#284848','#ffd060'],farm:['#5a7a48','#8ab070','#2e4a26','#ffb040']}[kind]||['#777','#aaa','#444','#f44'];
+    const C={wind:['#c8ccc0','#eef0e4','#6a7a8a','#5ac8ff'],carry:['#c89a40','#e8c060','#6a5020','#ff8a2a'],gate:['#5a6a5a','#8a9a8a','#2a3a2a','#5ad8ff'],freeze:['#a8c8d8','#e0f0f8','#4a6a7a','#8af0ff'],volt:['#e8c83a','#fff08a','#5a4a1a','#ffffff'],vault:['#5a6474','#8a98aa','#2e3644','#ff5a4a'],clean:['#8a8a7a','#b8b8a8','#4a4a40','#9aff6a'],guard:['#6a7c90','#9ab0c4','#3a4858','#6af0ff'],pump:['#4a7a7a','#7ab0a8','#284848','#ffd060'],farm:['#5a7a48','#8ab070','#2e4a26','#ffb040']}[kind]||['#777','#aaa','#444','#f44'];
     const [m,l,d]=C,eye=off?'#2a2e30':C[3];
     if(kind==='pump'){R(14,22,28,26,m);R(14,22,28,3,l);R(14,45,28,3,d);R(10,30,6,10,d);R(40,30,6,10,d);R(20,12,16,10,m);R(20,12,16,2,l);R(24,15,8,4,'#111');R(26,16,4,2,eye);
       for(let i=0;i<4;i++)R(18+i*6,34,3,8,d);R(42,8,4,16,d);R(44,6,6,3,d);R(12,48,32,4,'#222');}
@@ -76,6 +76,12 @@ function robotSprite(kind,off){
     else{R(10,14,36,32,m);R(10,14,36,4,l);R(10,42,36,4,d);R(14,20,28,8,'#111');R(18,22,6,4,eye);R(32,22,6,4,eye);
       R(4,20,6,18,d);R(46,20,6,18,d);R(2,36,10,6,m);R(44,36,10,6,m);R(16,32,24,8,d);for(let i=0;i<5;i++)R(18+i*5,34,3,4,l);
       R(14,46,10,8,d);R(32,46,10,8,d);for(let i=0;i<8;i++){R(10+i*5,13,1,1,'#e8f4ff');}
+      // 2章・裏の ボスは 形で 見分けが つく ように（同じ 体に 目じるしを 足す）
+      if(kind==='wind'){R(27,0,2,14,d);for(const [a,b] of [[18,2],[30,2],[22,6],[30,6]])R(a,b,8,2,l);R(26,0,4,2,C[3]);R(26,10,4,4,d);}
+      if(kind==='carry'){R(12,2,32,12,'#a8783a');R(12,2,32,2,'#c89a5a');R(27,2,2,12,'#7a5020');R(12,7,32,1,'#7a5020');R(2,46,52,4,'#444');for(let i=0;i<6;i++)R(4+i*9,50,6,6,'#222');}
+      if(kind==='gate'){for(let i=0;i<5;i++)R(12+i*7,14,2,32,d);R(10,28,36,3,d);R(0,8,10,40,'#4a5a4a');R(46,8,10,40,'#4a5a4a');for(let i=0;i<4;i++){R(2,12+i*10,6,1,C[3]);R(48,16+i*10,6,1,C[3]);}}
+      if(kind==='freeze'){for(const [a,b] of [[6,8],[46,10],[4,44],[48,42],[27,2]]){R(a,b+2,5,1,'#ffffff');R(a+2,b,1,5,'#ffffff');}R(10,10,36,3,'#ffffff');R(12,13,2,3,'#e0f4ff');R(30,13,2,4,'#e0f4ff');R(40,13,2,2,'#e0f4ff');}
+      if(kind==='volt'){R(15,4,4,10,d);R(37,4,4,10,d);R(14,2,6,3,C[3]);R(36,2,6,3,C[3]);if(!off){R(20,0,3,4,'#fff08a');R(23,3,3,3,'#fff08a');R(26,5,3,4,'#fff08a');R(30,3,3,3,'#fff08a');R(33,0,3,4,'#fff08a');}}
       if(kind==='vault'){R(8,6,7,7,d);R(9,7,5,5,off?'#4a2a2a':'#ff5a4a');R(41,6,7,7,d);R(42,7,5,5,off?'#4a2a2a':'#ff5a4a');R(18,6,20,6,d);R(20,7,16,2,'#c8d0d8');}}
     return c;});
 }
@@ -90,9 +96,10 @@ function departMenu(){
   h+=warnHtml(prepWarn(G.party));
   // 留守番（IMPROVE.md 15章 W1）：おじいちゃんたちに ウォンで たのむと、兆しを 防いで 水やりも して くれる
   {const sg=signToday(),need=sg&&!sg.done;h+='<label class="keep'+(need?' need':'')+'"><input type="checkbox" data-kp'+(G.gold<KEEP_COST?' disabled':need?' checked':'')+'><span><b>🏠 おじいちゃんたちに 留守番を たのむ（'+KEEP_COST+'ウォン）</b><small>'+(need?'きょうは 兆しが 出ている。':'')+'兆しを 防いで、水やりも して くれる'+(G.gold<KEEP_COST?'（ウォンが たりない）':'')+'</small></span></label>';}
-  for(const id in RUINS){if(!ruinOpen(id))continue;if(RUINS[id].gate&&!G.vaultOpen){h+=gateCard(id);continue;}const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
+  const order=Object.keys(RUINS).sort((a,b)=>(!!(G.ruins&&G.ruins[a]))-(!!(G.ruins&&G.ruins[b])));
+  for(const id of order){if(!ruinOpen(id))continue;if(RUINS[id].gate&&!G.vaultOpen){h+=gateCard(id);continue;}if(RUINS[id].share&&!shared(id)){h+=shareCard(id);continue;}const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
     const dis=R.days>1&&!G.ask?' disabled':'';
-    h+='<div class="fc'+(done?' on':'')+'"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">止めた</em>':'')+'</div>'+ruinSeedsLine(id)+'<small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
+    h+='<div class="fc'+(done?' on':'')+'"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">止めた</em>':'')+'</div>'+ruinSeedsLine(id)+(R.tip?'<small class="rtip">💡 '+R.tip+'</small>':'')+'<small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
       '<div class="lb">'+(sc&&!done?'<button data-dr="'+id+'"'+dis+'>🚪 とびらへ 直行</button>':'')+(sh!=null&&sh<=deep&&!sc?'<button data-sh="'+id+'"'+dis+'>🔑 '+(sh+1)+'階から</button>':'')+'<button data-go="'+id+'"'+dis+(sc&&!done||sh!=null&&sh<=deep&&!sc?'':' class="go"')+'>▶ 1階から</button></div><button class="qt" data-kn="'+id+'" style="min-height:34px;font-size:13px;margin-top:4px">📖 わかっている こと</button></div>';}
   h+='<div class="row"><button data-n>やめる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;
@@ -103,6 +110,7 @@ function departMenu(){
   m.bg.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{kp();m.close();startRuin(b.dataset.sh,'short');});
   m.bg.querySelectorAll('[data-kn]').forEach(b=>b.onclick=()=>{m.close();const k=modal(ruinKnown(b.dataset.kn)+'<div class="row"><button data-n>もどる</button></div>');k.q('[data-n]').onclick=()=>{k.close();departMenu();};});
   m.bg.querySelectorAll('[data-gate]').forEach(b=>b.onclick=()=>{m.close();vaultGate();});
+  m.bg.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>{m.close();shareScene(b.dataset.share);});
 }
 
 // ---- 戦闘：2の 戦闘を そのまま 使う（終わったら ここへ もどる）----
