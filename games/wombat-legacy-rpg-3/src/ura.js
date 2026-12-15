@@ -191,15 +191,15 @@ function uraScene(S,o){o=o||{};return new Promise(res=>{
       if(s.p==='u2'){for(const [a,b,w] of [[0,60,90],[60,44,110],[150,54,80]]){x.fillStyle='#b8c8d8';x.beginPath();x.moveTo(a,80);x.lineTo(a+w/2,b);x.lineTo(a+w,80);x.fill();x.fillStyle='#ffffff';x.beginPath();x.moveTo(a+w/2-10,b+8);x.lineTo(a+w/2,b);x.lineTo(a+w/2+10,b+8);x.fill();}}
       if(s.p==='u1'){E(180,30,12,12,'#fff0c0');}
       R(0,78,224,72,c[2]);for(let k=0;k<40;k++)R((k*53)%224,82+(k*29)%66,1,1,c[3]);
-      if(s.p==='u3'){R(0,96,224,10,'#5aa8d8');if(!rm)for(let k=0;k<8;k++)R(((k*31+t*20)%240)-10,99+(k%3)*2,6,1,'#c8e8ff');
+      if(s.p==='u3'){R(0,84,224,8,'#5aa8d8');if(!rm)for(let k=0;k<8;k++)R(((k*31+t*20)%240)-10,86+(k%3)*2,6,1,'#c8e8ff');
         const a=rm?0:t*1.5;R(186,70,4,30,'#7a5a3a');for(let k=0;k<4;k++){const an=a+k*Math.PI/2;R(188+Math.cos(an)*12-2,84+Math.sin(an)*12-2,4,4,'#a8885a');}}
-      if(s.p==='u1'&&!rm){R(0,92,224,4,'#7ab0d8');for(let k=0;k<6;k++)R(((k*41+t*30)%240)-10,93,5,1,'#d8f0ff');}
+      if(s.p==='u1'&&g2>.3){R(0,86,224,4,'#7ab0d8');if(!rm)for(let k=0;k<6;k++)R(((k*41+t*30)%240)-10,87,5,1,'#d8f0ff');}
       // 畑：育って いく
       const gt=s.g??1,g2=gt<1?gt:(rm?1:Math.min(1,t/2.5)),sp=(()=>{try{return produceSprite(CROP[s.p],'S',24);}catch(e){return null;}})();
-      if(gt>=0)for(let r=0;r<2;r++)for(let k=0;k<4;k++){const px=14+k*40,py=112+r*18;R(px,py,30,10,s.p==='u2'?'#8a7a6a':'#6a4a2a');R(px,py,30,2,'#8a6a42');
+      if(gt>=0)for(let r=0;r<2;r++)for(let k=0;k<4;k++){const px=14+k*40,py=100+r*16;R(px,py,30,10,s.p==='u2'?'#8a7a6a':'#6a4a2a');R(px,py,30,2,'#8a6a42');
         const h=Math.round(8*g2);if(h>0)for(let j=0;j<3;j++){R(px+5+j*10,py-h+2,1,h,'#3a8a2a');E(px+5+j*10,py-h+2,3,2,'#5ab83a');}
         if(g2>.8&&sp&&(r+k)%2===0)x.drawImage(sp,0,0,24,24,px+8,py-14,14,14);}
-      const sp2=wombatSprite(LOOK[s.p],'front',{bob:rm?0:Math.floor(t*2)%2,eye:'happy'});x.drawImage(sp2,Math.round(196-sp2.width/2),146-sp2.height);
+      const sp2=wombatSprite(LOOK[s.p],'front',{bob:rm?0:Math.floor(t*2)%2,eye:'happy'});x.drawImage(sp2,Math.round(196-sp2.width/2),134-sp2.height);
     }else{
       const g=x.createLinearGradient(0,0,0,80);g.addColorStop(0,'#f0a070');g.addColorStop(1,'#ffd8a0');x.fillStyle=g;x.fillRect(0,0,224,80);
       R(0,74,224,76,'#7cb256');R(24,102,176,6,'#a8865a');R(24,102,176,2,'#c8a878');R(30,108,4,20,'#7a5a3a');R(190,108,4,20,'#7a5a3a');
