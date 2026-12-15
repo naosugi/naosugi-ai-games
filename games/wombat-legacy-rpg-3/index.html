@@ -4707,6 +4707,8 @@ function dateLabel(d){return (Math.floor((d-1)/YEAR)+1)+'年目 '+SEASONS[Math.f
 //  negi  ネギの 混植：ウリ科の 株元に ネギ。つる割病を おさえる
 const CURE={solar:{n:'太陽熱消毒',f:(fam,kind)=>fam==='ナス科'?.8:.2,days:4},mari:{n:'マリーゴールド',f:(fam,kind)=>kind==='nema'?.2:1,days:10}};
 const GRAFT=['tomato','eggplant','cucumber','melon'];
+// つぎ木は 自分で つくる（店では 売って いない）。キュウリ・スイカの 台木は カボチャ、トマト・ナスは 温室で 見つけた 台木用の 種
+const canGraft=k=>KN('graft')&&GRAFT.includes(k)&&(CROPS[k].fam!=='ウリ科'||!!(G.seeds&&G.seeds.pumpkin));
 const cureMul=(p,fam,since)=>{let m=1;const kind=(DISEASE[fam]||{}).kind;for(const c of p.cures||[])if(c.d>since)m*=CURE[c.k].f(fam,kind);return m;};
 function rotRisk(p,key){
   const Y=ROT[key],fam=CROPS[key].fam;
@@ -4743,7 +4745,7 @@ function resetPlot(p,keep){for(const k of Object.keys(p))delete p[k];Object.assi
 function plant(p,key,silent,graft){
   const fert=p.fert,last=p.last,weeds=p.weeds,m=p.m,hist=(p.hist||[]).slice(),fac=p.fac||{},cures=(p.cures||[]).slice(-4);
   let rr=rotRisk(p,key).risk;
-  if(graft&&G.tools&&G.tools.graft>0){G.tools.graft--;rr*=.15;}else graft=false;
+  if(graft&&canGraft(key)){rr*=.15;}else graft=false;
   resetPlot(p);
   p.crop=key;p.fert=0;p.last=last;p.weeds=weeds;p.m=m;p.rr=rr;p.dz=null;p.fac=fac;p.cures=cures;if(graft)p.graft=1;
   hist.push({c:key,f:CROPS[key].fam,d:G?G.day:1});p.hist=hist.slice(-8);
@@ -4860,7 +4862,7 @@ function actions(p){
     if(KN('fert')&&G.compost>0&&p.fert<2)A.push({k:'fert',n:'🍂 土づくり'});
     const dirty=(p.hist||[]).some(h=>ROT[h.c]&&G.day-h.d<ROT[h.c]*YEAR);
     if(KN('solar')&&season()===1)A.push({k:'solar',n:'☀ 太陽熱消毒',sub:!dirty,hint:dirty&&(G.mat||0)>0});
-    if(KN('mari')&&(season()===0||season()===1)&&G.tools&&G.tools.mari>0)A.push({k:'mari',n:'🌼 マリーゴールド',sub:!(p.hist||[]).some(h=>(DISEASE[h.f]||{}).kind==='nema'&&G.day-h.d<ROT[h.c]*YEAR)});
+    if(KN('mari')&&(season()===0||season()===1))A.push({k:'mari',n:'🌼 マリーゴールド',sub:!(p.hist||[]).some(h=>(DISEASE[h.f]||{}).kind==='nema'&&G.day-h.d<ROT[h.c]*YEAR)});
   }else if(p.dead){
     A.push({k:'pull',n:'🧤 抜く'});
   }else{
@@ -4897,7 +4899,7 @@ function actions(p){
   if(facOf(p).house){const hot=G.temp+6>=30,cold=G.temp+1<12;A.push({k:'vent',n:facOf(p).open?'🪟 窓を しめる':'🪟 窓を あける',hint:(!facOf(p).open&&hot)||(facOf(p).open&&cold)});}
   if(KN('fac')||G.well)A.push({k:'facmenu',n:'🛠 設備',sub:true});
   if(p.crop&&!p.dead)A.push({k:'pull',n:'抜く',sub:true});
-  if(p.crop&&!p.dead&&KN('negi')&&CROPS[p.crop].fam==='ウリ科'&&!p.negi&&p.age<4&&G.tools&&G.tools.negi>0)A.push({k:'negi',n:'🌿 ネギを 混植',hint:p.rr>.15});
+  if(p.crop&&!p.dead&&KN('negi')&&CROPS[p.crop].fam==='ウリ科'&&!p.negi&&p.age<4)A.push({k:'negi',n:'🌿 ネギを 混植',hint:p.rr>.15});
   // 種とり（IMPROVE.md 17章 F1）：とりどきの 株を 種用に のこし、熟して かれるまで 待って 種を とる
   if(p.crop&&!p.dead&&KN('seed')&&SEEDABLE[p.crop]!=null){
     if(p.seedFrom!=null){for(let j=A.length-1;j>=0;j--)if(A[j].k==='pick'||A[j].k==='dig')A.splice(j,1);
@@ -4931,8 +4933,8 @@ function doAction(i,k){
     case 'bug':p.aphid=false;msg='アブラムシを 手で とった。';fx.bits(i,'#c8f080');sfx('pick');break;
     case 'covwait':msg=stageText(p);break;
     case 'solar':if(!(G.mat>0)){msg='透明な ビニールが ない（ざいりょう 1 いる）。';break;}G.mat--;p.cover={k:'solar',d0:G.day};p.weeds=0;msg='水を まいて、透明な ビニールで ぴったり おおった。夏の 日ざしで 土の 中を 熱くする。';fx.bits(i,'#c8e8ff');sfx('dig');break;
-    case 'mari':G.tools.mari--;p.cover={k:'mari',d0:G.day};msg='マリーゴールドの 種を まいた。育てて、花ごと 土に すきこむ。';fx.bits(i,'#f0a020');sfx('plant');break;
-    case 'negi':G.tools.negi--;p.negi=1;p.rr*=.4;msg='株元に ネギを いっしょに 植えた。ネギの 根の まわりの 小さな 生き物が、つる割病を おさえる。';fx.bits(i,'#6ac04a');sfx('plant');break;
+    case 'mari':p.cover={k:'mari',d0:G.day};msg='マリーゴールドの 種を まいた。育てて、花ごと 土に すきこむ。';fx.bits(i,'#f0a020');sfx('plant');break;
+    case 'negi':p.negi=1;p.rr*=.4;msg='株元に ネギを いっしょに 植えた。ネギの 根の まわりの 小さな 生き物が、つる割病を おさえる。';fx.bits(i,'#6ac04a');sfx('plant');break;
     case 'fert':G.compost--;p.fert++;msg='たい肥を まぜて 土づくり。次の 作物が よく 育ちそう。';fx.bits(i,'#3a2a1a');sfx('dig');break;
     case 'thin':p.thinned=true;msg='元気な 芽を 2本 のこして、ほかを 抜いた。';fx.bits(i,'#7ac04a');sfx('pick');break;
     case 'earth':p.earthed=true;msg='根もとに 土を 寄せた。芋に 日が あたらなくなる。';fx.bits(i,'#7a5232');sfx('dig');break;
@@ -5690,7 +5692,7 @@ function seedMenu(i){
     h+='<div class="seed sd'+(win?' win':'')+'"><canvas width="20" height="20" data-ic="'+k+'"></canvas><span>'+c.name+'（'+c.how+'）'+(win?'<em class="tag">いまが 植えどき</em>':'')+
       (calKnown(k)?calStrip(k)+'<span class="d '+(pr.ok?'pok':'png')+'">'+pr.t+'</span>':'<span class="d png">📅 植えどき：？（暦が まだ ない）</span>')+rotNote(p,k,true)+
       (k==='satsuma'&&p.fert>0?'<span class="w">たい肥が 入った 畑。つるぼけ するかも。<u data-tip="tsuruboke">つるぼけって？</u></span>':'')+
-      '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button>'+(KN('graft')&&GRAFT.includes(k)&&G.tools&&G.tools.graft>0&&rotRisk(p,k).risk>0?'<button class="go" data-kg="'+k+'">つぎ木なえで（'+G.tools.graft+'）</button>':'')+'<button class="go" data-k="'+k+'">植える</button></span></span></div>';}
+      '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button>'+(canGraft(k)&&rotRisk(p,k).risk>0?'<button class="go" data-kg="'+k+'">つぎ木して 植える</button>':'')+'<button class="go" data-k="'+k+'">植える</button></span></span></div>';}
   // まだ ない 種は、地図で わかった 遺跡の 名前を そえる（畑の 中に「ほしい」を 置く。IMPROVE.md 14章 M5）
   if(lack.length){const w=lack.map(k=>[k,seedWhere(k)]),kn=w.filter(x=>x[1]),un=w.filter(x=>!x[1]);
     h+='<div class="lack"><b>まだ 種が ない</b>'+kn.map(([k,r])=>'<span><canvas width="20" height="20" data-ic="'+k+'"></canvas>'+CROPS[k].name+'<small>🗺 '+r+'</small></span>').join('')+
@@ -6601,29 +6603,36 @@ const RUINS={
     boss:{n:'そうじロボット',kind:'clean',f:2,size:'mid',weak:['thunder'],exHp:.8,exAtk:1.4, // 遠征の とき（村人だけ）。2匹が Lv4 で 2〜3割、ジャガイモを みんなで 食べた Lv5 で 8割、Lv6 で 9割 勝つ。約7ターン（見返しが 長く ならない ように）
       moves:[{n:'ほこりを まきあげる',k:'all',pow:.45,w:2},{n:'ブラシで こする',k:'atk',pow:1,w:3}],
       hello:'「…ソウジ ノ ジカン デス。ゴミ ヲ トリノゾキマス」',
-      bye:'そうじロボットは 止まった。うしろの かべに、古い 地図が はってある。\n3つの 遺跡の 場所と、しまってある 種の 一覧だ。'},
-    reward:{info:['r1','w1','r2'],expedition:1}},
+      bye:'そうじロボットは 止まった。うしろの かべに、古い 地図が はってある。\n村はずれの 物置と 3つの 遺跡の 場所、しまってある 種の 一覧だ。'},
+    reward:{info:['s0','r1','w1','r2'],expedition:1}},
+  // 村はずれの 物置：地図の 遺跡へ 遠征を 出す 流れを、やさしく ためす 場所（2026-12-15）
+  s0:{bgm:'dungeon',n:'村はずれの 物置',star:1,ch:1,days:1,floors:[1,1],sz:[3,3],ts:5,col:['#5a4a3a','#8a7a5a','#b8a888'],
+    boss:{n:'草かりロボット',kind:'farm',f:2,size:'mid',weak:['fire'],exHp:.5,exAtk:.7, // 遠征（2匹）：Lv5 で 7割、Lv6 で 8割 ボスまで 勝つ（predictEx 40回）
+      moves:[{n:'草かりの 刃',k:'atk',pow:1,w:3},{n:'草くずを とばす',k:'all',pow:.4,w:2}],
+      hello:'「…クサ ヲ カリマス。クサ ヲ カリマス」',
+      bye:'草かりロボットは 止まった。たなの 上に、ネギと キュウリの 種ぶくろが のこっていた。'},
+    reward:{seeds:['cucumber']}},
   // star：むずかしさ（遺跡を 好きな 順に えらぶ ときの めやす）
-  r1:{bgm:'dungeon2',n:'たねの ほかんこ',star:1,ch:1,days:1,floors:[2,3,3],sz:[4,3],ts:5,col:['#4a5868','#7a8a98','#9ab0c0'],
+  r1:{bgm:'dungeon2',n:'たねの ほかんこ',star:2,ch:1,days:1,floors:[2,3,3],sz:[4,3],ts:5,col:['#4a5868','#7a8a98','#9ab0c0'],
     boss:{n:'ほかんこの 見はりロボット',kind:'guard',f:4,size:'mid',weak:['fire'],
       moves:[{n:'つめたい いき',k:'all',pow:.55,w:2},{n:'アームで なぐる',k:'atk',pow:1.2,w:3},{n:'とびらを しめる',k:'eguard',w:1}],
       hello:'「…シンニュウシャ ヲ カクニン。タネ ヲ マモレ。」',
       bye:'見はりロボットは 止まった。奥の とびらが ひらき、冷たい 空気の 中に 小さな ふくろが ならんでいる。\n『種を まもれ。いつか、だれかが 来るまで』 ― かべの 記録'},
-    reward:{seeds:['tomato','cucumber'],know:['stake']}},
-  w1:{bgm:'dungeon3',n:'ふるい 井戸',star:1,ch:1,days:1,floors:[2,3],sz:[4,3],ts:6,col:['#3a5a5a','#5a8a88','#8ac0c0'],
+    reward:{seeds:['tomato'],know:['stake']}},
+  w1:{bgm:'dungeon3',n:'ふるい 井戸',star:2,ch:1,days:1,floors:[2,3],sz:[4,3],ts:6,col:['#3a5a5a','#5a8a88','#8ac0c0'],
     boss:{n:'ポンプの ロボット',kind:'pump',f:5,size:'mid',weak:['thunder'],
       moves:[{n:'みずを ふきだす',k:'magic',pow:1,w:2},{n:'ぶつかる',k:'atk',w:3}],
       hello:'「スイイ ヲ ケイソク チュウ…」',
       bye:'ポンプが 止まると、井戸の そこで 水の 音が した。水路を つなげば 畑まで 水を 引けそうだ。'},
     reward:{well:1}},
-  r2:{bgm:'dungeon4',n:'こわれた 温室',star:2,ch:2,days:2,floors:[4,4,5,5,6,6,7],sz:[5,4],ts:7,col:['#3a5a3a','#6a9a5a','#c8e0b0'],
+  r2:{bgm:'dungeon4',n:'こわれた 温室',star:3,ch:2,days:2,floors:[4,4,5,5,6,6,7],sz:[5,4],ts:7,col:['#3a5a3a','#6a9a5a','#c8e0b0'],
     boss:{n:'温室の 農作業ロボット',kind:'farm',f:7,size:'mid',weak:['ice'],
       moves:[{n:'くさとり（よわった ものを ねらう）',k:'snipe',pow:1.3,w:3},{n:'せんていばさみ',k:'atk',pow:1.1,w:3},{n:'じゅふんドローンの むれ',k:'all',pow:.6,w:2},{n:'みずまき',k:'healAllE',w:1}],
       hello:'「サギョウ ヲ サイカイ シマス。ジャマナ 草 ヲ トリノゾキマス」',
       bye:'ロボットは 止まった。たなには、何年ぶんもの 栽培日誌が のこっていた。\n『春に まき、夏に とり、秋に 種を とる。それを くりかえせば、また 春が 来る』'},
     reward:{seeds:['eggplant']}},
   // 終章（IMPROVE.md 17章）：種の 保存庫の 本体。とびらは 自分で とった 種を 5しゅるい とどけると ひらく（gate）
-  v0:{bgm:'dungeon5',n:'種の 保存庫',star:2,ch:3,days:2,floors:[8,8,9,9],sz:[5,4],ts:8,col:['#3a4a5a','#6a7a8a','#c8d8e8'],gate:5,
+  v0:{bgm:'dungeon5',n:'種の 保存庫',star:3,ch:3,days:2,floors:[8,8,9,9],sz:[5,4],ts:8,col:['#3a4a5a','#6a7a8a','#c8d8e8'],gate:5,
     boss:{n:'記録庫の 防衛機械',kind:'vault',f:10,size:'mid',weak:['ice'],
       moves:[{n:'けいこくの サイレン',k:'all',pow:.55,w:2},{n:'アームで はさむ',k:'atk',pow:1.25,w:3},{n:'とびらを とざす',k:'eguard',w:1},{n:'冷やす 風',k:'magic',pow:.9,w:2}],
       hello:'「…キロクコ ヘノ シンニュウ ヲ ケンチ。ハイジョ シマス」',
@@ -7060,7 +7069,7 @@ function knowShow(k){return new Promise(res=>showTip(k,null,{fresh:true,done:res
 const KNOW={
   thin:{n:'芽かき',d:'芋の 芽を 2本に しぼる'},earth:{n:'土寄せ',d:'芋の 根もとに 土を 寄せる'},
   fert:{n:'たい肥づくり',d:'土に たい肥を まぜて 土を こやす'},fac:{n:'設備の つくり方',d:'マルチ・防虫ネット・ハウス・チューブ'},
-  seed:{n:'種とり',d:'実を 熟させて 種を とる'},solar:{n:'太陽熱消毒',d:'夏に ビニールで おおって 土を 熱くする'},mari:{n:'対抗植物',d:'マリーゴールドで センチュウを へらす'},graft:{n:'つぎ木なえ',d:'病気に 強い 台木に つぐ'},negi:{n:'ネギの 混植',d:'ウリの 株元に ネギ'},stake:{n:'支柱たて',d:'トマトや キュウリに 支柱を たてる'},prune:{n:'わき芽かき',d:'トマトの わき芽を とる'},
+  seed:{n:'種とり',d:'実を 熟させて 種を とる'},solar:{n:'太陽熱消毒',d:'夏に ビニールで おおって 土を 熱くする'},mari:{n:'対抗植物',d:'マリーゴールドで センチュウを へらす'},graft:{n:'つぎ木',d:'病気に 強い 台木に つぐ'},negi:{n:'ネギの 混植',d:'ウリの 株元に ネギ'},stake:{n:'支柱たて',d:'トマトや キュウリに 支柱を たてる'},prune:{n:'わき芽かき',d:'トマトの わき芽を とる'},
   poll:{n:'人の 手の 授粉',d:'カボチャや メロンの 花粉を つける'},runner:{n:'ランナー切り',d:'イチゴの ランナーを 切る'},
 };
 const LEGACY={
@@ -7072,6 +7081,12 @@ const LEGACY={
     {fl:1,k:'cal',v:['potato','radish'],n:'畑の 暦（芋・はつか）',t:'『芋と はつかを、いつ まいて いつ とるか』'},
     // 経験値が よく 入って 日もちする 作物を 早めに（2026-12-15 自動プレイで 最初の 40日 ほとんど 強く ならなかった ため）
     {fl:1,k:'mat',n:'こわれた たなの 板',v:1}, // サツマイモは ほかんこへ（2026-12-15：地下室では 早すぎた）
+  ],
+  // 村はずれの 物置（チュートリアルの 遺跡。2026-12-15）
+  s0:[
+    {fl:0,k:'record',n:'道具の 札',t:'『くわ・かま・じょうろ。使ったら もとの 場所へ』'},
+    {fl:0,k:'mat',n:'ビニールひも',v:1},
+    {fl:1,k:'know',v:'negi',n:'ネギの 種と メモ',t:'『キュウリの 株元に ネギ。いっしょに 植えると、つる割れが 出にくい』と 書いた ふくろに、黒い 種。'},
   ],
   r1:[
     {fl:0,k:'catalog',n:'保管庫の 在庫表',t:'『保管品 一覧。温度 マイナス18度、湿度 低め を たもつ こと』'},
@@ -7096,8 +7111,8 @@ const LEGACY={
     {fl:1,k:'record',n:'ポンプの 当番表',t:'『夏は 朝と 夕方に くむ』',hid:1}, // サツマイモは 地下室（r0）へ うつした。番号を 変えない ため 置きかえ
     {fl:1,k:'cal',v:['tomato','cucumber'],n:'水やり当番の 暦',t:'『夏の 実もの。いつ 植えて、いつ 水を たくさん やるか』'},
     {fl:1,k:'equip',v:'w6',n:'ロボットの アーム',t:'こわれた ポンプの ロボットの うで。ぴりぴり する。',hid:1},
-    {fl:1,k:'know',v:'negi',n:'井戸ばたの 畑の メモ',t:'『キュウリの 株元に ネギ。いっしょに 植えると、つる割れが 出にくい』'},
-    {fl:0,k:'know',v:'mari',n:'花だんの 札',t:'『マリーゴールド。根に つく 虫を へらす。花が おわったら 土に すきこむ』'},
+    {fl:1,k:'record',n:'井戸ばたの 畑の メモ',t:'『井戸の まわりの 畑は、水はけを よく する こと』'}, // ネギは 物置（s0）へ
+    {fl:0,k:'know',v:'mari',n:'花だんの 種ぶくろ',t:'『マリーゴールド。根に つく 虫を へらす。花が おわったら 土に すきこむ』と 書いた ふくろに、細長い 種。'},
   ],
   r2:[
     {fl:0,k:'mat',n:'ビニールの まき',v:2},
@@ -7112,7 +7127,7 @@ const LEGACY={
     {fl:3,k:'seed',n:'イチゴの 株',v:'strawberry',t:'温室の すみで、野生に もどった イチゴが ランナーで ふえていた。'},
     {fl:1,k:'cal',v:['eggplant','shishito','melon','strawberry'],n:'温室の 栽培ごよみ',t:'『区画ごとに、植える 日と とれる 日』'},
     {fl:4,k:'equip',v:'w7',n:'せんていばさみ',t:'温室の 作業台に のこっていた、よく 切れる はさみ。'},
-    {fl:2,k:'know',v:'graft',n:'温室の なえづくり',t:'『病気に 強い 台木に つぐ。根は 台木、実は いつもの なえ』'},
+    {fl:2,k:'know',v:'graft',n:'温室の なえづくり',t:'『病気に 強い 台木に つぐ。トマトと ナスは この 台木用の 種、キュウリと スイカは カボチャに』と、台木用の 種が そえてある。'},
   ],
 };
 const LEG_ICON={equip:'🗡',cal:'📅',know:'💡',catalog:'📋',seed:'🌱',mat:'🧩',compost:'🍂',record:'📖',info:'🗺',key:'🔑'};
@@ -7154,7 +7169,7 @@ function ruinKnown(id){
   return h;
 }
 // ---- 知識を 手に入れた ときに 見せる 動く 図解（ruin.js の knowShow から）----
-const KNOW_EFF={solar:'夏に 畑で「太陽熱消毒」（ざいりょう 1）。連作の おそれが へる',mari:'店で マリーゴールドの 種が 買える。センチュウ（マメ・サツマイモ）の 連作に',graft:'店で つぎ木なえが 買える。トマト・ナス・キュウリ・スイカの 連作に',negi:'店で ネギの なえが 買える。ウリ科の 連作に',seed:'自分で とった 種で、また まける',thin:'芽を しぼると、1つ1つの 芋が 大きく なる',earth:'芋が 日に あたらず、緑に なりにくい',fert:'土が ふかふかに なり、作物の 育ちが よく なる',
+const KNOW_EFF={solar:'夏に 畑で「太陽熱消毒」（ざいりょう 1）。連作の おそれが へる',mari:'マリーゴールドの 種が 手に 入った。春と 夏、あいた 畑で 育てて すきこむと、センチュウ（マメ・サツマイモ）の 連作に',graft:'トマト・ナス・キュウリ・スイカを「つぎ木して 植える」。キュウリと スイカの 台木は カボチャ',negi:'ネギの 種が 手に 入った。キュウリ・カボチャ・スイカの 株元に いっしょに 植える',seed:'自分で とった 種で、また まける',thin:'芽を しぼると、1つ1つの 芋が 大きく なる',earth:'芋が 日に あたらず、緑に なりにくい',fert:'土が ふかふかに なり、作物の 育ちが よく なる',
   fac:'マルチ・防虫ネット・ハウスなどを 畑に つけられる',stake:'くきが たおれず、実が 地面に つかない',prune:'実に 栄養が いき、大きく 育つ',
   poll:'虫が いない ときでも 実が つく',runner:'つるに とられず、実に 栄養が まわる'};
 
@@ -7739,12 +7754,6 @@ function askMenu(){
     vlSay(k==='ask'?(G.ask?'水やりを 村の みんなに たのんだ。':'水やりは 自分たちで やることに した。'):(G.askPick?'収穫を 村の みんなに たのんだ。':'収穫は 自分たちで やることに した。'));vlRefresh();askMenu();});
 }
 // ---- 店 ----
-// 畑の 品物（連作の 対策。知識を 手に いれると 店に ならぶ）
-const FARM_GOODS=[
-  {id:'graft',kn:'graft',i:'🌱',n:'つぎ木なえ',price:40,d:'トマト・ナス・キュウリ・スイカを 植える とき。連作の おそれが 大きく へる'},
-  {id:'negi',kn:'negi',i:'🌿',n:'ネギの なえ',price:10,d:'キュウリ・カボチャ・スイカの 株元に いっしょに 植える'},
-  {id:'mari',kn:'mari',i:'🌼',n:'マリーゴールドの 種',price:20,d:'あいた 畑で 育てて すきこむ。マメ・サツマイモの センチュウを へらす'},
-];
 const TOOLS=[
   {id:'lantern',i:'🏮',n:'ランタン',price:600,once:1,d:'主人公たちが 遺跡に いられる 時間 +25%。遠征でも はじめての 階の 戦いが 1回 へる'},
   {id:'kit',i:'🩹',n:'きゅうきゅうばこ',price:120,d:'使いきり。遠征で たおれた 子が けがに ならず、1日 休むだけで すむ（1匹に 1こ）'},
@@ -7769,11 +7778,8 @@ function shopMenu(){
   h+='<h3 style="margin:10px 0 4px;font-size:14px">🎒 遠征の 道具</h3>'+TOOLS.map(T=>{const have=G.tools[T.id]||0,done=T.once&&have;
     return '<div class="fc'+(done?' on':'')+'"><div class="fct">'+T.i+' <b>'+T.n+'</b> <small>'+T.price+'ウォン</small>'+(have?' <em class="tag">'+(T.once?'もっている':'のこり '+have)+'</em>':'')+'</div><small>'+T.d+'</small>'+
       (done?'':'<div class="lb"><button data-tool="'+T.id+'"'+(G.gold<T.price?' disabled':'')+'>買う</button></div>')+'</div>';}).join('');
-  {const fg=FARM_GOODS.filter(T=>KN(T.kn));if(fg.length)h+='<h3 style="margin:10px 0 4px;font-size:14px">🧺 畑の 品物</h3>'+fg.map(T=>{const have=G.tools[T.id]||0;
-    return '<div class="fc"><div class="fct">'+T.i+' <b>'+T.n+'</b> <small>'+T.price+'ウォン</small>'+(have?' <em class="tag">のこり '+have+'</em>':'')+'</div><small>'+T.d+'</small><div class="lb"><button data-fg="'+T.id+'"'+(G.gold<T.price?' disabled':'')+'>買う</button></div></div>';}).join('');}
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
-  m.bg.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>{const T=FARM_GOODS.find(t=>t.id===b.dataset.fg);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();refresh();m.close();shopMenu();});
   m.bg.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const T=TOOLS.find(t=>t.id===b.dataset.tool);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();refresh();m.close();shopMenu();});
   m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy;if(G.gold<EQUIP[id].price)return;G.gold-=EQUIP[id].price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();refresh();m.close();shopMenu();});
 }
@@ -7974,7 +7980,7 @@ const QUESTS=[
     end:['みんな いい 顔に なったね。']},
   {id:'r0',t:'そうじロボットを 止めよう',how:'みんなで 食べて 強く なると、2匹が また 地下室へ 行く。自分で 行く ことも できる（下の「遺跡」）',done:()=>!!(G.ruins&&G.ruins.r0),
     start:['地下室の 奥に、動く 鉄の かたまりが いるんだってね。','むりは しないで おくれよ。']},
-  {id:'exped',t:'掲示板で 遠征を たのもう',how:'村の「掲示板」',done:()=>!!(G.flags&&G.flags.boardSent)||nCleared()>0,
+  {id:'exped',t:'村はずれの 物置を しらべよう',how:'朝の 村人の さそいか、村の「掲示板」から 遠征を たのむ',done:()=>!!(G.ruins&&G.ruins.s0)||nCleared()>0,
     start:['むかしの 人の のこした 場所だね。「遺跡」とでも よぼうかね。','掲示板に 紙を はっておいたよ。だれが どこへ 行くか、そこで 決めな。']},
   // 地下室の 地図の 3つの 遺跡は 好きな 順に（IMPROVE.md 14章）
   {id:'ruins',t:'地図の 遺跡を しらべよう',how:'どれからでも いい。掲示板で 遠征を たのむか、自分で 行く',done:()=>nCleared()>=1,
@@ -8456,7 +8462,7 @@ if(!G.lots){G.lots=[];for(const k in (G.basket||{})){const [c,r]=k.split('|');if
 if(G.temp==null){G.temp=rollTemp(G.day,G.wx);G.ftemp=rollTemp(G.day+1,G.fc);}
 bindParty(G);if(!G.hero)G.hero=newHero();G.inv=G.inv||{};delete G.inv.herb;if(G.hero){G.hero.cond=G.hero.cond||'ok';G.hero.rest=G.hero.rest||0;}G.flags=G.flags||{};if((G.pids||[]).length)G.flags.joined=1;if(G.intro){G.skills=G.skills||{};for(const k of FIRST_SKILLS)G.skills[k]=1;}G.owned=G.owned||{};G.skills=G.skills||{};G.harv=G.harv||{};if(!G.slv){G.slotMax=(G.slotMax||0)>=6?3:2;G.slv=1;}G.dev=G.dev||0;G.ruins=G.ruins||{};G.seeds=G.seeds||{potato:1,radish:1};G.mat=G.mat||0;
 if(G.qi==null){G.qi=1;G.plotN=6;G.know=Object.assign({thin:1,earth:1,fert:1,fac:1},G.know||{});if(G.ruins&&G.ruins.r1)G.exOK=1;}
-migrateQuests();applyStore();
+migrateQuests();if(G.ruins&&G.ruins.r0){G.info=G.info||{};G.info.s0=1;}applyStore();
 if(G.won!=null){G.gold=(G.gold||0)+G.won;delete G.won;}G.gold=G.gold||0;G.flags=G.flags||{};G.seen=G.seen||{};
 if(G.exp){for(const c of [G.hero].concat(G.vil||[]))if(!c.exp)c.exp=G.exp;delete G.exp;}
 setupG();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
