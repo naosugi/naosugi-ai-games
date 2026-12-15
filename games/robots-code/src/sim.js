@@ -8,6 +8,7 @@
   var REASONS = {
     out: 'マップの外に出てしまった',
     bump: 'かべにぶつかった',
+    bumpStep: '前が1段高くて進めない。「ジャンプ」なら上れる',
     bumpRock: '岩にぶつかった',
     bumpCrystal: 'クリスタルにぶつかった',
     bumpRobot: 'ほかのロボットにぶつかった',
@@ -55,6 +56,8 @@
     deep: '関数の呼び出しが深すぎる（終わる条件がないかも）',
     noTries: 'ためせる回数をこえてしまった',
     wrongCode: '暗号の答えがちがった',
+    notGoal: 'プログラムが終わったけど、まだゴールに着いていない',
+    cargoLeft: 'プログラムが終わったけど、まだ光る置き場にのっていない荷物がある',
     incomplete: 'プログラムが終わったけど、まだクリアしていない',
     leftEnemy: '敵がまだ残っている',
     leftBuild: '青いところが、まだ全部うまっていない',
@@ -67,7 +70,7 @@
     limit: 'くり返しが終わらないかも（ターンが多すぎる）'
   };
   // その場でできなかっただけの命令は、飛ばして続ける（ロボットは動かない・ターンは使う）
-  var MINOR = { bump: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, tooMuch: 1, noPoints: 1, noTurret: 1, noJar: 1 };
+  var MINOR = { bump: 1, bumpStep: 1, bumpRock: 1, bumpCrystal: 1, bumpRobot: 1, bumpCargo: 1, tooHigh: 1, head: 1, noClimbCargo: 1, already: 1, noCargo: 1, nothing: 1, blocked: 1, noBlocks: 1, cantPlace: 1, occupied: 1, nothingToDig: 1, cantDigCargo: 1, hard: 1, noWeapon: 1, noTarget: 1, noPower: 1, shielded: 1, notMultiple: 1, notExact: 1, noSwap: 1, noDoor: 1, noPanel: 1, noDim: 1, divZero: 1, tooMuch: 1, noPoints: 1, noTurret: 1, noJar: 1 };
 
   /* ---------- 実践モード：コスト・ポイント・タレット ---------- */
   // ブロックのコスト（作るときに払う）。「前に進む 5」も1つ分。くり返しや関数でまとめると安くなる
@@ -517,6 +520,7 @@
     /* ---- 式と条件 ---- */
     function warnOnce(node, code) {
       warnings.push({ code: code, reason: REASONS[code], nodeId: node.id, turn: w.turn });
+      if (st.strictWarn) { result = { status: 'fail', code: code, reason: REASONS[code], nodeId: node.id }; throw STOP; } // 黄色の注意で失敗（自分で作るステージ）
     }
     function num(ctx, e, node) {
       if (!e) return 0;
@@ -570,15 +574,16 @@
         case 'rep': {
           k = num(ctx, n.n, n);
           var pv = ctx.it[n.id];
-          for (i = 0; i < k; i++) { tick(n); ctx.it[n.id] = [i + 1, k]; yield* gList(ctx, n.body); }
-          if (pv) ctx.it[n.id] = pv; else delete ctx.it[n.id];
+          // 「答えを返す」でぬけても「何回目」の表示が残らないように、finally でもどす
+          try { for (i = 0; i < k; i++) { tick(n); ctx.it[n.id] = [i + 1, k]; yield* gList(ctx, n.body); } }
+          finally { if (pv) ctx.it[n.id] = pv; else delete ctx.it[n.id]; }
           break;
         }
         case 'if': if (test(ctx, n)) yield* gList(ctx, n.body); else if (n.els) yield* gList(ctx, n.els); break;
         case 'while': {
           var pw = ctx.it[n.id], c = 0;
-          while (test(ctx, n)) { tick(n); ctx.it[n.id] = [++c, 0]; yield* gList(ctx, n.body); }
-          if (pw) ctx.it[n.id] = pw; else delete ctx.it[n.id];
+          try { while (test(ctx, n)) { tick(n); ctx.it[n.id] = [++c, 0]; yield* gList(ctx, n.body); } }
+          finally { if (pw) ctx.it[n.id] = pw; else delete ctx.it[n.id]; }
           break;
         }
         case 'until': while (!test(ctx, n)) { tick(n); yield n; } break;
@@ -683,7 +688,7 @@
         var f = front(r);
         if (!inMap(f.x, f.z)) fail(act, 'out');
         if (enemyAt(f.x, r.y, f.z)) fail(act, 'enemyHit');
-        if (solid(f.x, r.y, f.z)) { var rk = rockAt(f.x, r.y, f.z); fail(act, cargoAt(f.x, r.y, f.z) ? 'bumpCargo' : rk ? (rk.exact ? 'bumpCrystal' : 'bumpRock') : 'bump'); }
+        if (solid(f.x, r.y, f.z)) { var rk = rockAt(f.x, r.y, f.z); fail(act, cargoAt(f.x, r.y, f.z) ? 'bumpCargo' : rk ? (rk.exact ? 'bumpCrystal' : 'bumpRock') : !solid(f.x, r.y + 1, f.z) && !robotAt(f.x, r.y + 1, f.z) ? 'bumpStep' : 'bump'); } // 1段だけ高いときは「ジャンプなら上れる」と言う
         if (robotAt(f.x, r.y, f.z, r)) fail(act, 'bumpRobot');
         stepInto(act, r, f);
       },
@@ -756,6 +761,7 @@
           r.carry = null; w.jarUsed++;
           var sid = w.msrc.length; w.msrc.push({ left: w.magmaCfg.jar - 1, grew: true, pool: true });
           w.mpool[K(f.x, my, f.z)] = 1; // 下ろしたところはマグマだまりになる（またくめる）
+          delete w.mborn[K(f.x, my, f.z)]; // 流れているマグマの上に下ろしても、固まらないだまりにする
           act.events.push({ type: 'dropJar', to: { x: f.x, y: my, z: f.z } });
           magmaAt(f.x, my, f.z, sid + 1, cur.ev);
           return;
@@ -1123,7 +1129,7 @@
     function magmaAt(x, y, z, sid, evs) {
       var kk = K(x, y, z);
       w.magma[kk] = sid; w.magmaCount++;
-      if (!w.mpool[kk]) w.mborn[kk] = w.turn;
+      if (!w.mpool[kk]) w.mborn[kk] = w.turn; else delete w.mborn[kk];
       evs.push({ type: 'magma', x: x, y: y, z: z });
       if (w.arena) {
         (w.turrets || []).forEach(function (t) { if (t.alive && t.x === x && t.z === z && t.y === y) { t.alive = false; evs.push({ type: 'tburn', id: t.id }); } });
@@ -1144,7 +1150,7 @@
         if (w.turn - w.mborn[k] < MAGMA_COOL) return;
         var p = k.split(',').map(Number);
         if (enemyAt(p[0], p[1], p[2]) || robotAt(p[0], p[1], p[2])) return; // 上にだれかいるときは待つ
-        delete w.mborn[k]; delete w.magma[k]; w.blocks[k] = 'cooled';
+        delete w.mborn[k]; delete w.magma[k]; delete w.mpool[k]; w.blocks[k] = 'cooled';
         solidN.push({ x: p[0], y: p[1], z: p[2] });
       });
       if (solidN.length) cur.ev.push({ type: 'cool', cells: solidN });
@@ -1229,7 +1235,10 @@
         if (c === 'build' && !w.ghosts.every(function (g) { return solid(g.x, g.y, g.z); })) return 'leftBuild';
         if (c === 'base' && !baseOk()) return 'noBase';
         if (c === 'rocks' && w.rocks.some(function (e) { return e.alive; })) return 'leftRock';
-        if (c === 'goal' && st.stopGoal) return 'notStop';
+        // 何が足りないかを子どもに言う（前は「まだクリアしていない」だけだった）
+        var atGoal = w.goals.length && w.goals.every(function (g) { return w.robots.some(function (r) { return r.alive && (g.rid == null || g.rid === r.id) && r.x === g.x && r.y === g.y && r.z === g.z; }); });
+        if (c === 'goal' && !atGoal) return st.stopGoal ? 'notStop' : 'notGoal';
+        if (c === 'cargo' && !w.targets.every(function (t) { return !!cargoAt(t.x, t.y, t.z); })) return 'cargoLeft';
         if (c === 'sorted' && !sortedOk()) return 'notSorted';
         if (c === 'panels') return 'leftPanel';
         if (c === 'doors' && (w.doors || []).some(function (d) { return !d.open; })) return 'leftDoor';
