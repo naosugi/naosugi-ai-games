@@ -582,6 +582,17 @@ body.reduce .flcard{animation:flc .9s forwards}
 #mfBar b{display:block;font-size:14px;color:#3f7a2a}
 .mfnote{font-size:13px;color:#4f7a3a;background:#eef8e4;border-radius:10px;padding:8px 10px;margin:8px 0}
 body.mfv #qbar{display:none!important}
+.hbar{position:relative;height:18px;border-radius:999px;background:#eadfc8;overflow:hidden;margin:2px 0 4px}
+.hbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffd86a,#e8a828);border-radius:999px}
+.hbar span{position:relative;z-index:1;display:block;text-align:center;font-size:12px;font-weight:800;line-height:18px;color:#5a3a10}
+.hnote{font-size:12px;color:#7a6040;margin:0 0 8px}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hcard{background:#fbf6ea;border:2px solid #e4d6b8;border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.hcard canvas{width:44px;height:44px;image-rendering:pixelated}
+.hcard b{font-size:13px;color:var(--k-ink)}
+.hcard em{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#6aa83a;border-radius:999px;padding:0 6px}
+.hcard small{font-size:11px;line-height:1.35;color:#7a6040}
+.hcard.on{background:#fff6d8;border-color:#e8b040;box-shadow:0 2px 0 #d8a030}
 
 </style>
 </head>
@@ -8594,11 +8605,17 @@ async function hiddenGive(list){for(const h of list){G.hidden[h.id]=1;
 {const _qc=questCheck;questCheck=function(){if(G&&document.body.classList.contains('farm')&&!document.getElementById('story')&&!document.querySelector('.getc,.obb,.modalbg')&&!qBusy&&G.intro){
   const L=hiddenNew();if(L.length){qBusy=true;hiddenGive(L).then(()=>{qBusy=false;_qc();});return;}}return _qc();};}
 // 村の「かくし装備」：ヒントだけ。手に 入れた ものは 名前と 強さ
-function hiddenMenu(){G.hidden=G.hidden||{};const n=HIDDEN.filter(h=>G.hidden[h.id]).length;
-  let h='<h2>🏅 かくし装備</h2><p style="font-size:13px;margin-top:-4px">'+n+' / '+HIDDEN.length+'。条件を みたすと、畑に もどった ときに とどく。</p>';
-  for(const x of HIDDEN){const got=G.hidden[x.id],nm=x.crop?CROPS.peanut.name+'（かくし作物）':EQUIP[x.id].n;
-    h+='<div class="fc'+(got?' on':'')+'"><div class="fct">'+(got?'🏅 <b>'+nm+'</b>':'❔ <b>？？？</b>')+'</div><small>'+(got?(x.crop?CROPS.peanut.desc:eqStatText(EQUIP[x.id])):'ヒント：'+x.hint)+'</small></div>';}
-  h+='<div class="row"><button data-n>もどる</button></div>';const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};}
+function hiddenMenu(){G.hidden=G.hidden||{};const n=HIDDEN.filter(h=>G.hidden[h.id]).length,N=HIDDEN.length;
+  // 見た目の 手本は ROBOTS CODE の ステージ表：すすみぐあいの 帯と、絵の ついた カードの ならび。まだの ものは 影絵と ヒント
+  let h='<h2>🏅 かくし装備</h2><div class="hbar"><span>'+n+' / '+N+'</span><i style="width:'+Math.round(n/N*100)+'%"></i></div><p class="hnote">条件を みたすと、畑に もどった ときに とどく。</p><div class="hgrid">';
+  for(const x of HIDDEN){const got=G.hidden[x.id],nm=x.crop?CROPS.peanut.name:EQUIP[x.id].n;
+    h+='<div class="hcard'+(got?' on':'')+'"><canvas width="24" height="24" data-hi="'+x.id+'"></canvas><b>'+(got?nm:'？？？')+'</b>'+(x.crop?'<em>かくし作物</em>':'')+
+      '<small>'+(got?(x.crop?CROPS.peanut.desc:eqStatText(EQUIP[x.id])):x.hint)+'</small></div>';}
+  h+='</div><div class="row"><button data-n>もどる</button></div>';const m=modal(h);
+  m.bg.querySelectorAll('[data-hi]').forEach(c=>{const id=c.dataset.hi,g=c.getContext('2d');g.imageSmoothingEnabled=false;
+    if(id==='peanut'){c.width=c.height=20;iconCanvas(c,'peanut');}else g.drawImage(getIcon(HICON[id]||'equip'),0,0);
+    if(!G.hidden[id]){g.globalCompositeOperation='source-in';g.fillStyle='#5a4a3a';g.fillRect(0,0,c.width,c.height);}}); // まだの ものは 影絵
+  m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};}
 
 // ---- src/mfarm.js ----
 // ---- まかせ畑（2026-12-15 持ち主の 決定）----
@@ -8613,7 +8630,7 @@ function mfPlots(){G.mplots=G.mplots||[];while(G.mplots.length<6){const p=newPlo
 const mfOK=k=>!!(G.harv&&G.harv[k]&&G.harv[k].best==='S');
 const mfWho=i=>{const v=mfVils()[Math.floor(i/2)];return v?MF_VIL[v].n+'の みんな':'村の みんな';};
 
-function mfEnter(){if(MF||!mfN())return;MF={home:G.plots,homeN:G.plotN};G.plots=mfPlots();G.plotN=mfN();sel=-1;sfx('tap');layout();refresh();say('まかせ畑。植えると、あとは 村の みんなが 世話を して くれる。とりどきに 収穫しに 来よう。');}
+function mfEnter(){if(MF||!mfN())return;MF={home:G.plots,homeN:G.plotN};G.plots=mfPlots();G.plotN=mfN();sel=-1;sfx('tap');layout();refresh();G.flags=G.flags||{};if(!G.flags.mfTip){G.flags.mfTip=1;say('まかせ畑。植えると、あとは 村の みんなが 世話を して くれる。とりどきに 収穫しに 来よう。');}else{const k=mfPlots().slice(0,mfN()).filter(mfReady).length;say(k?'とりどきの 畑が '+k+'つ ある。':'まかせ畑。みんなが 世話を している。');}}
 function mfExit(quiet){if(!MF)return;G.plots=MF.home;G.plotN=MF.homeN;MF=null;sel=-1;layout();if(!quiet){sfx('tap');refresh();say('自分の 畑に もどった。');}}
 
 // 昼の あいだの 世話（夜の 育ちの 前に）。r() は「きょうは 手が まわった」。ときどき 手おくれに なる

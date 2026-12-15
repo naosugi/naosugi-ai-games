@@ -10,7 +10,7 @@ function mfPlots(){G.mplots=G.mplots||[];while(G.mplots.length<6){const p=newPlo
 const mfOK=k=>!!(G.harv&&G.harv[k]&&G.harv[k].best==='S');
 const mfWho=i=>{const v=mfVils()[Math.floor(i/2)];return v?MF_VIL[v].n+'の みんな':'村の みんな';};
 
-function mfEnter(){if(MF||!mfN())return;MF={home:G.plots,homeN:G.plotN};G.plots=mfPlots();G.plotN=mfN();sel=-1;sfx('tap');layout();refresh();say('まかせ畑。植えると、あとは 村の みんなが 世話を して くれる。とりどきに 収穫しに 来よう。');}
+function mfEnter(){if(MF||!mfN())return;MF={home:G.plots,homeN:G.plotN};G.plots=mfPlots();G.plotN=mfN();sel=-1;sfx('tap');layout();refresh();G.flags=G.flags||{};if(!G.flags.mfTip){G.flags.mfTip=1;say('まかせ畑。植えると、あとは 村の みんなが 世話を して くれる。とりどきに 収穫しに 来よう。');}else{const k=mfPlots().slice(0,mfN()).filter(mfReady).length;say(k?'とりどきの 畑が '+k+'つ ある。':'まかせ畑。みんなが 世話を している。');}}
 function mfExit(quiet){if(!MF)return;G.plots=MF.home;G.plotN=MF.homeN;MF=null;sel=-1;layout();if(!quiet){sfx('tap');refresh();say('自分の 畑に もどった。');}}
 
 // 昼の あいだの 世話（夜の 育ちの 前に）。r() は「きょうは 手が まわった」。ときどき 手おくれに なる

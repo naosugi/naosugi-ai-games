@@ -90,8 +90,14 @@ async function hiddenGive(list){for(const h of list){G.hidden[h.id]=1;
 {const _qc=questCheck;questCheck=function(){if(G&&document.body.classList.contains('farm')&&!document.getElementById('story')&&!document.querySelector('.getc,.obb,.modalbg')&&!qBusy&&G.intro){
   const L=hiddenNew();if(L.length){qBusy=true;hiddenGive(L).then(()=>{qBusy=false;_qc();});return;}}return _qc();};}
 // 村の「かくし装備」：ヒントだけ。手に 入れた ものは 名前と 強さ
-function hiddenMenu(){G.hidden=G.hidden||{};const n=HIDDEN.filter(h=>G.hidden[h.id]).length;
-  let h='<h2>🏅 かくし装備</h2><p style="font-size:13px;margin-top:-4px">'+n+' / '+HIDDEN.length+'。条件を みたすと、畑に もどった ときに とどく。</p>';
-  for(const x of HIDDEN){const got=G.hidden[x.id],nm=x.crop?CROPS.peanut.name+'（かくし作物）':EQUIP[x.id].n;
-    h+='<div class="fc'+(got?' on':'')+'"><div class="fct">'+(got?'🏅 <b>'+nm+'</b>':'❔ <b>？？？</b>')+'</div><small>'+(got?(x.crop?CROPS.peanut.desc:eqStatText(EQUIP[x.id])):'ヒント：'+x.hint)+'</small></div>';}
-  h+='<div class="row"><button data-n>もどる</button></div>';const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};}
+function hiddenMenu(){G.hidden=G.hidden||{};const n=HIDDEN.filter(h=>G.hidden[h.id]).length,N=HIDDEN.length;
+  // 見た目の 手本は ROBOTS CODE の ステージ表：すすみぐあいの 帯と、絵の ついた カードの ならび。まだの ものは 影絵と ヒント
+  let h='<h2>🏅 かくし装備</h2><div class="hbar"><span>'+n+' / '+N+'</span><i style="width:'+Math.round(n/N*100)+'%"></i></div><p class="hnote">条件を みたすと、畑に もどった ときに とどく。</p><div class="hgrid">';
+  for(const x of HIDDEN){const got=G.hidden[x.id],nm=x.crop?CROPS.peanut.name:EQUIP[x.id].n;
+    h+='<div class="hcard'+(got?' on':'')+'"><canvas width="24" height="24" data-hi="'+x.id+'"></canvas><b>'+(got?nm:'？？？')+'</b>'+(x.crop?'<em>かくし作物</em>':'')+
+      '<small>'+(got?(x.crop?CROPS.peanut.desc:eqStatText(EQUIP[x.id])):x.hint)+'</small></div>';}
+  h+='</div><div class="row"><button data-n>もどる</button></div>';const m=modal(h);
+  m.bg.querySelectorAll('[data-hi]').forEach(c=>{const id=c.dataset.hi,g=c.getContext('2d');g.imageSmoothingEnabled=false;
+    if(id==='peanut'){c.width=c.height=20;iconCanvas(c,'peanut');}else g.drawImage(getIcon(HICON[id]||'equip'),0,0);
+    if(!G.hidden[id]){g.globalCompositeOperation='source-in';g.fillStyle='#5a4a3a';g.fillRect(0,0,c.width,c.height);}}); // まだの ものは 影絵
+  m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};}
