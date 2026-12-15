@@ -320,7 +320,7 @@ function actions(p){
   }else if(p.dead){
     A.push({k:'pull',n:'🧤 抜く'});
   }else{
-    A.push({k:'water',n:'💧 水やり',hint:p.m<20&&G.wx!=='rain'});
+    A.push({k:'water',n:'💧 水やり',hint:p.m<35&&G.wx!=='rain'}); // 「かわきぎみ」で 知らせる（夜に からからに なって しおれる 前に。2026-12-15）
     const a=p.age;
     switch(p.crop){
       case 'radish':if(a>=4)A.push({k:'dig',n:'🧺 収穫',hint:true});break; // とりどきを 目立たせる（とりおくれると す が はいる）
