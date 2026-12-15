@@ -940,17 +940,17 @@ const SLOTS=[['squat','split'],PUSH,['hiplift','hinge','singlebridge'],['squatho
 const SIDE_SWITCH_SEC=5; // サイドプランクで左右を入れかえる時間
 const OLD_EX={chairsquat:'椅子スクワット',wallpush:'壁腕立て',deskpush:'机腕立て',wallsit:'空気椅子'};
 Object.entries(OLD_EX).forEach(([k,n])=>{ if(!EX[k]) EX[k]={name:n,old:true,type:k==='wallsit'?'hold':'rep',tempo:[2,2]}; });
-const WARM={name:'準備運動',pose:'march',sec:45,steps:[
-  {at:0,pose:'march',line:'その場で足ぶみ。うでも軽くふろう'},
-  {at:15,pose:'march',line:'足ぶみしながら、肩を大きく回そう'},
-  {at:30,pose:'twist',line:'足は動かさず、上体をゆっくり左右にひねろう'}]};
+const WARM={name:'準備運動',vname:'じゅんびうんどう',pose:'march',sec:45,steps:[
+  {at:0,pose:'march',line:'その場で足ぶみ。うでも軽くふろう',v:'そのばで、あしぶみ。うでも、かるくふろう'},
+  {at:15,pose:'march',line:'足ぶみしながら、肩を大きく回そう',v:'あしぶみしながら、かたを、おおきくまわそう'},
+  {at:30,pose:'twist',line:'足は動かさず、上体をゆっくり左右にひねろう',v:'あしはうごかさず、じょうたいを、ゆっくり、さゆうにひねろう'}]};
 WARM.lines=WARM.steps.map(x=>x.line);
-const COOL={name:'整理運動',sec:45,steps:[
-  {at:0,pose:'reach',line:'うでを横から大きく上げて、深呼吸。下ろすときに息をはこう'},
-  {at:15,pose:'quad',side:0,line:'右足首を右手で持って、太ももの前をのばそう。ふらつくときは、ひざを軽く後ろに引くだけでOK'},
-  {at:22.5,pose:'quad',side:1,line:'左足に交代。左足首を左手で持って'},
-  {at:30,pose:'hamstr',side:0,line:'右のかかとを前に出して、お尻を引く。太ももの後ろをのばそう'},
-  {at:37.5,pose:'hamstr',side:1,line:'左足に交代。ゆっくり呼吸を続けて'}]};
+const COOL={name:'整理運動',vname:'せいりうんどう',sec:45,steps:[
+  {at:0,pose:'reach',line:'うでを横から大きく上げて、深呼吸。下ろすときに息をはこう',v:'うでを、よこから、おおきくあげて、しんこきゅう。おろすときに、いきをはこう'},
+  {at:15,pose:'quad',side:0,line:'右足首を右手で持って、太ももの前をのばそう。ふらつくときは、ひざを軽く後ろに引くだけでOK',v:'みぎあしくびを、みぎてでもって、ふとももの、まえをのばそう。ふらつくときは、ひざを、かるくうしろにひくだけで、オーケー'},
+  {at:22.5,pose:'quad',side:1,line:'左足に交代。左足首を左手で持って',v:'ひだりあしに、こうたい。ひだりあしくびを、ひだりてでもって'},
+  {at:30,pose:'hamstr',side:0,line:'右のかかとを前に出して、お尻を引く。太ももの後ろをのばそう',v:'みぎのかかとを、まえにだして、おしりをひく。ふとももの、うしろをのばそう'},
+  {at:37.5,pose:'hamstr',side:1,line:'左足に交代。ゆっくり呼吸を続けて',v:'ひだりあしに、こうたい。ゆっくり、こきゅうをつづけて'}]};
 const coolStep=t=>{ let k=0; COOL.steps.forEach((s,i)=>{ if(t>=s.at) k=i; }); return k; };
 const warmStep=t=>{ let k=0; WARM.steps.forEach((s,i)=>{ if(t>=s.at) k=i; }); return k; };
 // 1回の長さは約10分で固定。強くなるほどキープが伸び、そのぶん休けいが短くなる
@@ -1073,7 +1073,8 @@ function phaseAt(T,x){ if(x<T[0]) return {ph:'down',p:easeIO(x/T[0])}; if(x<T[0]
 // 脚・お尻・背中の種目は、強くなると「ゆっくりもどす（下ろす）」→「止める」になる（1回の長さは同じ）
 function tempoForD(e,d){ if(!e.ecc) return null; if(d>=7) return e.ecc==='first'?[2,1,1]:[1,1,2]; if(d>=4) return e.ecc==='first'?[3,0,1]:[1,0,3]; return null; }
 function tempoText(m){ const e=EX[m.id], T=tempoOf(m); return `🔵${e.down}${T[0]}秒${T[1]?`・止める${T[1]}秒`:''}・🟠${e.up}${T[2]}秒`; }
-function tempoVoice(m){ if(!m.tempo) return ''; const e=EX[m.id], T=tempoOf(m); return T[1]?`${e.ecc==='first'?'下':'上'}で1秒止める。`:`${T[0]>T[2]?T[0]+'秒かけて'+e.down:T[2]+'秒かけて'+e.up}。`; }
+function tempoVoice(m){ if(!m.tempo) return ''; const e=EX[m.id], T=tempoOf(m); return T[1]?`${e.ecc==='first'?'した':'うえ'}で、1びょう、とめる。`:`${T[0]>T[2]?T[0]:T[2]}びょうかけて、${vWord(T[0]>T[2]?e.down:e.up)}。`; }
+function amountVoice(m){ return m.reps?`${m.reps}かい`:(EX[m.id].sideSwitch?`さゆう、${m.hold}びょうずつ`:`${m.hold}びょう、キープ`); }
 function blockSec(m){ const e=EX[m.id]; return e.type==='rep'?m.reps*perOf(m):(e.sideSwitch?m.hold*2+SIDE_SWITCH_SEC:m.hold); }
 // 予定の筋トレ時間（入れかえの時間は除く）
 const plannedActive=menu=>menu.reduce((a,m)=>a+blockSec(m)-(EX[m.id].sideSwitch?SIDE_SWITCH_SEC:0),0);
@@ -1120,14 +1121,29 @@ function kanaNum(n){ n=Math.floor(n); if(n===0) return 'ゼロ'; if(n>=1000) ret
   const h=Math.floor(n/100), t=Math.floor(n%100/10), o=n%10; let r='';
   if(h) r+=(h===1?'':h===3?'さん':KNUM[h])+(h===3?'びゃく':h===6?'ろっぴゃく':h===8?'はっぴゃく':'ひゃく'); if(h===6) r=r.replace('ろくろっぴゃく','ろっぴゃく'); if(h===8) r=r.replace('はちはっぴゃく','はっぴゃく');
   if(t) r+=(t===1?'':KNUM[t])+'じゅう'; if(o) r+=KNUM[o]; return r; }
+// 読み上げ用のよみ（漢字は声によって読みまちがえるので、ひらがなで渡す。例：「下」を「か」と読む）
+const VNAME={quadpush:'よつんばい、うでたて',kneepush:'ひざつき、うでたて',pushup:'うでたてふせ',singlebridge:'かたあし、ヒップリフト',yraise:'ワイじレイズ',traise:'ティーじレイズ'};
+const VWORD={'下ろす':'おろす','立つ':'たつ','上げる':'あげる','押す':'おす','起こす':'おこす','たおす':'たおす','のばす':'のばす','もどす':'もどす'};
+const VSIDE={'右手と左足':'みぎてと、ひだりあし','左手と右足':'ひだりてと、みぎあし','右ひざ':'みぎひざ','左ひざ':'ひだりひざ','右足が前':'みぎあしがまえ','左足が前':'ひだりあしがまえ','右が下':'みぎがした','左が下':'ひだりがした','左足をのばす':'ひだりあしをのばす','右足をのばす':'みぎあしをのばす'};
+const vName=id=>VNAME[id]||EX[id].name, vWord=w=>VWORD[w]||w, vSide=w=>VSIDE[w]||w;
 const kanaText=t=>String(t).replace(/\d+/g,m=>kanaNum(+m));
-function say(text,{cancel=true,rate=1.08,pitch=1}={}){
+// 読み上げ：大事さ（prio）で、しゃべっている途中を切るかどうかを決める
+//  1＝回数・カウントダウン（しゃべり中なら言わない。音の合図があるので）
+//  2＝合図（左右・あと10秒など） 3＝案内（休けい・種目の始め・準備運動の説明など）
+// 同じか上の大事さなら、今の読み上げを止めて言う。下なら、回数は言わず、それ以外は後ろに並べる
+const SAY={COUNT:1,CUE:2,INFO:3};
+function say(text,{prio=SAY.INFO,rate=1.08,pitch=1}={}){
   if(!voiceOn()) return false; text=kanaText(text);
-  try{ if(cancel) speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='ja-JP'; if(AU.voiceJa) u.voice=AU.voiceJa; u.rate=rate; u.pitch=pitch; u.volume=1;
-    AU.speaking++; duck(true); talk(Math.min(4000,text.length*130)); u.onend=u.onerror=()=>{ AU.speaking=Math.max(0,AU.speaking-1); if(!AU.speaking) duck(false); };
-    speechSynthesis.speak(u); setTimeout(()=>{ if(AU.speaking&&!speechSynthesis.speaking){ AU.speaking=0; duck(false);} },6000); return true; }catch(e){ return false; }
+  try{ const busy=speechSynthesis.speaking||speechSynthesis.pending||AU.speaking>0;
+    let cancel=true; if(busy&&prio<(AU.prio||0)){ if(prio<=SAY.COUNT) return false; cancel=false; }
+    if(cancel) speechSynthesis.cancel(); AU.prio=Math.max(cancel?0:(AU.prio||0),prio);
+    const u=new SpeechSynthesisUtterance(text); u.lang='ja-JP'; if(AU.voiceJa) u.voice=AU.voiceJa; u.rate=rate; u.pitch=pitch; u.volume=1;
+    AU.speaking++; duck(true); talk(Math.min(4000,text.length*130)); u.onend=u.onerror=()=>{ AU.speaking=Math.max(0,AU.speaking-1); if(!AU.speaking){ AU.prio=0; duck(false); } };
+    // 止めた直後に話し始めると、ブラウザによっては読み上げが消えるので、少し待つ
+    const go=()=>{ try{ speechSynthesis.speak(u); }catch(e){} }; if(cancel&&busy) setTimeout(go,80); else go();
+    setTimeout(()=>{ if(AU.speaking&&!speechSynthesis.speaking&&!speechSynthesis.pending){ AU.speaking=0; AU.prio=0; duck(false);} },8000); return true; }catch(e){ return false; }
 }
-function shutUp(){ try{ speechSynthesis.cancel(); }catch(e){} AU.speaking=0; duck(false); }
+function shutUp(){ try{ speechSynthesis.cancel(); }catch(e){} AU.speaking=0; AU.prio=0; duck(false); }
 
 // BGM（ファミコン風。WebAudio でその場で鳴らす）
 const midi=n=>440*Math.pow(2,(n-69)/12);
@@ -1280,7 +1296,7 @@ function soundScreen(first){
   const info=()=>{ $('#modeInfo').innerHTML=SV.voice==='off'?'<b>音だけモード</b>：回数は5回ごとに「ピピッ」、残り2回で「ピピピッ」。キープは10秒ごとに「ピッ」、最後の3秒は「ピッ、ピッ、ピッ」で知らせます。':'<b>声ありモード</b>：回数や残り時間を声で読み上げます。'; };
   info();
   $('#tV').onclick=()=>{ ac(); pickVoice(); const ok=('speechSynthesis' in window)&&(AU.voiceJa||speechSynthesis.getVoices().length>=0);
-    const prev=SV.voice; SV.voice='auto'; const r=say('ウォンバットコーチだよ。聞こえるかな？'); if(!r){ SV.voice=prev; }
+    const prev=SV.voice; SV.voice='auto'; const r=say('ウォンバットコーチだよ。きこえるかな？'); if(!r){ SV.voice=prev; }
     $('#vInfo').textContent=r?(AU.voiceJa?'日本語の声：'+AU.voiceJa.name:'日本語の声が見つからないので、別の声で読むかもしれません'):'このブラウザでは読み上げが使えないようです。「聞こえない」を選んでください。'; };
   const sel=()=>{ $('#vYes').className='btn '+(SV.voice!=='off'?'':'sub'); $('#vNo').className='btn '+(SV.voice==='off'?'':'sub'); };
   $('#vYes').onclick=()=>{ SV.voice='auto'; save(); info(); sel(); se('ok'); };
@@ -1491,20 +1507,20 @@ function nextBlock(skipped){
   RUN.bi++; RUN.elapsed=0; RUN.t0=performance.now(); RUN.last={};
   const b=RUN.tl[RUN.bi]; if(!b) return finishSession();
   saveRun();
-  startBgmFor(b); shutUp();
+  startBgmFor(b);
   const segs=[...document.querySelectorAll('#sProg i')]; const pi=RUN.tl.slice(0,RUN.bi+1).filter(x=>x.kind!=='rest'&&x.kind!=='ready').length-1;
   segs.forEach((s,i)=>{ s.className=i<pi?'done':(i===pi&&b.kind!=='rest')?'cur':(i===pi?'done':''); });
   const ex=RUN.tl.filter(x=>x.kind==='ex'); $('#sStep').textContent=b.kind==='ex'||b.kind==='rest'?`種目 ${(b.idx||0)+1} / ${ex.length}`:'';
   const sub=$('#sSub');
-  if(b.kind==='ready'){ setMode('rest'); $('#sName').textContent='まもなくスタート'; sub.innerHTML=`<div class="sline">${wb('cheer')}<span id="sLine">いっしょにがんばろう！</span></div>`; mountWB(sub); say('準備はいい？ いくよ'); }
-  else if(b.kind==='warm'||b.kind==='cool'){ const W=b.kind==='warm'?WARM:COOL; setMode('rest'); $('#sName').textContent=W.name; const l0=b.kind==='cool'?COOL.steps[0].line:W.lines[0]; sub.innerHTML=`<div class="sline">${wb(b.kind==='cool'?'happy':'')}<span id="sLine">${l0}</span></div>`; mountWB(sub); say(W.name+'。'+l0); if(b.kind==='cool') se('fanfare'); }
+  if(b.kind==='ready'){ setMode('rest'); $('#sName').textContent='まもなくスタート'; sub.innerHTML=`<div class="sline">${wb('cheer')}<span id="sLine">いっしょにがんばろう！</span></div>`; mountWB(sub); say('じゅんびはいい？ いくよ'); }
+  else if(b.kind==='warm'||b.kind==='cool'){ const W=b.kind==='warm'?WARM:COOL; setMode('rest'); $('#sName').textContent=W.name; const l0=b.kind==='cool'?COOL.steps[0].line:W.lines[0]; sub.innerHTML=`<div class="sline">${wb(b.kind==='cool'?'happy':'')}<span id="sLine">${l0}</span></div>`; mountWB(sub); say((RUN.tl[RUN.bi-1]&&RUN.tl[RUN.bi-1].kind==='ex'?'ここまで。':'')+W.vname+'。'+(b.kind==='cool'?COOL.steps[0].v:WARM.steps[0].v)); if(b.kind==='cool') se('fanfare'); }
   else if(b.kind==='rest'){ const e=EX[b.next.id]; setMode('rest'); $('#sName').textContent='休けい　NEXT ▶ '+e.name;
     sub.innerHTML=`<div class="nextcard"><b>${e.name}　${amountText(b.next)}</b>${e.type==='rep'?`<div class="small">${tempoText(b.next)}${e.alt?'・左右交互':e.sideSwitch?'・途中で左右交代':''}</div>`:''}<ul class="tips">${e.tips.slice(0,b.dur<16?2:3).map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
-    say(b.dur<16?`次は、${e.name}。${amountText(b.next)}。${tempoVoice(b.next)}`:`休けい。次は、${e.name}。${amountText(b.next)}。${tempoVoice(b.next)||e.tips[0]}`); }
+    const after=RUN.tl[RUN.bi-1]&&RUN.tl[RUN.bi-1].kind==='ex'?'ここまで。':''; say(b.dur<16?`${after}つぎは、${vName(b.next.id)}、${amountVoice(b.next)}。${tempoVoice(b.next)}`:`${after}きゅうけい。つぎは、${vName(b.next.id)}、${amountVoice(b.next)}。${tempoVoice(b.next)}`) }
   else { const e=EX[b.m.id]; $('#sName').textContent=e.name; setMode(e.type==='hold'?'hold':'down');
     sub.innerHTML=`<div class="sline">${wb('cheer')}<span id="sLine">${e.type==='hold'?e.tips[2]:e.tips[0]}</span></div>`; mountWB(sub); se('go'); buzz(120);
     setTimeout(()=>setMood($('#sSub'),''),2500);
-    if(e.type==='hold') say(e.sideSwitch?'右が下から。スタート。呼吸を止めずに。':'スタート。呼吸を止めずに。'); }
+    if(e.type==='hold') say(e.sideSwitch?'みぎがしたから。スタート。いきを、とめずに。':'スタート。いきを、とめずに。'); }
 }
 function logBlock(b,sec){ sec=Math.max(0,Math.min(b.dur,sec)); const L=RUN.log;
   if(b.kind==='ex'){ const e=EX[b.m.id];
@@ -1522,10 +1538,10 @@ function tick(){
   $('#sTime').textContent=`残り約${Math.max(1,Math.ceil((total-passed)/60))}分`;
   const voice=voiceOn(), ph=$('#sPh');
   if(b.kind==='ready'){ const c=Math.ceil(left-0.5); setNum(c>0?c:'GO','',left/b.dur); ph.textContent=''; ph.className='phase';
-    if(c>0&&once('r'+c)){ se('tick'); buzz(30); if(voice) say(String(c)); } if(c<=0&&once('rgo')) se('go'); }
+    if(c>0&&once('r'+c)){ se('tick'); buzz(30); if(voice) say(String(c),{prio:SAY.COUNT}); } if(c<=0&&once('rgo')) se('go'); }
   else if(b.kind==='warm'||b.kind==='cool'){
-    if(b.kind==='cool'){ const k=coolStep(t); if(k>0&&once('l'+k)){ const L=COOL.steps[k].line; $('#sLine').textContent=L; say(L); } }
-    else { const k=warmStep(t); if(k>0&&once('l'+k)){ const L=WARM.steps[k].line; $('#sLine').textContent=L; say(L); } }
+    if(b.kind==='cool'){ const k=coolStep(t); if(k>0&&once('l'+k)){ const S=COOL.steps[k]; $('#sLine').textContent=S.line; say(S.v); } }
+    else { const k=warmStep(t); if(k>0&&once('l'+k)){ const S=WARM.steps[k]; $('#sLine').textContent=S.line; say(S.v); } }
     if(b.kind==='warm'&&warmStep(t)<2&&Math.floor(t)!==RUN.last.sec){ RUN.last.sec=Math.floor(t); if(left>3) tone(RUN.last.sec%2?660:440,0.05,'square',0.12); }
     setNum(Math.ceil(left),'秒',left/b.dur); ph.textContent=''; ph.className='phase';
     if(left<=3&&left>0&&once('c'+Math.ceil(left))) se('tick');
@@ -1533,17 +1549,17 @@ function tick(){
     setNum(Math.ceil(left),'秒 休けい',left/b.dur); ph.textContent='お手本'; ph.className='phase';
     // 音のお手本：説明のあと1回分
     const da=demoAt(b), T=e.type==='rep'?tempoOf(b.next):null; if(T&&t>=da&&t<da+T[0]+T[1]+T[2]){ if(once('demoD')) se('down'); if(T[1]&&t>=da+T[0]&&once('demoH')) se('pip'); if(t>=da+T[0]+T[1]&&once('demoU')) se('up'); }
-    if(left<=3&&left>0&&once('c'+Math.ceil(left))){ se('tick'); buzz(30); if(voice) say(String(Math.ceil(left))); }
+    if(left<=3&&left>0&&once('c'+Math.ceil(left))){ se('tick'); buzz(30); if(voice) say(String(Math.ceil(left)),{prio:SAY.COUNT}); }
   } else { const e=EX[b.m.id];
     if(e.type==='rep'){ const T=tempoOf(b.m), per=T[0]+T[1]+T[2], i=Math.floor(t/per), phs=phaseAt(T,t-i*per).ph, n=b.m.reps;
         if(phs==='hold'&&i<n&&once('h'+i)){ se('pip'); buzz(20); }
       if(i<n){
-        if(phs==='down'&&once('d'+i)){ se('down'); buzz(40); phaseFlash(); if(e.sideSwitch&&i===Math.floor(n/2)){ say('足を入れかえて、左足を前に'); $('#sLine').textContent='足を入れかえて、左足を前に'; }
-          else if(e.sideSwitch&&i===0&&voice) say('右足を前に');
-          else if(e.alt&&voice) say(e.sides[i%2]); }
+        if(phs==='down'&&once('d'+i)){ se('down'); buzz(40); phaseFlash(); if(e.sideSwitch&&i===Math.floor(n/2)){ say('あしを、いれかえて。ひだりあしを、まえに'); $('#sLine').textContent='足を入れかえて、左足を前に'; }
+          else if(e.sideSwitch&&i===0&&voice) say('みぎあしを、まえに',{prio:SAY.CUE});
+          else if(e.alt&&voice) say(vSide(e.sides[i%2]),{prio:SAY.CUE}); }
         if(phs==='up'&&once('u'+i)){ se('up'); buzz([20,50,20]); phaseFlash(); const c=i+1;
           if(c===n-2&&n>4) setMood($('#sSub'),'cheer'); if(c===n) setMood($('#sSub'),'happy');
-          if(voice){ if(c===n-2&&n>4) say(`${c}、あと2回`); else if(c===n) say(`${c}、ここまで`); else say(String(c)); }
+          if(voice){ if(c===n-2&&n>4) say(`${c}、あと2かい`,{prio:SAY.CUE}); else if(c===n) say(String(c),{prio:SAY.CUE}); else say(String(c),{prio:SAY.COUNT}); }
           else { if(c===n-2) { se('pip'); setTimeout(()=>se('pip'),120); setTimeout(()=>se('pip'),240); } else if(c%5===0){ se('pip'); setTimeout(()=>se('pip'),120); } } }
         const done=Math.min(n,i+(phs==='up'?1:0));
         setNum(done,`/ ${n}回`,(t/per)/n); setMode(phs==='hold'?'hold':phs);
@@ -1553,22 +1569,22 @@ function tick(){
       const ps=b.m.hold, sw=SIDE_SWITCH_SEC; let seg,sl,sd; if(t<ps){ seg=0; sl=ps-t; sd=ps; } else if(t<ps+sw){ seg='sw'; sl=ps+sw-t; sd=sw; } else { seg=1; sl=b.dur-t; sd=ps; }
       const sc=Math.ceil(sl); ph.className='phase';
       if(seg==='sw'){ setMode('rest'); setNum(sc,'秒 入れかえ',sl/sd); ph.textContent='反対側へ';
-        if(once('sw')){ se('end'); buzz([60,40,60]); say('反対側。左が下に'); $('#sLine').textContent='体の向きを変えて、左が下に'; }
+        if(once('sw')){ se('end'); buzz([60,40,60]); say('はんたいがわ。ひだりがしたに'); $('#sLine').textContent='体の向きを変えて、左が下に'; }
         if(sl<=3&&sl>0&&once('swc'+sc)) se('tick'); }
       else { setMode('hold'); setNum(sc,'秒 キープ',sl/sd); ph.textContent='キープ（'+e.sides[seg]+'）';
         if(seg===1&&once('go2')){ se('go'); buzz(120); }
-        if(voice){ if(sl<=10.05&&sl>9.8&&sd>15&&once('t10'+seg)) say('あと10秒'); if(sl<=3&&sl>0&&once('c'+seg+sc)){ se('tick'); buzz(30); say(String(sc)); } }
+        if(voice){ if(sl<=10.05&&sl>9.8&&sd>15&&once('t10'+seg)) say('あと10びょう',{prio:SAY.CUE}); if(sl<=3&&sl>0&&once('c'+seg+sc)){ se('tick'); buzz(30); say(String(sc),{prio:SAY.COUNT}); } }
         else if(sl<=3&&sl>0&&once('c'+seg+sc)){ se('tick'); buzz(30); } }
     } else {
       const sc=Math.ceil(left); setNum(sc,'秒 キープ',left/b.dur); ph.textContent='キープ'; ph.className='phase';
-      if(voice){ if(b.dur>=30&&Math.abs(t-b.dur/2)<0.1&&once('half')) say('半分。呼吸を続けて');
-        if(left<=10.05&&left>9.8&&b.dur>15&&once('t10')){ say('あと10秒'); setMood($('#sSub'),'cheer'); }
-        if(left<=3&&left>0&&once('c'+sc)) { se('tick'); buzz(30); say(String(sc)); } }
+      if(voice){ if(b.dur>=30&&Math.abs(t-b.dur/2)<0.1&&once('half')) say('はんぶん。いきを、つづけて',{prio:SAY.CUE});
+        if(left<=10.05&&left>9.8&&b.dur>15&&once('t10')){ say('あと10びょう',{prio:SAY.CUE}); setMood($('#sSub'),'cheer'); }
+        if(left<=3&&left>0&&once('c'+sc)) { se('tick'); buzz(30); say(String(sc),{prio:SAY.COUNT}); } }
       else { const fl=Math.floor(t); if(fl>0&&fl%10===0&&left>4&&once('p'+fl)){ se('pip'); buzz(30); } if(left<=3&&left>0&&once('c'+sc)){ se('tick'); buzz(30); } }
       if(Math.floor(t)>0&&Math.floor(t)%20===0&&left>12&&once('br'+Math.floor(t))) { $('#sLine').textContent='息を止めずに、ふつうに呼吸'; }
     }
   }
-  if(t>=b.dur){ if(b.kind==='ex'){ se('end'); buzz([60,40,60]); if(EX[b.m.id].type==='hold'&&voiceOn()) say('ここまで'); } nextBlock(false); }
+  if(t>=b.dur){ if(b.kind==='ex'){ se('end'); buzz([60,40,60]); } nextBlock(false); } // 「ここまで」は次の休けいの案内の頭で言う（すぐ次の案内で切られないように）
 }
 let AZ=0;
 const demoAt=b=>Math.max(3,Math.min(7,b.dur-8)); // 休けい中に音のお手本を1回鳴らす時刻
@@ -1736,7 +1752,7 @@ function resultScreen(rec,notes,ups,found,facts,badges){
   found.forEach((f,fi)=>steps.push(()=>{
     const hab=f.id?A[f.id].hab:(f.hab||'forest');
     const m=modal(`${sceneHTML(hab)}<div id="exRes" style="min-height:120px">${coach(fi===0?'探検に出発！ なにが見つかるかな……':'もう少し探してみよう……')}</div>`);
-    const wid=startWalker(); say(fi===0?'探検に出発！':'もう少し探してみよう');
+    const wid=startWalker(); say(fi===0?'たんけんに、しゅっぱつ！':'もうすこし、さがしてみよう');
     setTimeout(()=>{ if(!$('#exRes')) return; clearInterval(wid);
       $('.scene .deco').style.animationPlayState='paused'; $('.scene .deco2').style.animationPlayState='paused';
       if(!f.id){ $('#bang').innerHTML='<div class="bang" style="color:#5b6b6f">…</div>'; se('pip');
@@ -1749,7 +1765,7 @@ function resultScreen(rec,notes,ups,found,facts,badges){
         $('#exRes').innerHTML=`<div class="found">${f.hime?'<p><b>図鑑が全部うまった！</b></p>':''}${f.isNew?'<span class="newb big">NEW!</span>':`<span class="tag">また会えた（${f.n}回目）</span>`}
           <div><span class="reveal hide" id="rv"><span class="glow"></span>${spr(f.id)}</span></div><h2 style="margin:4px 0">${a.ext?'化石発見！ ':''}${a.name}</h2><div class="small">${HABS[a.hab].icon} ${HABS[a.hab].name}　発見難度 ${'★'.repeat(a.rank)}</div></div>${revealText(f.id,f.n,true)}<button class="btn" id="nx">つぎへ</button>`;
         setTimeout(()=>{ const r=$('#rv'); if(r) r.className='reveal show'; },350);
-        if(voiceOn()) say((f.isNew?'新しい動物、':'')+a.name+'！');
+        if(voiceOn()) say((f.isNew?'あたらしいどうぶつ、':'')+a.name+'！');
         $('#nx').onclick=run; },700);
     },REDUCE?300:1800);
     return null; }));
