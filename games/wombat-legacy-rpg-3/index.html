@@ -9,7 +9,7 @@
 <meta property="og:site_name" content="作ってみたゲームの発表会">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="ウォンバット☆レガシーRPG 3（試作中）">
-<meta property="og:description" content="ウォンバット☆レガシーRPG 2の孫の世代が、畑と遺跡で冒険する農業RPG。作物を育てて食べて強くなり、遺跡に眠るむかしの種や知識を村のみんなと探し出そう。">
+<meta property="og:description" content="ウォンバット☆レガシーRPG 2の孫の世代が、畑と遺跡で冒険する農業RPG。作物を育てて売り、装備をととのえて遺跡へ。むかしの種と育て方を見つけ、ほかの村にも畑を広げよう。">
 <meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/wombat-legacy-rpg-3/">
 <meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/wombat-legacy-rpg-3/thumb.jpg">
 <meta property="og:image:width" content="960">
@@ -8257,12 +8257,15 @@ const shared=id=>!!(G.shared&&G.shared[id]);
 function shareCard(id){const R=RUINS[id],have=R.share.filter(k=>G.saved&&G.saved[k]);
   return '<div class="fc"><div class="fct">🏘 <b>'+R.village+'</b> <em class="tag">まだ 畑が ない</em></div><small>'+'わけて ほしい 種：'+R.share.map(k=>CROPS[k].name+((G.saved||{})[k]?'（ある）':'（まだ）')).join('・')+'</small>'+
     '<div class="lb"><button data-share="'+id+'" class="go">🌰 '+(have.length===R.share.length?'種を わけに 行く':'村の 人と 話す')+'</button></div></div>';}
-function shareScene(id){const R=RUINS[id],who=R.village+'の ウォンバット',H=G.hero.name,ok=R.share.every(k=>G.saved&&G.saved[k]),L=[];
-  if(!G.flags['met_'+id]){G.flags['met_'+id]=1;L.push(['',R.village+'に ついた。畑は どこにも 見あたらない。'],[who,'草ばかりで、みんな 食べものに こまって いるんだ。'],[who,'種が あれば…と 思うけど、育て方も わからない。']);}
-  if(ok){G.shared=G.shared||{};G.shared[id]=1;L.push(['',H+'たちは '+R.share.map(k=>CROPS[k].name).join('と ')+'の 種を わけて、まき方を 見せた。'],[who,'ありがとう！ でも、水も 道具も 近くの 遺跡に とられた ままなんだ。'],[H,'その 遺跡、ぼくらが 止めて くるよ。']);
-    if(R.gift){G.owned=G.owned||{};G.owned[R.gift]=(G.owned[R.gift]||0)+4;L.push([who,'お礼に これを。'+EQUIP[R.gift].n+'を 4つ。'+EQUIP[R.gift].d+'。']);}}
-  else L.push([H,'わけられる 種が まだ たりない。'+R.share.filter(k=>!(G.saved&&G.saved[k])).map(k=>CROPS[k].name).join('・')+'の 種を とって こよう。']);
-  save();obabaSay(L).then(()=>{refresh();questCheck();});}
+function shareScene(id){const R=RUINS[id],who=R.village+'の ウォンバット',H=G.hero.name,ok=R.share.every(k=>G.saved&&G.saved[k]),S=[];
+  const P=(g,w,t)=>S.push({p:id,g,who:w,t});
+  if(!G.flags['met_'+id]){G.flags['met_'+id]=1;P(-1,'',R.village+'に ついた。\n畑は どこにも 見あたらない。');P(-1,who,'草ばかりで、みんな 食べものに\nこまって いるんだ。');P(-1,who,'種が あれば…と 思うけど、\n育て方も わからない。');}
+  if(ok){G.shared=G.shared||{};G.shared[id]=1;
+    P(0,'',H+'たちは 草はらを たがやして、\n'+R.share.map(k=>CROPS[k].name).join('と ')+'の 種を まいた。');P(.35,who,'芽が 出た！ これが 畑なんだね。');
+    P(.35,who,'でも 水も 道具も、近くの 遺跡に\nとられた ままなんだ。');P(.35,H,'その 遺跡、ぼくらが 止めて くるよ。');
+    if(R.gift){G.owned=G.owned||{};G.owned[R.gift]=(G.owned[R.gift]||0)+4;P(.35,who,'お礼に '+EQUIP[R.gift].n+'を 4つ。\n'+EQUIP[R.gift].d+'。');}}
+  else P(-1,H,'わけられる 種が まだ たりない。\n'+R.share.filter(k=>!(G.saved&&G.saved[k])).map(k=>CROPS[k].name).join('・')+'の 種を とって こよう。');
+  save();return uraScene(S,{end:'畑へ もどる'}).then(()=>{refresh();questCheck();});}
 SPEAKER_SPR['かわいた 丘の 村の ウォンバット']=()=>wombatSprite('war','front',{});
 SPEAKER_SPR['雪山の 村の ウォンバット']=()=>wombatSprite('sin','front',{});
 SPEAKER_SPR['川ぞいの 村の ウォンバット']=()=>wombatSprite('poi','front',{});
@@ -8295,17 +8298,20 @@ QUESTS.push(
 
 // ---- 裏の エンディング ----
 // 3つの 村に 畑が できた。説明は しない：村ごとの 畑の 絵と、みんなの ごはんで 見せる
-function uraEnding(){return new Promise(res=>{
-  try{ensureAudio();playMusic('ending');}catch(e){}
-  G.uraCleared=G.uraCleared||G.day;save();
-  const S=[
+function uraEnding(){G.uraCleared=G.uraCleared||G.day;save();return uraScene([
     {p:'u1',who:'',t:'かわいた 丘の 村に、水が もどった。\nカボチャの つるが、丘を はって いく。'},
     {p:'u2',who:'',t:'雪山の 村では、雪の 下で\nエンドウの なえが 春を 待って いる。'},
     {p:'u3',who:'',t:'川ぞいの 村の 畑に、\n赤い トマトが ならんだ。'},
     {p:'u3',who:'川ぞいの 村の ウォンバット',t:'とれた 種は、また つぎの 村へ\nわけに 行くよ。'},
     {p:'meal',who:'オババ',t:'遠くの 村の 野菜だって？\n……ああ、うちの 畑の 味が するよ。'},
     {p:'fin',who:'',t:''},
-  ];
+  ],{music:'ending'});}
+// 村に 種を わけた・畑が できた：その 村の 畑を 絵で 見せる（g：0＝まだ 草はら、.3＝芽、1＝実り）
+function villageScene(id){const R=RUINS[id],who=R.village+'の ウォンバット',CN={u1:'カボチャ',u2:'エンドウ',u3:'トマト'}[id];
+  const S=[{p:id,g:.35,who:'',t:R.village+'の 畑に、水と 道具が もどった。'},{p:id,g:1,who,t:CN+'が とれたよ！\nこんどは わたしたちが 種を とる 番だね。'}];
+  return uraScene(S,{end:'畑へ もどる'});}
+function uraScene(S,o){o=o||{};return new Promise(res=>{
+  if(o.music){try{ensureAudio();playMusic(o.music);}catch(e){}}
   let i=0,pt0=performance.now(),cur='';
   const el=document.createElement('div');el.id='story';el.className='ending';
   el.innerHTML='<canvas id="stCv" width="224" height="150"></canvas><div id="stBox"><b id="stWho"></b><p id="stTxt"></p></div><div id="stBtns"></div>';
@@ -8324,9 +8330,9 @@ function uraEnding(){return new Promise(res=>{
         const a=rm?0:t*1.5;R(186,70,4,30,'#7a5a3a');for(let k=0;k<4;k++){const an=a+k*Math.PI/2;R(188+Math.cos(an)*12-2,84+Math.sin(an)*12-2,4,4,'#a8885a');}}
       if(s.p==='u1'&&!rm){R(0,92,224,4,'#7ab0d8');for(let k=0;k<6;k++)R(((k*41+t*30)%240)-10,93,5,1,'#d8f0ff');}
       // 畑：育って いく
-      const g2=rm?1:Math.min(1,t/2.5),sp=(()=>{try{return produceSprite(CROP[s.p],'S',24);}catch(e){return null;}})();
-      for(let r=0;r<2;r++)for(let k=0;k<5;k++){const px=24+k*36,py=112+r*18;R(px,py,30,10,s.p==='u2'?'#8a7a6a':'#6a4a2a');R(px,py,30,2,'#8a6a42');
-        const h=Math.round(8*g2);for(let j=0;j<3;j++){R(px+5+j*10,py-h+2,1,h,'#3a8a2a');E(px+5+j*10,py-h+2,3,2,'#5ab83a');}
+      const gt=s.g??1,g2=gt<1?gt:(rm?1:Math.min(1,t/2.5)),sp=(()=>{try{return produceSprite(CROP[s.p],'S',24);}catch(e){return null;}})();
+      if(gt>=0)for(let r=0;r<2;r++)for(let k=0;k<4;k++){const px=14+k*40,py=112+r*18;R(px,py,30,10,s.p==='u2'?'#8a7a6a':'#6a4a2a');R(px,py,30,2,'#8a6a42');
+        const h=Math.round(8*g2);if(h>0)for(let j=0;j<3;j++){R(px+5+j*10,py-h+2,1,h,'#3a8a2a');E(px+5+j*10,py-h+2,3,2,'#5ab83a');}
         if(g2>.8&&sp&&(r+k)%2===0)x.drawImage(sp,0,0,24,24,px+8,py-14,14,14);}
       const sp2=wombatSprite(LOOK[s.p],'front',{bob:rm?0:Math.floor(t*2)%2,eye:'happy'});x.drawImage(sp2,Math.round(196-sp2.width/2),146-sp2.height);
     }else{
@@ -8346,7 +8352,7 @@ function uraEnding(){return new Promise(res=>{
   const btn=(label,fn,cls)=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=()=>{sfx('tap');fn(b);};btns.appendChild(b);};
   const show=()=>{const s=S[i];el.querySelector('#stWho').textContent=s.who;el.querySelector('#stTxt').textContent=s.t;btns.innerHTML='';el.querySelector('#stBox').style.visibility=s.t?'':'hidden';
     if(s.p!==cur){cur=s.p;pt0=performance.now();}
-    if(s.p==='fin'){btn('畑を つづける',b=>{b.disabled=true;el.remove();try{playMusic('farm');}catch(e){}refresh();res();},'go');return;}
+    if(s.p==='fin'||(o.end&&i===S.length-1)){btn(o.end||'畑を つづける',b=>{b.disabled=true;el.remove();if(o.music){try{playMusic('farm');}catch(e){}}refresh();res();},'go');return;}
     btn('つぎへ',()=>{i++;show();},'go');};
   show();
 });}
@@ -8361,6 +8367,10 @@ function uraEnding(){return new Promise(res=>{
     if(s.done&&s.full){ctx.fillStyle='rgba(240,240,240,.25)';ctx.fillRect(pl.x-1,pl.y-12,pl.w+2,pl.h+12);for(let x=pl.x-1;x<pl.x+pl.w+1;x+=4)R(x,pl.y-12,1,pl.h+12,'rgba(250,250,250,.55)');for(let y=pl.y-12;y<pl.y+pl.h;y+=4)R(pl.x-1,y,pl.w+2,1,'rgba(250,250,250,.55)');}
     else for(let k=0;k<2;k++){const a=(G.reduce?k*3:t*1.8+k*3),x=Math.round(pl.x+pl.w/2+Math.cos(a)*pl.w*.6),y=Math.round(pl.y-18+Math.sin(a*1.3)*5),f=G.reduce||(t*6+k)%2<1;
       R(x-1,y,3,2,'#2a2a30');R(x+2,y,1,1,'#e8a020');R(x-4,f?y-2:y+1,3,1,'#2a2a30');R(x+2,f?y-2:y+1,3,1,'#2a2a30');}}};}
+
+// 村の 遺跡を 止めて 帰って きたら、その 村の 実りを 見せる（畑に いる とき 1回だけ）
+{const _qc=questCheck;questCheck=function(){if(G&&G.villages&&document.body.classList.contains('farm')&&!document.getElementById('story')&&!document.querySelector('.getc,.obb,.modalbg')&&!qBusy){
+  const id=Object.keys(G.villages).find(k=>!G.flags['vh_'+k]);if(id){G.flags['vh_'+id]=1;save();villageScene(id).then(()=>{refresh();_qc();});return;}}return _qc();};}
 
 // ---- src/story.js ----
 // ---- 導入：毒草の 下の 芋 → オババと 試しに 食べる → 強く なって 村が おどろく → 遺跡と 大いなるレガシー → タイトル ----
