@@ -84,6 +84,7 @@ function townMenu(){
       {label:'🏪 店',sub:'装備を 買う',fn:()=>globalThis.shopMenu()},
       {label:'🔨 建てる',sub:G.store?'倉庫が ある':'倉庫',fn:()=>globalThis.buildMenu()},
       {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
+      {label:'🏅 かくし装備',sub:(()=>{const n=Object.keys(G.hidden||{}).length;return n?n+'こ 見つけた':'条件を みたすと 手に 入る';})(),fn:()=>globalThis.hiddenMenu()},
       {label:'🙋 畑を たのむ',sub:[G.ask?'水やり':'',G.askPick?'収穫':''].filter(Boolean).join('・')+(G.ask||G.askPick?'を たのんでいる':'たのんでいない'),fn:()=>globalThis.askMenu(),cls:'wide'}]},
   ]);
 }
@@ -175,7 +176,7 @@ async function endBattle(){
   disp=null;renderParty();const opt=B.opt||{};
   if(opt.replay){await talk(B.over==='win'?'かった！':B.over==='lose'?'まけて しまった…':'見返しを やめた。');const P=opt.party0;G=opt.g0;B=null;BA=null;mode="town";opt.done&&opt.done();return;}
   if(B.over==='win'||B.over==='fled'){
-    const rw=battleRewards(B);rw.gold=Math.round(rw.gold*RUIN_GOLD);const xp=Math.max(B.over==='win'?1:0,Math.round(rw.exp*BATTLE_EXP));
+    const rw=battleRewards(B);const rid=typeof RU!=='undefined'&&RU?RU.ruin:null;rw.gold=Math.round(rw.gold*bgold(rid));const xp=Math.max(B.over==='win'?1:0,Math.round(rw.exp*bxp(rid)));
     stopMusic();BA.win=now;G.battles=(G.battles||0)+1;
     // ボスは 長い ファンファーレ（2声）。ふつうの 敵は 2と 同じ 短い ジングル
     if(opt.boss){jingle('G4 C5 E5 G5 - - E5 - F5 A5 - - G5 - - - E5 F5 G5 - C6 - - - - -',.095);jingle('E4 E4 G4 C5 - - C5 - D5 F5 - - E5 - - - C5 D5 E5 - G5 - - - - -',.095);

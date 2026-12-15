@@ -2606,7 +2606,13 @@ JOBS.farm={name:'',tier:1,cap:99,expK:1,mult:{hp:1,mp:1,atk:1,mag:1,spd:1}};
 // ・お金は 作物を 売って かせぐ。遺跡の お金は 2の 2割
 const RUIN_GOLD=.2;
 // ・経験値も 作物（食べる）が 主。戦いは 2の 1割
-const BATTLE_EXP=.5; // 2の 半分（2026-12-15。前は 1割。レベルが 上がる 手ごたえを もどす）
+const BATTLE_EXP=.5;
+// 裏の 遺跡は 2と 同じ 経験値・ウォン（敵も 強い。レベル 30 ちかくまで 上がる。2026-12-15）
+// 裏：経験値は 2の 8割、ウォンは 2の 4倍（強い 装備を 買える ように。2026-12-15 自動プレイで 決めた）
+const URA_EXP=.8,URA_GOLD=4;
+const bxp=id=>(typeof RUINS!=='undefined'&&RUINS[id]&&RUINS[id].ura)?URA_EXP:BATTLE_EXP,bgold=id=>(typeof RUINS!=='undefined'&&RUINS[id]&&RUINS[id].ura)?URA_GOLD:RUIN_GOLD;
+// 作物の 経験値は kcal の 3倍（2026-12-15。食べる 楽しみを 強く）
+const FOOD_EXP=2; // 作物の 経験値は kcal の 2倍（2026-12-15 持ち主「もっと 高くて よい」。3倍だと 自動プレイで 表の クリアが Lv14〜15（前は 8〜9）に なった）
 const expForLv=L=>Math.round(40*(L-1)*(L-1)+60*(L-1)); // その レベルに なるのに 必要な 合計
 function lvFromExp(x){let L=1;while(L<99&&expForLv(L+1)<=x)L++;return L;}
 const baseHp=L=>Math.round(30+8*(L-1)),baseMp=L=>Math.round(8+2.4*(L-1));
@@ -4435,6 +4441,7 @@ function townMenu(){
       {label:'🏪 店',sub:'装備を 買う',fn:()=>globalThis.shopMenu()},
       {label:'🔨 建てる',sub:G.store?'倉庫が ある':'倉庫',fn:()=>globalThis.buildMenu()},
       {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
+      {label:'🏅 かくし装備',sub:(()=>{const n=Object.keys(G.hidden||{}).length;return n?n+'こ 見つけた':'条件を みたすと 手に 入る';})(),fn:()=>globalThis.hiddenMenu()},
       {label:'🙋 畑を たのむ',sub:[G.ask?'水やり':'',G.askPick?'収穫':''].filter(Boolean).join('・')+(G.ask||G.askPick?'を たのんでいる':'たのんでいない'),fn:()=>globalThis.askMenu(),cls:'wide'}]},
   ]);
 }
@@ -4526,7 +4533,7 @@ async function endBattle(){
   disp=null;renderParty();const opt=B.opt||{};
   if(opt.replay){await talk(B.over==='win'?'かった！':B.over==='lose'?'まけて しまった…':'見返しを やめた。');const P=opt.party0;G=opt.g0;B=null;BA=null;mode="town";opt.done&&opt.done();return;}
   if(B.over==='win'||B.over==='fled'){
-    const rw=battleRewards(B);rw.gold=Math.round(rw.gold*RUIN_GOLD);const xp=Math.max(B.over==='win'?1:0,Math.round(rw.exp*BATTLE_EXP));
+    const rw=battleRewards(B);const rid=typeof RU!=='undefined'&&RU?RU.ruin:null;rw.gold=Math.round(rw.gold*bgold(rid));const xp=Math.max(B.over==='win'?1:0,Math.round(rw.exp*bxp(rid)));
     stopMusic();BA.win=now;G.battles=(G.battles||0)+1;
     // ボスは 長い ファンファーレ（2声）。ふつうの 敵は 2と 同じ 短い ジングル
     if(opt.boss){jingle('G4 C5 E5 G5 - - E5 - F5 A5 - - G5 - - - E5 F5 G5 - C6 - - - - -',.095);jingle('E4 E4 G4 C5 - - C5 - D5 F5 - - E5 - - - C5 D5 E5 - G5 - - - - -',.095);
@@ -4653,22 +4660,26 @@ const CROPS={
   strawberry:{name:'イチゴ',fam:'バラ科',how:'なえ',water:1.0,seasons:[0,2],hardy:1,
     desc:'秋に 植えて 冬を こし、春に 実る。ランナーを のばして 子株で ふえる。'},
   // 秋まきで 冬を こす マメ（2026-12-15）。コメリ：生育適温 10〜20℃・輪作 4〜5年。滋賀県：10月下旬〜11月上旬まき。秋まき 春〜初夏 とり
+  // かくし 作物（2026-12-15）。南米原産。花の あと 子房柄が 土に もぐって サヤが できる（いわき市・千葉市・マイナビ農業）。
+  // 種まき 5〜6月・収穫 9〜11月（約5か月）・生育適温 15〜25℃・霜に 弱い。種は 食べている 豆 そのもの（千葉市）。生の 落花生 306kcal/100g（Slism）
+  peanut:{name:'ラッカセイ',fam:'マメ科',how:'たね',water:.8,seasons:[0,1],
+    desc:'黄色い 花の あと、花の 根もとが 土に もぐって、土の 中で サヤが そだつ。'},
   pea:{name:'エンドウ',fam:'マメ科',how:'たね',water:.9,seasons:[2],hardy:1,
     desc:'秋に まいて、小さな なえで 冬を こす。春に つるを のばして、サヤを たくさん つける。'},
 };
 // 1区画（約1㎡の 畝）に 植える 株数の めやす
-const PLANTS={radish:40,potato:3,tomato:2,eggplant:2,melon:1,cucumber:2,shishito:2,edamame:8,satsuma:3,pumpkin:1,corn:6,strawberry:6,pea:8};
+const PLANTS={radish:40,potato:3,tomato:2,eggplant:2,melon:1,cucumber:2,shishito:2,edamame:8,satsuma:3,pumpkin:1,corn:6,strawberry:6,pea:8,peanut:4};
 // 収穫の ときに、1株ぶんの 計算を 区画ぶんに ふやす 倍率
 const PICK_MUL={tomato:2,eggplant:2,cucumber:2,shishito:4,strawberry:6,pea:4};
-const UNIT={eggplant:'本',melon:'玉',pumpkin:'玉',cucumber:'本',shishito:'本',corn:'本',edamame:'たば',pea:'さや'};
+const UNIT={eggplant:'本',melon:'玉',pumpkin:'玉',cucumber:'本',shishito:'本',corn:'本',edamame:'たば',pea:'さや',peanut:'さや'};
 const unitOf=k=>UNIT[k]||'こ';
 // ---- 相場と 経験値 ----
 // 経験値＝食べた ときの エネルギー（1kcal＝1けいけんち）。100gあたりの kcal は 日本食品標準成分表（八訂）の 値（生）を 記憶から 入れた 仮の 値（未確認）
-const KCAL100={radish:13,potato:59,tomato:30,eggplant:18,melon:41,cucumber:13,shishito:24,edamame:125,satsuma:126,pumpkin:78,corn:89,strawberry:31,pea:47};
+const KCAL100={radish:13,potato:59,tomato:30,eggplant:18,melon:41,cucumber:13,shishito:24,edamame:125,satsuma:126,pumpkin:78,corn:89,strawberry:31,pea:47,peanut:306};
 // 1つあたりの 食べられる 量（g）。1こ・1本・1たば・1玉の めやす（仮）
-const GRAM={radish:12,potato:130,tomato:15,eggplant:70,melon:1200,cucumber:95,shishito:5,edamame:130,satsuma:220,pumpkin:1300,corn:150,strawberry:15,pea:6};
+const GRAM={radish:12,potato:130,tomato:15,eggplant:70,melon:1200,cucumber:95,shishito:5,edamame:130,satsuma:220,pumpkin:1300,corn:150,strawberry:15,pea:6,peanut:3};
 // 売値の もと（1つあたり）。日本の お店での 値段の 感覚から 置いた 仮の 値（1ウォン≒1円、未確認）
-const PRICE={radish:25,potato:40,tomato:20,eggplant:60,melon:1000,cucumber:50,shishito:10,edamame:300,satsuma:150,pumpkin:500,corn:150,strawberry:35,pea:6};
+const PRICE={radish:25,potato:40,tomato:20,eggplant:60,melon:1000,cucumber:50,shishito:10,edamame:300,satsuma:150,pumpkin:500,corn:150,strawberry:35,pea:6,peanut:10};
 const RANK_MUL={S:1.5,A:1.2,B:1,C:.6};
 // 草弁当（遠征の 食料を ウォンで 買う）：1こ ＝ 1匹の 1日ぶん（KCAL_DAY と 同じ 260）。経験値には ならない（遠征の 食料は みな そう）
 const BENTO={kcal:260,price:3,shelf:6};   // 草は いくらでも あるので 安い（2026-12-15 持ち主の 決定）
@@ -4676,7 +4687,7 @@ const expOf=k=>k==='bento'?BENTO.kcal:Math.max(1,Math.round(KCAL100[k]*GRAM[k]/1
 const foodName=c=>c==='bento'?'草弁当':CROPS[c].name;
 const priceOf=(k,r)=>Math.max(1,Math.round(PRICE[k]*(RANK_MUL[r]||1)));
 // 上手に 育てた ときの 1区画あたりの 収穫と 期間（試作の 計算で 出した めやす）
-const YIELD={radish:[40,5],potato:[24,14],tomato:[84,30],eggplant:[24,30],melon:[2,12],cucumber:[68,24],shishito:[84,30],edamame:[4,10],satsuma:[10,17],pumpkin:[2,13],corn:[6,13],strawberry:[60,43],pea:[100,12]};
+const YIELD={radish:[40,5],potato:[24,14],tomato:[84,30],eggplant:[24,30],melon:[2,12],cucumber:[68,24],shishito:[84,30],edamame:[4,10],satsuma:[10,17],pumpkin:[2,13],corn:[6,13],strawberry:[60,43],pea:[100,12],peanut:[160,8]};
 // ---- 保存・需要・食べあき ----
 // ---- 気温 ----
 // 1年の 平均気温の カーブ（春の はじめ 約7℃ → 夏の なかば 約26℃ → 冬の なかば 約4℃）。日本の 平地くらいの めやす
@@ -4685,13 +4696,13 @@ function rollTemp(day,wx){return Math.round(meanTemp(day)+(rnd()-.5)*5+(wx==='su
 const seasonOf=d=>Math.floor(((d-1)%YEAR+YEAR)%YEAR/SEASON_LEN);
 const dayInOf=d=>((d-1)%SEASON_LEN)+1;
 // 作物ごとの 気温：[これ以下で 育たない, 適温の 下, 適温の 上]（だいたいの めやす）
-const TEMP={radish:[4,13,22],potato:[3,12,21],tomato:[10,20,28],eggplant:[12,22,30],shishito:[12,22,30],cucumber:[12,20,28],melon:[13,23,30],pumpkin:[10,18,27],edamame:[10,20,28],satsuma:[13,22,30],corn:[10,22,30],strawberry:[5,15,23],pea:[3,12,20]};
+const TEMP={radish:[4,13,22],potato:[3,12,21],tomato:[10,20,28],eggplant:[12,22,30],shishito:[12,22,30],cucumber:[12,20,28],melon:[13,23,30],pumpkin:[10,18,27],edamame:[10,20,28],satsuma:[13,22,30],corn:[10,22,30],strawberry:[5,15,23],pea:[3,12,20],peanut:[12,20,30]};
 // 霜で かれる 作物（ジャガイモ・サツマイモは 葉や つるが かれて 芋が のこる）
-const TENDER=['tomato','eggplant','shishito','cucumber','melon','pumpkin','edamame','corn'];
+const TENDER=['peanut','tomato','eggplant','shishito','cucumber','melon','pumpkin','edamame','corn'];
 function growRate(k,T,d){const [mn,lo,hi]=TEMP[k];if(k==='strawberry'&&seasonOf(d??G.day)===3)return 0;if(T<=mn)return 0;if(T<lo)return (T-mn)/(lo-mn);if(T<=hi)return 1;return Math.max(.3,1-(T-hi)/8);}
 // 植えどき（1年の 中の 日：0＝春1日目）。日本の 家庭菜園の 栽培暦を ゲームの 暦に おきかえた めやす
-const PLANT_WIN={radish:[[2,11],[27,36]],potato:[[0,5],[26,30]],tomato:[[6,12]],eggplant:[[7,13]],shishito:[[7,13]],cucumber:[[6,18]],melon:[[7,12]],pumpkin:[[5,12]],edamame:[[5,16]],satsuma:[[8,15]],corn:[[4,12]],strawberry:[[27,33]],pea:[[31,36]]};
-const HARV={radish:4,potato:13,tomato:7,eggplant:8,shishito:7,cucumber:5,melon:11,pumpkin:12,edamame:9,satsuma:16,corn:12,pea:12};
+const PLANT_WIN={radish:[[2,11],[27,36]],potato:[[0,5],[26,30]],tomato:[[6,12]],eggplant:[[7,13]],shishito:[[7,13]],cucumber:[[6,18]],melon:[[7,12]],pumpkin:[[5,12]],edamame:[[5,16]],satsuma:[[8,15]],corn:[[4,12]],strawberry:[[27,33]],pea:[[31,36]],peanut:[[9,15]]};
+const HARV={radish:4,potato:13,tomato:7,eggplant:8,shishito:7,cucumber:5,melon:11,pumpkin:12,edamame:9,satsuma:16,corn:12,pea:12,peanut:19};
 const END_AGE={tomato:28,eggplant:28,shishito:28,cucumber:22,pea:24};
 const inWin=(k,d)=>{const t=((d-1)%YEAR+YEAR)%YEAR;return PLANT_WIN[k].some(([a,b])=>t>=a&&t<=b);};
 // 植えた 日から、平均気温で 育ちを 予想する
@@ -4734,15 +4745,15 @@ const facOf=p=>p.fac||(p.fac={});
 function tempOffset(p,T){const f=facOf(p);let o=0;if(f.house)o+=f.open?1:6;if(f.mulch&&T<18)o+=2;if(f.net&&T>25)o-=1;return o;}
 const effTemp=(p,T)=>(T??G.temp)+tempOffset(p,T??G.temp);
 // もつ 日数（ゲームの 1日＝約1週間）。1〜2は 傷みやすい 作物、26は 長く 保存できる 作物
-const SHELF={bento:6,radish:1,tomato:1,strawberry:1,cucumber:1,eggplant:1,shishito:1,edamame:1,corn:1,melon:2,potato:26,satsuma:26,pumpkin:26,pea:2};
+const SHELF={bento:6,radish:1,tomato:1,strawberry:1,cucumber:1,eggplant:1,shishito:1,edamame:1,corn:1,melon:2,potato:26,satsuma:26,pumpkin:26,pea:2,peanut:6};
 // 倉庫（村で 建てる）が あると、日もち 1〜2日の 作物が 1日 長もち（すずしく 暗い 所に おく。めやす。IMPROVE.md 15章 W2）
 const SHELF0=Object.assign({},SHELF);
 function applyStore(){for(const k in SHELF0)SHELF[k]=SHELF0[k]+(G&&G.store&&k!=='bento'&&SHELF0[k]<=2?1:0);}
 // 村で 1日に 売れる 量の めやす（これを こえると 値が 下がっていく）
-const CAP={radish:20,potato:15,tomato:30,eggplant:10,melon:1,cucumber:15,shishito:20,edamame:3,satsuma:6,pumpkin:1,corn:4,strawberry:20,pea:30};
+const CAP={radish:20,potato:15,tomato:30,eggplant:10,melon:1,cucumber:15,shishito:20,edamame:3,satsuma:6,pumpkin:1,corn:4,strawberry:20,pea:30,peanut:40};
 // 続けて 食べても あきない 量の めやす
-const ECAP={radish:15,potato:6,tomato:20,eggplant:4,melon:1,cucumber:6,shishito:20,edamame:1,satsuma:3,pumpkin:1,corn:3,strawberry:20,pea:20};
-const GROUP={potato:'いも・穀物',satsuma:'いも・穀物',corn:'いも・穀物',edamame:'豆',radish:'野菜',tomato:'野菜',eggplant:'野菜',cucumber:'野菜',shishito:'野菜',pumpkin:'野菜',melon:'くだもの',strawberry:'くだもの',pea:'豆'};
+const ECAP={radish:15,potato:6,tomato:20,eggplant:4,melon:1,cucumber:6,shishito:20,edamame:1,satsuma:3,pumpkin:1,corn:3,strawberry:20,pea:20,peanut:30};
+const GROUP={potato:'いも・穀物',satsuma:'いも・穀物',corn:'いも・穀物',edamame:'豆',radish:'野菜',tomato:'野菜',eggplant:'野菜',cucumber:'野菜',shishito:'野菜',pumpkin:'野菜',melon:'くだもの',strawberry:'くだもの',pea:'豆',peanut:'豆'};
 const DEM_REC=.25,APP_REC=.35,BAL_BONUS=[0,0,.1,.2,.3];
 const dem=k=>G.demand[k]??1,app=k=>G.app[k]??1;
 function freshOf(l){
@@ -4755,11 +4766,11 @@ function freshOf(l){
 function sellQuote(l,n){const f=freshOf(l);let d=dem(l.c),tot=0,u0=0,u1=0;
   for(let i=0;i<n;i++){const u=PRICE[l.c]*(RANK_MUL[l.r]||1)*f.mul*(.3+.7*d);if(!i)u0=u;u1=u;tot+=u;d=Math.max(0,d-1/CAP[l.c]);}
   return {tot:Math.round(tot),first:Math.round(u0),last:Math.round(u1),end:d};}
-function eatQuote(l,n){let a=app(l.c),tot=0;for(let i=0;i<n;i++){tot+=expOf(l.c)*(.3+.7*a);a=Math.max(0,a-1/ECAP[l.c]);}return {tot:Math.round(tot),end:a};}
+function eatQuote(l,n){let a=app(l.c),tot=0;for(let i=0;i<n;i++){tot+=expOf(l.c)*FOOD_EXP*(.3+.7*a);a=Math.max(0,a-1/ECAP[l.c]);}return {tot:Math.round(tot),end:a};}
 const GOURD={melon:{ready:6,early:5,late:8},pumpkin:{ready:7,early:7,late:12}};
 // 連作で あける 年数の めやす（主に 岡山県の「連作制限」の表。表に ない ものは 鈴鹿市・茨城県の 資料を 参考に した）
 // ジャガイモは 資料で 1〜5年と 幅が ある（岡山県 4〜5年、コメリ 2〜3年、ヤンマー 1年以上）。家庭菜園向けの 多くに あわせて 2年（2026-12-15）
-const ROT={radish:0,potato:2,tomato:4,eggplant:4,shishito:4,edamame:4,cucumber:2,strawberry:2,melon:3,pumpkin:0,corn:0,satsuma:1,pea:4};
+const ROT={radish:0,potato:2,tomato:4,eggplant:4,shishito:4,edamame:4,cucumber:2,strawberry:2,melon:3,pumpkin:0,corn:0,satsuma:1,pea:4,peanut:3};
 const ROT_NOTE={radish:'連作しても 害が 少ない',pumpkin:'連作に 強い',corn:'連作に 強い',satsuma:'続けると センチュウが ふえやすい'};
 // 科ごとの おもな 連作障害（土から うつる 病気・センチュウ）
 const DISEASE={'ナス科':{n:'青枯病',kind:'wilt'},'ウリ科':{n:'つる割病',kind:'wilt'},'バラ科':{n:'萎黄病',kind:'wilt'},'マメ科':{n:'センチュウの 害',kind:'nema'},'ヒルガオ科':{n:'センチュウの 害',kind:'nema'}};
@@ -4873,6 +4884,11 @@ function stageText(p){
       if(a<5)return 'なえを うえた。';
       if(a<7)return '白い 花が さいた。';
       return p.r>0?'シシトウが '+p.r*PICK_MUL.shishito+'本。'+(p.stale>=3?' 赤く なってきた。':''):'次の 実が 育っている。';
+    case 'peanut':
+      if(p.frost)return 'しもで 葉が かれた。いそいで 掘ろう。';
+      if(a<1)return 'たねを まいた。';if(a<3)return '芽が 出た。';if(a<7)return '葉が しげってきた。';
+      if(a<10)return '黄色い 花が さいた。';if(a<19)return '花の 根もとが 土に もぐり、サヤが 育っている。';
+      return '掘りどき！ 葉が 黄色く なってきた。';
     case 'pea':
       if(a<1)return 'たねを まいた。';if(a<3)return '芽が 出た。';
       if(a<8)return season()===3?'小さな なえのまま、冬を こしている。':'つるが のびはじめた。';
@@ -4958,6 +4974,7 @@ function actions(p){
         if(p.r>0)A.push({k:'pick',n:'🧺 収穫',hint:true});break;
       case 'shishito':if(p.r>0)A.push({k:'pick',n:'🧺 収穫',hint:p.r>=3});break;
       case 'pea':if(p.r>0)A.push({k:'pick',n:'🧺 収穫',hint:p.r>=3});break;
+      case 'peanut':if(a>=19||p.frost)A.push({k:'dig',n:'🧺 掘る',hint:true});break;
       case 'edamame':if(a>=9)A.push({k:'dig',n:'🧺 収穫',hint:true});break;
       case 'satsuma':if(a>=16)A.push({k:'dig',n:'🧺 掘る',hint:true});break;
       case 'corn':if(a>=12)A.push({k:'dig',n:'🧺 収穫',hint:true});break;
@@ -4980,7 +4997,7 @@ function actions(p){
   return A;
 }
 // 種で ふやす 作物と、とりどきから 種が とれるまでの 日数（めやす）。ジャガイモ・サツマイモ・イチゴは 芋や 株で ふえるので のぞく
-const SEEDABLE={tomato:1,shishito:2,eggplant:3,cucumber:4,pumpkin:2,melon:2,edamame:3,radish:6,corn:3,pea:3};
+const SEEDABLE={tomato:1,shishito:2,eggplant:3,cucumber:4,pumpkin:2,melon:2,edamame:3,radish:6,corn:3,pea:3,peanut:3};
 
 // ---------- 作業の結果 ----------
 function doAction(i,k){
@@ -5295,7 +5312,7 @@ const fx={
     for(const [dx,dy] of V)for(let n=0;n<4;n++)parts.push({x:pl.x+pl.w/2+dx+(rnd()-.5)*4,y:pl.y-6+dy,vx:(rnd()-.5)*.4,vy:.6+rnd()*.6,g:.08,life:22,c:'#e8d0a0',sz:1,delay:n*3,splash:pl.y+pl.h-9+dy});
     for(let n=0;n<14;n++)parts.push({x:pl.x+pl.w/2+(rnd()-.5)*pl.w*.8,y:pl.y+pl.h-10,vx:(rnd()-.5)*.6,vy:-.5-rnd()*.8,g:0,life:40,c:rnd()<.5?'#b8f080':'#fff6a0',sz:1,tw:1,delay:10+rnd()*10});},
   sparkle(i){const pl=PLOTS[i];for(let n=0;n<16;n++)parts.push({x:pl.x+pl.w/2+12+(rnd()-.5)*10,y:pl.y+pl.h-14+(rnd()-.5)*8,vx:(rnd()-.5)*.8,vy:-.4-rnd()*.6,g:0,life:40,c:rnd()<.5?'#fff2a0':'#ffd040',sz:1,tw:1,delay:rnd()*10});},
-  harvest(i,n,crop){if(VH)return;const pl=PLOTS[i];const col={radish:'#d8344a',potato:'#c8a060',tomato:'#e83a2a',eggplant:'#4a2a5a',melon:'#3f8a3a',cucumber:'#2f7a2a',shishito:'#6ac040',edamame:'#8ac060',satsuma:'#a83a5a',pumpkin:'#2f5a3a',corn:'#f0d040',strawberry:'#e8303a',pea:'#7ac050'}[crop]||'#c8a060';
+  harvest(i,n,crop){if(VH)return;const pl=PLOTS[i];const col={radish:'#d8344a',potato:'#c8a060',tomato:'#e83a2a',eggplant:'#4a2a5a',melon:'#3f8a3a',cucumber:'#2f7a2a',shishito:'#6ac040',edamame:'#8ac060',satsuma:'#a83a5a',pumpkin:'#2f5a3a',corn:'#f0d040',strawberry:'#e8303a',pea:'#7ac050',peanut:'#c8a070'}[crop]||'#c8a060';
     for(let k=0;k<Math.min(n,10);k++)parts.push({x:pl.x+pl.w/2+(rnd()-.5)*14,y:pl.y+pl.h-14,home:1,t:0,delay:k*4,c:col,sz:crop==='melon'?4:2,life:80});
     for(let k=0;k<18;k++)parts.push({x:pl.x+pl.w/2,y:pl.y+pl.h-16,vx:(rnd()-.5)*3,vy:-1-rnd()*2,g:.08,life:30,c:'#fff6c0',sz:1,tw:1});},
 };
@@ -5356,7 +5373,7 @@ function mix(a,b,k){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const
 // ---------- 畑と作物の絵 ----------
 let sel=-1;
 function soilCol(m){return m<20?'#c8a272':m<35?'#a87a4c':m>90?'#56381f':'#8a5f3a';}
-const CROP_COL={radish:'#d8344a',potato:'#c8a060',tomato:'#e83a2a',eggplant:'#5a2a6a',melon:'#3f8a3a',cucumber:'#2f7a2a',shishito:'#6ac040',edamame:'#8ac060',satsuma:'#a83a5a',pumpkin:'#2f5a3a',corn:'#f0d040',strawberry:'#e8303a',pea:'#7ac050'};
+const CROP_COL={radish:'#d8344a',potato:'#c8a060',tomato:'#e83a2a',eggplant:'#5a2a6a',melon:'#3f8a3a',cucumber:'#2f7a2a',shishito:'#6ac040',edamame:'#8ac060',satsuma:'#a83a5a',pumpkin:'#2f5a3a',corn:'#f0d040',strawberry:'#e8303a',pea:'#7ac050',peanut:'#c8a070'};
 function drawTag(i,t){
   const pl=PLOTS[i],p=G.plots[i];if(!p.crop)return;
   const since=p.planted?(performance.now()-p.planted)/1000:9;const pop=since<.6&&!G.reduce?Math.round((1-since/.6)*-6):0;
@@ -5414,7 +5431,7 @@ function leafCols(p){
 }
 // 1区画（約1㎡）に 何株 植わっているかを 絵でも 見せる
 const VIS={radish:[[-18,-12],[0,-12],[18,-12],[-18,0],[0,0],[18,0]],potato:[[-13,0],[13,0]],tomato:[[-12,0],[12,0]],eggplant:[[-12,0],[12,0]],shishito:[[-12,0],[12,0]],
-  edamame:[[-17,0],[0,-4],[17,0]],corn:[[-17,0],[0,-3],[17,0]],strawberry:[[-13,-6],[13,0]],satsuma:[[0,0]],cucumber:[[0,0]],melon:[[0,0]],pumpkin:[[0,0]],pea:[[-12,0],[12,0]]};
+  edamame:[[-17,0],[0,-4],[17,0]],corn:[[-17,0],[0,-3],[17,0]],strawberry:[[-13,-6],[13,0]],satsuma:[[0,0]],cucumber:[[0,0]],melon:[[0,0]],pumpkin:[[0,0]],pea:[[-12,0],[12,0]],peanut:[[-12,0],[12,0]]};
 function drawCrop(i,t){const p=G.plots[i];if(!p.crop)return;const V=(!p.dead&&VIS[p.crop])||[[0,0]];
   V.forEach(([dx,dy],j)=>{ctx.save();ctx.translate(dx,dy);drawCropOne(i,t+j*.7,j);ctx.restore();});}
 function drawCropOne(i,t,j){
@@ -5431,7 +5448,7 @@ function drawCropOne(i,t,j){
     return;}
   const a=p.age;
   // 植えた ばかりの すがた：たねは 土の 山だけ、なえは 小さな 苗だけ（つるは まだ のびない）
-  const seedMound=(a<1&&['radish','edamame','corn','pea'].includes(p.crop))||(a<2&&p.crop==='potato');
+  const seedMound=(a<1&&['radish','edamame','corn','pea','peanut'].includes(p.crop))||(a<2&&p.crop==='potato');
   const VINE={melon:2,pumpkin:2,satsuma:2,cucumber:2};
   if(VINE[p.crop]&&a<VINE[p.crop]&&!(p.crop==='cucumber'&&p.staked)){
     ell(bx,by+1,6,2,'#6a4428');const h=4+a*2;
@@ -5496,6 +5513,13 @@ function drawCropOne(i,t,j){
       for(let y=3;y<h;y+=3){const d=(y/3)%2?1:-1;const x=bx+sw(y);ell(x+d*4,by-y+droop*.5,3.5,2,L);P(x+d*3,by-y-1,LL);}
       if(a>=5)for(const [dx,dy] of [[3,h-3],[-4,h-8],[4,h-13]])if(dy>2){P(bx+sw(dy)+dx,by-dy,'#ffffff');P(bx+sw(dy)+dx+1,by-dy,'#f0f0e0');}
       for(let k=0;k<Math.min(6,p.r);k++){const y=6+k*3;const d=k%2?3:-3;const x=bx+sw(y)+d;const c=p.stale>=3&&k<2?'#d83a2a':'#6ac040';R(x,by-y,1,5,c);P(x+(d>0?1:-1),by-y+1,c);P(x,by-y-1,'#3a7a22');}
+      break;}
+    case 'peanut':{
+      const h=Math.min(12,2+a*1.1);
+      for(const ox of [-5,0,5]){for(let y=0;y<h;y++)P(bx+ox+sw(y),by-y,'#5a9a3a');for(let y=3;y<h;y+=3){const x=bx+ox+sw(y);ell(x-2,by-y+droop*.4,2,1.4,L);ell(x+2,by-y+droop*.4,2,1.4,L);}
+        if(a>=7&&a<12)P(bx+ox+sw(h-1),by-h,'#f8d030');
+        if(a>=10)for(let k=0;k<2;k++){const x=bx+ox+(k?2:-2);R(x,by-3,1,3,'#d8c8a0');}}
+      if(a>=19){for(let k=0;k<3;k++)R(bx-6+k*5,by+1,3,2,'#c8a070');}
       break;}
     case 'pea':{
       const h=Math.min(30,a<8?2+a*.8:8+(a-8)*2.4);
@@ -5650,6 +5674,7 @@ function iconCanvas(cvs,crop){
     case 'melon':rc(3,6,14,10,'#3f8a3a');rc(2,8,16,6,'#3f8a3a');for(let i=4;i<17;i+=3)rc(i,6,1,10,'#1f5a22');rc(5,7,3,2,'#8ac860');break;
     case 'cucumber':for(let i=0;i<14;i++){rc(4+i,7+Math.round(Math.sin(i*.25)*2),3,5,'#2f6a2a');}rc(5,8,10,1,'#5a9a4a');px(8,10,'#8ac860');px(13,11,'#8ac860');px(17,9,'#f8d838');break;
     case 'shishito':rc(7,4,2,2,'#3a7a22');for(let i=0;i<12;i++)rc(7+Math.round(i*.35),6+i,4-Math.floor(i/5),1,'#6ac040');px(8,7,'#a8e080');break;
+    case 'peanut':for(const [x,y] of [[3,7],[10,9]]){rc(x,y,7,4,'#d8b880');rc(x+1,y-1,5,1,'#e8d0a0');rc(x+2,y+1,1,2,'#a8885a');rc(x+5,y+1,1,2,'#a8885a');px(x+3,y+4,'#a8885a');}break;
     case 'pea':for(const [x,y,r] of [[3,6,0],[8,10,1]]){for(let i=0;i<10;i++)rc(x+i,y+Math.round(Math.sin(i*.35)*1.5)+r,3,3,'#7ac050');for(let i=1;i<9;i+=3)px(x+i+1,y+1+r+Math.round(Math.sin((i+1)*.35)*1.5),'#a8e080');}rc(3,5,2,2,'#4a8a2a');break;
     case 'edamame':for(const [x,y] of [[4,10],[10,6],[12,12]]){rc(x,y,6,3,'#8ac060');rc(x+1,y-1,4,1,'#a8d080');px(x+1,y+1,'#5a8a3a');px(x+4,y+1,'#5a8a3a');}rc(9,3,1,6,'#5a9a3a');break;
     case 'satsuma':rc(4,8,12,6,'#a83a5a');rc(3,10,14,3,'#a83a5a');rc(2,11,2,1,'#a83a5a');rc(16,11,2,1,'#a83a5a');rc(5,9,4,1,'#d86a8a');px(9,12,'#7a2a4a');break;
@@ -5731,7 +5756,7 @@ function rotTable(){
   m.q('[data-n]').onclick=m.close;
 }
 const CARE={radish:['とりおくれに 注意'],potato:['芽かき','土寄せ'],tomato:['支柱','わき芽かき'],eggplant:['水を きらさない'],shishito:['水不足だと 辛く なる'],cucumber:['支柱と ネット','とりわすれに 注意'],
-  melon:['授粉','とりどきを 数える'],pumpkin:['授粉'],edamame:['とりどきが 短い'],satsuma:['肥料は ひかえめ'],corn:['2列 以上で 植える'],strawberry:['ランナー切り','秋に 植えて 春に とる'],pea:['冬は 小さな なえで こす','つるを ネットに']};
+  melon:['授粉','とりどきを 数える'],pumpkin:['授粉'],edamame:['とりどきが 短い'],satsuma:['肥料は ひかえめ'],corn:['2列 以上で 植える'],strawberry:['ランナー切り','秋に 植えて 春に とる'],pea:['冬は 小さな なえで こす','つるを ネットに'],peanut:['花の あと 土を やわらかく','霜の 前に 掘る']};
 const waterWord=k=>CROPS[k].water>=1.25?'たっぷり':CROPS[k].water<=.7?'少なめで いい':'ふつう';
 function facMenu(i){
   const p=G.plots[i],f=facOf(p);
@@ -5763,7 +5788,7 @@ function cropCard(k,onPlant){
     row('手入れ',CARE[k].join('・'))+
     row('連作',ROT[k]?ROT[k]+'年 あける':(ROT_NOTE[k]||'気に しなくて いい'))+
     row('保存',SHELF[k]<=2?SHELF[k]+'日（傷みやすい）':SHELF[k]+'日 もつ')+
-    row('売ると／食べると','1'+unitOf(k)+' '+PRICE[k]+'ウォン／'+expOf(k)+'けいけん')+
+    row('売ると／食べると','1'+unitOf(k)+' '+PRICE[k]+'ウォン／'+expOf(k)*FOOD_EXP+'けいけん')+
     (calKnown(k)?'<p style="font-size:13px">'+c.desc+'</p>':'')+ // 説明にも とれるまでの 日数が ある ので、暦が ない うちは 出さない
     '<div class="row"><button data-n>'+(onPlant?'もどる':'とじる')+'</button>'+(onPlant?'<button data-y class="go">植える</button>':'')+'</div>';
   const m=modal(h);iconCanvas(m.q('.cci'),k);
@@ -6102,6 +6127,7 @@ const FACTS={
   cucumber:'インドの ヒマラヤ山麓 あたりが 原産地と されている。実の 95%ほどが 水分。',
   shishito:'トウガラシの なかまで、辛くない 品種。それでも ときどき 辛い 実が まじる。',
   edamame:'若い ダイズの 豆。熟して かわくと、おなじみの ダイズに なる。',
+  peanut:'南アメリカが 原産地。花の あと、花の 根もと（子房柄）が 土に もぐって、土の 中に 実が なる。だから「落花生」。',
   pea:'中央アジアから 中近東の あたりが 原産地と されている。メンデルが 遺伝の しくみを 調べるのに 使った 豆。',
   satsuma:'中南米が 原産地。ジャガイモとは ちがう なかま（ヒルガオ科）。',
   pumpkin:'アメリカ大陸が 原産地。皮が かたく、まるのまま なら 長く 保存できる。',
@@ -6161,7 +6187,7 @@ function nextHarvest(){
   el.addEventListener('click',close);
 }
 function marketMenu(){
-  const rows=Object.keys(CROPS).map(k=>{const [n,d]=YIELD[k];const pr=PRICE[k],ex=expOf(k);
+  const rows=Object.keys(CROPS).map(k=>{const [n,d]=YIELD[k];const pr=PRICE[k],ex=expOf(k)*FOOD_EXP;
     return {k,n,d,pr,ex,pd:Math.round(pr*n/d),ed:Math.round(ex*n/d)};});
   const maxP=Math.max(...rows.map(r=>r.pd)),maxE=Math.max(...rows.map(r=>r.ed));
   let h='<h2>💰 相場と 経験値の めやす</h2><p style="font-size:12px;color:#7a6040;margin-top:0">B ランク・とれたての 値。売値は S ×1.5・A ×1.2・C ×0.6。たくさん 売ると 需要が へって 安く なり、1日に 1/4ずつ もどる。経験値は 食べた 量（エネルギー）で きまり、同じ 物が 続くと「食べたい 度」が へって 下がる。</p>';
@@ -6320,6 +6346,11 @@ function produceSprite(crop,rank,size){
       const c=Math.cos(-.5),s=Math.sin(-.5);for(const t of [-1,1]){line(t*.8*S*c,t*.8*S*s,t*.98*c,t*.98*s,'#7a3a52',1);}
       for(let i=0;i<5;i++){const t=(i-2)*.32*S;dot(t*c-.3*S*s*.1,t*s+.18*S,'#e0b8c8',2);}
       break;}
+    case 'peanut':{ // からつきの ラッカセイ：くびれの ある まゆ形 2つ。あみ目
+      for(const [ox,oy,r,k] of [[-.12,-.1,-.5,14],[.14,.2,-.2,15]]){const cs=Math.cos(r),sn=Math.sin(r);
+        for(const j of [-1,1])blob(ox+j*.3*S*cs,oy+j*.3*S*sn,.36*S,.3*S,['#7a5a32','#a07a48','#c8a070','#e0c08a','#f4dcaa'],{k:k*3+j,irr:.04});
+        for(let j=-2;j<=2;j++)dot(ox+j*.14*S*cs,oy+j*.14*S*sn-.05,'#8a6a3a',1);}
+      break;}
     case 'pea':{ // スナップエンドウ：まるく ふくらんだ さや 2本。ふくらみ 4つ と へた
       for(const [ox,oy,r,k] of [[-.1,-.12,-.55,12],[.12,.2,-.25,13]]){const cs=Math.cos(r),sn=Math.sin(r);
         blob(ox,oy,.78*S,.22*S,['#2e6a1a','#3f8a26','#58aa36','#7ac850','#b0e888'],{rot:r,k,irr:.015,flat:1});
@@ -6419,8 +6450,8 @@ function bindIcons(root){root.querySelectorAll('[data-ic]').forEach(c=>c.dataset
 //  キュウリ・ナス・シシトウ：はさみで 切る
 //  スイカ・カボチャ：つるを はさみで 切る → かかえて はこぶ
 //  トウモロコシ：実を 下へ 折って もぐ
-const HV_KIND={potato:'potato',satsuma:'satsuma',radish:'radish',edamame:'edamame',pea:'twist',tomato:'twist',strawberry:'twist',cucumber:'snip',eggplant:'snip',shishito:'snip',melon:'big',pumpkin:'big',corn:'corn'};
-const HV_LEAF={potato:['#3f7a30','#5a9a3e'],radish:['#4f9a36','#7ac04a'],satsuma:['#3a6a2a','#6a3a4a'],edamame:['#4a8a32','#8ac060'],pea:['#4a9a2e','#7ac050'],tomato:['#3a7a2a','#5aa83a'],
+const HV_KIND={potato:'potato',satsuma:'satsuma',radish:'radish',edamame:'edamame',pea:'twist',peanut:'potato',tomato:'twist',strawberry:'twist',cucumber:'snip',eggplant:'snip',shishito:'snip',melon:'big',pumpkin:'big',corn:'corn'};
+const HV_LEAF={potato:['#3f7a30','#5a9a3e'],radish:['#4f9a36','#7ac04a'],satsuma:['#3a6a2a','#6a3a4a'],edamame:['#4a8a32','#8ac060'],peanut:['#4a8a32','#6aa848'],pea:['#4a9a2e','#7ac050'],tomato:['#3a7a2a','#5aa83a'],
   cucumber:['#2f6a2a','#4f9a36'],eggplant:['#3a6a3a','#5a4a6a'],shishito:['#3a7a2a','#6ac040'],strawberry:['#2f7a2a','#4f9a36'],melon:['#3a7a2a','#5a9a3e'],pumpkin:['#3a6a2a','#5a8a3a'],corn:['#5a8a2a','#c8b850']};
 // とりどきの ジャガイモは 葉や 茎が 黄色く かれている
 const HV_RIPE_LEAF={potato:['#a89a4a','#8a7a3a']};
@@ -7291,6 +7322,14 @@ function getIcon(kind){return cached('gi|'+kind,()=>{const c=document.createElem
   else if(kind==='info'){R(2,4,20,16,'#f4ecd0');R(2,4,20,1,'#c8b088');R(8,4,1,16,'#d8c8a0');R(15,4,1,16,'#d8c8a0');R(4,8,4,3,'#8ac07a');R(10,12,5,4,'#7ab0d8');R(17,7,3,3,'#8ac07a');
     for(let i=0;i<5;i++)R(5+i*3,16-(i%2)*2,2,1,'#c8483a');R(18,14,3,3,'#c8483a');R(19,15,1,1,'#fff');}
   else if(kind==='equip'){R(4,14,4,8,'#a8783a');R(8,10,4,12,'#c8985a');R(12,6,3,10,'#d8d8d0');R(16,4,3,10,'#d8d8d0');R(19,7,3,8,'#d8d8d0');R(12,6,3,1,'#fff');R(16,4,3,1,'#fff');R(5,21,14,2,'#7a5228');}
+  else if(kind==='eq_staff'){R(11,6,2,16,'#8a5a2a');R(12,6,1,16,'#b8885a');R(8,1,8,7,'#3a6ab8');R(9,2,6,5,'#7aaaf0');R(10,3,2,2,'#fff');R(6,4,2,2,'#f2c84a');R(17,2,2,2,'#f2c84a');R(18,8,1,1,'#fff');}
+  else if(kind==='eq_armor'){R(5,4,14,16,'#7a8a9a');R(6,5,12,14,'#a8b8c8');R(3,4,4,6,'#7a8a9a');R(17,4,4,6,'#7a8a9a');R(9,4,6,3,'#4a5a6a');R(11,8,2,9,'#d8e0e8');R(7,10,10,1,'#d8e0e8');R(5,19,14,1,'#4a5a6a');}
+  else if(kind==='eq_crown'){R(4,10,16,8,'#e8a018');R(4,10,16,2,'#f2c84a');R(4,5,3,5,'#e8a018');R(10,3,4,7,'#e8a018');R(17,5,3,5,'#e8a018');R(11,4,2,2,'#fff0a0');R(7,13,3,3,'#c8483a');R(14,13,3,3,'#3a6ab8');R(4,18,16,2,'#a86a10');}
+  else if(kind==='eq_cape'){R(7,3,10,3,'#8a3a3a');R(5,6,14,15,'#b84a4a');R(6,7,4,13,'#d86a6a');R(11,6,2,15,'#8a3a3a');R(10,3,4,3,'#f2c84a');R(5,20,4,2,'#8a3a3a');R(15,20,4,2,'#8a3a3a');}
+  else if(kind==='eq_bag'){R(6,8,12,13,'#c8a070');R(6,8,12,2,'#e8c898');R(8,4,8,4,'#a8783a');R(9,6,6,2,'#7a5228');R(9,13,2,2,'#5a8a3a');R(13,12,2,2,'#c8a040');R(11,16,2,2,'#7a5228');R(6,20,12,1,'#8a6838');}
+  else if(kind==='eq_band'){R(2,9,20,6,'#e8e0f0');R(2,9,20,1,'#ffffff');R(2,14,20,1,'#a8a0c0');R(10,8,4,8,'#f2c84a');R(11,9,2,6,'#fff0a0');R(18,15,3,6,'#e8e0f0');R(21,16,2,5,'#c8c0e0');}
+  else if(kind==='eq_charm'){R(10,2,4,4,'#c8483a');R(7,6,10,15,'#d8584a');R(8,7,8,13,'#e8786a');R(9,10,6,7,'#fff4d8');R(11,11,2,5,'#c8483a');R(10,13,4,1,'#c8483a');R(7,20,10,1,'#a8382a');}
+  else if(kind==='eq_hoe'){R(15,2,3,19,'#8a5a2a');R(16,2,1,19,'#b8885a');R(4,3,12,4,'#b8c0c8');R(4,3,12,1,'#ffffff');R(4,7,3,4,'#8a9098');R(12,20,9,2,'#6a8a4a');}
   else if(kind==='lantern'){R(9,3,6,2,'#5a5a52');R(7,5,10,14,'#7a7a70');R(9,7,6,10,'#ffd860');R(10,8,4,8,'#fff6b0');R(7,19,10,2,'#5a5a52');R(11,1,2,2,'#5a5a52');}
   else if(kind==='store'){R(3,10,18,11,'#b8885a');R(3,10,18,1,'#d8a878');R(1,7,22,4,'#8a5a3a');R(4,4,16,4,'#a8683a');R(9,13,6,8,'#6a4a2a');R(9,16,6,1,'#4a3218');R(1,21,22,2,'#6a8a4a');}
   else if(kind==='expedition'){R(11,2,2,20,'#7a5228');R(13,3,9,7,'#d8584a');R(13,3,9,1,'#f08070');R(15,5,4,3,'#fff4d8');R(3,15,8,6,'#a8783a');R(3,15,8,1,'#c8985a');R(4,17,6,1,'#7a5228');R(1,21,22,2,'#6a8a4a');}
@@ -7380,7 +7419,7 @@ function exDay(ex,team,r,live){
       }
     }
     const won=boss?B.over==='win':B.over==='win'||B.over==='fled';
-    if(B.over==='win')ex.xp=(ex.xp||0)+Math.round(battleRewards(B).exp*BATTLE_EXP); // 遠征で 行った みんなの 経験値（帰ったら 入る）
+    if(B.over==='win'){const rw=battleRewards(B);ex.xp=(ex.xp||0)+Math.round(rw.exp*bxp(ex.ruin));if(RUINS[ex.ruin].ura)ex.gold=(ex.gold||0)+Math.round(rw.gold*bgold(ex.ruin));} // 遠征で 行った みんなの 経験値（帰ったら 入る）
     team.forEach((m,i)=>{const S=ex.st[i];S.dealt+=dealt[i];S.taken+=taken[i];if(downs.includes(i))S.downs++;if(m.hp>0&&m.mp<4)S.mpOut++;});
     for(const k in eDmg){ex.eDmg[k]=(ex.eDmg[k]||0)+eDmg[k];}
     for(const e of en){const nm=e.name.replace(/ [A-D]$/,'');ex.eWeak[nm]=e.weak||[];ex.eLook[nm]=e.look;}
@@ -7509,8 +7548,9 @@ function finishEx(ex,team){
   const rep={id:ex.id,ruin:ex.ruin,ids:ex.ids,names:team.map(m=>m.name),traits:team.map(m=>m.trait),days:ex.days,end:ex.end,loot:ex.loot,st:ex.st,eDmg:ex.eDmg,eWeak:ex.eWeak,eLook:ex.eLook,tough:ex.tough,
     deep0:before,deep:ex.deep,start:ex.start,floors:RUINS[ex.ruin].floors.length,
     food:ex.food.map(l=>({c:l.c,left:l.n})),day:G.day,read:false,eq:team.map(m=>JSON.parse(JSON.stringify(m.eq))),slots:team.map(m=>m.slots.slice())};
+  if(ex.gold){G.gold=(G.gold||0)+ex.gold;}
   rep.xp=ex.xp||0;rep.boss=bossLines;rep.cards=bossLines.cards||[];G.reports=[rep].concat(G.reports||[]).slice(0,6);
-  return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(shareStory(team,ex.xp||0)).concat(kitL.length?['きゅうきゅうばこで '+kitL.join('・')+'を 手当てした（けがに ならなかった）']:[]);
+  return (ex.end==='boss'?[team[0].name+'たちが '+RUINS[ex.ruin].boss.n+'を たおした！']:[]).concat(ex.gold?[ex.gold+'ウォンを もちかえった']:[]).concat(shareStory(team,ex.xp||0)).concat(kitL.length?['きゅうきゅうばこで '+kitL.join('・')+'を 手当てした（けがに ならなかった）']:[]);
 }
 function addLotBack(l){const L=G.lots.find(x=>x.c===l.c&&x.r===l.r&&x.d===l.d);if(L)L.n+=l.n;else G.lots.push({c:l.c,r:l.r,n:l.n,d:l.d});}
 // 送り出す
@@ -7878,7 +7918,7 @@ function buildMenu(){
 function shopMenu(){
   const dev=G.dev||0;G.owned=G.owned||{};
   let h='<h2>🏪 店</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン。'+once('shop','村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。')+'</p>';
-  for(const id in EQUIP){const E=EQUIP[id];if(!E.price)continue;const locked=E.dev>dev;
+  for(const id in EQUIP){const E=EQUIP[id];if(!E.price)continue;if(E.dev>=3&&!G.cleared)continue;const locked=E.dev>dev;
     h+='<div class="fc'+(locked?' lk':'')+'"><div class="fct">'+SLOT_JP[E.slot]+'：<b>'+E.n+'</b> <small>'+E.price+'ウォン</small>'+(G.owned[id]?' <em class="tag">もっている '+G.owned[id]+'</em>':'')+'</div><small>'+eqStatText(E)+'</small>'+
       (locked?'<small class="png">村の 発展 '+E.dev+'で 店に ならぶ</small>':'<div class="lb"><button data-buy="'+id+'"'+(G.gold<E.price?' disabled':'')+'>買う</button></div>')+'</div>';}
   // 遠征の 道具（IMPROVE.md 15章 W3）
@@ -8361,6 +8401,7 @@ function uraEnding(){G.uraCleared=G.uraCleared||G.day;save();return uraScene([
     {p:'u1',who:'',t:'かわいた 丘の 村に、水が もどった。\nカボチャの つるが、丘を はって いく。'},
     {p:'u2',who:'',t:'雪山の 村では、雪の 下で\nエンドウの なえが 春を 待って いる。'},
     {p:'u3',who:'',t:'川ぞいの 村の 畑に、\n赤い トマトが ならんだ。'},
+    {p:'u3',who:'',t:'研究所の いちばん 古い 種も、\n3つの 村の 畑に まかれた。'},
     {p:'u3',who:'川ぞいの 村の ウォンバット',t:'とれた 種は、また つぎの 村へ\nわけに 行くよ。'},
     {p:'meal',who:'オババ',t:'遠くの 村の 野菜だって？\n……ああ、うちの 畑の 味が するよ。'},
     {p:'fin',who:'',t:''},
@@ -8430,6 +8471,104 @@ function uraScene(S,o){o=o||{};return new Promise(res=>{
 // 村の 遺跡を 止めて 帰って きたら、その 村の 実りを 見せる（畑に いる とき 1回だけ）
 {const _qc=questCheck;questCheck=function(){if(G&&G.villages&&document.body.classList.contains('farm')&&!document.getElementById('story')&&!document.querySelector('.getc,.obb,.modalbg')&&!qBusy){
   const id=Object.keys(G.villages).find(k=>!G.flags['vh_'+k]);if(id){G.flags['vh_'+id]=1;save();villageScene(id).then(()=>{refresh();_qc();});return;}}return _qc();};}
+
+// ---- src/ura2.js ----
+// ---- 裏の 深み：レベル 30 ちかくまでの つりあい・店の 品物・かくし装備・かくし作物・裏の 最終ボス（2026-12-15 持ち主の 決定）----
+// ・裏の 敵は 強く（クリアは Lv30 くらい）。経験値は 2の 8割・ウォンは 2の 4倍（rules3.js の URA_EXP・URA_GOLD）。店にも 強い 装備が ならぶ
+// ・裏の 最終ボスは「スキル枠 6つを つかいきって、かくし装備を つけて 勝てる」くらい
+// ・かくし装備：条件を みたすと 手に 入る。村の「かくし装備」で ヒントだけ 見られる
+
+// ---- 裏の 村の 遺跡：だんだん 強く ----
+Object.assign(RUINS.u1,{floors:[11,12,13]});RUINS.u1.boss.f=14;RUINS.u1.boss.hpMul=1.3;
+Object.assign(RUINS.u2,{floors:[13,14,15]});RUINS.u2.boss.f=17;RUINS.u2.boss.hpMul=2.1;RUINS.u2.boss.magMul=1.3;RUINS.u2.boss.moves[0].rate=.85;
+Object.assign(RUINS.u3,{floors:[15,16,17]});RUINS.u3.boss.f=20;
+// 裏の さいご：川上の「はじまりの 研究所」。3つの 村の 記録に 名前が ある
+RUINS.u4={bgm:'dungeon5',n:'はじまりの 研究所',star:5,ch:5,days:3,floors:[18,19,20,21],sz:[5,4],ts:8,col:['#4a4a5a','#8a8aa0','#f0e8c8'],ura:1,
+  tip:'村の 人の 話：何でも する。ねむらせ、守りを けし、みんなを なぎはらう。かくし装備と スキルを ぜんぶ つかって',
+  boss:{n:'研究所の 守り神',kind:'arch',f:24,size:'big',weak:[],hpMul:2.6,magMul:.9,atkMul:.85,acts:2,
+    moves:[{n:'ねむりの ひかり',k:'sleepAll',rate:.5,w:2},{n:'まもりを けす',k:'dispel',w:1},{n:'なぎはらう',k:'all',pow:.85,w:3},{n:'しずかな いかずち',k:'magicAll',pow:.8,w:3},{n:'ふりおろす',k:'atk',pow:1.5,w:3},{n:'とびらを とざす',k:'eguard',w:1}],
+    hello:'「…ココハ ハジマリノ バショ。タネヲ マモル。ダレモ トオサナイ」',
+    bye:'守り神は ひざを ついて 止まった。奥の 部屋の たなに、いちばん 古い 種の びんが ならんでいた。'},
+  reward:{final:1}};
+LEGACY.u4=[{fl:0,k:'record',n:'研究所の 札',t:'『ここで 種を えらび、育て、また とる。くりかえすほど 強い 種に なる』'},{fl:1,k:'mat',n:'古い 計器',v:3},{fl:2,k:'mat',n:'金の 線',v:4}];
+{const _mk=makeBoss;makeBoss=function(id,ex){const e=_mk(id,ex),D=RUINS[id].boss;if(D.acts)e.acts=D.acts;return e;};}
+// 最終ボスの 形：金と 白、光の 輪
+{const _rs=robotSprite;robotSprite=function(kind,off){if(kind!=='arch')return _rs(kind,off);return cached('robot|arch'+(off?'|off':''),()=>{
+  const c=document.createElement('canvas');c.width=56;c.height=56;const x=c.getContext('2d'),R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};
+  const m='#e8e0c8',l='#fffaf0',d='#a8905a',g='#ffd860',eye=off?'#2a2e30':'#8af0ff';
+  x.strokeStyle=off?'#6a6040':g;x.lineWidth=2;x.beginPath();x.ellipse(28,8,14,4,0,0,7);x.stroke();
+  R(16,12,24,14,m);R(16,12,24,3,l);R(19,16,18,6,'#111');R(22,18,4,3,eye);R(30,18,4,3,eye);R(26,10,4,2,g);
+  R(10,26,36,20,m);R(10,26,36,3,l);R(10,43,36,3,d);R(24,30,8,8,g);R(26,32,4,4,off?'#6a6040':'#fff8c0');
+  R(2,26,8,6,d);R(0,32,6,14,m);R(46,26,8,6,d);R(50,32,6,14,m);R(0,44,6,4,g);R(50,44,6,4,g);
+  R(14,46,10,8,d);R(32,46,10,8,d);for(let i=0;i<5;i++)R(12+i*7,28,2,2,g);return c;});};}
+
+// ---- 店：裏で ならぶ 強い 装備（村の 発展 3・4）----
+Object.assign(EQUIP,{
+  w8:{slot:'w',n:'はがねの ツメ',atk:40,price:4000,dev:3},
+  w9:{slot:'w',n:'ダイヤの ツメ',atk:62,price:14000,dev:4},
+  s3:{slot:'w',n:'ちしきの つえ',atk:6,mag:30,mp:.4,price:5000,dev:3},
+  s4:{slot:'w',n:'星の つえ',atk:8,mag:46,mp:.5,hp:-.1,price:15000,dev:4},
+  a8:{slot:'a',n:'てつの よろい',def:30,spd:-3,hp:.15,price:4500,dev:3},
+  a9:{slot:'a',n:'カーボンの そうこう',def:46,spd:-2,hp:.2,price:15000,dev:4},
+  xa:{slot:'x',n:'まもりの ゆびわ',def:8,hp:.2,price:3500,dev:3},
+  xb:{slot:'x',n:'はやての くつ',spd:12,atk:6,price:9000,dev:4},
+});
+// 村に 畑が できると 村が 発展（1つめで 3、3つめで 4）
+{const _br=bossRewards;bossRewards=function(id){const first=!(G.ruins&&G.ruins[id]),lines=_br(id),cards=lines.cards;if(!first)return lines;
+  const n=Object.keys(G.villages||{}).length,dv=n>=3?4:n>=1?3:0;
+  if(dv>(G.dev||0)){G.dev=dv;lines.push('村が 発展した（'+dv+'）。店に 強い 装備が ならんだ。');cards.push({kind:'dev',title:'村が 発展した',sub:'店に 強い 装備が ならんだ'});}
+  return lines;};}
+
+// ---- 目標：3つの 村の あと、はじまりの 研究所 ----
+{const Q=QUESTS.find(q=>q.id==='ura2');Q.after=null;
+  Q.end=()=>{G.info.u4=1;save();return [['川ぞいの 村の ウォンバット','水車の 日誌に、川上の「はじまりの 研究所」の ことが 書いて あった。'],['川ぞいの 村の ウォンバット','いちばん 古い 種は、そこに あるらしい。']];};
+  QUESTS.push({id:'ura3',t:'はじまりの 研究所の 守り神を 止めよう',how:'裏の いちばん 奥。スキル枠を ぜんぶ つかい、かくし装備も さがして',done:()=>!!(G.ruins&&G.ruins.u4),
+    start:['遠くへ 行くんだね。','ごはんは しっかり 食べて いくんだよ。'],after:()=>uraEnding()});}
+
+// ---- コアラ討伐の 後半は 裏の 強さに ----
+// （patch2.js の RAID3 は 囲みの 中なので、ここでは RAIDS の f と 倍率だけ 書きかえる）
+{const r6=RAIDS.find(R=>R.id==='r6');if(r6){r6.f=22;RAID_SCALE.r6={hp:.75,atk:.62};}} // r6 は 3つの 村の あと（Lv24前後）
+
+// ---- かくし装備・かくし作物 ----
+Object.assign(EQUIP,{
+  h1:{slot:'x',n:'みのりの かんむり',atk:6,def:6,mag:6,spd:3,hp:.15,d:'なにもかも 少しずつ 強く',ruin:1},
+  h2:{slot:'w',n:'名人の くわ',atk:72,eff:{counter:.15},d:'畑の 名人の 道具。ときどき やりかえす',ruin:1},
+  h3:{slot:'a',n:'コアラ王の かんむり',def:50,hp:.25,eff:{statusResist:.6},d:'ねむりや 毒に とても 強い',ruin:1},
+  h4:{slot:'x',n:'たねまきの ふくろ',mag:18,mp:.5,d:'まほうの 力が わく',ruin:1},
+  h5:{slot:'a',n:'たびびとの マント',def:36,spd:8,eff:{evade:.12},d:'こうげきを かわしやすい',ruin:1},
+  h6:{slot:'w',n:'星くずの つえ',atk:10,mag:64,mp:.5,d:'いちばん 強い まほうの つえ',ruin:1},
+  h7:{slot:'x',n:'ひかりの はちまき',spd:14,eff:{evade:.15},d:'すばやく、よけやすい',ruin:1},
+  h8:{slot:'x',n:'オババの おまもり',hp:.3,eff:{pinchRegen:.1,statusResist:.3},d:'HPが へると 回復。ねむりにも 強い',ruin:1},
+});
+const HIDDEN=[
+  {id:'h1',hint:'作物を 13しゅるい ぜんぶ 収穫する',ok:()=>['radish','potato','tomato','eggplant','melon','cucumber','shishito','edamame','satsuma','pumpkin','corn','strawberry','pea'].every(k=>G.harv&&G.harv[k]&&G.harv[k].n>0),from:'村の みんなから'},
+  {id:'h2',hint:'5しゅるいの 作物で できばえ S',ok:()=>Object.values(G.harv||{}).filter(h=>h.best==='S').length>=5,from:'おじいちゃんたちから'},
+  {id:'h3',hint:'コアラ討伐を ぜんぶ 追いかえす',ok:()=>['r1','r2','r3','r4','r5','r6'].every(k=>G.raids&&G.raids[k]),from:'おじいちゃんたちから'},
+  {id:'h4',hint:'自分で とった 種を 10しゅるい',ok:()=>Object.keys(G.saved||{}).length>=10,from:'種の 保存庫の ばんの ロボットから'},
+  {id:'h5',hint:'遠征から 30回 帰る',ok:()=>(G.exN||0)>=30,from:'掲示板の 前で、村の みんなから'},
+  {id:'h6',hint:'ウォンを 5万 ためる',ok:()=>(G.gold||0)>=50000,from:'店の 主人から'},
+  {id:'h7',hint:'かくし作物を 100こ 収穫する',ok:()=>!!(G.harv&&G.harv.peanut&&G.harv.peanut.n>=100),from:'3つの 村の みんなから'},
+  {id:'h8',hint:'畑を 300日 つづける',ok:()=>(G.day||0)>=300,from:'オババから'},
+  {id:'peanut',crop:1,hint:'3つの 村に 畑を 興す',ok:()=>Object.keys(G.villages||{}).length>=3,from:'3つの 村の みんなから'},
+];
+{const _fx=finishEx;finishEx=function(...a){G.exN=(G.exN||0)+1;return _fx(...a);};}
+function hiddenNew(){G.hidden=G.hidden||{};return HIDDEN.filter(h=>!G.hidden[h.id]&&h.ok());}
+const HICON={h1:'eq_crown',h2:'eq_hoe',h3:'eq_crown',h4:'eq_bag',h5:'eq_cape',h6:'eq_staff',h7:'eq_band',h8:'eq_charm'};
+async function hiddenGive(list){for(const h of list){G.hidden[h.id]=1;
+  if(h.crop){G.seeds=G.seeds||{};G.seeds.peanut=1;G.cal=G.cal||{};G.cal.peanut=1;save();
+    await getCard({crops:['peanut'],title:'かくし作物を 見つけた',name:CROPS.peanut.name,sub:h.from+'。花の あと、土の 中に 実が なる 豆'});}
+  else{G.owned=G.owned||{};G.owned[h.id]=(G.owned[h.id]||0)+1;save();const E=EQUIP[h.id];
+    await getCard({kind:HICON[h.id]||'equip',title:'かくし装備を 見つけた',name:E.n,sub:h.from+'。'+eqStatText(E)});}}
+  refresh();}
+// 畑に いる とき、目標の たしかめと いっしょに 見る
+{const _qc=questCheck;questCheck=function(){if(G&&document.body.classList.contains('farm')&&!document.getElementById('story')&&!document.querySelector('.getc,.obb,.modalbg')&&!qBusy&&G.intro){
+  const L=hiddenNew();if(L.length){qBusy=true;hiddenGive(L).then(()=>{qBusy=false;_qc();});return;}}return _qc();};}
+// 村の「かくし装備」：ヒントだけ。手に 入れた ものは 名前と 強さ
+function hiddenMenu(){G.hidden=G.hidden||{};const n=HIDDEN.filter(h=>G.hidden[h.id]).length;
+  let h='<h2>🏅 かくし装備</h2><p style="font-size:13px;margin-top:-4px">'+n+' / '+HIDDEN.length+'。条件を みたすと、畑に もどった ときに とどく。</p>';
+  for(const x of HIDDEN){const got=G.hidden[x.id],nm=x.crop?CROPS.peanut.name+'（かくし作物）':EQUIP[x.id].n;
+    h+='<div class="fc'+(got?' on':'')+'"><div class="fct">'+(got?'🏅 <b>'+nm+'</b>':'❔ <b>？？？</b>')+'</div><small>'+(got?(x.crop?CROPS.peanut.desc:eqStatText(EQUIP[x.id])):'ヒント：'+x.hint)+'</small></div>';}
+  h+='<div class="row"><button data-n>もどる</button></div>';const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};}
 
 // ---- src/story.js ----
 // ---- 導入：毒草の 下の 芋 → オババと 試しに 食べる → 強く なって 村が おどろく → 遺跡と 大いなるレガシー → タイトル ----

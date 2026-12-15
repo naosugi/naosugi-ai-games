@@ -310,7 +310,7 @@ function buildMenu(){
 function shopMenu(){
   const dev=G.dev||0;G.owned=G.owned||{};
   let h='<h2>🏪 店</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン。'+once('shop','村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。')+'</p>';
-  for(const id in EQUIP){const E=EQUIP[id];if(!E.price)continue;const locked=E.dev>dev;
+  for(const id in EQUIP){const E=EQUIP[id];if(!E.price)continue;if(E.dev>=3&&!G.cleared)continue;const locked=E.dev>dev;
     h+='<div class="fc'+(locked?' lk':'')+'"><div class="fct">'+SLOT_JP[E.slot]+'：<b>'+E.n+'</b> <small>'+E.price+'ウォン</small>'+(G.owned[id]?' <em class="tag">もっている '+G.owned[id]+'</em>':'')+'</div><small>'+eqStatText(E)+'</small>'+
       (locked?'<small class="png">村の 発展 '+E.dev+'で 店に ならぶ</small>':'<div class="lb"><button data-buy="'+id+'"'+(G.gold<E.price?' disabled':'')+'>買う</button></div>')+'</div>';}
   // 遠征の 道具（IMPROVE.md 15章 W3）

@@ -66,6 +66,11 @@ function produceSprite(crop,rank,size){
       const c=Math.cos(-.5),s=Math.sin(-.5);for(const t of [-1,1]){line(t*.8*S*c,t*.8*S*s,t*.98*c,t*.98*s,'#7a3a52',1);}
       for(let i=0;i<5;i++){const t=(i-2)*.32*S;dot(t*c-.3*S*s*.1,t*s+.18*S,'#e0b8c8',2);}
       break;}
+    case 'peanut':{ // からつきの ラッカセイ：くびれの ある まゆ形 2つ。あみ目
+      for(const [ox,oy,r,k] of [[-.12,-.1,-.5,14],[.14,.2,-.2,15]]){const cs=Math.cos(r),sn=Math.sin(r);
+        for(const j of [-1,1])blob(ox+j*.3*S*cs,oy+j*.3*S*sn,.36*S,.3*S,['#7a5a32','#a07a48','#c8a070','#e0c08a','#f4dcaa'],{k:k*3+j,irr:.04});
+        for(let j=-2;j<=2;j++)dot(ox+j*.14*S*cs,oy+j*.14*S*sn-.05,'#8a6a3a',1);}
+      break;}
     case 'pea':{ // スナップエンドウ：まるく ふくらんだ さや 2本。ふくらみ 4つ と へた
       for(const [ox,oy,r,k] of [[-.1,-.12,-.55,12],[.12,.2,-.25,13]]){const cs=Math.cos(r),sn=Math.sin(r);
         blob(ox,oy,.78*S,.22*S,['#2e6a1a','#3f8a26','#58aa36','#7ac850','#b0e888'],{rot:r,k,irr:.015,flat:1});
