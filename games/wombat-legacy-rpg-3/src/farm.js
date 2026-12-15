@@ -149,7 +149,12 @@ const GOURD={melon:{ready:6,early:5,late:8},pumpkin:{ready:7,early:7,late:12}};
 const ROT={radish:0,potato:2,tomato:4,eggplant:4,shishito:4,edamame:4,cucumber:2,strawberry:2,melon:3,pumpkin:0,corn:0,satsuma:1,pea:4,peanut:3};
 const ROT_NOTE={radish:'連作しても 害が 少ない',pumpkin:'連作に 強い',corn:'連作に 強い',satsuma:'続けると センチュウが ふえやすい'};
 // 科ごとの おもな 連作障害（土から うつる 病気・センチュウ）
-const DISEASE={'ナス科':{n:'青枯病',kind:'wilt'},'ウリ科':{n:'つる割病',kind:'wilt'},'バラ科':{n:'萎黄病',kind:'wilt'},'マメ科':{n:'センチュウの 害',kind:'nema'},'ヒルガオ科':{n:'センチュウの 害',kind:'nema'}};
+const DISEASE={'ナス科':{n:'青枯病',kind:'wilt'},'ウリ科':{n:'つる割病',kind:'wilt'},'バラ科':{n:'萎黄病',kind:'wilt'},'マメ科':{n:'根の 病気',kind:'nema'},'ヒルガオ科':{n:'ネコブセンチュウ',kind:'nema'}};
+// 同じ 科でも 作物で ちがう もの（2026-12-15 レビュー。エンドウは 萎凋病：愛知県。ラッカセイは キタネコブセンチュウ：千葉県「落花生栽培の手引」。
+//  エダマメ（ダイズ）は ダイズシストセンチュウ。マリーゴールドが 効くのは ネコブ・ネグサレセンチュウ：長崎県・静岡県）。mari は マリーゴールドが 効くか、sign は 見て わかる しるし
+const DISEASE_CROP={edamame:{n:'シストセンチュウ',kind:'nema',sign:'根に 白い 小さな 粒が ついている'},peanut:{n:'ネコブセンチュウ',kind:'nema',mari:1,sign:'根に こぶが ある'},
+  satsuma:{n:'ネコブセンチュウ',kind:'nema',mari:1,sign:'根に こぶが ある'},pea:{n:'萎凋病',kind:'wilt'}};
+const dzOf=k=>DISEASE_CROP[k]||DISEASE[CROPS[k].fam];
 const YEAR=13*4;// 季節13日×4
 // ゲームの 1日は 本物の 畑の 約1週間（めやす）。1つの 季節が 13日＝約13週＝約3か月
 function dateLabel(d){return (Math.floor((d-1)/YEAR)+1)+'年目 '+SEASONS[Math.floor((d-1)/SEASON_LEN)%4]+' '+((d-1)%SEASON_LEN+1)+'日目';}
@@ -158,18 +163,18 @@ function dateLabel(d){return (Math.floor((d-1)/YEAR)+1)+'年目 '+SEASONS[Math.f
 //  mari  マリーゴールド（対抗植物）：育てて すきこむ。センチュウを へらす
 //  graft つぎ木なえ：病気に 強い 台木に つぐ（トマト・ナス・キュウリ・スイカ）
 //  negi  ネギの 混植：ウリ科の 株元に ネギ。つる割病を おさえる
-const CURE={solar:{n:'太陽熱消毒',f:(fam,kind)=>fam==='ナス科'?.8:.2,days:4},mari:{n:'マリーゴールド',f:(fam,kind)=>kind==='nema'?.2:1,days:10}};
+const CURE={solar:{n:'太陽熱消毒',f:(fam,kind)=>fam==='ナス科'?.8:.2,days:4},mari:{n:'マリーゴールド',f:(fam,kind,D)=>D&&D.mari?.2:1,days:10}};
 const GRAFT=['tomato','eggplant','cucumber','melon'];
 // つぎ木は 自分で つくる（店では 売って いない）。キュウリ・スイカの 台木は カボチャ、トマト・ナスは 温室で 見つけた 台木用の 種
 const canGraft=k=>KN('graft')&&GRAFT.includes(k)&&(CROPS[k].fam!=='ウリ科'||!!(G.seeds&&G.seeds.pumpkin));
-const cureMul=(p,fam,since)=>{let m=1;const kind=(DISEASE[fam]||{}).kind;for(const c of p.cures||[])if(c.d>since)m*=CURE[c.k].f(fam,kind);return m;};
+const cureMul=(p,fam,since,key)=>{let m=1;const D=key?dzOf(key):DISEASE[fam],kind=(D||{}).kind;for(const c of p.cures||[])if(c.d>since)m*=CURE[c.k].f(fam,kind,D);return m;};
 function rotRisk(p,key){
   const Y=ROT[key],fam=CROPS[key].fam;
   const prev=(p.hist||[]).filter(h=>h.f===fam&&(G.day-h.d)<Math.max(Y,.01)*YEAR);
   if(!Y||!prev.length)return {risk:0,prev,Y};
   const last=prev[prev.length-1],yrs=(G.day-last.d)/YEAR;
   let r=.55*(1-yrs/Y)+.15*(prev.length-1)+(prev.some(h=>h.dz)?.2:0)-p.fert*.08;
-  const cm=cureMul(p,fam,last.d);r*=cm;
+  const cm=cureMul(p,fam,last.d,key);r*=cm;
   return {risk:clamp(r,cm<1?.02:.05,.9),prev,yrs,Y,last,cm};
 }
 const riskWord=r=>r>=.45?'大':r>=.2?'中':'小';
@@ -327,7 +332,7 @@ function actions(p){
     if(KN('fert')&&G.compost>0&&p.fert<2)A.push({k:'fert',n:'🍂 土づくり'});
     const dirty=(p.hist||[]).some(h=>ROT[h.c]&&G.day-h.d<ROT[h.c]*YEAR);
     if(KN('solar')&&season()===1)A.push({k:'solar',n:'☀ 太陽熱消毒',sub:!dirty,hint:dirty&&(G.mat||0)>0});
-    if(KN('mari')&&(season()===0||season()===1))A.push({k:'mari',n:'🌼 マリーゴールド',sub:!(p.hist||[]).some(h=>(DISEASE[h.f]||{}).kind==='nema'&&G.day-h.d<ROT[h.c]*YEAR)});
+    if(KN('mari')&&(season()===0||season()===1))A.push({k:'mari',n:'🌼 マリーゴールド',sub:!(p.hist||[]).some(h=>CROPS[h.c]&&(dzOf(h.c)||{}).mari&&G.day-h.d<ROT[h.c]*YEAR)});
   }else if(p.dead){
     A.push({k:'pull',n:'🧤 抜く'});
   }else{
@@ -486,9 +491,9 @@ function endDay(){
     if(p.weeds>=2){hurt+=3;}
     if(p.aphid){hurt+=6;p.q-=2;}
     // 連作障害：土から うつる 病気・センチュウ
-    if(p.rr>0&&!p.dz&&p.age>=3&&p.age<=12&&rnd()<p.rr/5){const D=DISEASE[c.fam];if(D){p.dz=D.n;p.dzk=D.kind;if(p.hist&&p.hist.length)p.hist[p.hist.length-1].dz=D.n;
+    if(p.rr>0&&!p.dz&&p.age>=3&&p.age<=12&&rnd()<p.rr/5){const D=dzOf(p.crop);if(D){p.dz=D.n;p.dzk=D.kind;if(p.hist&&p.hist.length)p.hist[p.hist.length-1].dz=D.n;
       if(D.kind==='wilt')ev.push(lbl+'が、葉が 緑のまま 急に しおれた。土の 病気（'+D.n+'）かもしれない');
-      else{p.q-=20;ev.push(lbl+'の 育ちが わるい。根に こぶが ある…（'+D.n+'）');}}}
+      else{p.q-=20;ev.push(lbl+'の 育ちが わるい。'+(D.sign||'根が 茶色く いたんでいる')+'…（'+D.n+'）');}}}
     if(p.dz&&p.dzk==='wilt'){hurt+=30;}
     if(p.dz&&p.dzk==='nema'){p.q-=2;}
     // 気温で 育つ 速さが かわる（適温で 1日1段階）
@@ -1331,7 +1336,7 @@ const TIPS={
       else{const w=st===1?Math.min(1,k*1.4)*100:100;g.fillStyle='rgba(220,240,255,.6)';g.fillRect(10,44,w,8);K.R(10,44,w,1,'#ffffff');}
       if(st===2){for(let j=0;j<5;j++){const y=60+Math.sin(t*4+j)*2;K.R(16+j*20,y,6,1,k>.4?'#ff8a3a':'#e8c040');}if(k>.6){for(let j=0;j<4;j++)K.mark(20+j*24,66,false);}
         for(let j=0;j<6;j++)if(!G.reduce&&((t*6|0)+j)%3===0)K.P(20+j*16,40-((t*20+j*7)%10),'#fff2a0');}}},
-  mari:{t:'マリーゴールド（対抗植物）',crop:'センチュウの いる 畑',steps:['マリーゴールドを 畑いっぱいに 育てる。','根から 出る ものが、根に つく センチュウを へらす。','花ごと 土に すきこんで、くさるまで 待ってから 次を 植える。'],
+  mari:{t:'マリーゴールド（対抗植物）',crop:'センチュウの いる 畑',steps:['マリーゴールドを 畑いっぱいに 育てる。','根から 出る ものが、根に こぶを 作る センチュウ（サツマイモ・ラッカセイ）を へらす。','花ごと 土に すきこんで、くさるまで 待ってから 次を 植える。'],
     draw(g,st,k,t){const K=tipKit(g);K.scene();const gr=st===0?k:1;
       for(let j=0;j<6;j++){const x=14+j*18,h=Math.round(16*gr);if(st===2&&k>.4)continue;K.R(x,50-h,1,h,'#3a8a2a');K.leafE(x+3,50-h/2);if(gr>.6){K.E(x,49-h,3,2.4,j%2?'#f0a020':'#e8702a');K.P(x,49-h,'#ffd040');}}
       if(st===1){for(let j=0;j<6;j++){const x=14+j*18;for(let d=0;d<3;d++)K.P(x-2+d*2,54+d*3,'#f6e08a');}for(let j=0;j<4;j++){const x=20+j*24+Math.sin(t*3+j)*2;K.R(x,66,5,1,k>.5?'#a89a8a':'#f4ecd8');}}

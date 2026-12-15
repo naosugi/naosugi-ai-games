@@ -462,3 +462,47 @@ body.mfv #qbar{display:none!important}
 #fx{z-index:6} /* 討伐の あとの「★ 称号 ★」などの 帯を、村の 札（#hot z4）より 上に */
 #mfTab{min-height:40px}
 body.mft #qbar{max-width:calc(100% - 185px)}
+
+/* 村の メニュー（setCmdGroups）：3列の タイル。見出しは 小さく、説明は 1行 */
+#app #cmd.tg{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#app #cmd.tg .head{font-size:11px;padding:0 2px;margin-top:2px;line-height:1.2}
+#app #cmd.tg button{grid-column:auto!important;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px 4px;min-height:54px;font-size:13px;position:relative;line-height:1.2}
+#app #cmd.tg button .ic{font-size:20px;line-height:1.1}
+#app #cmd.tg button .lb{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#app #cmd.tg button small{font-size:10px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#app #cmd.tg button .cbadge{position:absolute;top:-6px;right:-2px;margin:0}
+/* 村に いる あいだは、仲間の 札を 細く（名前・Lv と HP・MP の 帯だけ） */
+body.tmain #app .pc{padding:4px 6px;grid-template-columns:24px 1fr}
+body.tmain #app .pc .pf{width:24px;height:24px;grid-row:1}
+body.tmain #app .pc .jb,body.tmain #app .pc .lbl{display:none}
+body.tmain #app .pc .bars{margin-top:2px}
+body.tmain #app .pc .bar{height:5px;margin:1px 0 2px}
+body.tmain #app #msg{height:calc(2 * 1.55em + 16px)}
+/* 名前が「ドン／タ」と 折れない ように。せまい ときは Lv を 下の 行へ */
+#app .pc .nm{flex-wrap:wrap;column-gap:4px}
+#app .pc .nm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#app #cmd.tg .head{display:none}
+#app #cmd.tg button{min-height:54px}
+/* 背の 低い スマホ（375×667 など）：村の 絵を 少し 低くして、メニューを 1画面に */
+@media (max-height:720px){body.tmain #app #screen{height:clamp(150px,calc(100dvh - 472px),375px)}}
+@media (max-height:760px){#app #cmd.tg button small{display:none}#app #cmd.tg button{min-height:46px}}
+
+/* 店：絵つきの 横長カード */
+.sgrid{display:grid;grid-template-columns:1fr;gap:6px}
+@media (min-width:700px){.shopm{max-width:760px!important;width:min(760px,94vw)!important}.sgrid{grid-template-columns:1fr 1fr}}
+.sc{display:flex;align-items:center;gap:8px;background:#fbf6ea;border:1.5px solid #e4d6b8;border-radius:12px;padding:6px 8px}
+.sc canvas{flex:none;width:40px;height:40px;image-rendering:pixelated;background:#fff;border-radius:8px}
+.sc .si{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.sc .si b{font-size:14px}.sc .si small{font-size:11px;color:#7a6040}
+.sc .pr{font-size:12px;font-weight:800;color:#a86a10}.sc .pr .tag{margin-left:6px}
+.sc .nw{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#e85a3a;border-radius:999px;padding:0 6px;align-self:flex-start}
+.sc button{flex:none;min-width:64px;min-height:44px;font:inherit;font-weight:800}
+.slk{font-size:12px;color:#8a7458;margin:6px 0}
+.sc .sic{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:24px;background:#fff;border-radius:8px}
+.sc.on{opacity:.7}
+.sc .si b .nw{vertical-align:2px}
+
+/* 畑の 説明は 2行まで（1行で 切れない ように） */
+#info .st{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* ことばの 途中で 折れない（分かち書きの すきまで 折る） */
+#acts button,#app #cmd button,#app #cmd button small,.sc .si small,#app #msg{word-break:keep-all;overflow-wrap:anywhere}

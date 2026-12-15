@@ -307,19 +307,25 @@ function buildMenu(){
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
   const b=m.q('[data-b]');if(b)b.onclick=async()=>{if(!can)return;G.gold-=cost;G.mat-=mat;G.store=1;applyStore();save();m.close();sfx('dig');await getCard({kind:'store',title:'倉庫が できた',sub:'日もち 1〜2日の 作物が 1日 長もち'});vlRefresh();};
 }
+// 装備の 絵：ツメ・つえ・よろい・小物（かくし装備と 同じ 絵の しくみ）
+const eqIcon=id=>{const E=EQUIP[id];if(typeof HICON!=='undefined'&&HICON[id])return HICON[id];if(id[0]==='s'||(E.slot==='w'&&E.mag&&!E.atk))return 'eq_staff';if(E.slot==='a')return 'eq_armor';if(E.slot==='x')return 'eq_charm';return 'equip';};
 function shopMenu(){
   const dev=G.dev||0;G.owned=G.owned||{};
   let h='<h2>🏪 店</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン。'+once('shop','村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。')+'</p>';
-  for(const id in EQUIP){const E=EQUIP[id];if(!E.price)continue;if(E.dev>=3&&!G.cleared)continue;const locked=E.dev>dev;
-    h+='<div class="fc'+(locked?' lk':'')+'"><div class="fct">'+SLOT_JP[E.slot]+'：<b>'+E.n+'</b> <small>'+E.price+'ウォン</small>'+(G.owned[id]?' <em class="tag">もっている '+G.owned[id]+'</em>':'')+'</div><small>'+eqStatText(E)+'</small>'+
-      (locked?'<small class="png">村の 発展 '+E.dev+'で 店に ならぶ</small>':'<div class="lb"><button data-buy="'+id+'"'+(G.gold<E.price?' disabled':'')+'>買う</button></div>')+'</div>';}
+  // 品物は 絵つきの 横長カード（スマホは 1列・PCは 2列）。新しく ならんだ ものが 上、まだ ならばない ものは いちばん 下に まとめる
+  const ids=Object.keys(EQUIP).filter(id=>{const E=EQUIP[id];return E.price&&!(E.dev>=3&&!G.cleared);});
+  const av=ids.filter(id=>!(EQUIP[id].dev>dev)).sort((x,y)=>((EQUIP[y].dev||0)-(EQUIP[x].dev||0))||(EQUIP[y].price-EQUIP[x].price)),lk=ids.filter(id=>EQUIP[id].dev>dev);
+  h+='<div class="sgrid">'+av.map(id=>{const E=EQUIP[id],nw=(E.dev||0)===dev&&dev>0;
+    return '<div class="sc"><canvas width="24" height="24" data-ic="'+id+'"></canvas><div class="si"><b>'+E.n+(nw?' <em class="nw">NEW</em>':'')+'</b><small>'+SLOT_JP[E.slot]+'・'+eqStatText(E)+'</small><span class="pr">'+E.price.toLocaleString('ja-JP')+'ウォン'+(G.owned[id]?'<em class="tag">もっている '+G.owned[id]+'</em>':'')+'</span></div><button data-buy="'+id+'"'+(G.gold<E.price?' disabled':'')+'>買う</button></div>';}).join('')+'</div>';
+  if(lk.length)h+='<p class="slk">🔒 村が もっと 発展すると、あと '+lk.length+'つ ならぶ</p>';
   // 遠征の 道具（IMPROVE.md 15章 W3）
   G.tools=G.tools||{};
   h+='<h3 style="margin:10px 0 4px;font-size:14px">🎒 遠征の 道具</h3>'+TOOLS.map(T=>{const have=G.tools[T.id]||0,done=T.once&&have;
-    return '<div class="fc'+(done?' on':'')+'"><div class="fct">'+T.i+' <b>'+T.n+'</b> <small>'+T.price+'ウォン</small>'+(have?' <em class="tag">'+(T.once?'もっている':'のこり '+have)+'</em>':'')+'</div><small>'+T.d+'</small>'+
-      (done?'':'<div class="lb"><button data-tool="'+T.id+'"'+(G.gold<T.price?' disabled':'')+'>買う</button></div>')+'</div>';}).join('');
+    return '<div class="sc'+(done?' on':'')+'"><span class="sic">'+T.i+'</span><div class="si"><b>'+T.n+'</b><small>'+T.d+'</small><span class="pr">'+T.price+'ウォン'+(have?'<em class="tag">'+(T.once?'もっている':'のこり '+have)+'</em>':'')+'</span></div>'+
+      (done?'':'<button data-tool="'+T.id+'"'+(G.gold<T.price?' disabled':'')+'>買う</button>')+'</div>';}).join('');
   h+='<div class="row"><button data-n>もどる</button></div>';
-  const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
+  const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};m.bg.querySelector('.modal')&&m.bg.querySelector('.modal').classList.add('shopm');
+  m.bg.querySelectorAll('[data-ic]').forEach(c=>{const id=c.dataset.ic,g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(getIcon(eqIcon(id)),0,0);});
   m.bg.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const T=TOOLS.find(t=>t.id===b.dataset.tool);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();refresh();m.close();shopMenu();});
   m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy;if(G.gold<EQUIP[id].price)return;G.gold-=EQUIP[id].price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();refresh();m.close();shopMenu();});
 }

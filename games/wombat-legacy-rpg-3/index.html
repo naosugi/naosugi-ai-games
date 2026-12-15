@@ -598,6 +598,50 @@ body.mfv #qbar{display:none!important}
 #mfTab{min-height:40px}
 body.mft #qbar{max-width:calc(100% - 185px)}
 
+/* 村の メニュー（setCmdGroups）：3列の タイル。見出しは 小さく、説明は 1行 */
+#app #cmd.tg{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#app #cmd.tg .head{font-size:11px;padding:0 2px;margin-top:2px;line-height:1.2}
+#app #cmd.tg button{grid-column:auto!important;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px 4px;min-height:54px;font-size:13px;position:relative;line-height:1.2}
+#app #cmd.tg button .ic{font-size:20px;line-height:1.1}
+#app #cmd.tg button .lb{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#app #cmd.tg button small{font-size:10px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#app #cmd.tg button .cbadge{position:absolute;top:-6px;right:-2px;margin:0}
+/* 村に いる あいだは、仲間の 札を 細く（名前・Lv と HP・MP の 帯だけ） */
+body.tmain #app .pc{padding:4px 6px;grid-template-columns:24px 1fr}
+body.tmain #app .pc .pf{width:24px;height:24px;grid-row:1}
+body.tmain #app .pc .jb,body.tmain #app .pc .lbl{display:none}
+body.tmain #app .pc .bars{margin-top:2px}
+body.tmain #app .pc .bar{height:5px;margin:1px 0 2px}
+body.tmain #app #msg{height:calc(2 * 1.55em + 16px)}
+/* 名前が「ドン／タ」と 折れない ように。せまい ときは Lv を 下の 行へ */
+#app .pc .nm{flex-wrap:wrap;column-gap:4px}
+#app .pc .nm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#app #cmd.tg .head{display:none}
+#app #cmd.tg button{min-height:54px}
+/* 背の 低い スマホ（375×667 など）：村の 絵を 少し 低くして、メニューを 1画面に */
+@media (max-height:720px){body.tmain #app #screen{height:clamp(150px,calc(100dvh - 472px),375px)}}
+@media (max-height:760px){#app #cmd.tg button small{display:none}#app #cmd.tg button{min-height:46px}}
+
+/* 店：絵つきの 横長カード */
+.sgrid{display:grid;grid-template-columns:1fr;gap:6px}
+@media (min-width:700px){.shopm{max-width:760px!important;width:min(760px,94vw)!important}.sgrid{grid-template-columns:1fr 1fr}}
+.sc{display:flex;align-items:center;gap:8px;background:#fbf6ea;border:1.5px solid #e4d6b8;border-radius:12px;padding:6px 8px}
+.sc canvas{flex:none;width:40px;height:40px;image-rendering:pixelated;background:#fff;border-radius:8px}
+.sc .si{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.sc .si b{font-size:14px}.sc .si small{font-size:11px;color:#7a6040}
+.sc .pr{font-size:12px;font-weight:800;color:#a86a10}.sc .pr .tag{margin-left:6px}
+.sc .nw{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#e85a3a;border-radius:999px;padding:0 6px;align-self:flex-start}
+.sc button{flex:none;min-width:64px;min-height:44px;font:inherit;font-weight:800}
+.slk{font-size:12px;color:#8a7458;margin:6px 0}
+.sc .sic{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:24px;background:#fff;border-radius:8px}
+.sc.on{opacity:.7}
+.sc .si b .nw{vertical-align:2px}
+
+/* 畑の 説明は 2行まで（1行で 切れない ように） */
+#info .st{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* ことばの 途中で 折れない（分かち書きの すきまで 折る） */
+#acts button,#app #cmd button,#app #cmd button small,.sc .si small,#app #msg{word-break:keep-all;overflow-wrap:anywhere}
+
 </style>
 </head>
 <body>
@@ -4433,10 +4477,15 @@ async function enterTown(arrive){
   townMenu();
 }
 // 村の コマンド：「遠征」「仲間」「くらし」に 分けて 並べる（IMPROVE.md V2）。畑へ もどるは 下の ナビ
+{const _sc=setCmds;setCmds=function(...a){document.body.classList.remove('tmain');return _sc(...a);};}
+// 戦いの 仲間の 立つ 位置：右上の ボタン（会話の 速さ・音）に 重ならない よう 少し 下へ、右端で 切れない よう 少し 左へ
+partyPos=function(i){return {x:126+i*4,y:16+i*38};};
 function setCmdGroups(groups){
-  const c=$('cmd');c.innerHTML='';cmdList=[];c.className='';let n=0;
+  // 村の メニュー：スマホで 1画面に 入る ように、絵文字を 上に のせた 3列の タイル（見出しは 細い 線だけ）
+  const c=$('cmd');c.innerHTML='';cmdList=[];c.className='tg';document.body.classList.add('tmain');let n=0;
   for(const g of groups){const h=document.createElement('div');h.className='head';h.textContent=g.h;c.appendChild(h);
-    for(const it of g.items){const b=document.createElement('button');b.innerHTML=esc(it.label)+(it.badge?'<em class="cbadge">'+esc(it.badge)+'</em>':'')+(it.sub?'<small>'+esc(it.sub)+'</small>':'');
+    for(const it of g.items){const b=document.createElement('button');const m=/^(\S+)\s+(.*)$/.exec(it.label);
+      b.innerHTML=(m?'<span class="ic">'+esc(m[1])+'</span><span class="lb">'+esc(m[2])+'</span>':esc(it.label))+(it.badge?'<em class="cbadge">'+esc(it.badge)+'</em>':'')+(it.sub?'<small>'+esc(it.sub)+'</small>':'');
       if(it.cls)b.className=it.cls;if(it.dis)b.disabled=true;b.style.animationDelay=Math.min(n++,10)*22+'ms';
       b.onclick=()=>{if(b.disabled||inputBlocked())return;snd('tap');it.fn();};c.appendChild(b);if(!it.dis)cmdList.push(it);}}
   c.scrollTop=0;
@@ -4643,7 +4692,7 @@ async function raidDetail3(R,gn){
   if(!G.raidNews3[R.id]){G.raidNews3[R.id]=1;save();{const N=RAID3_NEWS[R.id];for(const l of [].concat(typeof N==='function'?N():N))await talk(gn+'「'+l+'」');}}
   if(G.raidDay===G.day){await talk('きょうは もう 討伐に 行った。また あした。');raidMenu3();return;}
   const first=!G.raids[R.id],rw=raidReward3(R,first),gift=first&&RAID3[R.id].gift;
-  const c=await ask('【'+R.name+'】\n'+(RAID3_HINT[R.id]||R.hint),[{label:'⚔ 討伐に 行く',sub:'ほうび：けいけんち '+rw.exp+'・'+rw.gold+'ウォン'+(gift?'・'+EQUIP[gift].n:'')+(first&&(R.id==='r6'||R.id==='r7')?'・称号':''),cls:'wide hi'},{label:'← もどる',cls:'wide'}]);
+  const c=await ask('【'+R.name+'】\n'+(RAID3_HINT[R.id]||R.hint),[{label:'⚔ 討伐に 行く',sub:'ほうび：けいけんち '+rw.exp+'、'+rw.gold+'ウォン'+(gift?'、'+EQUIP[gift].n:'')+(first&&(R.id==='r6'||R.id==='r7')?'、称号':''),cls:'wide hi'},{label:'← もどる',cls:'wide'}]);
   if(c!==0){raidMenu3();return;}
   G.party.forEach(m=>{const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;});
   G.raidDay=G.day;save();showPad(false);$('overlay').innerHTML='';
@@ -4815,7 +4864,12 @@ const GOURD={melon:{ready:6,early:5,late:8},pumpkin:{ready:7,early:7,late:12}};
 const ROT={radish:0,potato:2,tomato:4,eggplant:4,shishito:4,edamame:4,cucumber:2,strawberry:2,melon:3,pumpkin:0,corn:0,satsuma:1,pea:4,peanut:3};
 const ROT_NOTE={radish:'連作しても 害が 少ない',pumpkin:'連作に 強い',corn:'連作に 強い',satsuma:'続けると センチュウが ふえやすい'};
 // 科ごとの おもな 連作障害（土から うつる 病気・センチュウ）
-const DISEASE={'ナス科':{n:'青枯病',kind:'wilt'},'ウリ科':{n:'つる割病',kind:'wilt'},'バラ科':{n:'萎黄病',kind:'wilt'},'マメ科':{n:'センチュウの 害',kind:'nema'},'ヒルガオ科':{n:'センチュウの 害',kind:'nema'}};
+const DISEASE={'ナス科':{n:'青枯病',kind:'wilt'},'ウリ科':{n:'つる割病',kind:'wilt'},'バラ科':{n:'萎黄病',kind:'wilt'},'マメ科':{n:'根の 病気',kind:'nema'},'ヒルガオ科':{n:'ネコブセンチュウ',kind:'nema'}};
+// 同じ 科でも 作物で ちがう もの（2026-12-15 レビュー。エンドウは 萎凋病：愛知県。ラッカセイは キタネコブセンチュウ：千葉県「落花生栽培の手引」。
+//  エダマメ（ダイズ）は ダイズシストセンチュウ。マリーゴールドが 効くのは ネコブ・ネグサレセンチュウ：長崎県・静岡県）。mari は マリーゴールドが 効くか、sign は 見て わかる しるし
+const DISEASE_CROP={edamame:{n:'シストセンチュウ',kind:'nema',sign:'根に 白い 小さな 粒が ついている'},peanut:{n:'ネコブセンチュウ',kind:'nema',mari:1,sign:'根に こぶが ある'},
+  satsuma:{n:'ネコブセンチュウ',kind:'nema',mari:1,sign:'根に こぶが ある'},pea:{n:'萎凋病',kind:'wilt'}};
+const dzOf=k=>DISEASE_CROP[k]||DISEASE[CROPS[k].fam];
 const YEAR=13*4;// 季節13日×4
 // ゲームの 1日は 本物の 畑の 約1週間（めやす）。1つの 季節が 13日＝約13週＝約3か月
 function dateLabel(d){return (Math.floor((d-1)/YEAR)+1)+'年目 '+SEASONS[Math.floor((d-1)/SEASON_LEN)%4]+' '+((d-1)%SEASON_LEN+1)+'日目';}
@@ -4824,18 +4878,18 @@ function dateLabel(d){return (Math.floor((d-1)/YEAR)+1)+'年目 '+SEASONS[Math.f
 //  mari  マリーゴールド（対抗植物）：育てて すきこむ。センチュウを へらす
 //  graft つぎ木なえ：病気に 強い 台木に つぐ（トマト・ナス・キュウリ・スイカ）
 //  negi  ネギの 混植：ウリ科の 株元に ネギ。つる割病を おさえる
-const CURE={solar:{n:'太陽熱消毒',f:(fam,kind)=>fam==='ナス科'?.8:.2,days:4},mari:{n:'マリーゴールド',f:(fam,kind)=>kind==='nema'?.2:1,days:10}};
+const CURE={solar:{n:'太陽熱消毒',f:(fam,kind)=>fam==='ナス科'?.8:.2,days:4},mari:{n:'マリーゴールド',f:(fam,kind,D)=>D&&D.mari?.2:1,days:10}};
 const GRAFT=['tomato','eggplant','cucumber','melon'];
 // つぎ木は 自分で つくる（店では 売って いない）。キュウリ・スイカの 台木は カボチャ、トマト・ナスは 温室で 見つけた 台木用の 種
 const canGraft=k=>KN('graft')&&GRAFT.includes(k)&&(CROPS[k].fam!=='ウリ科'||!!(G.seeds&&G.seeds.pumpkin));
-const cureMul=(p,fam,since)=>{let m=1;const kind=(DISEASE[fam]||{}).kind;for(const c of p.cures||[])if(c.d>since)m*=CURE[c.k].f(fam,kind);return m;};
+const cureMul=(p,fam,since,key)=>{let m=1;const D=key?dzOf(key):DISEASE[fam],kind=(D||{}).kind;for(const c of p.cures||[])if(c.d>since)m*=CURE[c.k].f(fam,kind,D);return m;};
 function rotRisk(p,key){
   const Y=ROT[key],fam=CROPS[key].fam;
   const prev=(p.hist||[]).filter(h=>h.f===fam&&(G.day-h.d)<Math.max(Y,.01)*YEAR);
   if(!Y||!prev.length)return {risk:0,prev,Y};
   const last=prev[prev.length-1],yrs=(G.day-last.d)/YEAR;
   let r=.55*(1-yrs/Y)+.15*(prev.length-1)+(prev.some(h=>h.dz)?.2:0)-p.fert*.08;
-  const cm=cureMul(p,fam,last.d);r*=cm;
+  const cm=cureMul(p,fam,last.d,key);r*=cm;
   return {risk:clamp(r,cm<1?.02:.05,.9),prev,yrs,Y,last,cm};
 }
 const riskWord=r=>r>=.45?'大':r>=.2?'中':'小';
@@ -4993,7 +5047,7 @@ function actions(p){
     if(KN('fert')&&G.compost>0&&p.fert<2)A.push({k:'fert',n:'🍂 土づくり'});
     const dirty=(p.hist||[]).some(h=>ROT[h.c]&&G.day-h.d<ROT[h.c]*YEAR);
     if(KN('solar')&&season()===1)A.push({k:'solar',n:'☀ 太陽熱消毒',sub:!dirty,hint:dirty&&(G.mat||0)>0});
-    if(KN('mari')&&(season()===0||season()===1))A.push({k:'mari',n:'🌼 マリーゴールド',sub:!(p.hist||[]).some(h=>(DISEASE[h.f]||{}).kind==='nema'&&G.day-h.d<ROT[h.c]*YEAR)});
+    if(KN('mari')&&(season()===0||season()===1))A.push({k:'mari',n:'🌼 マリーゴールド',sub:!(p.hist||[]).some(h=>CROPS[h.c]&&(dzOf(h.c)||{}).mari&&G.day-h.d<ROT[h.c]*YEAR)});
   }else if(p.dead){
     A.push({k:'pull',n:'🧤 抜く'});
   }else{
@@ -5152,9 +5206,9 @@ function endDay(){
     if(p.weeds>=2){hurt+=3;}
     if(p.aphid){hurt+=6;p.q-=2;}
     // 連作障害：土から うつる 病気・センチュウ
-    if(p.rr>0&&!p.dz&&p.age>=3&&p.age<=12&&rnd()<p.rr/5){const D=DISEASE[c.fam];if(D){p.dz=D.n;p.dzk=D.kind;if(p.hist&&p.hist.length)p.hist[p.hist.length-1].dz=D.n;
+    if(p.rr>0&&!p.dz&&p.age>=3&&p.age<=12&&rnd()<p.rr/5){const D=dzOf(p.crop);if(D){p.dz=D.n;p.dzk=D.kind;if(p.hist&&p.hist.length)p.hist[p.hist.length-1].dz=D.n;
       if(D.kind==='wilt')ev.push(lbl+'が、葉が 緑のまま 急に しおれた。土の 病気（'+D.n+'）かもしれない');
-      else{p.q-=20;ev.push(lbl+'の 育ちが わるい。根に こぶが ある…（'+D.n+'）');}}}
+      else{p.q-=20;ev.push(lbl+'の 育ちが わるい。'+(D.sign||'根が 茶色く いたんでいる')+'…（'+D.n+'）');}}}
     if(p.dz&&p.dzk==='wilt'){hurt+=30;}
     if(p.dz&&p.dzk==='nema'){p.q-=2;}
     // 気温で 育つ 速さが かわる（適温で 1日1段階）
@@ -5997,7 +6051,7 @@ const TIPS={
       else{const w=st===1?Math.min(1,k*1.4)*100:100;g.fillStyle='rgba(220,240,255,.6)';g.fillRect(10,44,w,8);K.R(10,44,w,1,'#ffffff');}
       if(st===2){for(let j=0;j<5;j++){const y=60+Math.sin(t*4+j)*2;K.R(16+j*20,y,6,1,k>.4?'#ff8a3a':'#e8c040');}if(k>.6){for(let j=0;j<4;j++)K.mark(20+j*24,66,false);}
         for(let j=0;j<6;j++)if(!G.reduce&&((t*6|0)+j)%3===0)K.P(20+j*16,40-((t*20+j*7)%10),'#fff2a0');}}},
-  mari:{t:'マリーゴールド（対抗植物）',crop:'センチュウの いる 畑',steps:['マリーゴールドを 畑いっぱいに 育てる。','根から 出る ものが、根に つく センチュウを へらす。','花ごと 土に すきこんで、くさるまで 待ってから 次を 植える。'],
+  mari:{t:'マリーゴールド（対抗植物）',crop:'センチュウの いる 畑',steps:['マリーゴールドを 畑いっぱいに 育てる。','根から 出る ものが、根に こぶを 作る センチュウ（サツマイモ・ラッカセイ）を へらす。','花ごと 土に すきこんで、くさるまで 待ってから 次を 植える。'],
     draw(g,st,k,t){const K=tipKit(g);K.scene();const gr=st===0?k:1;
       for(let j=0;j<6;j++){const x=14+j*18,h=Math.round(16*gr);if(st===2&&k>.4)continue;K.R(x,50-h,1,h,'#3a8a2a');K.leafE(x+3,50-h/2);if(gr>.6){K.E(x,49-h,3,2.4,j%2?'#f0a020':'#e8702a');K.P(x,49-h,'#ffd040');}}
       if(st===1){for(let j=0;j<6;j++){const x=14+j*18;for(let d=0;d<3;d++)K.P(x-2+d*2,54+d*3,'#f6e08a');}for(let j=0;j<4;j++){const x=20+j*24+Math.sin(t*3+j)*2;K.R(x,66,5,1,k>.5?'#a89a8a':'#f4ecd8');}}
@@ -7360,7 +7414,7 @@ function ruinKnown(id){
   return h;
 }
 // ---- 知識を 手に入れた ときに 見せる 動く 図解（ruin.js の knowShow から）----
-const KNOW_EFF={solar:'夏に 畑で「太陽熱消毒」（ざいりょう 1）。連作の おそれが へる',mari:'マリーゴールドの 種が 手に 入った。春と 夏、あいた 畑で 育てて すきこむと、センチュウ（マメ・サツマイモ）の 連作に',graft:'トマト・ナス・キュウリ・スイカを「つぎ木して 植える」。キュウリと スイカの 台木は カボチャ',negi:'ネギの 種が 手に 入った。キュウリ・カボチャ・スイカの 株元に いっしょに 植える',seed:'自分で とった 種で、また まける',thin:'芽を しぼると、1つ1つの 芋が 大きく なる',earth:'芋が 日に あたらず、緑に なりにくい',fert:'土が ふかふかに なり、作物の 育ちが よく なる',
+const KNOW_EFF={solar:'夏に 畑で「太陽熱消毒」（ざいりょう 1）。連作の おそれが へる',mari:'マリーゴールドの 種が 手に 入った。春と 夏、あいた 畑で 育てて すきこむと、ネコブセンチュウ（サツマイモ・ラッカセイ）の 連作に',graft:'トマト・ナス・キュウリ・スイカを「つぎ木して 植える」。キュウリと スイカの 台木は カボチャ',negi:'ネギの 種が 手に 入った。キュウリ・カボチャ・スイカの 株元に いっしょに 植える',seed:'自分で とった 種で、また まける',thin:'芽を しぼると、1つ1つの 芋が 大きく なる',earth:'芋が 日に あたらず、緑に なりにくい',fert:'土が ふかふかに なり、作物の 育ちが よく なる',
   fac:'マルチ・防虫ネット・ハウスなどを 畑に つけられる',stake:'くきが たおれず、実が 地面に つかない',prune:'実に 栄養が いき、大きく 育つ',
   poll:'虫が いない ときでも 実が つく',runner:'つるに とられず、実に 栄養が まわる'};
 
@@ -7968,19 +8022,25 @@ function buildMenu(){
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
   const b=m.q('[data-b]');if(b)b.onclick=async()=>{if(!can)return;G.gold-=cost;G.mat-=mat;G.store=1;applyStore();save();m.close();sfx('dig');await getCard({kind:'store',title:'倉庫が できた',sub:'日もち 1〜2日の 作物が 1日 長もち'});vlRefresh();};
 }
+// 装備の 絵：ツメ・つえ・よろい・小物（かくし装備と 同じ 絵の しくみ）
+const eqIcon=id=>{const E=EQUIP[id];if(typeof HICON!=='undefined'&&HICON[id])return HICON[id];if(id[0]==='s'||(E.slot==='w'&&E.mag&&!E.atk))return 'eq_staff';if(E.slot==='a')return 'eq_armor';if(E.slot==='x')return 'eq_charm';return 'equip';};
 function shopMenu(){
   const dev=G.dev||0;G.owned=G.owned||{};
   let h='<h2>🏪 店</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン。'+once('shop','村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。')+'</p>';
-  for(const id in EQUIP){const E=EQUIP[id];if(!E.price)continue;if(E.dev>=3&&!G.cleared)continue;const locked=E.dev>dev;
-    h+='<div class="fc'+(locked?' lk':'')+'"><div class="fct">'+SLOT_JP[E.slot]+'：<b>'+E.n+'</b> <small>'+E.price+'ウォン</small>'+(G.owned[id]?' <em class="tag">もっている '+G.owned[id]+'</em>':'')+'</div><small>'+eqStatText(E)+'</small>'+
-      (locked?'<small class="png">村の 発展 '+E.dev+'で 店に ならぶ</small>':'<div class="lb"><button data-buy="'+id+'"'+(G.gold<E.price?' disabled':'')+'>買う</button></div>')+'</div>';}
+  // 品物は 絵つきの 横長カード（スマホは 1列・PCは 2列）。新しく ならんだ ものが 上、まだ ならばない ものは いちばん 下に まとめる
+  const ids=Object.keys(EQUIP).filter(id=>{const E=EQUIP[id];return E.price&&!(E.dev>=3&&!G.cleared);});
+  const av=ids.filter(id=>!(EQUIP[id].dev>dev)).sort((x,y)=>((EQUIP[y].dev||0)-(EQUIP[x].dev||0))||(EQUIP[y].price-EQUIP[x].price)),lk=ids.filter(id=>EQUIP[id].dev>dev);
+  h+='<div class="sgrid">'+av.map(id=>{const E=EQUIP[id],nw=(E.dev||0)===dev&&dev>0;
+    return '<div class="sc"><canvas width="24" height="24" data-ic="'+id+'"></canvas><div class="si"><b>'+E.n+(nw?' <em class="nw">NEW</em>':'')+'</b><small>'+SLOT_JP[E.slot]+'・'+eqStatText(E)+'</small><span class="pr">'+E.price.toLocaleString('ja-JP')+'ウォン'+(G.owned[id]?'<em class="tag">もっている '+G.owned[id]+'</em>':'')+'</span></div><button data-buy="'+id+'"'+(G.gold<E.price?' disabled':'')+'>買う</button></div>';}).join('')+'</div>';
+  if(lk.length)h+='<p class="slk">🔒 村が もっと 発展すると、あと '+lk.length+'つ ならぶ</p>';
   // 遠征の 道具（IMPROVE.md 15章 W3）
   G.tools=G.tools||{};
   h+='<h3 style="margin:10px 0 4px;font-size:14px">🎒 遠征の 道具</h3>'+TOOLS.map(T=>{const have=G.tools[T.id]||0,done=T.once&&have;
-    return '<div class="fc'+(done?' on':'')+'"><div class="fct">'+T.i+' <b>'+T.n+'</b> <small>'+T.price+'ウォン</small>'+(have?' <em class="tag">'+(T.once?'もっている':'のこり '+have)+'</em>':'')+'</div><small>'+T.d+'</small>'+
-      (done?'':'<div class="lb"><button data-tool="'+T.id+'"'+(G.gold<T.price?' disabled':'')+'>買う</button></div>')+'</div>';}).join('');
+    return '<div class="sc'+(done?' on':'')+'"><span class="sic">'+T.i+'</span><div class="si"><b>'+T.n+'</b><small>'+T.d+'</small><span class="pr">'+T.price+'ウォン'+(have?'<em class="tag">'+(T.once?'もっている':'のこり '+have)+'</em>':'')+'</span></div>'+
+      (done?'':'<button data-tool="'+T.id+'"'+(G.gold<T.price?' disabled':'')+'>買う</button>')+'</div>';}).join('');
   h+='<div class="row"><button data-n>もどる</button></div>';
-  const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
+  const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};m.bg.querySelector('.modal')&&m.bg.querySelector('.modal').classList.add('shopm');
+  m.bg.querySelectorAll('[data-ic]').forEach(c=>{const id=c.dataset.ic,g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(getIcon(eqIcon(id)),0,0);});
   m.bg.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const T=TOOLS.find(t=>t.id===b.dataset.tool);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();refresh();m.close();shopMenu();});
   m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy;if(G.gold<EQUIP[id].price)return;G.gold-=EQUIP[id].price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();refresh();m.close();shopMenu();});
 }

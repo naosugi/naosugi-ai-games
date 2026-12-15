@@ -51,10 +51,15 @@ async function enterTown(arrive){
   townMenu();
 }
 // 村の コマンド：「遠征」「仲間」「くらし」に 分けて 並べる（IMPROVE.md V2）。畑へ もどるは 下の ナビ
+{const _sc=setCmds;setCmds=function(...a){document.body.classList.remove('tmain');return _sc(...a);};}
+// 戦いの 仲間の 立つ 位置：右上の ボタン（会話の 速さ・音）に 重ならない よう 少し 下へ、右端で 切れない よう 少し 左へ
+partyPos=function(i){return {x:126+i*4,y:16+i*38};};
 function setCmdGroups(groups){
-  const c=$('cmd');c.innerHTML='';cmdList=[];c.className='';let n=0;
+  // 村の メニュー：スマホで 1画面に 入る ように、絵文字を 上に のせた 3列の タイル（見出しは 細い 線だけ）
+  const c=$('cmd');c.innerHTML='';cmdList=[];c.className='tg';document.body.classList.add('tmain');let n=0;
   for(const g of groups){const h=document.createElement('div');h.className='head';h.textContent=g.h;c.appendChild(h);
-    for(const it of g.items){const b=document.createElement('button');b.innerHTML=esc(it.label)+(it.badge?'<em class="cbadge">'+esc(it.badge)+'</em>':'')+(it.sub?'<small>'+esc(it.sub)+'</small>':'');
+    for(const it of g.items){const b=document.createElement('button');const m=/^(\S+)\s+(.*)$/.exec(it.label);
+      b.innerHTML=(m?'<span class="ic">'+esc(m[1])+'</span><span class="lb">'+esc(m[2])+'</span>':esc(it.label))+(it.badge?'<em class="cbadge">'+esc(it.badge)+'</em>':'')+(it.sub?'<small>'+esc(it.sub)+'</small>':'');
       if(it.cls)b.className=it.cls;if(it.dis)b.disabled=true;b.style.animationDelay=Math.min(n++,10)*22+'ms';
       b.onclick=()=>{if(b.disabled||inputBlocked())return;snd('tap');it.fn();};c.appendChild(b);if(!it.dis)cmdList.push(it);}}
   c.scrollTop=0;
@@ -261,7 +266,7 @@ async function raidDetail3(R,gn){
   if(!G.raidNews3[R.id]){G.raidNews3[R.id]=1;save();{const N=RAID3_NEWS[R.id];for(const l of [].concat(typeof N==='function'?N():N))await talk(gn+'「'+l+'」');}}
   if(G.raidDay===G.day){await talk('きょうは もう 討伐に 行った。また あした。');raidMenu3();return;}
   const first=!G.raids[R.id],rw=raidReward3(R,first),gift=first&&RAID3[R.id].gift;
-  const c=await ask('【'+R.name+'】\n'+(RAID3_HINT[R.id]||R.hint),[{label:'⚔ 討伐に 行く',sub:'ほうび：けいけんち '+rw.exp+'・'+rw.gold+'ウォン'+(gift?'・'+EQUIP[gift].n:'')+(first&&(R.id==='r6'||R.id==='r7')?'・称号':''),cls:'wide hi'},{label:'← もどる',cls:'wide'}]);
+  const c=await ask('【'+R.name+'】\n'+(RAID3_HINT[R.id]||R.hint),[{label:'⚔ 討伐に 行く',sub:'ほうび：けいけんち '+rw.exp+'、'+rw.gold+'ウォン'+(gift?'、'+EQUIP[gift].n:'')+(first&&(R.id==='r6'||R.id==='r7')?'、称号':''),cls:'wide hi'},{label:'← もどる',cls:'wide'}]);
   if(c!==0){raidMenu3();return;}
   G.party.forEach(m=>{const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;});
   G.raidDay=G.day;save();showPad(false);$('overlay').innerHTML='';
