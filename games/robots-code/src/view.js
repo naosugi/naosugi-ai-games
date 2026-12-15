@@ -252,6 +252,7 @@ var VIEW = (function () {
   function makeLabel(text, bg, fg, scale) {
     var tx = labelTex(text, bg, fg);
     var sp = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: false, transparent: true }));
+    sp.material.userData.own = true; // 名札ごとに作る絵なので、消すときに GPU からも消す
     sp.renderOrder = 8; sp.scale.set((scale || 0.62) * tx.userData.aspect, scale || 0.62, 1);
     sp.userData.label = { text: text, bg: bg, fg: fg, s: scale || 0.62 };
     return sp;
@@ -275,7 +276,14 @@ var VIEW = (function () {
 
   /* ---------- ステージを組み立てる ---------- */
   function clearGroup(g) {
-    while (g.children.length) { var c = g.children.pop(); if (c.geometry && c.userData.own) c.geometry.dispose(); }
+    // ロボットなどの中の部品・名札の絵まで消す（ステージを何回も開くと、iPad などで3Dが消える原因になるため）
+    while (g.children.length) {
+      g.children.pop().traverse(function (o) {
+        if (o.geometry && o.userData.own) o.geometry.dispose();
+        var m = o.material;
+        if (m && !Array.isArray(m) && m.userData && m.userData.own) { if (m.map) m.map.dispose(); m.dispose(); }
+      });
+    }
   }
   var BOX = null;
   function build(stage, world, opt) {
@@ -597,7 +605,7 @@ var VIEW = (function () {
   }
 
   function buildDecor(world, busy) {
-    var S = SKINS[skinName];
+    var S = SKINS[skinName] || SKINS.grass; // 知らない景色名でも止まらないように
     var r = rng(W * 31 + D * 7 + (st && st.id ? st.id.charCodeAt(0) * 3 + st.id.charCodeAt(2) : 0));
     var cols = [0xff6b8a, 0xffd34d, 0xffffff, 0xb48cff];
     var hs = world.heights, minH = 99;

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ROBOTS CODE（試作中）</title>
+<title>ROBOTS CODE</title>
 <link rel="icon" href="data:,">
 <!-- OGP: tools/build.py が書き出します -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="作ってみたゲームの発表会">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="ROBOTS CODE（試作中）">
-<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くり返し・もし・変数・関数などをタップで並べ、3Dのブロックの世界で運ぶ・作る・敵をたおす。広いマップでスコアをきそう実践モード、2人で協力・対戦するモード、ステージづくりもある。">
+<meta property="og:title" content="ROBOTS CODE">
+<meta property="og:description" content="ロボットに命令ブロックを組んで動かす、プログラミング学習ゲーム。くり返し・もし・関数をタップで並べ、3Dの世界で荷物を運び、敵をたおす。自分でステージを作れて、2人で協力・対戦もできる。">
 <meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/">
 <meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/robots-code/thumb.jpg">
 <meta property="og:image:width" content="960">
@@ -48,7 +48,7 @@ a{color:var(--cyan)}
 .logo h1{margin:0;font-size:clamp(40px,12vw,72px);line-height:1;font-weight:900;letter-spacing:.04em;color:#fff;text-shadow:0 3px 0 #2c6ae0,0 6px 0 #1a3f99,0 9px 0 #102866,0 14px 22px rgba(0,0,0,.45)}
 .logo h1 span{color:var(--yellow);text-shadow:0 3px 0 #e08a00,0 6px 0 #a35e00,0 9px 0 #6b3d00,0 14px 22px rgba(0,0,0,.45)}
 .logo .kana{margin-top:14px;font-size:15px;font-weight:700;letter-spacing:.3em;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6)}
-.logo .tag{margin-top:6px;font-size:13px;color:#eef;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.logo .tag{display:inline-block;margin-top:8px;padding:3px 12px;border-radius:999px;background:rgba(10,20,50,.45);font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .tmenu{display:flex;flex-direction:column;gap:12px;align-items:center}
 .btn.ib{display:inline-flex;align-items:center;justify-content:center;gap:10px}
 i.px{display:inline-block;width:28px;height:28px;flex:none;font-style:normal}
@@ -129,6 +129,17 @@ i.px svg{width:100%;height:100%;display:block}
 .mks-row .mks-n small{font-size:11px;color:#667}
 .mks-row .btn{padding:6px 8px;font-size:13px}
 .mks-row .btn:not(.primary){color:#fff}
+.ch-banner{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(8,14,30,.45);cursor:pointer}
+.ch-banner .cb-band{width:100%;padding:18px 0;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:cbIn .45s cubic-bezier(.2,1.4,.4,1) both}
+.ch-banner .cb-in{display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.ch-banner small{font-size:18px;font-weight:900;letter-spacing:.1em}
+.ch-banner b{font-size:44px;line-height:1.1;letter-spacing:.08em;animation:cbPop .5s .25s cubic-bezier(.2,1.6,.4,1) both}
+.ch-banner span{font-size:18px;font-weight:700}
+.ch-banner em{font-style:normal;font-size:14px;margin-top:6px;background:rgba(0,0,0,.25);padding:3px 12px;border-radius:999px}
+.ch-banner.out{animation:cbOut .26s ease-in both}
+@keyframes cbIn{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes cbPop{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes cbOut{to{opacity:0}}
 .pw-card{margin:6px 8px 8px;padding:8px 10px;border-radius:12px;background:rgba(255,211,77,.16);border:1px solid rgba(255,211,77,.5);color:#ffe9a8;font-size:14px;line-height:1.5}
 .pw-card b{font-size:18px;color:#ffd34d}
 .pw-card small{display:block;font-size:12px;color:#e8eefc;opacity:.9}
@@ -148,7 +159,7 @@ i.px svg{width:100%;height:100%;display:block}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tile{background:#fff;border-radius:14px;padding:8px 6px 7px;text-align:center;box-shadow:0 3px 0 #b8c6e8;color:#10204a;position:relative;min-height:84px}
 .tile .no{font-weight:900;font-size:16px}
-.tile .nm{font-size:11px;margin-top:2px;line-height:1.25;min-height:28px}
+.tile .nm{font-size:13px;margin-top:2px;line-height:1.25;min-height:28px}
 .tile.chal{background:linear-gradient(180deg,#fff4d6,#ffe39a)}
 .arena-entry{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;font:inherit;color:#fff;background:linear-gradient(120deg,#5a1f4a,#c8435a 60%,#ff9a3d);position:relative;padding:14px 44px 14px 14px;cursor:pointer}
 .arena-entry b{font-size:18px;letter-spacing:.04em}
@@ -236,7 +247,9 @@ table.ar-calc tr.sum td{border-top:2px solid var(--line);font-size:15px}
 .chip.rnd{background:rgba(40,60,140,.85);font-weight:800;display:inline-flex;align-items:center;gap:6px}
 .chip.rnd .rs{font:inherit;font-size:11px;font-weight:700;background:#ffd34d;color:#3a2400;border:0;border-radius:7px;padding:2px 6px;cursor:pointer}
 .tile.bug{background:linear-gradient(180deg,#e6f7ff,#b9e6ff)}
-.tile.soon{opacity:.6}
+@media (max-width:520px){#scMake .topbar .ttl{font-size:15px;white-space:nowrap}#scMake .topbar > .btn:not(.icon){padding:8px 8px;font-size:13px}#scMake .topbar{flex-wrap:wrap;row-gap:6px}}
+.tile.soon .bdg{opacity:.5}
+.tile.soon{filter:saturate(.75)}
 .tile.cur::after{content:"おすすめ";position:absolute;top:-8px;right:-4px;background:#ff7a3d;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px}
 .so-card em.soon,.soon-t{color:#9a6a00}
 .tile.cur{outline:3px solid var(--yellow)}
@@ -271,7 +284,7 @@ table.ar-calc tr.sum td{border-top:2px solid var(--line);font-size:15px}
 .vbtns .icon.on{background:var(--yellow);color:#3a2400}
 .vinfo{position:absolute;left:calc(env(safe-area-inset-left) + 8px);top:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .chip{background:rgba(11,20,48,.72);border-radius:9px;padding:3px 8px;font-size:12px}
-#bubble{position:absolute;left:10px;right:56px;bottom:10px;background:#fffef5;color:#1a2240;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.5;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#bubble{position:absolute;left:10px;right:56px;bottom:10px;max-height:calc(100% - 20px);overflow-y:auto;overscroll-behavior:contain;background:#fffef5;color:#1a2240;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.5;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 #bubble .bclose{float:right;margin:-4px -4px 4px 8px;background:#1e2e66;color:#fff;border-radius:9px;padding:4px 10px;font-size:13px}
 #bubble.warn{background:#ffe9ec;border:2px solid var(--red)}
 #bubble.info{background:#eaf4ff}
@@ -422,7 +435,7 @@ ul.help li{margin:2px 0}
 .mk-opts{display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 14px;font-size:13px;align-items:center;justify-content:center}
 .mk-opts select{font:inherit;font-weight:700;border-radius:8px;padding:3px 6px;color:#13204a}
 .mk-foot{display:flex;gap:10px;justify-content:center;padding:4px 10px calc(env(safe-area-inset-bottom) + 16px)}
-.mk-foot .btn{min-width:130px;font-size:16px}
+.mk-foot .btn{flex:1 1 0;min-width:0;max-width:150px;font-size:16px;padding-left:6px;padding-right:6px}
 .zukan{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
 .zukan .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:0 0 auto}
 .zukan b{display:block}
@@ -477,13 +490,25 @@ ul.help li{margin:2px 0}
 .skinrow{display:flex;gap:10px;align-items:center}
 .sw{width:30px;height:30px;border-radius:8px;display:inline-block;border:2px solid #fff3}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);background:#fffef5;color:#1a2240;padding:9px 16px;border-radius:12px;font-weight:700;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:opacity .3s;max-width:90vw;text-align:center}
-@media (min-width:760px) and (orientation:landscape){
+/* 横持ちのスマホ（高さが低い）でも横ならびにする。縦につむと、プログラム欄が20pxほどしか残らない */
+@media (min-width:760px) and (orientation:landscape), (orientation:landscape) and (max-height:500px) and (min-width:560px){
   #scGame{display:grid;grid-template-columns:1fr 420px;grid-template-rows:auto 1fr;}
   #gTop{grid-column:1 / 3}
   #gView,#gView.big{grid-column:1;grid-row:2}
   #gSplit{display:none}
   #gMid{grid-column:2;grid-row:2;border-top:0;border-left:2px solid var(--line);display:flex;flex-direction:column}
 }
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){
+  #scGame{grid-template-columns:1fr minmax(300px,48%)}
+}
+/* 横持ちのスマホでタイトルのボタンが画面の下にはみ出さないように、ロゴを小さくし、ボタンを横にならべる */
+@media (max-height:500px){
+  #scTitle .logo h1{font-size:34px}
+  #scTitle .logo .kana,#scTitle .logo .tag{display:none}
+  #scTitle .tmenu{flex-direction:row;flex-wrap:wrap;justify-content:center}
+  #scTitle .tmenu .btn{width:auto;min-width:150px;padding:10px 14px}
+}
+html{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -491,14 +516,14 @@ ul.help li{margin:2px 0}
 
 <section id="scTitle" class="screen">
   <div class="topbar">
-    <a class="back" href="../../trial/">← ゲーム一覧</a>
+    <a class="back" href="../../samples/">← ゲーム一覧</a>
     <div class="sp"></div>
     <button class="btn icon" id="tSet" aria-label="設定">⚙️</button>
   </div>
   <div class="logo">
     <h1>ROBOTS<br><span>CODE</span></h1>
     <div class="kana">ロボッツ・コード</div>
-    <div class="tag">ロボットに命令を組んで、ミッションをクリアしよう</div>
+    <div class="tag">ロボットにプログラムを組んで、ステージをクリアしよう</div>
   </div>
   <div class="tmenu">
     <button class="btn primary ib" id="tStart"><i class="px" data-px="solo"></i>1人モード</button>
@@ -566,7 +591,7 @@ ul.help li{margin:2px 0}
     <div class="sp"></div>
     <button class="btn" id="mkSlots">💾 保存</button>
     <button class="btn" id="mkCopy">📋 コード</button>
-    <button class="btn" id="mkLoad">📥 読みこむ</button>
+    <button class="btn" id="mkLoad">📥 読む</button>
   </div>
   <div class="mk-tools" id="mkTools"></div>
   <div class="mk-main"><div class="mk-wrap"><div id="mkGrid"></div></div><div id="mkView"><span class="mkv-hint">指でなぞると回せる</span></div></div>
