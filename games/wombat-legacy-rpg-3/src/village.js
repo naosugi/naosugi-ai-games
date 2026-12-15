@@ -294,6 +294,12 @@ function askMenu(){
     vlSay(k==='ask'?(G.ask?'水やりを 村の みんなに たのんだ。':'水やりは 自分たちで やることに した。'):(G.askPick?'収穫を 村の みんなに たのんだ。':'収穫は 自分たちで やることに した。'));vlRefresh();askMenu();});
 }
 // ---- 店 ----
+// 畑の 品物（連作の 対策。知識を 手に いれると 店に ならぶ）
+const FARM_GOODS=[
+  {id:'graft',kn:'graft',i:'🌱',n:'つぎ木なえ',price:40,d:'トマト・ナス・キュウリ・スイカを 植える とき。連作の おそれが 大きく へる'},
+  {id:'negi',kn:'negi',i:'🌿',n:'ネギの なえ',price:10,d:'キュウリ・カボチャ・スイカの 株元に いっしょに 植える'},
+  {id:'mari',kn:'mari',i:'🌼',n:'マリーゴールドの 種',price:20,d:'あいた 畑で 育てて すきこむ。マメ・サツマイモの センチュウを へらす'},
+];
 const TOOLS=[
   {id:'lantern',i:'🏮',n:'ランタン',price:600,once:1,d:'主人公たちが 遺跡に いられる 時間 +25%。遠征でも はじめての 階の 戦いが 1回 へる'},
   {id:'kit',i:'🩹',n:'きゅうきゅうばこ',price:120,d:'使いきり。遠征で たおれた 子が けがに ならず、1日 休むだけで すむ（1匹に 1こ）'},
@@ -318,8 +324,11 @@ function shopMenu(){
   h+='<h3 style="margin:10px 0 4px;font-size:14px">🎒 遠征の 道具</h3>'+TOOLS.map(T=>{const have=G.tools[T.id]||0,done=T.once&&have;
     return '<div class="fc'+(done?' on':'')+'"><div class="fct">'+T.i+' <b>'+T.n+'</b> <small>'+T.price+'ウォン</small>'+(have?' <em class="tag">'+(T.once?'もっている':'のこり '+have)+'</em>':'')+'</div><small>'+T.d+'</small>'+
       (done?'':'<div class="lb"><button data-tool="'+T.id+'"'+(G.gold<T.price?' disabled':'')+'>買う</button></div>')+'</div>';}).join('');
+  {const fg=FARM_GOODS.filter(T=>KN(T.kn));if(fg.length)h+='<h3 style="margin:10px 0 4px;font-size:14px">🧺 畑の 品物</h3>'+fg.map(T=>{const have=G.tools[T.id]||0;
+    return '<div class="fc"><div class="fct">'+T.i+' <b>'+T.n+'</b> <small>'+T.price+'ウォン</small>'+(have?' <em class="tag">のこり '+have+'</em>':'')+'</div><small>'+T.d+'</small><div class="lb"><button data-fg="'+T.id+'"'+(G.gold<T.price?' disabled':'')+'>買う</button></div></div>';}).join('');}
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
+  m.bg.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>{const T=FARM_GOODS.find(t=>t.id===b.dataset.fg);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();refresh();m.close();shopMenu();});
   m.bg.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const T=TOOLS.find(t=>t.id===b.dataset.tool);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();refresh();m.close();shopMenu();});
   m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy;if(G.gold<EQUIP[id].price)return;G.gold-=EQUIP[id].price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();refresh();m.close();shopMenu();});
 }

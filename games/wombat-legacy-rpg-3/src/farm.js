@@ -138,20 +138,30 @@ function sellQuote(l,n){const f=freshOf(l);let d=dem(l.c),tot=0,u0=0,u1=0;
 function eatQuote(l,n){let a=app(l.c),tot=0;for(let i=0;i<n;i++){tot+=expOf(l.c)*(.3+.7*a);a=Math.max(0,a-1/ECAP[l.c]);}return {tot:Math.round(tot),end:a};}
 const GOURD={melon:{ready:6,early:5,late:8},pumpkin:{ready:7,early:7,late:12}};
 // 連作で あける 年数の めやす（主に 岡山県の「連作制限」の表。表に ない ものは 鈴鹿市・茨城県の 資料を 参考に した）
-const ROT={radish:0,potato:4,tomato:4,eggplant:4,shishito:4,edamame:4,cucumber:2,strawberry:2,melon:3,pumpkin:0,corn:0,satsuma:1};
+// ジャガイモは 資料で 1〜5年と 幅が ある（岡山県 4〜5年、コメリ 2〜3年、ヤンマー 1年以上）。家庭菜園向けの 多くに あわせて 2年（2026-12-15）
+const ROT={radish:0,potato:2,tomato:4,eggplant:4,shishito:4,edamame:4,cucumber:2,strawberry:2,melon:3,pumpkin:0,corn:0,satsuma:1};
 const ROT_NOTE={radish:'連作しても 害が 少ない',pumpkin:'連作に 強い',corn:'連作に 強い',satsuma:'続けると センチュウが ふえやすい'};
 // 科ごとの おもな 連作障害（土から うつる 病気・センチュウ）
 const DISEASE={'ナス科':{n:'青枯病',kind:'wilt'},'ウリ科':{n:'つる割病',kind:'wilt'},'バラ科':{n:'萎黄病',kind:'wilt'},'マメ科':{n:'センチュウの 害',kind:'nema'},'ヒルガオ科':{n:'センチュウの 害',kind:'nema'}};
 const YEAR=13*4;// 季節13日×4
 // ゲームの 1日は 本物の 畑の 約1週間（めやす）。1つの 季節が 13日＝約13週＝約3か月
 function dateLabel(d){return (Math.floor((d-1)/YEAR)+1)+'年目 '+SEASONS[Math.floor((d-1)/SEASON_LEN)%4]+' '+((d-1)%SEASON_LEN+1)+'日目';}
+// 連作の 対策（2026-12-15。農研機構・山口県・京都府・長崎県などの 資料を もとに した めやす）
+//  solar 太陽熱消毒：夏に 透明な ビニールで おおう。つる割病・萎黄病・センチュウに よく 効く。青枯病（ナス科）には 効きめが うすい
+//  mari  マリーゴールド（対抗植物）：育てて すきこむ。センチュウを へらす
+//  graft つぎ木なえ：病気に 強い 台木に つぐ（トマト・ナス・キュウリ・スイカ）
+//  negi  ネギの 混植：ウリ科の 株元に ネギ。つる割病を おさえる
+const CURE={solar:{n:'太陽熱消毒',f:(fam,kind)=>fam==='ナス科'?.8:.2,days:4},mari:{n:'マリーゴールド',f:(fam,kind)=>kind==='nema'?.2:1,days:10}};
+const GRAFT=['tomato','eggplant','cucumber','melon'];
+const cureMul=(p,fam,since)=>{let m=1;const kind=(DISEASE[fam]||{}).kind;for(const c of p.cures||[])if(c.d>since)m*=CURE[c.k].f(fam,kind);return m;};
 function rotRisk(p,key){
   const Y=ROT[key],fam=CROPS[key].fam;
   const prev=(p.hist||[]).filter(h=>h.f===fam&&(G.day-h.d)<Math.max(Y,.01)*YEAR);
   if(!Y||!prev.length)return {risk:0,prev,Y};
   const last=prev[prev.length-1],yrs=(G.day-last.d)/YEAR;
   let r=.55*(1-yrs/Y)+.15*(prev.length-1)+(prev.some(h=>h.dz)?.2:0)-p.fert*.08;
-  return {risk:clamp(r,.05,.9),prev,yrs,Y,last};
+  const cm=cureMul(p,fam,last.d);r*=cm;
+  return {risk:clamp(r,cm<1?.02:.05,.9),prev,yrs,Y,last,cm};
 }
 const riskWord=r=>r>=.45?'大':r>=.2?'中':'小';
 const cornMates=(i)=>G.plots.filter((q,j)=>j!==i&&q.crop==='corn'&&!q.dead).length;
@@ -176,11 +186,12 @@ const dayIn=()=>(G.day-1)%SEASON_LEN+1;
 
 // 区画の 中身を 入れかえる（前の 作物の 状態が のこらないように、いったん 空に する）
 function resetPlot(p,keep){for(const k of Object.keys(p))delete p[k];Object.assign(p,newPlot(),keep||{});}
-function plant(p,key,silent){
-  const fert=p.fert,last=p.last,weeds=p.weeds,m=p.m,hist=(p.hist||[]).slice(),fac=p.fac||{};
-  const rr=rotRisk(p,key).risk;
+function plant(p,key,silent,graft){
+  const fert=p.fert,last=p.last,weeds=p.weeds,m=p.m,hist=(p.hist||[]).slice(),fac=p.fac||{},cures=(p.cures||[]).slice(-4);
+  let rr=rotRisk(p,key).risk;
+  if(graft&&G.tools&&G.tools.graft>0){G.tools.graft--;rr*=.15;}else graft=false;
   resetPlot(p);
-  p.crop=key;p.fert=0;p.last=last;p.weeds=weeds;p.m=m;p.rr=rr;p.dz=null;p.fac=fac;
+  p.crop=key;p.fert=0;p.last=last;p.weeds=weeds;p.m=m;p.rr=rr;p.dz=null;p.fac=fac;p.cures=cures;if(graft)p.graft=1;
   hist.push({c:key,f:CROPS[key].fam,d:G?G.day:1});p.hist=hist.slice(-8);
   p.q=clamp(80+fert*8,0,100);
   if(key==='satsuma'){p.tsuru=fert>0;p.q=p.tsuru?70:84;}
@@ -196,6 +207,7 @@ function basketTotal(){return G.lots.reduce((a,l)=>a+l.n,0);}
 
 // ---------- 段階の説明 ----------
 function stageText(p){
+  if(p.cover){const C=CURE[p.cover.k],n=p.cover.d0+C.days-G.day;return p.cover.k==='solar'?'透明な ビニールで おおって 太陽熱消毒中。あと '+n+'日（めやす）。':'マリーゴールドを 育てて いる。花ごと 土に すきこむ まで あと '+n+'日（めやす）。';}
   if(!p.crop)return p.fert?'土づくり ずみの 畑。':'あいている 畑。';
   if(p.dead)return p.done?'役目を おえた。ありがとう。':p.dz?'かれてしまった…（'+p.dz+'）。病気の 株は 畑の 外へ。':'かれてしまった…。抜いて たい肥に しよう。';
   if(p.seedFrom!=null){const n=SEEDABLE[p.crop]-(G.day-p.seedFrom);return n>0?'種用に のこしている。熟して かれるまで あと '+n+'日（めやす）。':'種が とれる ころ。';}
@@ -288,9 +300,13 @@ function chips(p){
 const KN=k=>!!(G.know&&G.know[k]);
 function actions(p){
   const A=[];
+  if(!p.crop&&p.cover){A.push({k:'covwait',n:'⏳ 待つ',sub:true});return A;}
   if(!p.crop){
     A.push({k:'plant',n:'🌱 植える'});
     if(KN('fert')&&G.compost>0&&p.fert<2)A.push({k:'fert',n:'🍂 土づくり'});
+    const dirty=(p.hist||[]).some(h=>ROT[h.c]&&G.day-h.d<ROT[h.c]*YEAR);
+    if(KN('solar')&&season()===1)A.push({k:'solar',n:'☀ 太陽熱消毒',sub:!dirty,hint:dirty&&(G.mat||0)>0});
+    if(KN('mari')&&(season()===0||season()===1)&&G.tools&&G.tools.mari>0)A.push({k:'mari',n:'🌼 マリーゴールド',sub:!(p.hist||[]).some(h=>(DISEASE[h.f]||{}).kind==='nema'&&G.day-h.d<ROT[h.c]*YEAR)});
   }else if(p.dead){
     A.push({k:'pull',n:'🧤 抜く'});
   }else{
@@ -327,6 +343,7 @@ function actions(p){
   if(facOf(p).house){const hot=G.temp+6>=30,cold=G.temp+1<12;A.push({k:'vent',n:facOf(p).open?'🪟 窓を しめる':'🪟 窓を あける',hint:(!facOf(p).open&&hot)||(facOf(p).open&&cold)});}
   if(KN('fac')||G.well)A.push({k:'facmenu',n:'🛠 設備',sub:true});
   if(p.crop&&!p.dead)A.push({k:'pull',n:'抜く',sub:true});
+  if(p.crop&&!p.dead&&KN('negi')&&CROPS[p.crop].fam==='ウリ科'&&!p.negi&&p.age<4&&G.tools&&G.tools.negi>0)A.push({k:'negi',n:'🌿 ネギを 混植',hint:p.rr>.15});
   // 種とり（IMPROVE.md 17章 F1）：とりどきの 株を 種用に のこし、熟して かれるまで 待って 種を とる
   if(p.crop&&!p.dead&&KN('seed')&&SEEDABLE[p.crop]!=null){
     if(p.seedFrom!=null){for(let j=A.length-1;j>=0;j--)if(A[j].k==='pick'||A[j].k==='dig')A.splice(j,1);
@@ -339,7 +356,7 @@ const SEEDABLE={tomato:1,shishito:2,eggplant:3,cucumber:4,pumpkin:2,melon:2,edam
 
 // ---------- 作業の結果 ----------
 function doAction(i,k){
-  if(k.startsWith('plant:')){const key=k.slice(6),q=G.plots[i];plant(q,key);q.planted=performance.now();fx.plant(i,key);sfx('plant');
+  if(k.startsWith('plant:')){const [key,gf]=k.slice(6).split(':'),q=G.plots[i];plant(q,key,false,gf==='g');q.planted=performance.now();fx.plant(i,key);sfx('plant');
     // たね・なえは 植えた あと 水を たっぷり（たねいもは やらない）
     const wet=CROPS[key].how!=='たねいも';if(wet)q.m=Math.max(q.m,75);
     if(!G.reduce)harvestScene({crop:key,n:PLANTS[key],plant:true});
@@ -358,6 +375,10 @@ function doAction(i,k){
       msg=CROPS[cr].name+'の 種を とった。よく かわかして しまっておく。';fx.bits(i,'#8a6a3a');sfx('harvest');
       if(first)setTimeout(()=>getCard({crops:[cr],title:'種を とった',name:CROPS[cr].name,sub:'自分で 育てて、自分で とった 種'}),300);break;}
     case 'bug':p.aphid=false;msg='アブラムシを 手で とった。';fx.bits(i,'#c8f080');sfx('pick');break;
+    case 'covwait':msg=stageText(p);break;
+    case 'solar':if(!(G.mat>0)){msg='透明な ビニールが ない（ざいりょう 1 いる）。';break;}G.mat--;p.cover={k:'solar',d0:G.day};p.weeds=0;msg='水を まいて、透明な ビニールで ぴったり おおった。夏の 日ざしで 土の 中を 熱くする。';fx.bits(i,'#c8e8ff');sfx('dig');break;
+    case 'mari':G.tools.mari--;p.cover={k:'mari',d0:G.day};msg='マリーゴールドの 種を まいた。育てて、花ごと 土に すきこむ。';fx.bits(i,'#f0a020');sfx('plant');break;
+    case 'negi':G.tools.negi--;p.negi=1;p.rr*=.4;msg='株元に ネギを いっしょに 植えた。ネギの 根の まわりの 小さな 生き物が、つる割病を おさえる。';fx.bits(i,'#6ac04a');sfx('plant');break;
     case 'fert':G.compost--;p.fert++;msg='たい肥を まぜて 土づくり。次の 作物が よく 育ちそう。';fx.bits(i,'#3a2a1a');sfx('dig');break;
     case 'thin':p.thinned=true;msg='元気な 芽を 2本 のこして、ほかを 抜いた。';fx.bits(i,'#7ac04a');sfx('pick');break;
     case 'earth':p.earthed=true;msg='根もとに 土を 寄せた。芋に 日が あたらなくなる。';fx.bits(i,'#7a5232');sfx('dig');break;
@@ -476,7 +497,9 @@ function endDay(){
         break;
       case 'melon':case 'pumpkin':{const P=GOURD[p.crop];
         if(p.poll==null){
-          if(p.flower){p.flowerAge++;if(p.flowerAge>=2){p.flower=false;p.nextFlower=a+2;ev.push(lbl+'の 雌花が しぼんだ。次の 花を まとう');}}
+          // 外の 畑では 虫が 花粉を はこぶ ことも ある（ハウスの 中では 虫が 来ない）。手で 授粉すれば たしか
+          if(p.flower&&!facOf(p).house&&rnd()<.35){p.poll=a;p.flower=false;ev.push(lbl+'の 雌花に 虫が 来て、花粉を はこんだ');}
+          else if(p.flower){p.flowerAge++;if(p.flowerAge>=2){p.flower=false;p.nextFlower=a+2;ev.push(lbl+'の 雌花が しぼんだ。次の 花を まとう');}}
           else if(a>=p.nextFlower){p.flower=true;p.flowerAge=0;ev.push(lbl+'の 雌花が さいた！');}
         }else{
           const d=a-p.poll;
@@ -532,6 +555,8 @@ function endDay(){
   // 霜：寒い 日に おりやすい
   // 霜は 前の 日の 朝に「兆し」として 知らせる（happen.js）。覆いを かけて いれば おりても 守れる
   G.frostToday=false;signNight(ev);
+  G.plots.forEach((p,i)=>{if(p.cover&&G.day>=p.cover.d0+CURE[p.cover.k].days){const k=p.cover.k;p.cures=(p.cures||[]).concat([{k,d:G.day}]).slice(-4);delete p.cover;if(k==='mari')p.fert=Math.min(2,(p.fert||0)+1);
+    ev.push((i+1)+'番の 畑の '+(k==='solar'?'太陽熱消毒が おわった。ビニールを はずした':'マリーゴールドを 土に すきこんだ。センチュウが へった')+'（連作の おそれが へる）');}});
   // かごの 中身が 傷む
   G.lots=G.lots.filter(l=>{if(l.c==='green')return true;const S=SHELF[l.c]||1;
     if(G.day-l.d>S){const cp=Math.max(1,Math.ceil(l.n/10));G.compost+=cp;ev.push(CROPS[l.c].name+' '+l.n+unitOf(l.c)+'が 傷んでしまった。たい肥に した（たい肥 +'+cp+'）');return false;}
@@ -720,6 +745,10 @@ function drawPlot(i,t){
   const F=facOf(p);
   if(F.mulch){R(pl.x+2,pl.y+3,pl.w-4,pl.h-6,'#2a2a30');for(let y=pl.y+8;y<pl.y+pl.h-4;y+=9)R(pl.x+3,y,pl.w-6,1,'#3a3a44');R(pl.x+2,pl.y+3,pl.w-4,1,'#4a4a56');
     if(p.crop&&!p.dead){const V=VIS[p.crop]||[[0,0]];for(const [dx,dy] of V)ell(pl.x+pl.w/2+dx,pl.y+pl.h-9+dy,3,1.5,soilCol(p.m));}}
+  if(p.cover&&p.cover.k==='solar'){ctx.fillStyle='rgba(220,240,255,.45)';ctx.fillRect(pl.x+1,pl.y+1,pl.w-2,pl.h-2);for(let y=pl.y+3;y<pl.y+pl.h-2;y+=6)R(pl.x+2,y,pl.w-4,1,'rgba(255,255,255,.5)');
+    for(let k=0;k<8;k++)P(pl.x+4+((k*13)%(pl.w-8)),pl.y+4+((k*7)%(pl.h-8)),'rgba(180,220,255,.9)');if(!G.reduce){const s=(t*20)%(pl.w+20)-10;for(let k=0;k<4;k++)P(pl.x+s+k,pl.y+3+k,'#ffffff');}R(pl.x,pl.y,pl.w,1,'#d8e8f4');R(pl.x,pl.y+pl.h-1,pl.w,1,'#d8e8f4');}
+  if(p.cover&&p.cover.k==='mari'){const g=Math.min(1,(G.day-p.cover.d0+1)/6);for(let k=0;k<12;k++){const x=pl.x+5+((k*23)%(pl.w-10)),y=pl.y+6+((k*11)%(pl.h-10));R(x,y-Math.round(4*g),1,Math.round(4*g)+1,'#3a8a2a');if(g>.5){R(x-1,y-Math.round(4*g)-1,3,2,k%3?'#f0a020':'#e8702a');P(x,y-Math.round(4*g)-1,'#ffd040');}}}
+  if(p.negi&&p.crop&&!p.dead){for(let k=0;k<3;k++){const x=pl.x+8+k*((pl.w-16)/2),y=pl.y+pl.h-6;R(x,y-6,1,6,'#5ab83a');R(x+2,y-5,1,5,'#4aa82a');P(x,y-7,'#8ad86a');}}
   if(F.tube){for(let x=pl.x+3;x<pl.x+pl.w-3;x++)P(x,pl.y+pl.h-4,'#2a6ac8');if(p.tubed&&!G.reduce&&(t*4|0)%2)for(let x=pl.x+6;x<pl.x+pl.w-3;x+=8)P(x,pl.y+pl.h-5,'#a8d8ff');}
   // 草
   const wpos=[[4,4],[pl.w-8,6],[6,pl.h-8],[pl.w-10,pl.h-9]];
@@ -1026,7 +1055,7 @@ function onAct(i,k){
   if(TIP_OF[k]&&!G.learned[TIP_OF[k]])return showTip(TIP_OF[k],()=>{if(busy()||night)return;goTo(i,k);refresh();});
   goTo(i,k);refresh();
 }
-function goingMsg(i,k){const n=k.startsWith('plant:')?CROPS[k.slice(6)].name+'を 植えに':({water:'水を やりに',weed:'草を 取りに',pick:'収穫しに',dig:'収穫しに',pull:'抜きに'})[k];if(n)say((i+1)+'番の 畑へ '+n+' いく…');}
+function goingMsg(i,k){const n=k.startsWith('plant:')?CROPS[k.slice(6).split(':')[0]].name+'を 植えに':({water:'水を やりに',weed:'草を 取りに',pick:'収穫しに',dig:'収穫しに',pull:'抜きに'})[k];if(n)say((i+1)+'番の 畑へ '+n+' いく…');}
 
 // ---------- モーダル ----------
 function modal(html,onClose){
@@ -1107,7 +1136,7 @@ function seedMenu(i){
     h+='<div class="seed sd'+(win?' win':'')+'"><canvas width="20" height="20" data-ic="'+k+'"></canvas><span>'+c.name+'（'+c.how+'）'+(win?'<em class="tag">いまが 植えどき</em>':'')+
       (calKnown(k)?calStrip(k)+'<span class="d '+(pr.ok?'pok':'png')+'">'+pr.t+'</span>':'<span class="d png">📅 植えどき：？（暦が まだ ない）</span>')+rotNote(p,k,true)+
       (k==='satsuma'&&p.fert>0?'<span class="w">たい肥が 入った 畑。つるぼけ するかも。<u data-tip="tsuruboke">つるぼけって？</u></span>':'')+
-      '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button><button class="go" data-k="'+k+'">植える</button></span></span></div>';}
+      '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button>'+(KN('graft')&&GRAFT.includes(k)&&G.tools&&G.tools.graft>0&&rotRisk(p,k).risk>0?'<button class="go" data-kg="'+k+'">つぎ木なえで（'+G.tools.graft+'）</button>':'')+'<button class="go" data-k="'+k+'">植える</button></span></span></div>';}
   // まだ ない 種は、地図で わかった 遺跡の 名前を そえる（畑の 中に「ほしい」を 置く。IMPROVE.md 14章 M5）
   if(lack.length){const w=lack.map(k=>[k,seedWhere(k)]),kn=w.filter(x=>x[1]),un=w.filter(x=>!x[1]);
     h+='<div class="lack"><b>まだ 種が ない</b>'+kn.map(([k,r])=>'<span><canvas width="20" height="20" data-ic="'+k+'"></canvas>'+CROPS[k].name+'<small>🗺 '+r+'</small></span>').join('')+
@@ -1118,6 +1147,7 @@ function seedMenu(i){
   m.bg.querySelectorAll('u[data-tip]').forEach(u=>u.onclick=e=>{e.stopPropagation();showTip(u.dataset.tip);});
   const doPlant=k=>{goTo(i,'plant:'+k);goingMsg(i,'plant:'+k);refresh();};
   m.bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m.close();doPlant(b.dataset.k);});
+  m.bg.querySelectorAll('[data-kg]').forEach(b=>b.onclick=()=>{m.close();doPlant(b.dataset.kg+':g');});
   m.bg.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const k=b.dataset.info;m.close();cropCard(k,{go:()=>doPlant(k),back:()=>seedMenu(i)});});
 }
 function morning(ev){
@@ -1238,6 +1268,30 @@ function tipKit(g){
 }
 const lerp=(a,b,k)=>a+(b-a)*k;
 const TIPS={
+  solar:{t:'太陽熱消毒',crop:'連作した 畑',steps:['夏、畑に たっぷり 水を まく。','透明な ビニールで すきまなく おおう。','夏の 日ざしで 土が 熱く なり、土の 中の 病気の もとや センチュウが へる。'],
+    draw(g,st,k,t){const K=tipKit(g);K.scene();K.E(100,12,7,7,'#ffd040');
+      if(st===0){for(let j=0;j<8;j++){const y=20+((k*60+j*9)%30);K.R(20+j*10,y,1,3,'#6aa8e8');}K.R(10,49,100,2,k>.5?'#5a3a22':'#8a5f3a');}
+      else{const w=st===1?Math.min(1,k*1.4)*100:100;g.fillStyle='rgba(220,240,255,.6)';g.fillRect(10,44,w,8);K.R(10,44,w,1,'#ffffff');}
+      if(st===2){for(let j=0;j<5;j++){const y=60+Math.sin(t*4+j)*2;K.R(16+j*20,y,6,1,k>.4?'#ff8a3a':'#e8c040');}if(k>.6){for(let j=0;j<4;j++)K.mark(20+j*24,66,false);}
+        for(let j=0;j<6;j++)if(!G.reduce&&((t*6|0)+j)%3===0)K.P(20+j*16,40-((t*20+j*7)%10),'#fff2a0');}}},
+  mari:{t:'マリーゴールド（対抗植物）',crop:'センチュウの いる 畑',steps:['マリーゴールドを 畑いっぱいに 育てる。','根から 出る ものが、根に つく センチュウを へらす。','花ごと 土に すきこんで、くさるまで 待ってから 次を 植える。'],
+    draw(g,st,k,t){const K=tipKit(g);K.scene();const gr=st===0?k:1;
+      for(let j=0;j<6;j++){const x=14+j*18,h=Math.round(16*gr);if(st===2&&k>.4)continue;K.R(x,50-h,1,h,'#3a8a2a');K.leafE(x+3,50-h/2);if(gr>.6){K.E(x,49-h,3,2.4,j%2?'#f0a020':'#e8702a');K.P(x,49-h,'#ffd040');}}
+      if(st===1){for(let j=0;j<6;j++){const x=14+j*18;for(let d=0;d<3;d++)K.P(x-2+d*2,54+d*3,'#f6e08a');}for(let j=0;j<4;j++){const x=20+j*24+Math.sin(t*3+j)*2;K.R(x,66,5,1,k>.5?'#a89a8a':'#f4ecd8');}}
+      if(st===2){K.claw(lerp(20,100,Math.min(1,k*1.5)),44);for(let j=0;j<Math.floor(k*20);j++)K.P(12+(j*29)%96,54+(j*7)%20,'#e8902a');}}},
+  graft:{t:'つぎ木なえ',crop:'トマト・ナス・キュウリ・スイカ',steps:['病気に 強い なかまの なえ（台木）を 根の がわに する。','育てたい なえを 上に つぐ。','根は 病気に 強く、実は いつもの おいしさ。'],
+    draw(g,st,k,t){const K=tipKit(g);K.zoom();
+      K.R(56,44,4,30,'#6a8a3a');for(let j=0;j<5;j++)K.R(50+j*4,74,1,4,'#c8b890');
+      if(st>=1){const y=st===1?lerp(10,26,Math.min(1,k*1.5)):26;K.R(56,y,4,18,'#5aa83a');K.leafE(52,y+4);K.leafE(63,y+2);if(st===2||k>.7){K.R(54,42,8,3,'#e8e0c0');}}
+      if(st===2){K.E(70,30,4,4,'#d8382a');if(k>.4)K.mark(80,56,true);}
+      if(st===0&&k>.5){K.ring(58,60,10,t);}}},
+  negi:{t:'ネギの 混植',crop:'キュウリ・カボチャ・スイカ',steps:['ウリ科の なえを 植える とき、株元に ネギも 植える。','ネギの 根の まわりに すむ 小さな 生き物が、つる割病の もとを おさえる。','ウリと ネギが ならんで 育つ。'],
+    draw(g,st,k,t){const K=tipKit(g);K.scene();
+      K.R(40,30,2,20,'#3a7a2a');K.leafE(44,34);K.leafE(37,38);K.leafE(45,42);
+      if(st>=0){const h=st===0?Math.round(16*k):16;for(let j=0;j<3;j++){K.R(48+j*3,50-h,1,h,'#5ab83a');}}
+      if(st>=1){for(let j=0;j<8;j++){const a=j/8*6.28+t;K.P(50+Math.cos(a)*6,58+Math.sin(a)*3,'#f6e08a');}if(st===1&&k>.4)for(let j=0;j<3;j++)K.mark(20+j*30,64,false);}
+      if(st===2){K.E(30,46,6,3,'#4a8a2a');K.R(24,46,12,1,'#2a6a1a');if(k>.3)K.mark(90,20,true);}}},
+
   seed:{t:'種とり',crop:'種で ふえる 作物',steps:['いちばん よく 育った 株を、食べずに 種用に のこす。','実が 熟して かれる まで 待つ。マメは さやが カラカラに なるまで。','種を とって、よく かわかして しまう。また まける。'],
     draw(g,st,k,t){const K=tipKit(g);K.scene();
       K.R(59,30,2,20,'#3a7a2a');K.leafE(63,36);K.leafE(56,40);
@@ -1367,7 +1421,7 @@ Object.assign(TIPS,{
       if(st===1){for(let i=0;i<14;i++){const ph=(k+i/14)%1;const x=30+ph*70+Math.sin(i*3+t*4)*3,y=10+ph*22+Math.sin(i)*4;K.P(x,y,'#f8d838');}for(let j=0;j<6;j++)K.P(8+((t*40+j*20)%100),20+j*6,'#ffffff');}
       if(st===2){for(const x of [30,60,90]){K.E(x+4,40,3,6,'#f0d040');for(let y=35;y<46;y+=2)K.R(x+2,y,5,1,'#e0b820');}if(k>.5)K.mark(100,52,true);}}},
 });
-const TIP_OF={seedkeep:'seed',runner:'runner',thin:'thin',earth:'earth',stake:'stake',prune:'prune',poll:'poll',fert:'fert',bug:'bug'};
+const TIP_OF={solar:'solar',mari:'mari',negi:'negi',seedkeep:'seed',runner:'runner',thin:'thin',earth:'earth',stake:'stake',prune:'prune',poll:'poll',fert:'fert',bug:'bug'};
 // 知識の 図解（手順つき）。畑の「作業の ことば」と、遺跡で 手に入れた ときの 両方で 同じ ものを 使う（IMPROVE.md K1）
 // opt.fresh：手に入れた ばかり（見出しと 効きめを 出す）。opt.done：閉じたら よぶ
 function showTip(key,onDo,opt){
