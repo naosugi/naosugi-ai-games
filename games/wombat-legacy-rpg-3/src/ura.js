@@ -21,21 +21,21 @@ Object.assign(RUINS,{
     reward:{seeds:['strawberry','melon'],know:['shade','birdnet']}},
   // 裏：村の 近くの 遺跡。share＝先に その 村へ わける 自分で とった 種。tip＝村の 人が 知っている ボスの ようす
   u1:{bgm:'dungeon4',n:'かわいた 丘の 水門',star:4,ch:4,days:2,floors:[7,7,8],sz:[4,4],ts:2,col:['#6a5a3a','#a8885a','#e8d0a0'],ura:1,
-    village:'かわいた 丘の 村',share:['pumpkin','corn'],tip:'村の 人の 話：かたくて、まほうを はねかえす。いかずちを いやがる',
-    boss:{n:'水門の 番人',kind:'gate',f:13,size:'big',weak:['thunder'],reflect:1,defMul:1.8,hpMul:1.6,
+    village:'かわいた 丘の 村',share:['pumpkin','corn'],tip:'村の みんなの 話：かたくて、まほうを はねかえす。いかずちを いやがる',
+    boss:{n:'水門ロボット',kind:'gate',f:13,size:'big',weak:['thunder'],reflect:1,defMul:1.8,hpMul:1.6,
       moves:[{n:'水門を しめる',k:'eguard',w:1},{n:'てつの とびらで おす',k:'atk',pow:1.2,w:3},{n:'水を はなつ',k:'all',pow:.55,w:2}],
-      hello:'「…ミズ ハ ワタサナイ。モンヲ トジマス」',
-      bye:'水門の 番人は 止まった。水門が ひらき、かわいた 丘へ 水が 流れて いく。'},
+      hello:'「…ミズ ハ ワタサナイ。モン ヲ トジマス」',
+      bye:'水門ロボットは 止まった。水門が ひらき、かわいた 丘へ 水が 流れて いく。'},
     reward:{village:'u1'}},
-  u2:{bgm:'dungeon5',n:'雪山の 冷蔵庫',star:4,ch:4,days:2,floors:[7,8,8],sz:[4,4],ts:8,col:['#5a6a7a','#9aaabb','#e8f0f8'],ura:1,
-    village:'雪山の 村',share:['radish','pea'],tip:'村の 人の 話：つめたい 息で みんなを ねむらせる。「ねむらずの はっぱ」を みんなに つけて',gift:'x8',
+  u2:{bgm:'dungeon5',n:'雪山の 冷凍庫',star:4,ch:4,days:2,floors:[7,8,8],sz:[4,4],ts:8,col:['#5a6a7a','#9aaabb','#e8f0f8'],ura:1,
+    village:'雪山の 村',share:['radish','pea'],tip:'村の みんなの 話：つめたい 息で みんなを ねむらせる。「ねむらずの はっぱ」を みんなに つけて',gift:'x8',
     boss:{n:'冷凍庫の 管理機',kind:'freeze',f:13,size:'big',weak:['fire'],magMul:2.4,hpMul:1.7,
       moves:[{n:'ねむりの 冷気',k:'sleepAll',rate:.85,w:5},{n:'こおりの 息',k:'magicAll',pow:.7,w:3},{n:'アームで つかむ',k:'atk',pow:1.5,w:3}],
       hello:'「…オンド ヲ タモチマス。ネムリ ナサイ」',
       bye:'冷凍庫の 管理機は 止まった。こおった たなの 奥で、寒さに 強い 種の 記録が 見つかった。'},
     reward:{village:'u2'}},
   u3:{bgm:'dungeon3',n:'川ぞいの 発電所',star:4,ch:4,days:2,floors:[7,8,8],sz:[4,4],ts:6,col:['#3a5a5a','#6a9a9a','#c8e8e0'],ura:1,
-    village:'川ぞいの 村',share:['tomato','cucumber'],tip:'村の 人の 話：すばやくて、なぐっても よけて やりかえす。まほうなら 当たる',
+    village:'川ぞいの 村',share:['tomato','cucumber'],tip:'村の みんなの 話：すばやくて、なぐっても よけて やりかえす。まほうなら 当たる',
     boss:{n:'発電所の 警備ロボ',kind:'volt',f:13,size:'big',weak:['ice'],evade:.7,counter:1,atkMul:.95,hpMul:1.1,
       moves:[{n:'電げき',k:'magic',pow:1,w:3},{n:'すばやい けり',k:'atk',pow:1,w:3},{n:'放電',k:'magicAll',pow:.6,w:2}],
       hello:'「…ハツデンショ ヘノ シンニュウ。カクニン。タダチニ ハイジョ」',
@@ -62,7 +62,7 @@ Object.assign(LEGACY,{
       {fl:1,k:'record',n:'ネットの 札',t:'『実が 色づいたら 鳥が 来る。ネットで すきまなく おおう』'},
       {fl:2,k:'mat',n:'ビニールの まき',v:2}],
   u1:[{fl:0,k:'record',n:'水番の 日誌',t:'『雨の 少ない 丘では、カボチャと トウモロコシが 育った』'},{fl:1,k:'mat',n:'水門の 部品',v:2}],
-  u2:[{fl:0,k:'record',n:'冷蔵庫の 目録',t:'『寒い 山でも、秋まきの エンドウと はつかは 育つ』'},{fl:1,k:'mat',n:'こおった 板',v:2}],
+  u2:[{fl:0,k:'record',n:'冷凍庫の 目録',t:'『寒い 山でも、秋まきの エンドウと はつかは 育つ』'},{fl:1,k:'mat',n:'こおった 板',v:2}],
   u3:[{fl:0,k:'record',n:'水車の 日誌',t:'『川の 近くの 畑は 水を ためすぎない ように、うねを 高く』'},{fl:1,k:'mat',n:'銅の 線',v:2}],
 });
 Object.assign(TIPS,{
@@ -139,9 +139,9 @@ SPEAKER_SPR['川ぞいの 村の ウォンバット']=()=>wombatSprite('poi','fr
 // ---- ボスの ほうび：観測所の 予報・村に 畑が できた ----
 {const _br=bossRewards;bossRewards=function(id){const first=!(G.ruins&&G.ruins[id]),R=RUINS[id],lines=_br(id),cards=lines.cards;if(!first)return lines;
   if(R.reward.fc3){G.fc3=1;lines.push('観測所の 日誌で、あさっての 天気が わかる ように なった。');cards.push({kind:'info',title:'天気の 予報',name:'あさって まで',sub:'朝の 知らせに、あさっての 天気（めやす）が 出る'});}
-  if(R.ch===2&&G.ruins.k0&&G.ruins.t0&&slotMax()<5){G.slotMax=5;lines.push('みんなの スキル枠が 5つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな わざを 5つまで つけられる'});}
+  if(R.ch===2&&G.ruins.k0&&G.ruins.t0&&slotMax()<5){G.slotMax=5;lines.push('みんなの スキル枠が 5つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな スキルを 5つまで つけられる'});}
   if(R.reward.village){G.villages=G.villages||{};G.villages[id]=1;lines.push(R.village+'に 畑が できた。');cards.push({kind:'dev',title:R.village+'に 畑が できた',sub:'わけた 種が 芽を 出した'});
-    if(Object.keys(G.villages).length>=2&&slotMax()<6){G.slotMax=6;lines.push('みんなの スキル枠が 6つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな わざを 6つまで つけられる'});}}
+    if(Object.keys(G.villages).length>=2&&slotMax()<6){G.slotMax=6;lines.push('みんなの スキル枠が 6つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな スキルを 6つまで つけられる'});}}
   return lines;};}
 
 // ---- 目標：2章・裏 ----
@@ -165,7 +165,7 @@ QUESTS.push(
 // 3つの 村に 畑が できた。説明は しない：村ごとの 畑の 絵と、みんなの ごはんで 見せる
 function uraEnding(){G.uraCleared=G.uraCleared||G.day;save();return uraScene([
     {p:'u1',who:'',t:'かわいた 丘の 村に、水が もどった。\nカボチャの つるが、丘を はって いく。'},
-    {p:'u2',who:'',t:'雪山の 村では、雪の 下で\nエンドウの なえが 春を 待って いる。'},
+    {p:'u2',g:.35,who:'',t:'雪山の 村では、雪の 下で\nエンドウの なえが 春を 待って いる。'},
     {p:'u3',who:'',t:'川ぞいの 村の 畑に、\n赤い トマトが ならんだ。'},
     {p:'u3',who:'',t:'研究所の いちばん 古い 種も、\n3つの 村の 畑に まかれた。'},
     {p:'u3',who:'川ぞいの 村の ウォンバット',t:'とれた 種は、また つぎの 村へ\nわけに 行くよ。'},

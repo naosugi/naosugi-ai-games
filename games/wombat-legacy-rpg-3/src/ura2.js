@@ -9,11 +9,11 @@ Object.assign(RUINS.u2,{floors:[13,14,15]});RUINS.u2.boss.f=17;RUINS.u2.boss.hpM
 Object.assign(RUINS.u3,{floors:[15,16,17]});RUINS.u3.boss.f=20;
 // 裏の さいご：川上の「はじまりの 研究所」。3つの 村の 記録に 名前が ある
 RUINS.u4={bgm:'dungeon5',n:'はじまりの 研究所',star:5,ch:5,days:3,floors:[18,19,20,21],sz:[5,4],ts:8,col:['#4a4a5a','#8a8aa0','#f0e8c8'],ura:1,
-  tip:'村の 人の 話：何でも する。ねむらせ、守りを けし、みんなを なぎはらう。かくし装備と スキルを ぜんぶ つかって',
+  tip:'村の みんなの 話：ねむらせ、守りを けし、みんなを なぎはらう',
   boss:{n:'研究所の 守り神',kind:'arch',f:24,size:'big',weak:[],hpMul:2.6,magMul:.9,atkMul:.85,acts:2,
     moves:[{n:'ねむりの ひかり',k:'sleepAll',rate:.5,w:2},{n:'まもりを けす',k:'dispel',w:1},{n:'なぎはらう',k:'all',pow:.85,w:3},{n:'しずかな いかずち',k:'magicAll',pow:.8,w:3},{n:'ふりおろす',k:'atk',pow:1.5,w:3},{n:'とびらを とざす',k:'eguard',w:1}],
-    hello:'「…ココハ ハジマリノ バショ。タネヲ マモル。ダレモ トオサナイ」',
-    bye:'守り神は ひざを ついて 止まった。奥の 部屋の たなに、いちばん 古い 種の びんが ならんでいた。'},
+    hello:'「…ココ ハ ハジマリ ノ バショ。タネ ヲ マモル。ダレモ トオサナイ」',
+    bye:'守り神は ひざを ついて 止まった。\n奥の たなに、いちばん 古い 種の びんが ならんでいた。'},
   reward:{final:1}};
 LEGACY.u4=[{fl:0,k:'record',n:'研究所の 札',t:'『ここで 種を えらび、育て、また とる。くりかえすほど 強い 種に なる』'},{fl:1,k:'mat',n:'古い 計器',v:3},{fl:2,k:'mat',n:'金の 線',v:4}];
 {const _mk=makeBoss;makeBoss=function(id,ex){const e=_mk(id,ex),D=RUINS[id].boss;if(D.acts)e.acts=D.acts;return e;};}
@@ -41,13 +41,13 @@ Object.assign(EQUIP,{
 // 村に 畑が できると 村が 発展（1つめで 3、3つめで 4）
 {const _br=bossRewards;bossRewards=function(id){const first=!(G.ruins&&G.ruins[id]),lines=_br(id),cards=lines.cards;if(!first)return lines;
   const n=Object.keys(G.villages||{}).length,dv=n>=3?4:n>=1?3:0;
-  if(dv>(G.dev||0)){G.dev=dv;lines.push('村が 発展した（'+dv+'）。店に 強い 装備が ならんだ。');cards.push({kind:'dev',title:'村が 発展した',sub:'店に 強い 装備が ならんだ'});}
+  if(dv>(G.dev||0)){G.dev=dv;lines.push('村が 発展した。店に 強い 装備が ならんだ。');cards.push({kind:'dev',title:'村が 発展した',sub:'店に 強い 装備が ならんだ'});}
   return lines;};}
 
 // ---- 目標：3つの 村の あと、はじまりの 研究所 ----
 {const Q=QUESTS.find(q=>q.id==='ura2');Q.after=null;
-  Q.end=()=>{G.info.u4=1;save();return [['川ぞいの 村の ウォンバット','水車の 日誌に、川上の「はじまりの 研究所」の ことが 書いて あった。'],['川ぞいの 村の ウォンバット','いちばん 古い 種は、そこに あるらしい。']];};
-  QUESTS.push({id:'ura3',t:'はじまりの 研究所の 守り神を 止めよう',how:'裏の いちばん 奥。スキル枠を ぜんぶ つかい、かくし装備も さがして',done:()=>!!(G.ruins&&G.ruins.u4),
+  Q.end=()=>{G.info.u4=1;save();return [[G.hero.name,'3つの 村の 記録に、どれも 同じ 名前が あった。'],[G.hero.name,'川上の「はじまりの 研究所」……\nいちばん 古い 種は、そこに あるらしい。']];};
+  QUESTS.push({id:'ura3',t:'はじまりの 研究所の 守り神を 止めよう',how:'川上の いちばん 奥。スキル枠を ぜんぶ つかい、かくし装備も さがして',done:()=>!!(G.ruins&&G.ruins.u4),
     start:['遠くへ 行くんだね。','ごはんは しっかり 食べて いくんだよ。'],after:()=>uraEnding()});}
 
 // ---- コアラ討伐の 後半は 裏の 強さに ----
@@ -73,12 +73,12 @@ const HIDDEN=[
   {id:'h4',hint:'自分で とった 種を 10しゅるい',ok:()=>Object.keys(G.saved||{}).length>=10,from:'種の 保存庫の ばんの ロボットから'},
   {id:'h5',hint:'遠征から 30回 帰る',ok:()=>(G.exN||0)>=30,from:'掲示板の 前で、村の みんなから'},
   {id:'h6',hint:'ウォンを 5万 ためる',ok:()=>(G.gold||0)>=50000,from:'店の 主人から'},
-  {id:'h7',hint:'かくし作物を 100こ 収穫する',ok:()=>!!(G.harv&&G.harv.peanut&&G.harv.peanut.n>=100),from:'3つの 村の みんなから'},
+  {id:'h7',hint:'かくし作物を 500さや 収穫する',ok:()=>!!(G.harv&&G.harv.peanut&&G.harv.peanut.n>=500),from:'3つの 村の みんなから'},
   {id:'h8',hint:'畑を 300日 つづける',ok:()=>(G.day||0)>=300,from:'オババから'},
-  {id:'peanut',crop:1,hint:'3つの 村に 畑を 興す',ok:()=>Object.keys(G.villages||{}).length>=3,from:'3つの 村の みんなから'},
+  {id:'peanut',crop:1,hint:'3つの 村に 畑が できる',ok:()=>Object.keys(G.villages||{}).length>=3,from:'3つの 村の 畑で、見なれない 豆が 芽を 出した'},
 ];
 {const _fx=finishEx;finishEx=function(...a){G.exN=(G.exN||0)+1;return _fx(...a);};}
-function hiddenNew(){G.hidden=G.hidden||{};return HIDDEN.filter(h=>!G.hidden[h.id]&&h.ok());}
+function hiddenNew(){G.hidden=G.hidden||{};if(!G.cleared)return [];return HIDDEN.filter(h=>!G.hidden[h.id]&&h.ok());} // 表の あいだは とどかない（名人の くわ などが 表の つりあいを くずすので）
 const HICON={h1:'eq_crown',h2:'eq_hoe',h3:'eq_crown',h4:'eq_bag',h5:'eq_cape',h6:'eq_staff',h7:'eq_band',h8:'eq_charm'};
 async function hiddenGive(list){for(const h of list){G.hidden[h.id]=1;
   if(h.crop){G.seeds=G.seeds||{};G.seeds.peanut=1;G.cal=G.cal||{};G.cal.peanut=1;save();
@@ -86,9 +86,12 @@ async function hiddenGive(list){for(const h of list){G.hidden[h.id]=1;
   else{G.owned=G.owned||{};G.owned[h.id]=(G.owned[h.id]||0)+1;save();const E=EQUIP[h.id];
     await getCard({kind:HICON[h.id]||'equip',title:'かくし装備を 見つけた',name:E.n,sub:h.from+'。'+eqStatText(E)});}}
   refresh();}
+// 前の 版の セーブ：村が 3つ あるのに 研究所が 開かない・店の 発展が 上がって いない のを なおす
+function ura2Fix(){if(!G||!G.villages)return;const n=Object.keys(G.villages).length;G.info=G.info||{};
+  if(n>=3&&!G.info.u4)G.info.u4=1;const dv=n>=3?4:n>=1?3:0;if(dv>(G.dev||0))G.dev=dv;}
 // 畑に いる とき、目標の たしかめと いっしょに 見る
-{const _qc=questCheck;questCheck=function(){if(G&&document.body.classList.contains('farm')&&!document.getElementById('story')&&!document.querySelector('.getc,.obb,.modalbg')&&!qBusy&&G.intro){
-  const L=hiddenNew();if(L.length){qBusy=true;hiddenGive(L).then(()=>{qBusy=false;_qc();});return;}}return _qc();};}
+{const _qc=questCheck;questCheck=function(){ura2Fix();if(G&&document.body.classList.contains('farm')&&!document.getElementById('story')&&!document.getElementById('title')&&!document.querySelector('.getc,.obb,.modalbg,.hvs')&&!cutOpen&&!harvestQ.length&&!qBusy&&G.intro){
+  const L=hiddenNew();if(L.length){qBusy=true;hiddenGive(L).finally(()=>{qBusy=false;_qc();});return;}}return _qc();};}
 // 村の「かくし装備」：ヒントだけ。手に 入れた ものは 名前と 強さ
 function hiddenMenu(){G.hidden=G.hidden||{};const n=HIDDEN.filter(h=>G.hidden[h.id]).length,N=HIDDEN.length;
   // 見た目の 手本は ROBOTS CODE の ステージ表：すすみぐあいの 帯と、絵の ついた カードの ならび。まだの ものは 影絵と ヒント

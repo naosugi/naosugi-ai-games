@@ -19,7 +19,7 @@ const plotsOf=f=>G.plots.slice(0,plotN()).filter(p=>live(p)&&!facOf(p).house&&f(
 // その日に 起こりうる 兆し（作物と 天気から）
 function signCands(){
   const out=[];
-  if(G.ftemp<7&&plotsOf(p=>(p.crop==='potato'&&!p.frost)||(p.crop==='satsuma'&&!p.frost)||TENDER.includes(p.crop)).length)out.push('frost');
+  if(G.ftemp<7&&plotsOf(p=>(p.crop==='potato'&&!p.frost)||(p.crop==='satsuma'&&!p.frost)||(p.crop==='peanut'&&!p.frost)||TENDER.includes(p.crop)).length)out.push('frost');
   if(G.temp>=12&&plotsOf(p=>p.crop==='radish'&&!facOf(p).net).length)out.push('cater');
   if(G.fc==='rain'&&plotsOf(p=>p.crop==='potato'||p.crop==='satsuma').length)out.push('rain');
   return out;

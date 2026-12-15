@@ -59,7 +59,6 @@ const BATTLE_EXP=.5;
 // 裏：経験値は 2の 8割、ウォンは 2の 4倍（強い 装備を 買える ように。2026-12-15 自動プレイで 決めた）
 const URA_EXP=.8,URA_GOLD=4;
 const bxp=id=>(typeof RUINS!=='undefined'&&RUINS[id]&&RUINS[id].ura)?URA_EXP:BATTLE_EXP,bgold=id=>(typeof RUINS!=='undefined'&&RUINS[id]&&RUINS[id].ura)?URA_GOLD:RUIN_GOLD;
-// 作物の 経験値は kcal の 3倍（2026-12-15。食べる 楽しみを 強く）
 const FOOD_EXP=2; // 作物の 経験値は kcal の 2倍（2026-12-15 持ち主「もっと 高くて よい」。3倍だと 自動プレイで 表の クリアが Lv14〜15（前は 8〜9）に なった）
 const expForLv=L=>Math.round(40*(L-1)*(L-1)+60*(L-1)); // その レベルに なるのに 必要な 合計
 function lvFromExp(x){let L=1;while(L<99&&expForLv(L+1)<=x)L++;return L;}

@@ -66,7 +66,7 @@ const QUESTS=[
 ];
 // 古い セーブ（目標の 並びが ちがう）の 番号を 読みかえる
 function migrateQuests(){
-  if(!G||G.qi==null||G.qv===2)return;
+  if(!G||G.qi==null||(G.qv||0)>=2)return;
   const OLD=['plant','r0','expand','radish','harvest','r1','exped','r2'],id=OLD[G.qi]||'r2';
   const map={r0:'scout',harvest:'feast',exped:'r2'};let ni=QUESTS.findIndex(q=>q.id===(map[id]||id));if(ni<0)ni=QUESTS.length-1;
   G.qi=ni;G.qv=2;if(G.ruins&&G.ruins.r0)G.exOK=1;
@@ -83,8 +83,9 @@ function questCheck(){
     sfx('fanfare');(Q.end?obabaSay(typeof Q.end==='function'?Q.end():Q.end):Promise.resolve()).then(()=>Q.after&&Q.after()).then(()=>{qBusy=false;questCheck();});}
   questBar();
 }
+// 目標の 帯を 押すと、目標と やり方を「ヒント」で 出す（オババに しくみの 説明を させない）
 function questBar(){
-  let el=document.getElementById('qbar');if(!el){el=document.createElement('button');el.id='qbar';document.getElementById('stage').appendChild(el);el.onclick=()=>{sfx('tap');const Q=curQ();if(!Q.id)return;obabaSay([Q.t+(Q.how?'<br><small>'+Q.how+'</small>':'')].concat(Q.start?[Q.start[Q.start.length-1]]:[]));};}
+  let el=document.getElementById('qbar');if(!el){el=document.createElement('button');el.id='qbar';document.getElementById('stage').appendChild(el);el.onclick=()=>{sfx('tap');const Q=curQ();if(!Q.id)return;obabaSay([['ヒント',Q.t+(Q.how?'<br><small>'+Q.how+'</small>':'')]].concat(Q.start?[Q.start[Q.start.length-1]]:[]));};}
   if(G.qi==null||!G.intro||!curQ().id){el.style.display='none';return;}
   el.style.display='';el.innerHTML='目標　'+curQ().t;
 }

@@ -10,13 +10,13 @@ function mfPlots(){G.mplots=G.mplots||[];while(G.mplots.length<6){const p=newPlo
 const mfOK=k=>!!(G.harv&&G.harv[k]&&G.harv[k].best==='S');
 const mfWho=i=>{const v=mfVils()[Math.floor(i/2)];return v?MF_VIL[v].n+'の みんな':'村の みんな';};
 
-function mfEnter(){if(MF||!mfN())return;MF={home:G.plots,homeN:G.plotN};G.plots=mfPlots();G.plotN=mfN();sel=-1;sfx('tap');layout();refresh();G.flags=G.flags||{};if(!G.flags.mfTip){G.flags.mfTip=1;say('まかせ畑。植えると、あとは 村の みんなが 世話を して くれる。とりどきに 収穫しに 来よう。');}else{const k=mfPlots().slice(0,mfN()).filter(mfReady).length;say(k?'とりどきの 畑が '+k+'つ ある。':'まかせ畑。みんなが 世話を している。');}}
+function mfEnter(){if(MF||!mfN())return;MF={home:G.plots,homeN:G.plotN};G.plots=mfPlots();G.plotN=mfN();sel=-1;sfx('tap');layout();refresh();G.flags=G.flags||{};if(!G.flags.mfTip){G.flags.mfTip=1;say('植えれば、あとは ほかの 村の みんなが 世話を する。とりどきに 収穫しに 来よう。');}else{const k=mfPlots().slice(0,mfN()).filter(mfReady).length;say(k?'とりどきの 畑が '+k+'つ ある。':'まかせ畑。みんなが 世話を している。');}}
 function mfExit(quiet){if(!MF)return;G.plots=MF.home;G.plotN=MF.homeN;MF=null;sel=-1;layout();if(!quiet){sfx('tap');refresh();say('自分の 畑に もどった。');}}
 
 // 昼の あいだの 世話（夜の 育ちの 前に）。r() は「きょうは 手が まわった」。ときどき 手おくれに なる
 function mfCare(list){const r=()=>rnd()<.88;
   for(const p of list){
-    if(p.crop&&p.dead&&p.seedFrom==null){if(!p.dz)G.compost=(G.compost||0)+1;finishPlot(p);p.mk=1;continue;} // かれた 株は かたづけて たい肥に
+    if(p.crop&&p.dead){if(!p.dz)G.compost=(G.compost||0)+1;finishPlot(p);p.mk=1;continue;} // かれた 株は かたづけて たい肥に
     if(p.weeds&&r())p.weeds=0;
     if(!p.crop&&!p.cover&&(p.fert||0)<1&&rnd()<.6)p.fert=1;else if(!p.crop&&p.fert===1&&rnd()<.15)p.fert=2; // あいている 畑には たい肥を まぜて おく（土づくり）
     if(!p.crop||p.dead)continue;
@@ -41,7 +41,7 @@ const mfReady=p=>p.crop&&!p.dead&&actions(p).some(a=>(a.k==='pick'||a.k==='dig'|
   let ev;try{ev=_ed();}finally{G.plots=home;G.plotN=hn;PSW=null;}
   const add=[];
   M.forEach((p,i)=>{const nm=p.crop&&CROPS[p.crop].name;
-    if(p.dead&&p.crop&&!p.mdead&&!p.done){p.mdead=1;add.push('まかせ畑 '+(i+1)+'の '+nm+'が かれてしまった。'+mfWho(i)+'が かたづけて くれる');}
+    if(p.dead&&p.crop&&!p.mdead&&p.seedFrom==null){p.mdead=1;add.push('まかせ畑 '+(i+1)+'の '+nm+(p.frz?'が しもで かれた':p.done?'が 役目を おえた':'が かれた')+'。あした かたづけて くれる');}
     const rd=mfReady(p);if(rd&&!p.mrd)add.push('まかせ畑 '+(i+1)+'の '+nm+'が とりどき');p.mrd=rd?1:0;});
   save();return [...ev,...add];};}
 
@@ -53,7 +53,7 @@ const mfReady=p=>p.crop&&!p.dead&&actions(p).some(a=>(a.k==='pick'||a.k==='dig'|
   return B;};}
 {const _oa=onAct;onAct=function(i,k){if(k==='mfwait'){say(mfWho(i)+'が あしたまでに かたづけて くれる。');return;}return _oa(i,k);};}
 // だれが 世話を しているかは 札（チップ）で
-{const _ch=chips;chips=function(p){const c=_ch(p);if(!MF||!p.mk)return c;const i=G.plots.indexOf(p),v=mfVils()[Math.floor(i/2)];if(v)c.unshift(['🤝 '+MF_VIL[v].s+'の 世話','good']);return c;};}
+{const _ch=chips;chips=function(p){const c=_ch(p);if(!MF||!p.mk)return c;const i=G.plots.indexOf(p),v=mfVils()[Math.floor(i/2)];if(v)c.unshift(['🤝 '+MF_VIL[v].s+'の みんな','good']);return c;};}
 
 // 植える：S の 作物だけ
 {const _sm=seedMenu;seedMenu=function(i){if(!MF)return _sm(i);
@@ -65,9 +65,11 @@ const mfReady=p=>p.crop&&!p.dead&&actions(p).some(a=>(a.k==='pick'||a.k==='dig'|
   const nS=Object.keys(CROPS).filter(mfOK).length;
   const note=document.createElement('p');note.className='mfnote';
   note.textContent=nS?'できばえ S を とった 作物だけ、育て方を 伝えて 任せられる。':'まだ できばえ S を とった 作物が ない。自分の 畑で S を とると、ここに 植えられる。';
-  const row=bg.querySelector('.row');if(row)row.parentNode.insertBefore(note,row);};}
+  const top=h2&&h2.nextElementSibling;if(top)top.after(note);else if(h2)h2.after(note);};}
 
 // 兆しの 印や 作業は 自分の 畑の もの。まかせ畑を 見ている あいだは 出さない
+// 「〜番の 畑へ」→「まかせ畑 〜へ」
+{const _gm=goingMsg;goingMsg=function(i,k){_gm(i,k);if(MF){const m=document.getElementById('fmsg');if(m)m.textContent=m.textContent.replace(/^\d+番の 畑/,'まかせ畑 '+(i+1));}};}
 {const _ds=drawSign;drawSign=function(i,t){if(MF)return;return _ds(i,t);};}
 
 // 画面：上の「まかせ畑」ボタンと、見ている あいだの 札
@@ -82,25 +84,32 @@ function mfUI(){
   tab.innerHTML=MF?'🌱 自分の 畑へ':'🤝 まかせ畑'+(G.plots&&mfPlots().slice(0,n).some(mfReady)?'<em>とりどき</em>':'');
   tab.classList.toggle('on',!!MF);
   bar.style.display=MF?'':'none';
-  if(MF){bar.innerHTML='<b>まかせ畑</b>'+mfVils().map(v=>MF_VIL[v].n).join('・')+'の みんなが 世話を する';
+  if(MF){bar.innerHTML='<b>まかせ畑</b>'+(mfVils().length>1?mfVils().length+'つの 村の':MF_VIL[mfVils()[0]].n+'の')+' みんなが 世話';
     const acts=document.getElementById('acts'),sb=acts&&acts.querySelector('button.go.wide');if(sb)sb.remove(); // 兆しの ボタン（自分の 畑の もの）
     const nm=document.getElementById('iName');if(nm&&sel>=0)nm.textContent=nm.textContent.replace(/^\d+番の 畑/,'まかせ畑 '+(sel+1));
     if(sel<0){const s2=document.getElementById('iStage');if(s2)s2.textContent='畑を タップ。植えるのと 収穫は 自分で する。';}}
-  document.body.classList.toggle('mfv',!!MF);
+  document.body.classList.toggle('mfv',!!MF);document.body.classList.toggle('mft',!!n);
 
 }
 // 村の 場面へ 行く・夜に なる ときは、自分の 畑に もどしておく
-document.getElementById('nav').addEventListener('click',()=>mfExit(true),true);
+// 歩いて いる とちゅう（作業の 前）に 場所を かえると、作業が 自分の 畑に 入って しまうので 止める
+document.getElementById('nav').addEventListener('click',e=>{if(!MF)return;if(busy()){e.stopPropagation();e.preventDefault();say('いまは 作業の とちゅう。終わってから。');return;}mfExit(true);mfUI();},true);
 document.getElementById('bNight').addEventListener('click',()=>{if(MF&&!busy()&&!night&&!cutOpen&&!harvestQ.length){mfExit(true);refresh();}},true);
 
 // まかせ畑の そばに 立つ 村の ウォンバット（村ごとに 1匹）
-function mfCrew(){const vs=mfVils(),X=[VLANES[1],VLANES[2],VLANES[0]+6];return vs.map((v,j)=>{const x=X[j],y=H-3;
-  return {y,draw:t=>{const s=wombatSprite(MF_VIL[v].look,'front',{});const b=Math.round(Math.sin(t/400+j*2)*1);ctx.drawImage(s,Math.round(x-s.width/2),Math.round(y-s.height+b));}};});}
+function mfCrew(){const vs=mfVils(),n=G.plotN;
+  const X=[VLANES[1],VLANES[2],W-16]; // いちばん 下の 通路の、畑と 畑の すきまに 立つ（作物に かぶらない）
+  const E=vs.map((v,j)=>{const x=X[j],y=H-2;
+    return {y,draw:t=>{const s=wombatSprite(MF_VIL[v].look,'front',{});const b=Math.round(Math.sin(t/400+j*2)*1);ctx.drawImage(s,Math.round(x-s.width/2),Math.round(y-s.height+b));}};});
+  // とりどきの 畑：上で かごの 印が ゆれる
+  G.plots.slice(0,n).forEach((p,i)=>{if(!mfReady(p))return;const pl=PLOTS[i];E.push({y:pl.y+PH+40,draw:t=>{const bx=Math.round(pl.x+pl.w/2-6),by=Math.round(pl.y-12+Math.sin(t/260+i)*2);
+    R(bx,by,13,10,'#fff8e0');R(bx+1,by+10,11,1,'#c8a060');R(bx+5,by+11,3,2,'#fff8e0');R(bx+3,by+4,7,4,'#a8783a');R(bx+3,by+4,7,1,'#c8985a');R(bx+4,by+2,1,2,'#7a5228');R(bx+8,by+2,1,2,'#7a5228');R(bx+4,by+2,5,1,'#7a5228');}});});
+  return E;}
 
 // 畑が ふえた ことを、絵の カードで 知らせる（畑に いる とき）
 {const _qc=questCheck;questCheck=function(){const n=mfN();
-  if(G&&n>(G.mfSeen||0)&&document.body.classList.contains('farm')&&!document.getElementById('story')&&!document.querySelector('.getc,.obb,.modalbg')&&!qBusy&&G.intro){
+  if(G&&n>(G.mfSeen||0)&&document.body.classList.contains('farm')&&!document.getElementById('story')&&!document.getElementById('title')&&!document.querySelector('.getc,.obb,.modalbg,.hvs')&&!cutOpen&&!harvestQ.length&&!qBusy&&G.intro){
     const first=!G.mfSeen,vs=mfVils(),who=(first?vs:vs.slice(Math.floor((G.mfSeen||0)/2))).map(v=>MF_VIL[v].n).join('・');G.mfSeen=n;save();qBusy=true;
     getCard({kind:'mfield',title:first?'まかせ畑が できた':'まかせ畑が ふえた',name:'まかせ畑 '+n+'つ',
-      sub:who+'の みんなが 世話を して くれる。できばえ S を とった 作物を 植えられる。上の「まかせ畑」から'}).then(()=>{qBusy=false;refresh();});return;}
+      sub:(first?'ほかの 村の':who+'の')+' みんなが 世話を して くれる。\nできばえ S の 作物を、上の「まかせ畑」から 植えよう'}).finally(()=>{qBusy=false;refresh();});return;}
   return _qc();};}

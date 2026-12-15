@@ -230,30 +230,35 @@ function dropBear3(R){const f=R.f,S=RAID_SCALE.r7||{hp:1,atk:1},v=k=>curve(k,f),
 const RAID3_SCALE={r1:{hp:1.2,atk:1.05},r2:{hp:1.4,atk:1.2},r3:{hp:1.6,atk:1.35},r4:{hp:.95,atk:.78},r5:{hp:.74,atk:.66},r6:{hp:.8,atk:.7},r7:{hp:.7,atk:.7}}; // 30回の 勝ち：r1 7割・r2 8割・r3〜r6 5〜8割（ゆれ 大きめ）
 RAIDS.forEach(R=>{R.f=RAID3[R.id].f;RAID_SCALE[R.id]=RAID3_SCALE[R.id];});
 const RAID3_NEWS={
-  r1:['村はずれに コアラが 出るように なった。','わしらが 若い ころにも おったわい。\n3匹で 連携して くるぞ'],
+  r1:['村はずれに コアラが 出るように なった。','わしらが 若い ころにも おったわい','3匹で 連携して くるぞ'],
   r2:'こんどは 畑の そばに 出た。歌ったり 毒を まいたり、やっかいな 連中じゃ',
   r3:'井戸の そばに、かたい コアラたちが いすわっておる',
   r4:'森で まいごが ふえておる。コアラたちが 森を まどわして いるらしい',
-  r5:'夜に なると、冠を つけた コアラが 村の まわりを うろつくそうじゃ',
+  r5:'夜に なると、かんむりを つけた コアラが 村の まわりを うろつくそうじゃ',
   r6:'コアラの 王たちが いっせいに 来おった！ 気を ぬくでないぞ',
-  r7:['王たちが 森へ にげた あと、もっと 大きな 影が 木の 上に おるそうじゃ','木の 上から とびかかる 大きな コアラ…\nドロップベアじゃ。むかし 長老に 聞いた 話の とおりじゃ']};
+  r7:()=>['王たちが 森へ にげた あと、\nもっと 大きな 影が 木の 上に おるそうじゃ',prevSecret()?'ドロップベアじゃ。\nわしらが 穴の 底で たたかった あいつじゃ':'ドロップベアじゃ。\nむかし 村で 聞いた 昔話の とおりじゃ']};
+// 2の セーブで ドロップベアに 勝って いるか（おじいちゃんが 知って いるか）
+const prevSecret=()=>{try{const P=globalThis.readPrev();return !!(P[Math.min(G.prevSel||0,P.length-1)]||{}).secret;}catch(e){return false;}};
 const raidOpen=R=>RAID3[R.id].un();
 // 討伐の まえの 説明（2行まで。くわしい 動きは 戦いの 中で 見せる）
 const RAID3_HINT={r1:'せんしが かばい、そうりょが 回復。\nまほうつかいは 大魔法を ためる。',r2:'歌で 強く なり、からてかが 大わざ。\nどくつかいの のろいに 注意。',
   r3:'かたくて やりかえして くる。\nみんなで 回復も する。',r4:'ねむらせたり 弱らせたり。\n状態異常の 子が ねらわれる。',
-  r5:'歌の あいだ、忍者が 何度も おそう。\nあなほりが いると 毎ターン 回復。',r6:'力・魔法・守り ぜんぶ もつ 王たち。\n大わざの まえぶれを 見のがすな。',r7:'コアラを 1匹ずつ よぶ。コアラが いる\nあいだ、ドロップベアは たおれない。'};
+  r5:'歌の あいだ、忍者が 何度も おそう。\nあなほりが いると 毎ターン 回復。',r6:'力・魔法・守り ぜんぶ もつ 王たち。\n大わざの まえぶれを 見のがすな。',r7:'ドロップベアは コアラを 1匹ずつ よぶ。\nコアラが いる あいだは たおれない。'};
 function raidMenu3(){
   const gname=()=>{try{const P=globalThis.readPrev();return (P[G.prevSel||0]||{names:['ガッシJr']}).names[0];}catch(e){return 'おじいちゃん';}};
   G.raids=G.raids||{};
-  const list=RAIDS.map(R=>{const un=raidOpen(R),n=G.raids[R.id]||0;
-    return {label:(un?(n?'✔ ':'🐨 '):'🔒 ')+(un?R.name:'？？？'),sub:un?(n?'追いかえした（'+n+'回）・もう一度 たたかえる':'はじめて 勝つと とくべつな ほうび'):RAID3[R.id].lock,dis:!un,fn:()=>raidDetail3(R,gname())};});
+  // スマホで 1画面に 入る ように：まだ 勝って いない 回を いちばん 上に、勝った 回、まだ 出ない 回（1つに まとめる）の じゅん
+  const ord=R=>raidOpen(R)?(G.raids[R.id]?1:0):2,locked=RAIDS.filter(R=>!raidOpen(R));
+  const list=RAIDS.filter(R=>raidOpen(R)).sort((a,b)=>ord(a)-ord(b)).map(R=>{const un=raidOpen(R),n=G.raids[R.id]||0;
+    return {label:(un?(n?'✔ ':'🐨 '):'🔒 ')+(un?R.name:'？？？'),sub:un?(n?'追いかえした（'+n+'回）・もう一度 たたかえる':'はじめて 勝つと とくべつな ほうび'):RAID3[R.id].lock,dis:!un,fn:()=>raidDetail3(R,gname()),cls:n?'':'wide hi'};});
+  if(locked.length)list.push({label:'🔒 ？？？（あと '+locked.length+'）',sub:RAID3[locked[0].id].lock,dis:true,cls:'wide'});
   setMsg(G.raidDay===G.day?'きょうは もう 討伐に 行った。また あした。':'コアラ討伐\n村の 近くに 出る コアラを 追いかえそう。3匹で 連携して くる。');
   setCmds([...list,{label:'← もどる',fn:townMenu,cls:'wide sub'}]);
 }
 function raidReward3(R,first){const f=R.f,u=(R.id==='r6'||R.id==='r7')?URA_GOLD:1;return {exp:Math.round(curve('exp',f)*(first?14:5)),gold:Math.round(curve('gold',f)*(first?8:3)*u)};} // 裏の 討伐は ウォンも 裏と 同じ 倍率
 async function raidDetail3(R,gn){
   G.raidNews3=G.raidNews3||{};
-  if(!G.raidNews3[R.id]){G.raidNews3[R.id]=1;save();for(const l of [].concat(RAID3_NEWS[R.id]))await talk(gn+'「'+l+'」');}
+  if(!G.raidNews3[R.id]){G.raidNews3[R.id]=1;save();{const N=RAID3_NEWS[R.id];for(const l of [].concat(typeof N==='function'?N():N))await talk(gn+'「'+l+'」');}}
   if(G.raidDay===G.day){await talk('きょうは もう 討伐に 行った。また あした。');raidMenu3();return;}
   const first=!G.raids[R.id],rw=raidReward3(R,first),gift=first&&RAID3[R.id].gift;
   const c=await ask('【'+R.name+'】\n'+(RAID3_HINT[R.id]||R.hint),[{label:'⚔ 討伐に 行く',sub:'ほうび：けいけんち '+rw.exp+'・'+rw.gold+'ウォン'+(gift?'・'+EQUIP[gift].n:'')+(first&&(R.id==='r6'||R.id==='r7')?'・称号':''),cls:'wide hi'},{label:'← もどる',cls:'wide'}]);
@@ -264,10 +269,10 @@ async function raidDetail3(R,gn){
     if(r!=='win'&&r!=='boss'){G.raidDay=null;save();enterTown();return;} // 負け：何も 失わない（あしたを 待たずに また 行ける）
     G.raids[R.id]=(G.raids[R.id]||0)+1;mode='town';fadeT=now;updateTop('ユーカリ村');hotspots(false);try{playMusic('town');}catch(e){}
     const db=R.id==='r7';banner(first?'討伐 せいこう！':'討伐 せいこう',db?'ドロップベアは 木の 上へ かえっていった':'コアラたちは 森へ にげていった','#ffd36b',2200);flashT=performance.now();await sleep(900);
-    await talk((db?'ドロップベアは 根を つたって 木の 上へ かえっていった！':'コアラたちは 森の 奥へ にげていった！')+'\nけいけんち '+rw.exp+'・'+rw.gold+'ウォン');G.gold=(G.gold||0)+rw.gold;updateTop();
+    await talk((db?'ドロップベアは 幹を つたって 木の 上へ かえっていった！':'コアラたちは 森の 奥へ にげていった！')+'\nけいけんち '+rw.exp+'・'+rw.gold+'ウォン');G.gold=(G.gold||0)+rw.gold;updateTop();
     for(const m of G.party){if(m.hp<=0)continue;const L=addExp(m,rw.exp),mi=G.party.indexOf(m);
       if(L){jingle('G5 C6 E6 G6',.08);banner('LEVEL UP!',m.name+'  Lv'+L,'#7cf0ff',1700);renderParty();await talk(m.name+'は レベル'+L+'に あがった！');const ul=upLines(m);if(ul)await talk(ul);}}
-    if(gift){G.owned=G.owned||{};G.owned[gift]=(G.owned[gift]||0)+1;snd('quest');banner('★ GET ★',EQUIP[gift].n,'#d098ff',2200);await talk('お礼に、'+gn+'から '+EQUIP[gift].n+'を もらった！\n'+(EQUIP[gift].d||''));}
+    if(gift){G.owned=G.owned||{};G.owned[gift]=(G.owned[gift]||0)+1;snd('quest');try{await globalThis.getCard({kind:'equip',title:'装備を 手に いれた',name:EQUIP[gift].n,sub:eqStatText(EQUIP[gift])});}catch(e){banner('★ GET ★',EQUIP[gift].n,'#d098ff',2200);}await talk((R.id==='r7'?'ドロップベアが 落として いった '+EQUIP[gift].n+'を ひろった！':'お礼に、'+gn+'から '+EQUIP[gift].n+'を もらった！')+'\n'+(EQUIP[gift].d||''));}
     if(first&&R.id==='r7'){G.title='森の 伝説';snd('quest');banner('★ 称号 ★','森の 伝説','#ffd36b',2600);await talk('★ ドロップベアを 追いかえした！\n称号「森の 伝説」を もらった！');}
     if(first&&R.id==='r6'){G.title='村の まもりて';snd('quest');banner('★ 称号 ★','村の まもりて','#ffd36b',2600);await talk('★ コアラの 王たちを すべて 追いかえした！\n称号「村の まもりて」を もらった！');}
     save();enterTown();}});

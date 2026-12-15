@@ -144,15 +144,15 @@ function bossRewards(id){
       cards.push({crops:rw.seeds,title:'種を 手に入れた',name:nm,sub:'畑で 育てられる ように なった'});}
     if(rw.know){G.know=G.know||{};rw.know.forEach(k=>G.know[k]=1);lines.push('農作業の 知識：'+rw.know.map(k=>KNOW[k].n).join('・'));rw.know.forEach(k=>cards.push({know:k}));}
     if(rw.well){G.well=1;lines.push('井戸と 水路が つながった。設備で かん水チューブが 使えるように なった。');cards.push({kind:'well',title:'井戸と 水路が つながった',sub:'設備で かん水チューブが 使える ように なった'});}
-    if(rw.dev&&rw.dev>(G.dev||0)){G.dev=rw.dev;lines.push('村が 発展した（'+G.dev+'）。店の 品物が ふえた。');cards.push({kind:'dev',title:'村が 発展した',sub:'店の 品物が ふえた'});}
-    if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('みんなの スキル枠が '+rw.slots+'つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな わざを '+rw.slots+'つまで つけられる'});}
+    if(rw.dev&&rw.dev>(G.dev||0)){G.dev=rw.dev;lines.push('村が 発展した。店の 品物が ふえた。');cards.push({kind:'dev',title:'村が 発展した',sub:'店の 品物が ふえた'});}
+    if(rw.slots&&rw.slots>slotMax()){G.slotMax=rw.slots;lines.push('みんなの スキル枠が '+rw.slots+'つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな スキルを '+rw.slots+'つまで つけられる'});}
     if(rw.info){const ids=[].concat(rw.info).filter(x=>!(G.info&&G.info[x]));if(ids.length){G.info=G.info||{};ids.forEach(x=>G.info[x]=1);const nm=ids.map(x=>RUINS[x].n).join('・');
       lines.push('古い 地図が あった。'+nm+'の 場所と、しまってある 種が わかった。');cards.push({kind:'info',title:'地図を 見つけた',name:nm,sub:'どこに 何の 種が あるか わかる。好きな 順に 行ける'});}}
     // 地図の 遺跡を 何こ 止めたかで 村が 育つ（どの 順でも 同じ。IMPROVE.md 14章 M3）
     if(['r1','w1','r2'].includes(id)){const n=nCleared();
       if(n===1&&plotN()<6){G.plotN=6;lines.push('村の みんなが 草はらを たがやして くれた。畑が 6つに なった。');cards.push({kind:'dev',title:'畑が 6つに なった',sub:'村の みんなが 草はらを たがやして くれた'});}
-      const dv=n>=3?2:1;if(dv>(G.dev||0)){G.dev=dv;lines.push('村が 発展した（'+G.dev+'）。店の 品物が ふえた。');cards.push({kind:'dev',title:'村が 発展した',sub:'店の 品物が ふえた'});}
-      const sl=n>=3?4:n>=1?3:2;if(sl>slotMax()){G.slotMax=sl;lines.push('みんなの スキル枠が '+sl+'つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな わざを '+sl+'つまで つけられる'});}}
+      const dv=n>=3?2:1;if(dv>(G.dev||0)){G.dev=dv;lines.push('村が 発展した。店の 品物が ふえた。');cards.push({kind:'dev',title:'村が 発展した',sub:'店の 品物が ふえた'});}
+      const sl=n>=3?4:n>=1?3:2;if(sl>slotMax()){G.slotMax=sl;lines.push('みんなの スキル枠が '+sl+'つに ふえた！');cards.push({kind:'slots',title:'スキル枠が ふえた',sub:'みんな スキルを '+sl+'つまで つけられる'});}}
     if(rw.expedition&&!G.exOK){G.exOK=1;lines.push('村の 掲示板で、だれが どの 遺跡へ 行くかを 決められる ように なった。');
       cards.push({kind:'expedition',title:'掲示板で 遠征を たのめる',sub:'だれが どの 遺跡へ 行くかを 決められる'});}
   }
