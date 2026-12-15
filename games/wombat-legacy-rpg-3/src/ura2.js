@@ -52,7 +52,7 @@ Object.assign(EQUIP,{
 
 // ---- コアラ討伐の 後半は 裏の 強さに ----
 // （patch2.js の RAID3 は 囲みの 中なので、ここでは RAIDS の f と 倍率だけ 書きかえる）
-{const r6=RAIDS.find(R=>R.id==='r6');if(r6){r6.f=22;RAID_SCALE.r6={hp:.75,atk:.62};}} // r6 は 3つの 村の あと（Lv24前後）
+{const r6=RAIDS.find(R=>R.id==='r6');if(r6){r6.f=22;RAID_SCALE.r6={hp:.75,atk:.62};}const r7=RAIDS.find(R=>R.id==='r7');if(r7)r7.f=26;} // r6 は 3つの 村の あと（Lv24前後）
 
 // ---- かくし装備・かくし作物 ----
 Object.assign(EQUIP,{
@@ -63,12 +63,13 @@ Object.assign(EQUIP,{
   h5:{slot:'a',n:'たびびとの マント',def:36,spd:8,eff:{evade:.12},d:'こうげきを かわしやすい',ruin:1},
   h6:{slot:'w',n:'星くずの つえ',atk:10,mag:64,mp:.5,d:'いちばん 強い まほうの つえ',ruin:1},
   h7:{slot:'x',n:'ひかりの はちまき',spd:14,eff:{evade:.15},d:'すばやく、よけやすい',ruin:1},
+  wd:{slot:'w',n:'ドロップベアの ツメ',atk:84,spd:4,eff:{counter:.1},d:'ときどき やりかえす',ruin:1},
   h8:{slot:'x',n:'オババの おまもり',hp:.3,eff:{pinchRegen:.1,statusResist:.3},d:'HPが へると 回復。ねむりにも 強い',ruin:1},
 });
 const HIDDEN=[
   {id:'h1',hint:'作物を 13しゅるい ぜんぶ 収穫する',ok:()=>['radish','potato','tomato','eggplant','melon','cucumber','shishito','edamame','satsuma','pumpkin','corn','strawberry','pea'].every(k=>G.harv&&G.harv[k]&&G.harv[k].n>0),from:'村の みんなから'},
   {id:'h2',hint:'5しゅるいの 作物で できばえ S',ok:()=>Object.values(G.harv||{}).filter(h=>h.best==='S').length>=5,from:'おじいちゃんたちから'},
-  {id:'h3',hint:'コアラ討伐を ぜんぶ 追いかえす',ok:()=>['r1','r2','r3','r4','r5','r6'].every(k=>G.raids&&G.raids[k]),from:'おじいちゃんたちから'},
+  {id:'h3',hint:'コアラ討伐で 王たちまで 追いかえす',ok:()=>['r1','r2','r3','r4','r5','r6'].every(k=>G.raids&&G.raids[k]),from:'おじいちゃんたちから'},
   {id:'h4',hint:'自分で とった 種を 10しゅるい',ok:()=>Object.keys(G.saved||{}).length>=10,from:'種の 保存庫の ばんの ロボットから'},
   {id:'h5',hint:'遠征から 30回 帰る',ok:()=>(G.exN||0)>=30,from:'掲示板の 前で、村の みんなから'},
   {id:'h6',hint:'ウォンを 5万 ためる',ok:()=>(G.gold||0)>=50000,from:'店の 主人から'},

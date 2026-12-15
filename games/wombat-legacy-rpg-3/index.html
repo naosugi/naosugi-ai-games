@@ -4571,10 +4571,20 @@ const RAID3={
   r4:{f:8,un:()=>!!(G.ruins&&G.ruins.k0&&G.ruins.t0),lock:'観測所と 倉庫を 止めると',gift:'a6'},
   r5:{f:10,un:()=>!!G.cleared,lock:'種の 保存庫の 奥へ 行くと',gift:'x6'},
   r6:{f:11,un:()=>Object.keys(G.villages||{}).length>=3,lock:'3つの 村に 畑が できると',gift:null},
+  r7:{f:24,un:()=>!!(G.raids&&G.raids.r6),lock:'コアラの 王たちを 追いかえすと',gift:'wd'},
 };
+// さいごの 討伐：ドロップベア（2の 隠しボス。2026-12-15 持ち主の 決定）。6匹の コアラを 1匹ずつ よび、ぜんぶ たおすまで たおれない
+RAIDS.push({id:'r7',f:24,name:'ドロップベア',hint:'',members:[]});
+const DB3_KOALA={hp:.5,atk:.6};
+secretKoala=function(n){const pal=SECRET_CALLS[n];const o=RAIDS.flatMap(R=>R.members).find(m=>m.pal===pal);const R7=RAIDS.find(R=>R.id==='r7'),S=RAID_SCALE.r7||{hp:1,atk:1};
+  const e=raidKoala(o,R7.f,{hp:DB3_KOALA.hp*S.hp,atk:DB3_KOALA.atk*S.atk},'dbk'+n);e.prio=true;return e;};
+function dropBear3(R){const f=R.f,S=RAID_SCALE.r7||{hp:1,atk:1},v=k=>curve(k,f),D=SECRET_BOSS;const e=mkEnemy(f,'normal',{boss:'big',name:D.name,weak:[]});
+  e.hp=e.max=Math.round(v('hp')*12*S.hp);e.atk=Math.round(v('atk')*1.3*S.atk);e.mag=Math.round(v('atk')*.9*S.atk);e.def=Math.round(v('def')*1.4);e.spd=Math.round(v('spd')*1.25);
+  e.acts=D.acts;e.moves=D.moves;e.look=D.look;e.id='dropbear';e.secret=true;e.callN=1;e.raid=true;e.exp=0;e.gold=0;e.statusMul=.4;return [e,secretKoala(0)];}
+{const _re=raidEnemies;raidEnemies=R=>R.id==='r7'?dropBear3(R):_re(R);}
 // 倍率：解放された ころの パーティ（シミュレーション）で はじめて 勝てる 見こみが 5〜7割
 // 見こみの パーティ（主人公＋2匹）：r1 Lv5 いし・かわ／r2 Lv6 くまで・こうら・ベルト／r3〜r6 Lv7〜10 てつ・そうこう・ベルト
-const RAID3_SCALE={r1:{hp:1.2,atk:1.05},r2:{hp:1.4,atk:1.2},r3:{hp:1.6,atk:1.35},r4:{hp:.95,atk:.78},r5:{hp:.74,atk:.66},r6:{hp:.8,atk:.7}}; // 30回の 勝ち：r1 7割・r2 8割・r3〜r6 5〜8割（ゆれ 大きめ）
+const RAID3_SCALE={r1:{hp:1.2,atk:1.05},r2:{hp:1.4,atk:1.2},r3:{hp:1.6,atk:1.35},r4:{hp:.95,atk:.78},r5:{hp:.74,atk:.66},r6:{hp:.8,atk:.7},r7:{hp:.7,atk:.7}}; // 30回の 勝ち：r1 7割・r2 8割・r3〜r6 5〜8割（ゆれ 大きめ）
 RAIDS.forEach(R=>{R.f=RAID3[R.id].f;RAID_SCALE[R.id]=RAID3_SCALE[R.id];});
 const RAID3_NEWS={
   r1:['村はずれに コアラが 出るように なった。','わしらが 若い ころにも おったわい。\n3匹で 連携して くるぞ'],
@@ -4582,12 +4592,13 @@ const RAID3_NEWS={
   r3:'井戸の そばに、かたい コアラたちが いすわっておる',
   r4:'森で まいごが ふえておる。コアラたちが 森を まどわして いるらしい',
   r5:'夜に なると、冠を つけた コアラが 村の まわりを うろつくそうじゃ',
-  r6:'コアラの 王たちが いっせいに 来おった！ これが さいごの 討伐じゃ'};
+  r6:'コアラの 王たちが いっせいに 来おった！ 気を ぬくでないぞ',
+  r7:['王たちが 森へ にげた あと、もっと 大きな 影が 木の 上に おるそうじゃ','木の 上から とびかかる 大きな コアラ…\nドロップベアじゃ。むかし 長老に 聞いた 話の とおりじゃ']};
 const raidOpen=R=>RAID3[R.id].un();
 // 討伐の まえの 説明（2行まで。くわしい 動きは 戦いの 中で 見せる）
 const RAID3_HINT={r1:'せんしが かばい、そうりょが 回復。\nまほうつかいは 大魔法を ためる。',r2:'歌で 強く なり、からてかが 大わざ。\nどくつかいの のろいに 注意。',
   r3:'かたくて やりかえして くる。\nみんなで 回復も する。',r4:'ねむらせたり 弱らせたり。\n状態異常の 子が ねらわれる。',
-  r5:'歌の あいだ、忍者が 何度も おそう。\nあなほりが いると 毎ターン 回復。',r6:'力・魔法・守り ぜんぶ もつ 王たち。\n大わざの まえぶれを 見のがすな。'};
+  r5:'歌の あいだ、忍者が 何度も おそう。\nあなほりが いると 毎ターン 回復。',r6:'力・魔法・守り ぜんぶ もつ 王たち。\n大わざの まえぶれを 見のがすな。',r7:'コアラを 1匹ずつ よぶ。コアラが いる\nあいだ、ドロップベアは たおれない。'};
 function raidMenu3(){
   const gname=()=>{try{const P=globalThis.readPrev();return (P[G.prevSel||0]||{names:['ガッシJr']}).names[0];}catch(e){return 'おじいちゃん';}};
   G.raids=G.raids||{};
@@ -4596,24 +4607,25 @@ function raidMenu3(){
   setMsg(G.raidDay===G.day?'きょうは もう 討伐に 行った。また あした。':'コアラ討伐\n村の 近くに 出る コアラを 追いかえそう。3匹で 連携して くる。');
   setCmds([...list,{label:'← もどる',fn:townMenu,cls:'wide sub'}]);
 }
-function raidReward3(R,first){const f=R.f;return {exp:Math.round(curve('exp',f)*(first?14:5)),gold:Math.round(curve('gold',f)*(first?8:3))};}
+function raidReward3(R,first){const f=R.f,u=(R.id==='r6'||R.id==='r7')?URA_GOLD:1;return {exp:Math.round(curve('exp',f)*(first?14:5)),gold:Math.round(curve('gold',f)*(first?8:3)*u)};} // 裏の 討伐は ウォンも 裏と 同じ 倍率
 async function raidDetail3(R,gn){
   G.raidNews3=G.raidNews3||{};
   if(!G.raidNews3[R.id]){G.raidNews3[R.id]=1;save();for(const l of [].concat(RAID3_NEWS[R.id]))await talk(gn+'「'+l+'」');}
   if(G.raidDay===G.day){await talk('きょうは もう 討伐に 行った。また あした。');raidMenu3();return;}
   const first=!G.raids[R.id],rw=raidReward3(R,first),gift=first&&RAID3[R.id].gift;
-  const c=await ask('【'+R.name+'】\n'+(RAID3_HINT[R.id]||R.hint),[{label:'⚔ 討伐に 行く',sub:'ほうび：けいけんち '+rw.exp+'・'+rw.gold+'ウォン'+(gift?'・'+EQUIP[gift].n:first&&R.id==='r6'?'・称号':''),cls:'wide hi'},{label:'← もどる',cls:'wide'}]);
+  const c=await ask('【'+R.name+'】\n'+(RAID3_HINT[R.id]||R.hint),[{label:'⚔ 討伐に 行く',sub:'ほうび：けいけんち '+rw.exp+'・'+rw.gold+'ウォン'+(gift?'・'+EQUIP[gift].n:'')+(first&&(R.id==='r6'||R.id==='r7')?'・称号':''),cls:'wide hi'},{label:'← もどる',cls:'wide'}]);
   if(c!==0){raidMenu3();return;}
   G.party.forEach(m=>{const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;});
   G.raidDay=G.day;save();showPad(false);$('overlay').innerHTML='';
   startBattle(raidEnemies(R),{raid:{id:R.id,name:R.name},ts:3,tut:true,snap0:G.party.map(m=>({hp:m.hp,mp:m.mp,poison:m.poison})),after:async r=>{
     if(r!=='win'&&r!=='boss'){G.raidDay=null;save();enterTown();return;} // 負け：何も 失わない（あしたを 待たずに また 行ける）
     G.raids[R.id]=(G.raids[R.id]||0)+1;mode='town';fadeT=now;updateTop('ユーカリ村');hotspots(false);try{playMusic('town');}catch(e){}
-    banner(first?'討伐 せいこう！':'討伐 せいこう','コアラたちは 森へ にげていった','#ffd36b',2200);flashT=performance.now();await sleep(900);
-    await talk('コアラたちは 森の 奥へ にげていった！\nけいけんち '+rw.exp+'・'+rw.gold+'ウォン');G.gold=(G.gold||0)+rw.gold;updateTop();
+    const db=R.id==='r7';banner(first?'討伐 せいこう！':'討伐 せいこう',db?'ドロップベアは 木の 上へ かえっていった':'コアラたちは 森へ にげていった','#ffd36b',2200);flashT=performance.now();await sleep(900);
+    await talk((db?'ドロップベアは 根を つたって 木の 上へ かえっていった！':'コアラたちは 森の 奥へ にげていった！')+'\nけいけんち '+rw.exp+'・'+rw.gold+'ウォン');G.gold=(G.gold||0)+rw.gold;updateTop();
     for(const m of G.party){if(m.hp<=0)continue;const L=addExp(m,rw.exp),mi=G.party.indexOf(m);
       if(L){jingle('G5 C6 E6 G6',.08);banner('LEVEL UP!',m.name+'  Lv'+L,'#7cf0ff',1700);renderParty();await talk(m.name+'は レベル'+L+'に あがった！');const ul=upLines(m);if(ul)await talk(ul);}}
     if(gift){G.owned=G.owned||{};G.owned[gift]=(G.owned[gift]||0)+1;snd('quest');banner('★ GET ★',EQUIP[gift].n,'#d098ff',2200);await talk('お礼に、'+gn+'から '+EQUIP[gift].n+'を もらった！\n'+(EQUIP[gift].d||''));}
+    if(first&&R.id==='r7'){G.title='森の 伝説';snd('quest');banner('★ 称号 ★','森の 伝説','#ffd36b',2600);await talk('★ ドロップベアを 追いかえした！\n称号「森の 伝説」を もらった！');}
     if(first&&R.id==='r6'){G.title='村の まもりて';snd('quest');banner('★ 称号 ★','村の まもりて','#ffd36b',2600);await talk('★ コアラの 王たちを すべて 追いかえした！\n称号「村の まもりて」を もらった！');}
     save();enterTown();}});
 }
@@ -8527,7 +8539,7 @@ Object.assign(EQUIP,{
 
 // ---- コアラ討伐の 後半は 裏の 強さに ----
 // （patch2.js の RAID3 は 囲みの 中なので、ここでは RAIDS の f と 倍率だけ 書きかえる）
-{const r6=RAIDS.find(R=>R.id==='r6');if(r6){r6.f=22;RAID_SCALE.r6={hp:.75,atk:.62};}} // r6 は 3つの 村の あと（Lv24前後）
+{const r6=RAIDS.find(R=>R.id==='r6');if(r6){r6.f=22;RAID_SCALE.r6={hp:.75,atk:.62};}const r7=RAIDS.find(R=>R.id==='r7');if(r7)r7.f=26;} // r6 は 3つの 村の あと（Lv24前後）
 
 // ---- かくし装備・かくし作物 ----
 Object.assign(EQUIP,{
@@ -8538,12 +8550,13 @@ Object.assign(EQUIP,{
   h5:{slot:'a',n:'たびびとの マント',def:36,spd:8,eff:{evade:.12},d:'こうげきを かわしやすい',ruin:1},
   h6:{slot:'w',n:'星くずの つえ',atk:10,mag:64,mp:.5,d:'いちばん 強い まほうの つえ',ruin:1},
   h7:{slot:'x',n:'ひかりの はちまき',spd:14,eff:{evade:.15},d:'すばやく、よけやすい',ruin:1},
+  wd:{slot:'w',n:'ドロップベアの ツメ',atk:84,spd:4,eff:{counter:.1},d:'ときどき やりかえす',ruin:1},
   h8:{slot:'x',n:'オババの おまもり',hp:.3,eff:{pinchRegen:.1,statusResist:.3},d:'HPが へると 回復。ねむりにも 強い',ruin:1},
 });
 const HIDDEN=[
   {id:'h1',hint:'作物を 13しゅるい ぜんぶ 収穫する',ok:()=>['radish','potato','tomato','eggplant','melon','cucumber','shishito','edamame','satsuma','pumpkin','corn','strawberry','pea'].every(k=>G.harv&&G.harv[k]&&G.harv[k].n>0),from:'村の みんなから'},
   {id:'h2',hint:'5しゅるいの 作物で できばえ S',ok:()=>Object.values(G.harv||{}).filter(h=>h.best==='S').length>=5,from:'おじいちゃんたちから'},
-  {id:'h3',hint:'コアラ討伐を ぜんぶ 追いかえす',ok:()=>['r1','r2','r3','r4','r5','r6'].every(k=>G.raids&&G.raids[k]),from:'おじいちゃんたちから'},
+  {id:'h3',hint:'コアラ討伐で 王たちまで 追いかえす',ok:()=>['r1','r2','r3','r4','r5','r6'].every(k=>G.raids&&G.raids[k]),from:'おじいちゃんたちから'},
   {id:'h4',hint:'自分で とった 種を 10しゅるい',ok:()=>Object.keys(G.saved||{}).length>=10,from:'種の 保存庫の ばんの ロボットから'},
   {id:'h5',hint:'遠征から 30回 帰る',ok:()=>(G.exN||0)>=30,from:'掲示板の 前で、村の みんなから'},
   {id:'h6',hint:'ウォンを 5万 ためる',ok:()=>(G.gold||0)>=50000,from:'店の 主人から'},
@@ -8803,14 +8816,15 @@ let logoCv=null;
 function makeLogo(){
   if(logoCv)return logoCv;
   // 「3」の 上に 双葉（畑の ゲーム だから）。双葉の ぶん 2行目を 下げて、上の 行の ☆と 重ならない ように
-  const W=200,H=69,font='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif';
+  const W=200,H0=69,H=H0+22,font='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif';
   const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const t=tmp.getContext('2d');
   t.fillStyle='#fff';t.textAlign='center';t.textBaseline='middle';
   t.font='900 21px '+font;t.fillText('ウォンバット☆',W/2,16);
   t.font='900 17px '+font;t.fillText('レガシーRPG',W/2-12,51);t.font='900 25px '+font;t.fillText('3',W/2+52,50);
+  t.font='bold 15px '+font;t.fillText('〜 そして 農耕へ 〜',W/2,H0+11);   // サブタイトル（2026-12-15 持ち主の 決定）
   // 「3」の いちばん 上を さがして、そこから 双葉を 生やす
   const d0=t.getImageData(0,0,W,H).data;let top3=H,xs=[];
-  for(let y=30;y<H;y++)for(let x=W/2+40;x<W;x++)if(d0[(y*W+x)*4+3]>120){if(y<top3){top3=y;xs=[x];}else if(y===top3)xs.push(x);}
+  for(let y=30;y<H0;y++)for(let x=W/2+40;x<W;x++)if(d0[(y*W+x)*4+3]>120){if(y<top3){top3=y;xs=[x];}else if(y===top3)xs.push(x);}
   const sx=xs.length?Math.round((xs[0]+xs[xs.length-1])/2):W/2+52,sy=top3;
   t.fillRect(sx-1,sy-6,2,7);                                              // くき
   const leaf=(cx,cy,rx,ry,a)=>{t.beginPath();t.ellipse(cx,cy,rx,ry,a,0,Math.PI*2);t.fill();};
@@ -8821,9 +8835,10 @@ function makeLogo(){
   const c=document.createElement('canvas');c.width=W;c.height=H+3;const g=c.getContext('2d');
   const near=(x,y,r)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(m(x+dx,y+dy))return true;return false;};
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(near(x,y,2)){g.fillStyle='#120a04';g.fillRect(x,y+2,1,1);}          // 影
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!m(x,y)&&near(x,y,2)){g.fillStyle=isLeaf(x,y)?'#1f4a14':'#3e2410';g.fillRect(x,y,1,1);}   // 縁（双葉は こい 緑）
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!m(x,y)&&near(x,y,y>=H0-1?1:2)){g.fillStyle=isLeaf(x,y)?'#1f4a14':y>=H0?'#2a4a18':'#3e2410';g.fillRect(x,y,1,1);}   // 縁（双葉は こい 緑）
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!m(x,y))continue;                                                // 面：金。「3」と 双葉は 若葉色
     if(isLeaf(x,y)){const stem=Math.abs(x-sx)<=1&&y>sy-6;g.fillStyle=stem?'#4f9a34':(!m(x,y-1)||!m(x,y-2))?'#d8f8a0':y<sy-8?'#8ad048':'#5ab038';g.fillRect(x,y,1,1);continue;}
+    if(y>=H0){const k=(y-H0-3)/15;g.fillStyle=!m(x,y-1)?'#ffffff':k<.5?'#f4ffe0':'#c8f0a0';g.fillRect(x,y,1,1);continue;}  // サブタイトルは 若葉の 白
     const top=y<30,k=top?(y-5)/22:(y-40)/22,is3=!top&&x>W/2+40;
     g.fillStyle=is3?(k<.3?'#f4ffd0':k<.6?'#a8e060':k<.85?'#6ab838':'#3f8a2a'):(k<.25?'#fff6c8':k<.55?'#ffd060':k<.8?'#f0a838':'#c87a28');g.fillRect(x,y,1,1);
     if(!m(x,y-1)){g.fillStyle='#ffffff';g.fillRect(x,y,1,1);}}
