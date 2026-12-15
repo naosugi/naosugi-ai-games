@@ -54,7 +54,7 @@ JOBS.farm={name:'',tier:1,cap:99,expK:1,mult:{hp:1,mp:1,atk:1,mag:1,spd:1}};
 // ・お金は 作物を 売って かせぐ。遺跡の お金は 2の 2割
 const RUIN_GOLD=.2;
 // ・経験値も 作物（食べる）が 主。戦いは 2の 1割
-const BATTLE_EXP=.1;
+const BATTLE_EXP=.5; // 2の 半分（2026-12-15。前は 1割。レベルが 上がる 手ごたえを もどす）
 const expForLv=L=>Math.round(40*(L-1)*(L-1)+60*(L-1)); // その レベルに なるのに 必要な 合計
 function lvFromExp(x){let L=1;while(L<99&&expForLv(L+1)<=x)L++;return L;}
 const baseHp=L=>Math.round(30+8*(L-1)),baseMp=L=>Math.round(8+2.4*(L-1));
