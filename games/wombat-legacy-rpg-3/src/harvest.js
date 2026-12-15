@@ -8,8 +8,8 @@
 //  キュウリ・ナス・シシトウ：はさみで 切る
 //  スイカ・カボチャ：つるを はさみで 切る → かかえて はこぶ
 //  トウモロコシ：実を 下へ 折って もぐ
-const HV_KIND={potato:'potato',satsuma:'satsuma',radish:'radish',edamame:'edamame',tomato:'twist',strawberry:'twist',cucumber:'snip',eggplant:'snip',shishito:'snip',melon:'big',pumpkin:'big',corn:'corn'};
-const HV_LEAF={potato:['#3f7a30','#5a9a3e'],radish:['#4f9a36','#7ac04a'],satsuma:['#3a6a2a','#6a3a4a'],edamame:['#4a8a32','#8ac060'],tomato:['#3a7a2a','#5aa83a'],
+const HV_KIND={potato:'potato',satsuma:'satsuma',radish:'radish',edamame:'edamame',pea:'twist',tomato:'twist',strawberry:'twist',cucumber:'snip',eggplant:'snip',shishito:'snip',melon:'big',pumpkin:'big',corn:'corn'};
+const HV_LEAF={potato:['#3f7a30','#5a9a3e'],radish:['#4f9a36','#7ac04a'],satsuma:['#3a6a2a','#6a3a4a'],edamame:['#4a8a32','#8ac060'],pea:['#4a9a2e','#7ac050'],tomato:['#3a7a2a','#5aa83a'],
   cucumber:['#2f6a2a','#4f9a36'],eggplant:['#3a6a3a','#5a4a6a'],shishito:['#3a7a2a','#6ac040'],strawberry:['#2f7a2a','#4f9a36'],melon:['#3a7a2a','#5a9a3e'],pumpkin:['#3a6a2a','#5a8a3a'],corn:['#5a8a2a','#c8b850']};
 // とりどきの ジャガイモは 葉や 茎が 黄色く かれている
 const HV_RIPE_LEAF={potato:['#a89a4a','#8a7a3a']};

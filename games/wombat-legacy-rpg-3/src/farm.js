@@ -35,20 +35,23 @@ const CROPS={
     desc:'風で 受粉する。1列より 2列 以上で まとめて 植えると、実が そろいやすい。'},
   strawberry:{name:'イチゴ',fam:'バラ科',how:'なえ',water:1.0,seasons:[0,2],hardy:1,
     desc:'秋に 植えて 冬を こし、春に 実る。ランナーを のばして 子株で ふえる。'},
+  // 秋まきで 冬を こす マメ（2026-12-15）。コメリ：生育適温 10〜20℃・輪作 4〜5年。滋賀県：10月下旬〜11月上旬まき。秋まき 春〜初夏 とり
+  pea:{name:'エンドウ',fam:'マメ科',how:'たね',water:.9,seasons:[2],hardy:1,
+    desc:'秋に まいて、小さな なえで 冬を こす。春に つるを のばして、サヤを たくさん つける。'},
 };
 // 1区画（約1㎡の 畝）に 植える 株数の めやす
-const PLANTS={radish:40,potato:3,tomato:2,eggplant:2,melon:1,cucumber:2,shishito:2,edamame:8,satsuma:3,pumpkin:1,corn:6,strawberry:6};
+const PLANTS={radish:40,potato:3,tomato:2,eggplant:2,melon:1,cucumber:2,shishito:2,edamame:8,satsuma:3,pumpkin:1,corn:6,strawberry:6,pea:8};
 // 収穫の ときに、1株ぶんの 計算を 区画ぶんに ふやす 倍率
-const PICK_MUL={tomato:2,eggplant:2,cucumber:2,shishito:4,strawberry:6};
-const UNIT={eggplant:'本',melon:'玉',pumpkin:'玉',cucumber:'本',shishito:'本',corn:'本',edamame:'たば'};
+const PICK_MUL={tomato:2,eggplant:2,cucumber:2,shishito:4,strawberry:6,pea:4};
+const UNIT={eggplant:'本',melon:'玉',pumpkin:'玉',cucumber:'本',shishito:'本',corn:'本',edamame:'たば',pea:'さや'};
 const unitOf=k=>UNIT[k]||'こ';
 // ---- 相場と 経験値 ----
 // 経験値＝食べた ときの エネルギー（1kcal＝1けいけんち）。100gあたりの kcal は 日本食品標準成分表（八訂）の 値（生）を 記憶から 入れた 仮の 値（未確認）
-const KCAL100={radish:13,potato:59,tomato:30,eggplant:18,melon:41,cucumber:13,shishito:24,edamame:125,satsuma:126,pumpkin:78,corn:89,strawberry:31};
+const KCAL100={radish:13,potato:59,tomato:30,eggplant:18,melon:41,cucumber:13,shishito:24,edamame:125,satsuma:126,pumpkin:78,corn:89,strawberry:31,pea:47};
 // 1つあたりの 食べられる 量（g）。1こ・1本・1たば・1玉の めやす（仮）
-const GRAM={radish:12,potato:130,tomato:15,eggplant:70,melon:1200,cucumber:95,shishito:5,edamame:130,satsuma:220,pumpkin:1300,corn:150,strawberry:15};
+const GRAM={radish:12,potato:130,tomato:15,eggplant:70,melon:1200,cucumber:95,shishito:5,edamame:130,satsuma:220,pumpkin:1300,corn:150,strawberry:15,pea:6};
 // 売値の もと（1つあたり）。日本の お店での 値段の 感覚から 置いた 仮の 値（1ウォン≒1円、未確認）
-const PRICE={radish:25,potato:40,tomato:20,eggplant:60,melon:1000,cucumber:50,shishito:10,edamame:300,satsuma:150,pumpkin:500,corn:150,strawberry:35};
+const PRICE={radish:25,potato:40,tomato:20,eggplant:60,melon:1000,cucumber:50,shishito:10,edamame:300,satsuma:150,pumpkin:500,corn:150,strawberry:35,pea:6};
 const RANK_MUL={S:1.5,A:1.2,B:1,C:.6};
 // 草弁当（遠征の 食料を ウォンで 買う）：1こ ＝ 1匹の 1日ぶん（KCAL_DAY と 同じ 260）。経験値には ならない（遠征の 食料は みな そう）
 const BENTO={kcal:260,price:3,shelf:6};   // 草は いくらでも あるので 安い（2026-12-15 持ち主の 決定）
@@ -56,7 +59,7 @@ const expOf=k=>k==='bento'?BENTO.kcal:Math.max(1,Math.round(KCAL100[k]*GRAM[k]/1
 const foodName=c=>c==='bento'?'草弁当':CROPS[c].name;
 const priceOf=(k,r)=>Math.max(1,Math.round(PRICE[k]*(RANK_MUL[r]||1)));
 // 上手に 育てた ときの 1区画あたりの 収穫と 期間（試作の 計算で 出した めやす）
-const YIELD={radish:[40,5],potato:[24,14],tomato:[84,30],eggplant:[24,30],melon:[2,12],cucumber:[68,24],shishito:[84,30],edamame:[4,10],satsuma:[10,17],pumpkin:[2,13],corn:[6,13],strawberry:[60,43]};
+const YIELD={radish:[40,5],potato:[24,14],tomato:[84,30],eggplant:[24,30],melon:[2,12],cucumber:[68,24],shishito:[84,30],edamame:[4,10],satsuma:[10,17],pumpkin:[2,13],corn:[6,13],strawberry:[60,43],pea:[100,12]};
 // ---- 保存・需要・食べあき ----
 // ---- 気温 ----
 // 1年の 平均気温の カーブ（春の はじめ 約7℃ → 夏の なかば 約26℃ → 冬の なかば 約4℃）。日本の 平地くらいの めやす
@@ -65,14 +68,14 @@ function rollTemp(day,wx){return Math.round(meanTemp(day)+(rnd()-.5)*5+(wx==='su
 const seasonOf=d=>Math.floor(((d-1)%YEAR+YEAR)%YEAR/SEASON_LEN);
 const dayInOf=d=>((d-1)%SEASON_LEN)+1;
 // 作物ごとの 気温：[これ以下で 育たない, 適温の 下, 適温の 上]（だいたいの めやす）
-const TEMP={radish:[4,13,22],potato:[3,12,21],tomato:[10,20,28],eggplant:[12,22,30],shishito:[12,22,30],cucumber:[12,20,28],melon:[13,23,30],pumpkin:[10,18,27],edamame:[10,20,28],satsuma:[13,22,30],corn:[10,22,30],strawberry:[5,15,23]};
+const TEMP={radish:[4,13,22],potato:[3,12,21],tomato:[10,20,28],eggplant:[12,22,30],shishito:[12,22,30],cucumber:[12,20,28],melon:[13,23,30],pumpkin:[10,18,27],edamame:[10,20,28],satsuma:[13,22,30],corn:[10,22,30],strawberry:[5,15,23],pea:[3,12,20]};
 // 霜で かれる 作物（ジャガイモ・サツマイモは 葉や つるが かれて 芋が のこる）
 const TENDER=['tomato','eggplant','shishito','cucumber','melon','pumpkin','edamame','corn'];
 function growRate(k,T,d){const [mn,lo,hi]=TEMP[k];if(k==='strawberry'&&seasonOf(d??G.day)===3)return 0;if(T<=mn)return 0;if(T<lo)return (T-mn)/(lo-mn);if(T<=hi)return 1;return Math.max(.3,1-(T-hi)/8);}
 // 植えどき（1年の 中の 日：0＝春1日目）。日本の 家庭菜園の 栽培暦を ゲームの 暦に おきかえた めやす
-const PLANT_WIN={radish:[[2,11],[27,36]],potato:[[0,5],[26,30]],tomato:[[6,12]],eggplant:[[7,13]],shishito:[[7,13]],cucumber:[[6,18]],melon:[[7,12]],pumpkin:[[5,12]],edamame:[[5,16]],satsuma:[[8,15]],corn:[[4,12]],strawberry:[[27,33]]};
-const HARV={radish:4,potato:13,tomato:7,eggplant:8,shishito:7,cucumber:5,melon:11,pumpkin:12,edamame:9,satsuma:16,corn:12};
-const END_AGE={tomato:28,eggplant:28,shishito:28,cucumber:22};
+const PLANT_WIN={radish:[[2,11],[27,36]],potato:[[0,5],[26,30]],tomato:[[6,12]],eggplant:[[7,13]],shishito:[[7,13]],cucumber:[[6,18]],melon:[[7,12]],pumpkin:[[5,12]],edamame:[[5,16]],satsuma:[[8,15]],corn:[[4,12]],strawberry:[[27,33]],pea:[[31,36]]};
+const HARV={radish:4,potato:13,tomato:7,eggplant:8,shishito:7,cucumber:5,melon:11,pumpkin:12,edamame:9,satsuma:16,corn:12,pea:12};
+const END_AGE={tomato:28,eggplant:28,shishito:28,cucumber:22,pea:24};
 const inWin=(k,d)=>{const t=((d-1)%YEAR+YEAR)%YEAR;return PLANT_WIN[k].some(([a,b])=>t>=a&&t<=b);};
 // 植えた 日から、平均気温で 育ちを 予想する
 function predict(k,start,p){
@@ -114,15 +117,15 @@ const facOf=p=>p.fac||(p.fac={});
 function tempOffset(p,T){const f=facOf(p);let o=0;if(f.house)o+=f.open?1:6;if(f.mulch&&T<18)o+=2;if(f.net&&T>25)o-=1;return o;}
 const effTemp=(p,T)=>(T??G.temp)+tempOffset(p,T??G.temp);
 // もつ 日数（ゲームの 1日＝約1週間）。1〜2は 傷みやすい 作物、26は 長く 保存できる 作物
-const SHELF={bento:6,radish:1,tomato:1,strawberry:1,cucumber:1,eggplant:1,shishito:1,edamame:1,corn:1,melon:2,potato:26,satsuma:26,pumpkin:26};
+const SHELF={bento:6,radish:1,tomato:1,strawberry:1,cucumber:1,eggplant:1,shishito:1,edamame:1,corn:1,melon:2,potato:26,satsuma:26,pumpkin:26,pea:2};
 // 倉庫（村で 建てる）が あると、日もち 1〜2日の 作物が 1日 長もち（すずしく 暗い 所に おく。めやす。IMPROVE.md 15章 W2）
 const SHELF0=Object.assign({},SHELF);
 function applyStore(){for(const k in SHELF0)SHELF[k]=SHELF0[k]+(G&&G.store&&k!=='bento'&&SHELF0[k]<=2?1:0);}
 // 村で 1日に 売れる 量の めやす（これを こえると 値が 下がっていく）
-const CAP={radish:20,potato:15,tomato:30,eggplant:10,melon:1,cucumber:15,shishito:20,edamame:3,satsuma:6,pumpkin:1,corn:4,strawberry:20};
+const CAP={radish:20,potato:15,tomato:30,eggplant:10,melon:1,cucumber:15,shishito:20,edamame:3,satsuma:6,pumpkin:1,corn:4,strawberry:20,pea:30};
 // 続けて 食べても あきない 量の めやす
-const ECAP={radish:15,potato:6,tomato:20,eggplant:4,melon:1,cucumber:6,shishito:20,edamame:1,satsuma:3,pumpkin:1,corn:3,strawberry:20};
-const GROUP={potato:'いも・穀物',satsuma:'いも・穀物',corn:'いも・穀物',edamame:'豆',radish:'野菜',tomato:'野菜',eggplant:'野菜',cucumber:'野菜',shishito:'野菜',pumpkin:'野菜',melon:'くだもの',strawberry:'くだもの'};
+const ECAP={radish:15,potato:6,tomato:20,eggplant:4,melon:1,cucumber:6,shishito:20,edamame:1,satsuma:3,pumpkin:1,corn:3,strawberry:20,pea:20};
+const GROUP={potato:'いも・穀物',satsuma:'いも・穀物',corn:'いも・穀物',edamame:'豆',radish:'野菜',tomato:'野菜',eggplant:'野菜',cucumber:'野菜',shishito:'野菜',pumpkin:'野菜',melon:'くだもの',strawberry:'くだもの',pea:'豆'};
 const DEM_REC=.25,APP_REC=.35,BAL_BONUS=[0,0,.1,.2,.3];
 const dem=k=>G.demand[k]??1,app=k=>G.app[k]??1;
 function freshOf(l){
@@ -139,7 +142,7 @@ function eatQuote(l,n){let a=app(l.c),tot=0;for(let i=0;i<n;i++){tot+=expOf(l.c)
 const GOURD={melon:{ready:6,early:5,late:8},pumpkin:{ready:7,early:7,late:12}};
 // 連作で あける 年数の めやす（主に 岡山県の「連作制限」の表。表に ない ものは 鈴鹿市・茨城県の 資料を 参考に した）
 // ジャガイモは 資料で 1〜5年と 幅が ある（岡山県 4〜5年、コメリ 2〜3年、ヤンマー 1年以上）。家庭菜園向けの 多くに あわせて 2年（2026-12-15）
-const ROT={radish:0,potato:2,tomato:4,eggplant:4,shishito:4,edamame:4,cucumber:2,strawberry:2,melon:3,pumpkin:0,corn:0,satsuma:1};
+const ROT={radish:0,potato:2,tomato:4,eggplant:4,shishito:4,edamame:4,cucumber:2,strawberry:2,melon:3,pumpkin:0,corn:0,satsuma:1,pea:4};
 const ROT_NOTE={radish:'連作しても 害が 少ない',pumpkin:'連作に 強い',corn:'連作に 強い',satsuma:'続けると センチュウが ふえやすい'};
 // 科ごとの おもな 連作障害（土から うつる 病気・センチュウ）
 const DISEASE={'ナス科':{n:'青枯病',kind:'wilt'},'ウリ科':{n:'つる割病',kind:'wilt'},'バラ科':{n:'萎黄病',kind:'wilt'},'マメ科':{n:'センチュウの 害',kind:'nema'},'ヒルガオ科':{n:'センチュウの 害',kind:'nema'}};
@@ -253,6 +256,11 @@ function stageText(p){
       if(a<5)return 'なえを うえた。';
       if(a<7)return '白い 花が さいた。';
       return p.r>0?'シシトウが '+p.r*PICK_MUL.shishito+'本。'+(p.stale>=3?' 赤く なってきた。':''):'次の 実が 育っている。';
+    case 'pea':
+      if(a<1)return 'たねを まいた。';if(a<3)return '芽が 出た。';
+      if(a<8)return season()===3?'小さな なえのまま、冬を こしている。':'つるが のびはじめた。';
+      if(a<12)return 'つるが ネットに からまり、白い 花が さいた。';
+      return p.r>0?'サヤが '+p.r*PICK_MUL.pea+'さや。'+(p.stale>=3?' 豆が かたく なってきた。':''):'次の サヤが 育っている。';
     case 'edamame':
       if(a<1)return 'たねを まいた。';if(a<2)return '芽が 出た。';if(a<6)return '葉っぱが ふえてきた。';if(a<8)return '小さな 花が さいた。';
       if(a<9)return 'サヤが できてきた。';if(a<12)return 'サヤが ぷっくり ふくらんだ。とりどき！';return '豆が かたく なってきた。';
@@ -332,6 +340,7 @@ function actions(p){
         if(KN('stake')&&!p.staked)A.push({k:'stake',n:'🪵 支柱',hint:a>=2});
         if(p.r>0)A.push({k:'pick',n:'🧺 収穫',hint:true});break;
       case 'shishito':if(p.r>0)A.push({k:'pick',n:'🧺 収穫',hint:p.r>=3});break;
+      case 'pea':if(p.r>0)A.push({k:'pick',n:'🧺 収穫',hint:p.r>=3});break;
       case 'edamame':if(a>=9)A.push({k:'dig',n:'🧺 収穫',hint:true});break;
       case 'satsuma':if(a>=16)A.push({k:'dig',n:'🧺 掘る',hint:true});break;
       case 'corn':if(a>=12)A.push({k:'dig',n:'🧺 収穫',hint:true});break;
@@ -354,7 +363,7 @@ function actions(p){
   return A;
 }
 // 種で ふやす 作物と、とりどきから 種が とれるまでの 日数（めやす）。ジャガイモ・サツマイモ・イチゴは 芋や 株で ふえるので のぞく
-const SEEDABLE={tomato:1,shishito:2,eggplant:3,cucumber:4,pumpkin:2,melon:2,edamame:3,radish:6,corn:3};
+const SEEDABLE={tomato:1,shishito:2,eggplant:3,cucumber:4,pumpkin:2,melon:2,edamame:3,radish:6,corn:3,pea:3};
 
 // ---------- 作業の結果 ----------
 function doAction(i,k){
@@ -521,6 +530,13 @@ function endDay(){
         if(a>=7&&a<28){if(p.r===0)ev.push('シシトウが とれはじめた');p.r=Math.min(10,p.r+1);}
         if(a>=30){p.dead=true;p.done=true;ev.push('シシトウが 役目を おえた');}
         break;
+      case 'pea':
+        // 冬の 前に 大きく なりすぎると 寒さで いたむ（いわき市・オールアバウトの 栽培の 話より）
+        if(a>=8&&a<12&&meanTemp(G.day)<7){p.q-=5;p.hp-=6;if(!p.coldHurt){p.coldHurt=1;ev.push('エンドウが 冬の 前に 大きく なりすぎて、寒さで いたんだ');}}
+        if(p.r>0){p.stale++;if(p.stale>=3)p.q-=3;}
+        if(a>=12&&a<22){if(p.r===0)ev.push('エンドウの サヤが とれはじめた');p.r=Math.min(10,p.r+1);}
+        if(a>=24||(a>=12&&meanTemp(G.day)>24)){p.dead=true;p.done=true;ev.push('エンドウが 暑さで 役目を おえた');}
+        break;
       case 'edamame':if(a===9)ev.push('エダマメの サヤが ふくらんだ');if(a>=12){p.q-=15;if(a===12)ev.push('エダマメの 豆が かたく なってきた');}break;
       case 'satsuma':if(a===16)ev.push('サツマイモの 掘りどき');if(a>=24)p.q-=3;break;
       case 'corn':
@@ -661,7 +677,7 @@ const fx={
     for(const [dx,dy] of V)for(let n=0;n<4;n++)parts.push({x:pl.x+pl.w/2+dx+(rnd()-.5)*4,y:pl.y-6+dy,vx:(rnd()-.5)*.4,vy:.6+rnd()*.6,g:.08,life:22,c:'#e8d0a0',sz:1,delay:n*3,splash:pl.y+pl.h-9+dy});
     for(let n=0;n<14;n++)parts.push({x:pl.x+pl.w/2+(rnd()-.5)*pl.w*.8,y:pl.y+pl.h-10,vx:(rnd()-.5)*.6,vy:-.5-rnd()*.8,g:0,life:40,c:rnd()<.5?'#b8f080':'#fff6a0',sz:1,tw:1,delay:10+rnd()*10});},
   sparkle(i){const pl=PLOTS[i];for(let n=0;n<16;n++)parts.push({x:pl.x+pl.w/2+12+(rnd()-.5)*10,y:pl.y+pl.h-14+(rnd()-.5)*8,vx:(rnd()-.5)*.8,vy:-.4-rnd()*.6,g:0,life:40,c:rnd()<.5?'#fff2a0':'#ffd040',sz:1,tw:1,delay:rnd()*10});},
-  harvest(i,n,crop){if(VH)return;const pl=PLOTS[i];const col={radish:'#d8344a',potato:'#c8a060',tomato:'#e83a2a',eggplant:'#4a2a5a',melon:'#3f8a3a',cucumber:'#2f7a2a',shishito:'#6ac040',edamame:'#8ac060',satsuma:'#a83a5a',pumpkin:'#2f5a3a',corn:'#f0d040',strawberry:'#e8303a'}[crop]||'#c8a060';
+  harvest(i,n,crop){if(VH)return;const pl=PLOTS[i];const col={radish:'#d8344a',potato:'#c8a060',tomato:'#e83a2a',eggplant:'#4a2a5a',melon:'#3f8a3a',cucumber:'#2f7a2a',shishito:'#6ac040',edamame:'#8ac060',satsuma:'#a83a5a',pumpkin:'#2f5a3a',corn:'#f0d040',strawberry:'#e8303a',pea:'#7ac050'}[crop]||'#c8a060';
     for(let k=0;k<Math.min(n,10);k++)parts.push({x:pl.x+pl.w/2+(rnd()-.5)*14,y:pl.y+pl.h-14,home:1,t:0,delay:k*4,c:col,sz:crop==='melon'?4:2,life:80});
     for(let k=0;k<18;k++)parts.push({x:pl.x+pl.w/2,y:pl.y+pl.h-16,vx:(rnd()-.5)*3,vy:-1-rnd()*2,g:.08,life:30,c:'#fff6c0',sz:1,tw:1});},
 };
@@ -722,7 +738,7 @@ function mix(a,b,k){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const
 // ---------- 畑と作物の絵 ----------
 let sel=-1;
 function soilCol(m){return m<20?'#c8a272':m<35?'#a87a4c':m>90?'#56381f':'#8a5f3a';}
-const CROP_COL={radish:'#d8344a',potato:'#c8a060',tomato:'#e83a2a',eggplant:'#5a2a6a',melon:'#3f8a3a',cucumber:'#2f7a2a',shishito:'#6ac040',edamame:'#8ac060',satsuma:'#a83a5a',pumpkin:'#2f5a3a',corn:'#f0d040',strawberry:'#e8303a'};
+const CROP_COL={radish:'#d8344a',potato:'#c8a060',tomato:'#e83a2a',eggplant:'#5a2a6a',melon:'#3f8a3a',cucumber:'#2f7a2a',shishito:'#6ac040',edamame:'#8ac060',satsuma:'#a83a5a',pumpkin:'#2f5a3a',corn:'#f0d040',strawberry:'#e8303a',pea:'#7ac050'};
 function drawTag(i,t){
   const pl=PLOTS[i],p=G.plots[i];if(!p.crop)return;
   const since=p.planted?(performance.now()-p.planted)/1000:9;const pop=since<.6&&!G.reduce?Math.round((1-since/.6)*-6):0;
@@ -780,7 +796,7 @@ function leafCols(p){
 }
 // 1区画（約1㎡）に 何株 植わっているかを 絵でも 見せる
 const VIS={radish:[[-18,-12],[0,-12],[18,-12],[-18,0],[0,0],[18,0]],potato:[[-13,0],[13,0]],tomato:[[-12,0],[12,0]],eggplant:[[-12,0],[12,0]],shishito:[[-12,0],[12,0]],
-  edamame:[[-17,0],[0,-4],[17,0]],corn:[[-17,0],[0,-3],[17,0]],strawberry:[[-13,-6],[13,0]],satsuma:[[0,0]],cucumber:[[0,0]],melon:[[0,0]],pumpkin:[[0,0]]};
+  edamame:[[-17,0],[0,-4],[17,0]],corn:[[-17,0],[0,-3],[17,0]],strawberry:[[-13,-6],[13,0]],satsuma:[[0,0]],cucumber:[[0,0]],melon:[[0,0]],pumpkin:[[0,0]],pea:[[-12,0],[12,0]]};
 function drawCrop(i,t){const p=G.plots[i];if(!p.crop)return;const V=(!p.dead&&VIS[p.crop])||[[0,0]];
   V.forEach(([dx,dy],j)=>{ctx.save();ctx.translate(dx,dy);drawCropOne(i,t+j*.7,j);ctx.restore();});}
 function drawCropOne(i,t,j){
@@ -797,7 +813,7 @@ function drawCropOne(i,t,j){
     return;}
   const a=p.age;
   // 植えた ばかりの すがた：たねは 土の 山だけ、なえは 小さな 苗だけ（つるは まだ のびない）
-  const seedMound=(a<1&&['radish','edamame','corn'].includes(p.crop))||(a<2&&p.crop==='potato');
+  const seedMound=(a<1&&['radish','edamame','corn','pea'].includes(p.crop))||(a<2&&p.crop==='potato');
   const VINE={melon:2,pumpkin:2,satsuma:2,cucumber:2};
   if(VINE[p.crop]&&a<VINE[p.crop]&&!(p.crop==='cucumber'&&p.staked)){
     ell(bx,by+1,6,2,'#6a4428');const h=4+a*2;
@@ -862,6 +878,14 @@ function drawCropOne(i,t,j){
       for(let y=3;y<h;y+=3){const d=(y/3)%2?1:-1;const x=bx+sw(y);ell(x+d*4,by-y+droop*.5,3.5,2,L);P(x+d*3,by-y-1,LL);}
       if(a>=5)for(const [dx,dy] of [[3,h-3],[-4,h-8],[4,h-13]])if(dy>2){P(bx+sw(dy)+dx,by-dy,'#ffffff');P(bx+sw(dy)+dx+1,by-dy,'#f0f0e0');}
       for(let k=0;k<Math.min(6,p.r);k++){const y=6+k*3;const d=k%2?3:-3;const x=bx+sw(y)+d;const c=p.stale>=3&&k<2?'#d83a2a':'#6ac040';R(x,by-y,1,5,c);P(x+(d>0?1:-1),by-y+1,c);P(x,by-y-1,'#3a7a22');}
+      break;}
+    case 'pea':{
+      const h=Math.min(30,a<8?2+a*.8:8+(a-8)*2.4);
+      if(a>=6){R(bx-7,by-30,1,30,'#a8885a');R(bx+7,by-30,1,30,'#a8885a');for(let y=4;y<30;y+=5)R(bx-7,by-y,15,1,'rgba(240,240,230,.55)');}
+      for(const ox of [-3,3]){for(let y=0;y<h;y++)P(bx+ox+Math.round(Math.sin(y*.5+ox)*1.5)+sw(y),by-y,'#5aa83a');
+        for(let y=3;y<h;y+=3){const x=bx+ox+Math.round(Math.sin(y*.5+ox)*1.5)+sw(y);ell(x+(y%6?2:-2),by-y+droop*.4,2,1.4,L);if(y%9===0)P(x+(y%6?-2:2),by-y-1,'#8ad06a');}
+        if(a>=10&&a<14)P(bx+ox+sw(h-2),by-h+2,'#ffffff');
+        for(let k=0;k<Math.min(4,p.r);k++){const y=5+k*5;const x=bx+ox+Math.round(Math.sin(y*.5+ox)*1.5)+sw(y)+(k%2?2:-2);R(x,by-y,1,4,p.stale>=3?'#a8b860':'#7ac050');P(x,by-y-1,'#4a8a2a');}}
       break;}
     case 'edamame':{
       const h=Math.min(18,2+(a-1)*1.8);const pod=a>=12?'#c8b860':'#8ac060';
@@ -1008,6 +1032,7 @@ function iconCanvas(cvs,crop){
     case 'melon':rc(3,6,14,10,'#3f8a3a');rc(2,8,16,6,'#3f8a3a');for(let i=4;i<17;i+=3)rc(i,6,1,10,'#1f5a22');rc(5,7,3,2,'#8ac860');break;
     case 'cucumber':for(let i=0;i<14;i++){rc(4+i,7+Math.round(Math.sin(i*.25)*2),3,5,'#2f6a2a');}rc(5,8,10,1,'#5a9a4a');px(8,10,'#8ac860');px(13,11,'#8ac860');px(17,9,'#f8d838');break;
     case 'shishito':rc(7,4,2,2,'#3a7a22');for(let i=0;i<12;i++)rc(7+Math.round(i*.35),6+i,4-Math.floor(i/5),1,'#6ac040');px(8,7,'#a8e080');break;
+    case 'pea':for(const [x,y,r] of [[3,6,0],[8,10,1]]){for(let i=0;i<10;i++)rc(x+i,y+Math.round(Math.sin(i*.35)*1.5)+r,3,3,'#7ac050');for(let i=1;i<9;i+=3)px(x+i+1,y+1+r+Math.round(Math.sin((i+1)*.35)*1.5),'#a8e080');}rc(3,5,2,2,'#4a8a2a');break;
     case 'edamame':for(const [x,y] of [[4,10],[10,6],[12,12]]){rc(x,y,6,3,'#8ac060');rc(x+1,y-1,4,1,'#a8d080');px(x+1,y+1,'#5a8a3a');px(x+4,y+1,'#5a8a3a');}rc(9,3,1,6,'#5a9a3a');break;
     case 'satsuma':rc(4,8,12,6,'#a83a5a');rc(3,10,14,3,'#a83a5a');rc(2,11,2,1,'#a83a5a');rc(16,11,2,1,'#a83a5a');rc(5,9,4,1,'#d86a8a');px(9,12,'#7a2a4a');break;
     case 'pumpkin':rc(3,7,14,9,'#2f5a3a');rc(2,9,16,6,'#2f5a3a');for(let i=5;i<16;i+=3)rc(i,7,1,9,'#244a2e');rc(9,4,2,3,'#6a5a3a');px(5,9,'#8aa86a');px(14,12,'#8aa86a');break;
@@ -1088,7 +1113,7 @@ function rotTable(){
   m.q('[data-n]').onclick=m.close;
 }
 const CARE={radish:['とりおくれに 注意'],potato:['芽かき','土寄せ'],tomato:['支柱','わき芽かき'],eggplant:['水を きらさない'],shishito:['水不足だと 辛く なる'],cucumber:['支柱と ネット','とりわすれに 注意'],
-  melon:['授粉','とりどきを 数える'],pumpkin:['授粉'],edamame:['とりどきが 短い'],satsuma:['肥料は ひかえめ'],corn:['2列 以上で 植える'],strawberry:['ランナー切り','秋に 植えて 春に とる']};
+  melon:['授粉','とりどきを 数える'],pumpkin:['授粉'],edamame:['とりどきが 短い'],satsuma:['肥料は ひかえめ'],corn:['2列 以上で 植える'],strawberry:['ランナー切り','秋に 植えて 春に とる'],pea:['冬は 小さな なえで こす','つるを ネットに']};
 const waterWord=k=>CROPS[k].water>=1.25?'たっぷり':CROPS[k].water<=.7?'少なめで いい':'ふつう';
 function facMenu(i){
   const p=G.plots[i],f=facOf(p);
@@ -1458,6 +1483,7 @@ const FACTS={
   cucumber:'インドの ヒマラヤ山麓 あたりが 原産地と されている。実の 95%ほどが 水分。',
   shishito:'トウガラシの なかまで、辛くない 品種。それでも ときどき 辛い 実が まじる。',
   edamame:'若い ダイズの 豆。熟して かわくと、おなじみの ダイズに なる。',
+  pea:'中央アジアから 中近東の あたりが 原産地と されている。メンデルが 遺伝の しくみを 調べるのに 使った 豆。',
   satsuma:'中南米が 原産地。ジャガイモとは ちがう なかま（ヒルガオ科）。',
   pumpkin:'アメリカ大陸が 原産地。皮が かたく、まるのまま なら 長く 保存できる。',
   corn:'メキシコの あたりで、野生の 植物から 作られたと 考えられている。ひげ 1本が、つぶ 1つぶに つながっている。',

@@ -66,6 +66,12 @@ function produceSprite(crop,rank,size){
       const c=Math.cos(-.5),s=Math.sin(-.5);for(const t of [-1,1]){line(t*.8*S*c,t*.8*S*s,t*.98*c,t*.98*s,'#7a3a52',1);}
       for(let i=0;i<5;i++){const t=(i-2)*.32*S;dot(t*c-.3*S*s*.1,t*s+.18*S,'#e0b8c8',2);}
       break;}
+    case 'pea':{ // スナップエンドウ：まるく ふくらんだ さや 2本。ふくらみ 4つ と へた
+      for(const [ox,oy,r,k] of [[-.1,-.12,-.55,12],[.12,.2,-.25,13]]){const cs=Math.cos(r),sn=Math.sin(r);
+        blob(ox,oy,.78*S,.22*S,['#2e6a1a','#3f8a26','#58aa36','#7ac850','#b0e888'],{rot:r,k,irr:.015,flat:1});
+        for(let j=-1.5;j<=1.5;j++)blob(ox+j*.32*S*cs,oy+j*.32*S*sn-.02*S,.15*S,.14*S,['#3a7a22','#4e9a30','#68b842','#8ad25e','#c0f098'],{k:k*3+j,irr:.02,z:.4});
+        line(ox-.78*S*cs,oy-.78*S*sn,ox-.92*S*cs,oy-.92*S*sn-.06,'#4a7a2a',2);}
+      break;}
     case 'edamame':{ // さや 2本。豆の ふくらみ 3つ と、ふちの うぶ毛
       for(const [ox,oy,r,k] of [[-.08,-.16,-.5,10],[.12,.2,-.3,11]]){const cs=Math.cos(r),sn=Math.sin(r);
         blob(ox,oy,.7*S,.24*S,['#244a16','#356a22','#4c8c30','#6cae46','#98d070'],{rot:r,k,irr:.02,flat:1});
