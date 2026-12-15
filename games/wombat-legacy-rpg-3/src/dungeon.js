@@ -36,8 +36,9 @@ const RUINS={
       bye:'ロボットは 止まった。たなには、何年ぶんもの 栽培日誌が のこっていた。\n『春に まき、夏に とり、秋に 種を とる。それを くりかえせば、また 春が 来る』'},
     reward:{seeds:['eggplant']}},
   // 終章（IMPROVE.md 17章）：種の 保存庫の 本体。とびらは 自分で とった 種を 5しゅるい とどけると ひらく（gate）
-  v0:{bgm:'dungeon5',n:'種の 保存庫',star:3,ch:3,days:2,floors:[8,8,9,9],sz:[5,4],ts:8,col:['#3a4a5a','#6a7a8a','#c8d8e8'],gate:5,
-    boss:{n:'記録庫の 防衛機械',kind:'vault',f:10,size:'mid',weak:['ice'],
+  v0:{bgm:'dungeon5',n:'種の 保存庫',star:3,ch:3,days:2,floors:[6,6,7,7],sz:[5,4],ts:8,col:['#3a4a5a','#6a7a8a','#c8d8e8'],gate:5,
+    boss:{n:'記録庫の 防衛機械',kind:'vault',f:9, // 店の ふつうの 装備（発展2）を そろえた 3匹で、Lv7 6割・Lv8 8割（predictEx 30回。2026-12-15）
+      size:'mid',weak:['ice'],
       moves:[{n:'けいこくの サイレン',k:'all',pow:.55,w:2},{n:'アームで はさむ',k:'atk',pow:1.25,w:3},{n:'とびらを とざす',k:'eguard',w:1},{n:'冷やす 風',k:'magic',pow:.9,w:2}],
       hello:'「…キロクコ ヘノ シンニュウ ヲ ケンチ。ハイジョ シマス」',
       bye:'防衛機械は 止まった。奥の 重い とびらが、ゆっくりと ひらいていく。'},

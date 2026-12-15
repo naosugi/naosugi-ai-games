@@ -61,22 +61,23 @@ const baseHp=L=>Math.round(30+8*(L-1)),baseMp=L=>Math.round(8+2.4*(L-1));
 
 // ---- 装備：こうげき・ぼうぎょ・まりょく・すばやさは 装備で きまる。HP・MP は 割合で 増えたり 減ったり する ----
 // slot：w＝てもの（武器） a＝きもの（防具） x＝こもの（アクセサリー）。dev：村の 発展が いくつで 店に ならぶか
+// 値段：クリアに 要る ふつうの 装備（ツメ・つえ・むねあて・よろい・そうこう・ベルト）は 安く。とくちょうの ある 装備は 高め（2026-12-15）
 const EQUIP={
   w0:{slot:'w',n:'木の えだ',atk:4,mag:2,price:0,dev:0},
-  w1:{slot:'w',n:'いしの ツメ',atk:9,price:120,dev:0},
-  w2:{slot:'w',n:'くまでの ツメ',atk:15,spd:1,price:420,dev:1},
-  w3:{slot:'w',n:'てつの ツメ',atk:24,price:1300,dev:2},
-  s1:{slot:'w',n:'ユーカリの つえ',atk:3,mag:9,mp:.2,price:150,dev:0},
-  s2:{slot:'w',n:'オパールの つえ',atk:4,mag:17,mp:.3,hp:-.1,price:900,dev:1},
+  w1:{slot:'w',n:'いしの ツメ',atk:9,price:60,dev:0},
+  w2:{slot:'w',n:'くまでの ツメ',atk:15,spd:1,price:200,dev:1},
+  w3:{slot:'w',n:'てつの ツメ',atk:24,price:500,dev:2},
+  s1:{slot:'w',n:'ユーカリの つえ',atk:3,mag:9,mp:.2,price:80,dev:0},
+  s2:{slot:'w',n:'オパールの つえ',atk:4,mag:17,mp:.3,hp:-.1,price:400,dev:1},
   f1:{slot:'w',n:'くさぶえ',atk:6,mag:6,spd:2,price:260,dev:1},
   a0:{slot:'a',n:'ぬのの ふく',def:2,price:0,dev:0},
-  a1:{slot:'a',n:'かわの むねあて',def:6,price:100,dev:0},
+  a1:{slot:'a',n:'かわの むねあて',def:6,price:50,dev:0},
   a2:{slot:'a',n:'かるい ベスト',def:4,spd:4,price:300,dev:1},
-  a3:{slot:'a',n:'こうらの よろい',def:13,spd:-2,hp:.1,price:700,dev:1},
-  a4:{slot:'a',n:'ロボットの そうこう',def:20,spd:-3,hp:.15,price:1800,dev:2},
+  a3:{slot:'a',n:'こうらの よろい',def:13,spd:-2,hp:.1,price:250,dev:1},
+  a4:{slot:'a',n:'ロボットの そうこう',def:20,spd:-3,hp:.15,price:700,dev:2},
   x1:{slot:'x',n:'かるい くつ',spd:6,hp:-.15,atk:3,price:250,dev:0},
   x2:{slot:'x',n:'まほうの すず',mag:5,mp:.4,hp:-.15,price:400,dev:1},
-  x3:{slot:'x',n:'がんじょうな ベルト',def:3,hp:.25,spd:-3,price:350,dev:1},
+  x3:{slot:'x',n:'がんじょうな ベルト',def:3,hp:.25,spd:-3,price:150,dev:1},
   x4:{slot:'x',n:'はやおきの とけい',spd:3,mp:.15,price:600,dev:2},
   // とくちょうの ある 装備（IMPROVE.md 15章 W4）。el：ふつうの こうげきの 属性。eff：2の パッシブと 同じ 効果。d：説明
   w4:{slot:'w',n:'ひうちいしの ツメ',atk:11,el:'fire',d:'こうげきが ほのおに なる',price:480,dev:1},
