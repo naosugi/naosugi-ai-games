@@ -1,6 +1,6 @@
 // ---- トップページ（タイトル画面）・設定・導入の 終わりの タイトルコール ----
 // 見た目の 基準は ウォンバット☆レガシーアドベンチャー（ロゴを ドット絵に する・画面いっぱいの 絵・上の端に 一覧と 設定・おす タイトルコール）
-const GAME_TITLE='ウォンバット☆レガシーRPG 3';
+const GAME_TITLE='ウォンバット☆レガシーRPG 3 〜そして農耕へ〜';
 // ---- 設定（効果音・曲・戦いの 文の 速さ・画面の 揺れと 光）----
 const SET_KEY='wombatlegacy3_settings';
 const SET=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(SET_KEY)||'{}')||{};}catch(e){}return Object.assign({se:2,bgm:2,calm:0},s);})();

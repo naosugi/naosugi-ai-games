@@ -173,7 +173,7 @@ function rotRisk(p,key){
   return {risk:clamp(r,cm<1?.02:.05,.9),prev,yrs,Y,last,cm};
 }
 const riskWord=r=>r>=.45?'大':r>=.2?'中':'小';
-const cornMates=(i)=>G.plots.filter((q,j)=>j!==i&&q.crop==='corn'&&!q.dead).length;
+const cornMates=(i)=>G.plots.filter((q,j)=>j!==i&&q.crop==='corn'&&!q.dead&&!!q.mk===!!G.plots[i].mk).length;
 const SEASONS=['春','夏','秋','冬'];
 const SEASON_LEN=13;
 const WX={sun:{n:'はれ',i:'☀️',ev:28},cloud:{n:'くもり',i:'☁️',ev:14},rain:{n:'雨',i:'🌧️',ev:0}};
@@ -188,7 +188,7 @@ function farmNewGame(){
   for(let i=1;i<6;i++)g.plots[i].weeds=2;   // 2番から先は まだ 草はら
   return g;
 }
-function save(){try{localStorage.setItem(SAVE,JSON.stringify(G));}catch(e){}}
+function save(){const S=MF||PSW;let a,n;if(S){a=G.plots;n=G.plotN;G.plots=S.home;G.plotN=S.homeN;}try{localStorage.setItem(SAVE,JSON.stringify(G));}catch(e){}finally{if(S){G.plots=a;G.plotN=n;}}}
 function load(){try{const t=localStorage.getItem(SAVE);if(t){const g=JSON.parse(t);if(g&&g.plots&&g.plots.length===6)return g;}}catch(e){}return null;}
 const season=()=>Math.floor((G.day-1)/SEASON_LEN)%4;
 const dayIn=()=>(G.day-1)%SEASON_LEN+1;
@@ -199,7 +199,7 @@ function plant(p,key,silent,graft){
   const fert=p.fert,last=p.last,weeds=p.weeds,m=p.m,hist=(p.hist||[]).slice(),fac=p.fac||{},cures=(p.cures||[]).slice(-4);
   let rr=rotRisk(p,key).risk;
   if(graft&&canGraft(key)){rr*=.15;}else graft=false;
-  resetPlot(p);
+  const mk=p.mk;resetPlot(p);if(mk)p.mk=1;
   p.crop=key;p.fert=0;p.last=last;p.weeds=weeds;p.m=m;p.rr=rr;p.dz=null;p.fac=fac;p.cures=cures;if(graft)p.graft=1;
   hist.push({c:key,f:CROPS[key].fam,d:G?G.day:1});p.hist=hist.slice(-8);
   p.q=clamp(80+fert*8,0,100);
@@ -210,6 +210,8 @@ function plant(p,key,silent,graft){
 function rank(q){return q>=90?'S':q>=75?'A':q>=55?'B':'C';}
 // 村人に 収穫を たのんだ ときは VH が 入る（とりのこしが 出る・演出なし）
 let VH=null;
+// まかせ畑（mfarm.js）：MF は 見ている あいだの 入れかえ、PSW は 保存の ときに 自分の 畑へ もどす ための もの。MEV は まかせ畑の 夜の 知らせ（朝には 出さない）
+let MF=null,PSW=null;const MEV=[];
 const MIMAWARI=.4; // 見回りで 1日に 上がる できばえ（16日で 約6）
 function addBasket(key,n,r){if(VH&&key!=='green'){const lost=Math.round(n*VH.loss);VH.lost+=lost;n-=lost;VH.got.push([key,n]);}if(n<=0)return;const L=G.lots.find(l=>l.c===key&&l.r===r&&l.d===G.day);if(L)L.n+=n;else G.lots.push({c:key,r,n,d:G.day});}
 function basketTotal(){return G.lots.reduce((a,l)=>a+l.n,0);}
@@ -455,7 +457,7 @@ function villagerHarvest(ev){
     try{doAction(i,a.k);}finally{const r=VH;VH=null;const n=r.got.reduce((s,[k,v])=>k===crop?s+v:s,0);
       if(n>0)ev.push(help.slice(0,2).map(v=>v.name).join('・')+'が '+CROPS[crop].name+'を '+n+unitOf(crop)+' 収穫して くれた'+(r.lost?'（とりのこし '+r.lost+unitOf(crop)+'）':''));}});
 }
-function finishPlot(p){const last=CROPS[p.crop]?CROPS[p.crop].fam:null;const keep={fert:p.fert,m:p.m,weeds:p.weeds,hist:p.hist||[],fac:p.fac||{}};resetPlot(p,keep);p.last=last;}
+function finishPlot(p){const last=CROPS[p.crop]?CROPS[p.crop].fam:null;const keep={fert:p.fert,m:p.m,weeds:p.weeds,hist:p.hist||[],fac:p.fac||{}};if(p.mk)keep.mk=1;resetPlot(p,keep);p.last=last;}
 
 // ---------- 夜：1日の更新 ----------
 function pickWx(){const P=WX_P[seasonOf(G.day+1)];const r=rnd();return r<P[0]?'sun':r<P[0]+P[1]?'cloud':'rain';}
@@ -463,9 +465,9 @@ function endDay(){
   const ev=[];
   if(G.hero.cond==='hurt'||G.hero.away)villagersWater();
   if(G.keeper===G.day)G.plots.forEach((p,i)=>{if(i<plotN()&&p.crop&&!p.dead&&p.m<45)p.m=60;}); // 留守番の おじいちゃんたちが 水やり
-  villagerHarvest(ev);const ev0=WX[G.wx].ev*(.6+Math.max(0,G.temp)/40);const s0=season();
+  villagerHarvest(ev);const ev0=WX[G.wx].ev*(.6+Math.max(0,G.temp)/40);const s0=season();const EV0=ev;
   G.plots.forEach((p,i)=>{
-    if(i>=plotN())return;
+    if(i>=plotN()&&!p.mk)return;const ev=p.mk?MEV:EV0;
     const lbl=p.crop?CROPS[p.crop].name:'畑';
     // 草はどこでも のびる
     if(rnd()<(facOf(p).mulch?.05:.28)&&p.weeds<3){p.weeds++;if(p.weeds===2&&p.crop&&!p.dead)ev.push('草が のびてきた（'+(i+1)+'番の 畑）');}
@@ -476,7 +478,8 @@ function endDay(){
     let hurt=0;
     // 見回り：主人公が 家に いて 元気なら、毎日 畑を 見て 小さな 異変（乾き・虫・倒れ）に すぐ 手を 打てる。
     // そのぶん できばえが 少しずつ 上がる（「足音が いちばんの 肥やし」）。遺跡に 出た 日・けがの 日は つかない
-    if(G.hero.cond!=='hurt'&&!G.hero.out)p.q=Math.min(100,p.q+MIMAWARI*(G.hero.eq&&G.hero.eq.x==='x7'?1.5:1)); // むぎわらぼうし
+    if(p.mk)p.q=Math.min(100,p.q+MIMAWARI*(.4+rnd()*1.3)); // まかせ畑：村の みんなの 世話。日に よって ゆれる（平均で 主人公の 1割増し。手おくれや 天気で 下がる ぶんと あわせて、ふだんは A、ときどき S や B）
+    else if(G.hero.cond!=='hurt'&&!G.hero.out)p.q=Math.min(100,p.q+MIMAWARI*(G.hero.eq&&G.hero.eq.x==='x7'?1.5:1)); // むぎわらぼうし
     if(p.m<20){p.stress=(p.stress||0)+1;hurt+=p.crop==='satsuma'?4:12;p.q-=p.crop==='satsuma'?1:4;if(p.m<8)hurt+=6;ev.push(lbl+'が しおれている（土が からから）');}
     if(p.m>90){p.wet++;if(p.wet>=2){hurt+=p.crop==='potato'?15:8;p.q-=3;ev.push(lbl+'の 根が 水で いたんできた');}}else p.wet=0;
     if(p.weeds>=2){hurt+=3;}
@@ -571,7 +574,7 @@ function endDay(){
   });
   // アブラムシは となりへ うつる
   const aph=G.plots.map(p=>p.aphid);
-  aph.forEach((v,i)=>{if(!v)return;for(const j of [i-1,i+1,i-3,i+3]){if(j<0||j>5||(Math.abs(j-i)===1&&Math.floor(j/3)!==Math.floor(i/3)))continue;const q=G.plots[j];if(q.crop&&!q.dead&&!['radish','satsuma','corn'].includes(q.crop)&&!q.aphid&&!facOf(q).net&&rnd()<.2){q.aphid=true;}}});
+  aph.forEach((v,i)=>{if(!v)return;for(const j of [i-1,i+1,i-3,i+3]){if(j<0||j>=G.plots.length||(Math.abs(j-i)===1&&Math.floor(j/3)!==Math.floor(i/3))||!!G.plots[j].mk!==!!G.plots[i].mk)continue;const q=G.plots[j];if(q.crop&&!q.dead&&!['radish','satsuma','corn'].includes(q.crop)&&!q.aphid&&!facOf(q).net&&rnd()<.2){q.aphid=true;}}});
   // きょうの 食事の バランス
   const gs=G.today.groups||[];const br=BAL_BONUS[Math.min(4,gs.length)]||0;
   if(br>0&&G.today.exp>0){const b=Math.round(G.today.exp*br);const ups=feedAll(b);if(ups.length)setTimeout(()=>levelUp(ups),900);ev.push('きょうの 食事は '+gs.join('・')+'。バランス ボーナス +'+b+'けいけん');}
@@ -594,7 +597,7 @@ function endDay(){
   const s1=season();
   if(s1!==s0)ev.unshift(SEASONS[s1]+'が きた。');
   if(G.frostToday){ev.unshift('❄ しもが おりた（'+G.temp+'℃）');
-    G.plots.forEach(p=>{if(!p.crop||p.dead)return;if(facOf(p).house)return;
+    G.plots.forEach(p=>{if(!p.crop||p.dead)return;if(facOf(p).house)return;if(p.mk&&p.frostSafe)return; // まかせ畑は 村の みんなが 覆いを かける（ときどき まにあわない）
       if(p.crop==='potato'&&p.frost)return;if(p.crop==='satsuma'&&p.frost)return;
       if(p.crop==='potato'){if(p.age<6){p.dead=true;p.done=true;ev.push('芋が できる 前に、しもで ジャガイモが かれた');return;}
         if(p.age<13){p.grown=p.age/13;p.q-=(13-p.age)*3;p.age=13;}p.frost=1;ev.push('しもで ジャガイモの 葉が かれた。芋は 土の 中に ある'+(p.grown?'（まだ 小さい）':'')+'。早めに 掘ろう');return;}
@@ -648,7 +651,8 @@ function layout(){
   ROW2=H-72;ROW1=ROW2-70;TOPLANE=ROW1-6;
   // 畑の 置き方は 畑の 数で かわる：1つなら まんなか、3つまでは 横1列、4つからは 2列（たがやす 前の 場所も ふくめて ならべる）
   let n=1;try{n=Math.min(6,plotN()+(curQ().id==='expand'?1:0));}catch(e){}
-  const rowOf=i=>n<=3?0:(i<3?0:1),inRow=r=>n<=3?n:(r===0?3:n-3),col=i=>n<=3?i:(i<3?i:i-3);
+  const top=n===4?2:3; // 4つの ときは 2つずつ 2列
+  const rowOf=i=>n<=3?0:(i<top?0:1),inRow=r=>n<=3?n:(r===0?top:n-top),col=i=>n<=3?i:(i<top?i:i-top);
   PLOTS=[0,1,2,3,4,5].map(i=>{const r=rowOf(i),k=inRow(r),c=col(i),x0=Math.round(W/2-(k*PW+(k-1)*PGX)/2);
     return {x:x0+c*(PW+PGX),y:n<=3?Math.round((ROW1+ROW2)/2):(r?ROW2:ROW1),w:PW,h:PH,hide:i>=n};});
   if(window._crewReady){crew[1].y=crew[2].y=TOPLANE;if(!me.busy){me.y=nearestLane(me.y);} }
@@ -1018,6 +1022,7 @@ function draw(t){
   for(let i=0;i<6;i++)drawPlot(i,t);
   const ents=[];for(let i=0;i<plotN();i++)ents.push(plantEntity(i));
   for(const w of crew)if(w.main||crewMate(w))ents.push({y:w.y,draw:tt=>drawWombat(w,tt)});
+  if(MF&&typeof mfCrew==='function')ents.push(...mfCrew());
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw(t));
   drawSel(t);
   if(G.wx==='rain'){for(const d of rain){if(!G.reduce){d.y+=d.s;d.x-=.6;if(d.y>H){d.y=-4;d.x=rnd()*W;}if(d.x<0)d.x+=W;}R(d.x,d.y,1,3,'rgba(210,225,255,.7)');}}
