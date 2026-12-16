@@ -703,6 +703,14 @@ body[data-scene=ruin] #app #cmd button{grid-column:auto!important}
 .raidm .rdh{font-size:14px;line-height:1.6;margin:0 0 6px}.raidm .rdrw{font-size:13px;color:#6a5030;margin:0 0 8px}.raidm .rdrw b{display:inline-block;font-size:11px;color:#fff;background:#c8902a;border-radius:999px;padding:0 7px;margin-right:6px}
 .raidm .rdrw,.raidm .rdh{word-break:keep-all;overflow-wrap:anywhere}
 
+/* 店の 持って いる ウォン（買う たびに 減る） */
+.shopw{position:sticky;top:-2px;z-index:2;display:flex;align-items:baseline;justify-content:center;gap:6px;background:#fff3d6;border:2px solid #e8c070;border-radius:999px;padding:4px 14px;margin:0 0 8px;color:#7a5010;font-weight:800}
+.shopw b{font-size:20px;color:#a86a10;font-variant-numeric:tabular-nums}.shopw span{font-size:12px}
+.shopw.pay b{animation:shopp .5s}
+@keyframes shopp{0%{color:#e85a3a;transform:scale(1.15)}100%{color:#a86a10;transform:scale(1)}}
+.shopw{position:sticky}.shopf{position:absolute;right:14px;top:-4px;font-style:normal;font-weight:900;color:#e85a3a;animation:shopf .9s forwards;pointer-events:none}
+@keyframes shopf{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-18px)}}
+
 </style>
 </head>
 <body>
@@ -4702,10 +4710,10 @@ async function endBattle(){
 // 遺跡へ 行かずに 戦いを ためせる。1日 1回。負けても 何も 失わない（やりなおすか 村へ もどる）。
 // コアラの 動き（決まった 順の 連携）は 2の RAIDS を そのまま 使い、強さ（f と 倍率）だけ 3に あわせる
 const RAID3={
-  r1:{f:3,un:()=>!!(G.ruins&&G.ruins.s0),lock:'村はずれの 物置を 止めると',gift:'w4'},
-  r2:{f:5,un:()=>nCleared()>=1,lock:'地図の 遺跡を 1つ 止めると',gift:'a5'},
-  r3:{f:7,un:()=>nCleared()>=3,lock:'地図の 遺跡を 3つ 止めると',gift:'x5'},
-  r4:{f:8,un:()=>!!(G.ruins&&G.ruins.k0&&G.ruins.t0),lock:'観測所と 倉庫を 止めると',gift:'a6'},
+  r1:{f:3,un:()=>!!(G.ruins&&G.ruins.s0),lock:'村はずれの 物置の ボスを 止めると',gift:'w4'},
+  r2:{f:5,un:()=>nCleared()>=1,lock:'地図の 遺跡で ボスを 1台 止めると',gift:'a5'},
+  r3:{f:7,un:()=>nCleared()>=3,lock:'地図の 遺跡で ボスを 3台 止めると',gift:'x5'},
+  r4:{f:8,un:()=>!!(G.ruins&&G.ruins.k0&&G.ruins.t0),lock:'観測所と 倉庫の ボスを 止めると',gift:'a6'},
   r5:{f:10,un:()=>!!G.cleared,lock:'種の 保存庫の 奥へ 行くと',gift:'x6'},
   r6:{f:11,un:()=>Object.keys(G.villages||{}).length>=3,lock:'3つの 村に 畑が できると',gift:null},
   r7:{f:24,un:()=>!!(G.raids&&G.raids.r6),lock:'コアラの 王たちを 追いかえすと',gift:'wd'},
@@ -5953,7 +5961,7 @@ function facMenu(i){
     h+='<div class="fc'+(has?' on':'')+'"><div class="fct">'+F.i+' <b>'+F.n+'</b>'+(has?' <em class="tag">ついている</em>':' <small>'+F.cost+'ウォン</small>')+'</div><small>'+F.d+'</small>'+
       (F.mat?'<small>ざいりょう（ビニール）'+F.mat+'こ いる・もっている '+(G.mat||0)+'こ</small>':'')+
       (!has&&k==='net'&&p.crop&&F.tall.includes(p.crop)?'<small class="png">いまの 作物（'+CROPS[p.crop].name+'）は 背が 高くて 使えない</small>':'')+
-      (!has&&k==='tube'&&!G.well?'<small class="png">遺跡「ふるい 井戸」を 止めて、水路を つなぐと 使える</small>':'')+
+      (!has&&k==='tube'&&!G.well?'<small class="png">遺跡「ふるい 井戸」の ボスを 止めて、水路を つなぐと 使える</small>':'')+
       '<div class="lb">'+(has?'<button data-rm="'+k+'">はずす</button>'+(k==='house'?'<button data-vent>'+(f.open?'窓を しめる':'窓を あける')+'</button>':''):'<button data-buy="'+k+'"'+(G.gold<F.cost||bad?' disabled':'')+'>取りつける（'+F.cost+'）</button>')+'</div></div>';}
   h+=once('fac','<p style="font-size:12px;color:#7a6040">設備は 作物を 植えかえても のこる。はずすと お金は もどらない。</p>')+'<div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;
@@ -7012,7 +7020,7 @@ function departMenu(){
   const order=Object.keys(RUINS).sort((a,b)=>(!!(G.ruins&&G.ruins[a]))-(!!(G.ruins&&G.ruins[b])));
   for(const id of order){if(!ruinOpen(id))continue;if(RUINS[id].gate&&!G.vaultOpen){h+=gateCard(id);continue;}if(RUINS[id].share&&!shared(id)){h+=shareCard(id);continue;}const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
     const dis=R.days>1&&!G.ask?' disabled':'';
-    h+='<div class="fc'+(done?' on':'')+'"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">止めた</em>':'')+'</div>'+ruinSeedsLine(id)+(R.tip?'<small class="rtip">💡 '+R.tip+'</small>':'')+'<small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
+    h+='<div class="fc'+(done?' on':'')+'"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">ボスを 止めた</em>':'')+'</div>'+ruinSeedsLine(id)+(R.tip?'<small class="rtip">💡 '+R.tip+'</small>':'')+'<small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
       '<div class="lb">'+(sc&&!done?'<button data-dr="'+id+'"'+dis+'>🚪 とびらへ 直行</button>':'')+(sh!=null&&sh<=deep&&!sc?'<button data-sh="'+id+'"'+dis+'>🔑 '+(sh+1)+'階から</button>':'')+'<button data-go="'+id+'"'+dis+(sc&&!done||sh!=null&&sh<=deep&&!sc?'':' class="go"')+'>▶ 1階から</button></div><button class="qt" data-kn="'+id+'" style="min-height:34px;font-size:13px;margin-top:4px">📖 わかっている こと</button></div>';}
   h+='<div class="row"><button data-n>やめる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;
@@ -8107,9 +8115,16 @@ function buildMenu(){
 }
 // 装備の 絵：ツメ・つえ・よろい・小物（かくし装備と 同じ 絵の しくみ）
 const eqIcon=id=>{const E=EQUIP[id];if(typeof HICON!=='undefined'&&HICON[id])return HICON[id];if(id[0]==='s'||(E.slot==='w'&&E.mag&&!E.atk))return 'eq_staff';if(E.slot==='a')return 'eq_armor';if(E.slot==='x')return 'eq_charm';return 'equip';};
+// 買った あと：上の ウォンを その 場で 減らし、足りなく なった 品物の ボタンを 押せなく する（シートは とじない・場所も そのまま）
+function shopPaid(m,price,b){const g=m.bg.querySelector('#shopGold');if(g){g.textContent=G.gold.toLocaleString('ja-JP');const w=g.parentElement;w.classList.remove('pay');void w.offsetWidth;w.classList.add('pay');
+    const f=document.createElement('i');f.className='shopf';f.textContent='-'+price.toLocaleString('ja-JP');w.appendChild(f);setTimeout(()=>f.remove(),900);}
+  m.bg.querySelectorAll('[data-buy]').forEach(x=>x.disabled=G.gold<EQUIP[x.dataset.buy].price);
+  m.bg.querySelectorAll('[data-tool]').forEach(x=>{const T=TOOLS.find(t=>t.id===x.dataset.tool);x.disabled=G.gold<T.price;});
+  const top=document.getElementById('gold');if(top)top.textContent=G.gold.toLocaleString('ja-JP')+' ウォン';try{refresh();}catch(e){}}
 function shopMenu(){
   const dev=G.dev||0;G.owned=G.owned||{};
-  let h='<h2>🏪 店</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン。'+once('shop','村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。')+'</p>';
+  // 持って いる ウォンは シートの 上に 大きく 出し、買う たびに その 場で 減らす（2026-12-16 持ち主「買い物中に ウォンが 減らないので あと いくら 買えるか 分からない」）
+  let h='<h2>🏪 店</h2><div class="shopw"><span>もっている</span><b id="shopGold">'+G.gold.toLocaleString('ja-JP')+'</b><span>ウォン</span></div>'+(once('shop','村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。')?'<p style="font-size:12px;margin:0 0 6px">村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。</p>':'');
   // 品物は 絵つきの 横長カード（スマホは 1列・PCは 2列）。新しく ならんだ ものが 上、まだ ならばない ものは いちばん 下に まとめる
   const ids=Object.keys(EQUIP).filter(id=>{const E=EQUIP[id];return E.price&&!(E.dev>=3&&!G.cleared);});
   const av=ids.filter(id=>!(EQUIP[id].dev>dev)).sort((x,y)=>((EQUIP[y].dev||0)-(EQUIP[x].dev||0))||(EQUIP[y].price-EQUIP[x].price)),lk=ids.filter(id=>EQUIP[id].dev>dev);
@@ -8124,8 +8139,10 @@ function shopMenu(){
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};m.bg.querySelector('.modal')&&m.bg.querySelector('.modal').classList.add('shopm');
   m.bg.querySelectorAll('[data-ic]').forEach(c=>{const id=c.dataset.ic,g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(getIcon(eqIcon(id)),0,0);});
-  m.bg.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const T=TOOLS.find(t=>t.id===b.dataset.tool);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();refresh();m.close();shopMenu();});
-  m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy;if(G.gold<EQUIP[id].price)return;G.gold-=EQUIP[id].price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();refresh();m.close();shopMenu();});
+  m.bg.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const T=TOOLS.find(t=>t.id===b.dataset.tool);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();
+    const card=b.closest('.sc'),pr=card&&card.querySelector('.pr');if(pr){const have=G.tools[T.id]||0;pr.innerHTML=T.price+'ウォン<em class="tag">'+(T.once?'もっている':'のこり '+have)+'</em>';}if(T.once)b.remove();shopPaid(m,T.price,b);});
+  m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy,E=EQUIP[id];if(G.gold<E.price)return;G.gold-=E.price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();
+    const pr=b.closest('.sc')&&b.closest('.sc').querySelector('.pr');if(pr)pr.innerHTML=E.price.toLocaleString('ja-JP')+'ウォン<em class="tag">もっている '+G.owned[id]+'</em>';shopPaid(m,E.price,b);});
 }
 // 持っている 装備のうち、だれも つけていない 数（主人公と 村人 ぜんぶで 数える）
 function freeCount(id){const used=allChars().filter(m=>m.eq&&Object.values(m.eq).includes(id)).length;return (G.owned[id]||0)-used+(EQUIP[id].price===0?99:0);}
@@ -8336,7 +8353,7 @@ const QUESTS=[
   {id:'ruins',t:'地図の 遺跡を しらべよう',how:'どれからでも いい。掲示板で 遠征を たのむか、自分で 行く',done:()=>nCleared()>=1,
     start:['地図の 遺跡には、まだ 種が ねむって いるんだね。','どこから 行くかは、おまえさんたちが 決めな。'],
     end:['村じゅう 大さわぎだよ。']},
-  {id:'ruinsAll',t:'地図の 遺跡を ぜんぶ 止めよう',how:'のこりの 遺跡も、好きな 順で',done:()=>nCleared()>=3,
+  {id:'ruinsAll',t:'地図の 遺跡の ボスを ぜんぶ 止めよう',how:'のこりの 遺跡も、好きな 順で',done:()=>nCleared()>=3,
     // 3つの 遺跡の 記録に 同じ 名前 → 地図の まん中の 印が わかる（終章。IMPROVE.md 17章）
     end:()=>{G.info=G.info||{};G.info.v0=1;save();const H=G.hero.name;return [[H,'3つの 遺跡の 記録に、どれも 同じ 名前が あった。'],[H,'地図の まん中の 大きな 印……「種の 保存庫」。']];}},
   {id:'seeds5',t:'保存庫へ 自分で とった 種を とどけよう',how:'作物を「種用に のこす」→「種を とる」。下の「遺跡」の 種の 保存庫で とどける',done:()=>!!G.vaultOpen,
@@ -8564,7 +8581,7 @@ function shareScene(id){const R=RUINS[id],who=R.village+'の ウォンバット'
   if(!G.flags['met_'+id]){G.flags['met_'+id]=1;P(-1,'',R.village+'に ついた。\n畑は どこにも 見あたらない。');P(-1,who,'草ばかりで、みんな 食べものに\nこまって いるんだ。');P(-1,who,'種が あれば…と 思うけど、\n育て方も わからない。');}
   if(ok){G.shared=G.shared||{};G.shared[id]=1;
     P(0,'',H+'たちは 草はらを たがやして、\n'+R.share.map(k=>CROPS[k].name).join('と ')+'の 種を まいた。');P(.35,who,'芽が 出た！ これが 畑なんだね。');
-    P(.35,who,'でも 水も 道具も、近くの 遺跡に\nとられた ままなんだ。');P(.35,H,'その 遺跡、ぼくらが 止めて くるよ。');
+    P(.35,who,'でも 水も 道具も、近くの 遺跡に\nとられた ままなんだ。');P(.35,H,'その 遺跡の 機械、ぼくらが 止めて くるよ。');
     if(R.gift){G.owned=G.owned||{};G.owned[R.gift]=(G.owned[R.gift]||0)+4;P(.35,who,'お礼に '+EQUIP[R.gift].n+'を 4つ。\n'+EQUIP[R.gift].d+'。');}}
   else P(-1,H,'わけられる 種が まだ たりない。\n'+R.share.filter(k=>!(G.saved&&G.saved[k])).map(k=>CROPS[k].name).join('・')+'の 種を とって こよう。');
   save();return uraScene(S,{end:'畑へ もどる'}).then(()=>{refresh();questCheck();});}
@@ -8584,7 +8601,7 @@ SPEAKER_SPR['川ぞいの 村の ウォンバット']=()=>wombatSprite('poi','fr
 // ---- 目標：2章・裏 ----
 {const i=QUESTS.findIndex(q=>q.id==='ruinsAll');const Q=QUESTS[i];
   Q.end=()=>{G.info=G.info||{};G.info.k0=1;G.info.t0=1;save();const H=G.hero.name;return [[H,'3つの 遺跡の 記録に、北の 観測所と 倉庫の ことが 書いて あった。'],[H,'夏の 畑を 守る やり方も、そこに あるらしい。']];};
-  QUESTS.splice(i+1,0,{id:'guard',t:'北の 観測所と 倉庫を 止めよう',how:'どちらからでも いい。夏は 暑さと 鳥に 気を つけて',done:()=>!!(G.ruins&&G.ruins.k0&&G.ruins.t0),
+  QUESTS.splice(i+1,0,{id:'guard',t:'北の 観測所と 倉庫の ボスを 止めよう',how:'どちらからでも いい。夏は 暑さと 鳥に 気を つけて',done:()=>!!(G.ruins&&G.ruins.k0&&G.ruins.t0),
     start:['夏は 暑さが こたえるよ。水を 切らさない ことだね。','鳥は 熟した 木の実を すぐ 見つけるからね。'],
     end:()=>{G.info.v0=1;save();const H=G.hero.name;return [[H,'5つの 遺跡の 記録に、どれも 同じ 名前が あった。'],[H,'地図の まん中の 大きな 印……「種の 保存庫」。']];}});}
 QUESTS.push(

@@ -99,7 +99,7 @@ function departMenu(){
   const order=Object.keys(RUINS).sort((a,b)=>(!!(G.ruins&&G.ruins[a]))-(!!(G.ruins&&G.ruins[b])));
   for(const id of order){if(!ruinOpen(id))continue;if(RUINS[id].gate&&!G.vaultOpen){h+=gateCard(id);continue;}if(RUINS[id].share&&!shared(id)){h+=shareCard(id);continue;}const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
     const dis=R.days>1&&!G.ask?' disabled':'';
-    h+='<div class="fc'+(done?' on':'')+'"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">止めた</em>':'')+'</div>'+ruinSeedsLine(id)+(R.tip?'<small class="rtip">💡 '+R.tip+'</small>':'')+'<small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
+    h+='<div class="fc'+(done?' on':'')+'"><div class="fct">🏛 <b>'+R.n+'</b>'+stars(R)+' '+(done?'<em class="tag">ボスを 止めた</em>':'')+'</div>'+ruinSeedsLine(id)+(R.tip?'<small class="rtip">💡 '+R.tip+'</small>':'')+'<small>いちばん深く：'+(deep?deep+'階':'まだ')+(sc?'・とびらまでの 道を 知っている':'')+(R.days>1?(G.ask?' ・ 留守中は 村の みんなが 水やり':' ・ <span class="png">遠いので、留守中の 水やりを 村で たのんでから</span>'):'')+'</small>'+
       '<div class="lb">'+(sc&&!done?'<button data-dr="'+id+'"'+dis+'>🚪 とびらへ 直行</button>':'')+(sh!=null&&sh<=deep&&!sc?'<button data-sh="'+id+'"'+dis+'>🔑 '+(sh+1)+'階から</button>':'')+'<button data-go="'+id+'"'+dis+(sc&&!done||sh!=null&&sh<=deep&&!sc?'':' class="go"')+'>▶ 1階から</button></div><button class="qt" data-kn="'+id+'" style="min-height:34px;font-size:13px;margin-top:4px">📖 わかっている こと</button></div>';}
   h+='<div class="row"><button data-n>やめる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;

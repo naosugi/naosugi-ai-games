@@ -309,9 +309,16 @@ function buildMenu(){
 }
 // 装備の 絵：ツメ・つえ・よろい・小物（かくし装備と 同じ 絵の しくみ）
 const eqIcon=id=>{const E=EQUIP[id];if(typeof HICON!=='undefined'&&HICON[id])return HICON[id];if(id[0]==='s'||(E.slot==='w'&&E.mag&&!E.atk))return 'eq_staff';if(E.slot==='a')return 'eq_armor';if(E.slot==='x')return 'eq_charm';return 'equip';};
+// 買った あと：上の ウォンを その 場で 減らし、足りなく なった 品物の ボタンを 押せなく する（シートは とじない・場所も そのまま）
+function shopPaid(m,price,b){const g=m.bg.querySelector('#shopGold');if(g){g.textContent=G.gold.toLocaleString('ja-JP');const w=g.parentElement;w.classList.remove('pay');void w.offsetWidth;w.classList.add('pay');
+    const f=document.createElement('i');f.className='shopf';f.textContent='-'+price.toLocaleString('ja-JP');w.appendChild(f);setTimeout(()=>f.remove(),900);}
+  m.bg.querySelectorAll('[data-buy]').forEach(x=>x.disabled=G.gold<EQUIP[x.dataset.buy].price);
+  m.bg.querySelectorAll('[data-tool]').forEach(x=>{const T=TOOLS.find(t=>t.id===x.dataset.tool);x.disabled=G.gold<T.price;});
+  const top=document.getElementById('gold');if(top)top.textContent=G.gold.toLocaleString('ja-JP')+' ウォン';try{refresh();}catch(e){}}
 function shopMenu(){
   const dev=G.dev||0;G.owned=G.owned||{};
-  let h='<h2>🏪 店</h2><p style="font-size:13px;margin-top:-4px">💰'+G.gold+'ウォン。'+once('shop','村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。')+'</p>';
+  // 持って いる ウォンは シートの 上に 大きく 出し、買う たびに その 場で 減らす（2026-12-16 持ち主「買い物中に ウォンが 減らないので あと いくら 買えるか 分からない」）
+  let h='<h2>🏪 店</h2><div class="shopw"><span>もっている</span><b id="shopGold">'+G.gold.toLocaleString('ja-JP')+'</b><span>ウォン</span></div>'+(once('shop','村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。')?'<p style="font-size:12px;margin:0 0 6px">村が 発展すると 品物が ふえる。買った 装備は 主人公にも 村人にも つけられる。</p>':'');
   // 品物は 絵つきの 横長カード（スマホは 1列・PCは 2列）。新しく ならんだ ものが 上、まだ ならばない ものは いちばん 下に まとめる
   const ids=Object.keys(EQUIP).filter(id=>{const E=EQUIP[id];return E.price&&!(E.dev>=3&&!G.cleared);});
   const av=ids.filter(id=>!(EQUIP[id].dev>dev)).sort((x,y)=>((EQUIP[y].dev||0)-(EQUIP[x].dev||0))||(EQUIP[y].price-EQUIP[x].price)),lk=ids.filter(id=>EQUIP[id].dev>dev);
@@ -326,8 +333,10 @@ function shopMenu(){
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};m.bg.querySelector('.modal')&&m.bg.querySelector('.modal').classList.add('shopm');
   m.bg.querySelectorAll('[data-ic]').forEach(c=>{const id=c.dataset.ic,g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(getIcon(eqIcon(id)),0,0);});
-  m.bg.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const T=TOOLS.find(t=>t.id===b.dataset.tool);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();refresh();m.close();shopMenu();});
-  m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy;if(G.gold<EQUIP[id].price)return;G.gold-=EQUIP[id].price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();refresh();m.close();shopMenu();});
+  m.bg.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const T=TOOLS.find(t=>t.id===b.dataset.tool);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();
+    const card=b.closest('.sc'),pr=card&&card.querySelector('.pr');if(pr){const have=G.tools[T.id]||0;pr.innerHTML=T.price+'ウォン<em class="tag">'+(T.once?'もっている':'のこり '+have)+'</em>';}if(T.once)b.remove();shopPaid(m,T.price,b);});
+  m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy,E=EQUIP[id];if(G.gold<E.price)return;G.gold-=E.price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();
+    const pr=b.closest('.sc')&&b.closest('.sc').querySelector('.pr');if(pr)pr.innerHTML=E.price.toLocaleString('ja-JP')+'ウォン<em class="tag">もっている '+G.owned[id]+'</em>';shopPaid(m,E.price,b);});
 }
 // 持っている 装備のうち、だれも つけていない 数（主人公と 村人 ぜんぶで 数える）
 function freeCount(id){const used=allChars().filter(m=>m.eq&&Object.values(m.eq).includes(id)).length;return (G.owned[id]||0)-used+(EQUIP[id].price===0?99:0);}

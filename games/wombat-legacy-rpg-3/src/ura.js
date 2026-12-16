@@ -127,7 +127,7 @@ function shareScene(id){const R=RUINS[id],who=R.village+'の ウォンバット'
   if(!G.flags['met_'+id]){G.flags['met_'+id]=1;P(-1,'',R.village+'に ついた。\n畑は どこにも 見あたらない。');P(-1,who,'草ばかりで、みんな 食べものに\nこまって いるんだ。');P(-1,who,'種が あれば…と 思うけど、\n育て方も わからない。');}
   if(ok){G.shared=G.shared||{};G.shared[id]=1;
     P(0,'',H+'たちは 草はらを たがやして、\n'+R.share.map(k=>CROPS[k].name).join('と ')+'の 種を まいた。');P(.35,who,'芽が 出た！ これが 畑なんだね。');
-    P(.35,who,'でも 水も 道具も、近くの 遺跡に\nとられた ままなんだ。');P(.35,H,'その 遺跡、ぼくらが 止めて くるよ。');
+    P(.35,who,'でも 水も 道具も、近くの 遺跡に\nとられた ままなんだ。');P(.35,H,'その 遺跡の 機械、ぼくらが 止めて くるよ。');
     if(R.gift){G.owned=G.owned||{};G.owned[R.gift]=(G.owned[R.gift]||0)+4;P(.35,who,'お礼に '+EQUIP[R.gift].n+'を 4つ。\n'+EQUIP[R.gift].d+'。');}}
   else P(-1,H,'わけられる 種が まだ たりない。\n'+R.share.filter(k=>!(G.saved&&G.saved[k])).map(k=>CROPS[k].name).join('・')+'の 種を とって こよう。');
   save();return uraScene(S,{end:'畑へ もどる'}).then(()=>{refresh();questCheck();});}
@@ -147,7 +147,7 @@ SPEAKER_SPR['川ぞいの 村の ウォンバット']=()=>wombatSprite('poi','fr
 // ---- 目標：2章・裏 ----
 {const i=QUESTS.findIndex(q=>q.id==='ruinsAll');const Q=QUESTS[i];
   Q.end=()=>{G.info=G.info||{};G.info.k0=1;G.info.t0=1;save();const H=G.hero.name;return [[H,'3つの 遺跡の 記録に、北の 観測所と 倉庫の ことが 書いて あった。'],[H,'夏の 畑を 守る やり方も、そこに あるらしい。']];};
-  QUESTS.splice(i+1,0,{id:'guard',t:'北の 観測所と 倉庫を 止めよう',how:'どちらからでも いい。夏は 暑さと 鳥に 気を つけて',done:()=>!!(G.ruins&&G.ruins.k0&&G.ruins.t0),
+  QUESTS.splice(i+1,0,{id:'guard',t:'北の 観測所と 倉庫の ボスを 止めよう',how:'どちらからでも いい。夏は 暑さと 鳥に 気を つけて',done:()=>!!(G.ruins&&G.ruins.k0&&G.ruins.t0),
     start:['夏は 暑さが こたえるよ。水を 切らさない ことだね。','鳥は 熟した 木の実を すぐ 見つけるからね。'],
     end:()=>{G.info.v0=1;save();const H=G.hero.name;return [[H,'5つの 遺跡の 記録に、どれも 同じ 名前が あった。'],[H,'地図の まん中の 大きな 印……「種の 保存庫」。']];}});}
 QUESTS.push(

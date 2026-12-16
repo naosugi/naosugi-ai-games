@@ -213,10 +213,10 @@ async function endBattle(){
 // 遺跡へ 行かずに 戦いを ためせる。1日 1回。負けても 何も 失わない（やりなおすか 村へ もどる）。
 // コアラの 動き（決まった 順の 連携）は 2の RAIDS を そのまま 使い、強さ（f と 倍率）だけ 3に あわせる
 const RAID3={
-  r1:{f:3,un:()=>!!(G.ruins&&G.ruins.s0),lock:'村はずれの 物置を 止めると',gift:'w4'},
-  r2:{f:5,un:()=>nCleared()>=1,lock:'地図の 遺跡を 1つ 止めると',gift:'a5'},
-  r3:{f:7,un:()=>nCleared()>=3,lock:'地図の 遺跡を 3つ 止めると',gift:'x5'},
-  r4:{f:8,un:()=>!!(G.ruins&&G.ruins.k0&&G.ruins.t0),lock:'観測所と 倉庫を 止めると',gift:'a6'},
+  r1:{f:3,un:()=>!!(G.ruins&&G.ruins.s0),lock:'村はずれの 物置の ボスを 止めると',gift:'w4'},
+  r2:{f:5,un:()=>nCleared()>=1,lock:'地図の 遺跡で ボスを 1台 止めると',gift:'a5'},
+  r3:{f:7,un:()=>nCleared()>=3,lock:'地図の 遺跡で ボスを 3台 止めると',gift:'x5'},
+  r4:{f:8,un:()=>!!(G.ruins&&G.ruins.k0&&G.ruins.t0),lock:'観測所と 倉庫の ボスを 止めると',gift:'a6'},
   r5:{f:10,un:()=>!!G.cleared,lock:'種の 保存庫の 奥へ 行くと',gift:'x6'},
   r6:{f:11,un:()=>Object.keys(G.villages||{}).length>=3,lock:'3つの 村に 畑が できると',gift:null},
   r7:{f:24,un:()=>!!(G.raids&&G.raids.r6),lock:'コアラの 王たちを 追いかえすと',gift:'wd'},

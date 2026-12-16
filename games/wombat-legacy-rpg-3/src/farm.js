@@ -1155,7 +1155,7 @@ function facMenu(i){
     h+='<div class="fc'+(has?' on':'')+'"><div class="fct">'+F.i+' <b>'+F.n+'</b>'+(has?' <em class="tag">ついている</em>':' <small>'+F.cost+'ウォン</small>')+'</div><small>'+F.d+'</small>'+
       (F.mat?'<small>ざいりょう（ビニール）'+F.mat+'こ いる・もっている '+(G.mat||0)+'こ</small>':'')+
       (!has&&k==='net'&&p.crop&&F.tall.includes(p.crop)?'<small class="png">いまの 作物（'+CROPS[p.crop].name+'）は 背が 高くて 使えない</small>':'')+
-      (!has&&k==='tube'&&!G.well?'<small class="png">遺跡「ふるい 井戸」を 止めて、水路を つなぐと 使える</small>':'')+
+      (!has&&k==='tube'&&!G.well?'<small class="png">遺跡「ふるい 井戸」の ボスを 止めて、水路を つなぐと 使える</small>':'')+
       '<div class="lb">'+(has?'<button data-rm="'+k+'">はずす</button>'+(k==='house'?'<button data-vent>'+(f.open?'窓を しめる':'窓を あける')+'</button>':''):'<button data-buy="'+k+'"'+(G.gold<F.cost||bad?' disabled':'')+'>取りつける（'+F.cost+'）</button>')+'</div></div>';}
   h+=once('fac','<p style="font-size:12px;color:#7a6040">設備は 作物を 植えかえても のこる。はずすと お金は もどらない。</p>')+'<div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;
