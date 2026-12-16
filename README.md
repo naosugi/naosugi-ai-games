@@ -124,4 +124,5 @@ QRコードの生成には [segno](https://github.com/heuer/segno)（BSD 3-Claus
 
 利用しているデータ:
 
+- `games/wombat-kanji/index.html` の漢字の線のデータは、[KanjiVG](https://kanjivg.tagaini.net/)（© Ulrich Apel、[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.ja)）から必要な字を取り出し、形式を変えて埋め込んでいます。この部分は MIT License の対象外です。ゲーム内にも出典を表示しています。
 - `games/wombat-tama-sugoroku/index.html` の地図は、国土交通省「[国土数値情報（行政区域データ）](https://nlftp.mlit.go.jp/ksj/)」を加工して作成しています（[JapanCityGeoJson](https://github.com/niiyz/JapanCityGeoJson) で配布されている形式から、形を簡略化して埋め込み）。ゲーム内にも出典を表示しています。
