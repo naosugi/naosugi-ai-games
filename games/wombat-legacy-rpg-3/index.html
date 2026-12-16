@@ -684,6 +684,25 @@ body[data-scene=ruin] #app #cmd button{grid-column:auto!important}
 @keyframes rotq{0%,30%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
 @media (prefers-reduced-motion:reduce){#rotq .rph{animation:none}}
 
+/* コアラ討伐の 一覧（絵つきの カード） */
+.raidm .rdn{font-size:13px;color:#6a5030;margin:0 0 8px;line-height:1.5}
+.rdg{display:grid;grid-template-columns:1fr;gap:8px}
+@media (min-width:700px){.raidm{max-width:760px!important;width:min(760px,94vw)!important}.rdg{grid-template-columns:1fr 1fr}}
+.rdc{display:flex;align-items:center;gap:8px;background:#fff7e6;border:2px solid #e8b040;border-radius:14px;padding:8px;box-shadow:0 2px 0 #d8a030}
+.rdc.won{background:#f6f1e6;border-color:#d8ccb4;box-shadow:none}
+.rdc.lk{background:#efeae0;border:2px dashed #c8bca4;box-shadow:none;color:#8a7c66}
+.rdc canvas{flex:none;width:96px;height:45px;image-rendering:pixelated;background:linear-gradient(#3a3458,#5a4a78);border-radius:10px}
+.rdc .rdq{flex:none;width:96px;height:45px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;background:#ddd4c2;border-radius:10px;color:#a89a80}
+.rdc .rdi{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.3}
+.rdc .rdi b{font-size:14px;word-break:keep-all;overflow-wrap:anywhere}
+.rdc .rdi small{font-size:11px;color:#7a6040;word-break:keep-all;overflow-wrap:anywhere}
+.rdc .rdi em{font-style:normal;font-size:11px;font-weight:800;border-radius:999px;padding:0 7px;align-self:flex-start}
+.rdnew{color:#fff;background:#e85a3a}.rdw{color:#3f7a2a;background:#e2f2d4}
+.rdc button{flex:none;min-width:64px;min-height:44px;font:inherit;font-weight:800}
+.raidm .rdbig{display:block;width:100%;max-width:360px;height:auto;aspect-ratio:5/2;margin:4px auto 8px;image-rendering:pixelated;background:linear-gradient(#3a3458,#5a4a78);border-radius:12px}
+.raidm .rdh{font-size:14px;line-height:1.6;margin:0 0 6px}.raidm .rdrw{font-size:13px;color:#6a5030;margin:0 0 8px}.raidm .rdrw b{display:inline-block;font-size:11px;color:#fff;background:#c8902a;border-radius:999px;padding:0 7px;margin-right:6px}
+.raidm .rdrw,.raidm .rdh{word-break:keep-all;overflow-wrap:anywhere}
+
 </style>
 </head>
 <body>
@@ -4719,16 +4738,30 @@ const raidOpen=R=>RAID3[R.id].un();
 const RAID3_HINT={r1:'せんしが かばい、そうりょが 回復。\nまほうつかいは 大魔法を ためる。',r2:'歌で 強く なり、からてかが 大わざ。\nどくつかいの のろいに 注意。',
   r3:'かたくて やりかえして くる。\nみんなで 回復も する。',r4:'ねむらせたり 弱らせたり。\n状態異常の 子が ねらわれる。',
   r5:'歌の あいだ、忍者が 何度も おそう。\nあなほりが いると 毎ターン 回復。',r6:'力・魔法・守り ぜんぶ もつ 王たち。\n大わざの まえぶれを 見のがすな。',r7:'ドロップベアは コアラを 1匹ずつ よぶ。\nコアラが いる あいだは たおれない。'};
+function raidPic(c,R){const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  let E=[];try{E=raidEnemies(R).slice(0,R.id==='r7'?1:3);}catch(e){}const S=E.map(e=>enemySprite(e.look));if(!S.length)return;
+  const sc=Math.min(c.height/Math.max(...S.map(s=>s.height)),c.width/S.reduce((a,s)=>a+s.width,0));let x=(c.width-S.reduce((a,s)=>a+s.width*sc,0))/2;
+  for(const s of S){const w=s.width*sc,hh=s.height*sc;g.drawImage(s,Math.round(x),Math.round(c.height-hh),Math.round(w),Math.round(hh));x+=w;}}
 function raidMenu3(){
   const gname=()=>{try{const P=globalThis.readPrev();return (P[G.prevSel||0]||{names:['ガッシJr']}).names[0];}catch(e){return 'おじいちゃん';}};
   G.raids=G.raids||{};
-  // スマホで 1画面に 入る ように：まだ 勝って いない 回を いちばん 上に、勝った 回、まだ 出ない 回（1つに まとめる）の じゅん
-  const ord=R=>raidOpen(R)?(G.raids[R.id]?1:0):2,locked=RAIDS.filter(R=>!raidOpen(R));
-  const list=RAIDS.filter(R=>raidOpen(R)).sort((a,b)=>ord(a)-ord(b)).map(R=>{const un=raidOpen(R),n=G.raids[R.id]||0;
-    return {label:(un?(n?'✔ ':'🐨 '):'🔒 ')+(un?R.name:'？？？'),sub:un?(n?'追いかえした（'+n+'回）・もう一度 たたかえる':'はじめて 勝つと とくべつな ほうび'):RAID3[R.id].lock,dis:!un,fn:()=>raidDetail3(R,gname()),cls:n?'':'wide hi'};});
-  if(locked.length)list.push({label:'🔒 ？？？（あと '+locked.length+'）',sub:RAID3[locked[0].id].lock,dis:true,cls:'wide'});
-  setMsg(G.raidDay===G.day?'きょうは もう 討伐に 行った。また あした。':'コアラ討伐\n村の 近くに 出る コアラを 追いかえそう。3匹で 連携して くる。');
-  setCmds([...list,{label:'← もどる',fn:townMenu,cls:'wide sub'}]);
+  // 見やすさ（2026-12-16 持ち主「コアラ討伐の 画面が 見にくい」）：文字の ボタンの 列を やめ、コアラの 絵つきの カードを ならべた シートに する。
+  // まだ 勝って いない 回が 上、勝った 回、まだ 出ない 回（1枚に まとめる）の じゅん。スマホでも 絵と 名前と ようすが 一目で わかる
+  const ord=R=>G.raids[R.id]?1:0,open=RAIDS.filter(R=>raidOpen(R)).sort((a,b)=>ord(a)-ord(b)),locked=RAIDS.filter(R=>!raidOpen(R)),today=G.raidDay===G.day;
+  let h='<h2>🐨 コアラ討伐</h2><p class="rdn">'+(today?'きょうは もう 行った。また あした。':'村の 近くに 出る コアラを 追いかえそう。<br>勝つまで その日の うちに 何度でも いどめる。')+'</p><div class="rdg">';
+  for(const R of open){const n=G.raids[R.id]||0,gift=!n&&RAID3[R.id].gift;
+    h+='<div class="rdc'+(n?' won':'')+'"><canvas width="120" height="56" data-r="'+R.id+'"></canvas><div class="rdi"><b>'+R.name+'</b>'+
+      (n?'<em class="rdw">✔ 追いかえした '+n+'回</em>':'<em class="rdnew">まだ 勝って いない</em>')+
+      '<small>'+(n?'もう一度 たたかえる':'はじめて 勝つと：'+(gift?EQUIP[gift].n:'たくさんの けいけんち'))+'</small></div>'+
+      '<button data-go="'+R.id+'"'+(today?' disabled':'')+'>'+(today?'あした':'いどむ')+'</button></div>';}
+  if(locked.length)h+='<div class="rdc lk"><span class="rdq">？</span><div class="rdi"><b>まだ 出て いない 討伐（あと '+locked.length+'）</b><small>'+RAID3[locked[0].id].lock+' 出て くる</small></div></div>';
+  h+='</div><div class="row"><button data-n>もどる</button></div>';
+  const m=globalThis.modal(h);m.bg.querySelector('.modal')&&m.bg.querySelector('.modal').classList.add('raidm');
+  // コアラたちの 絵（戦いと 同じ ドット絵を、カードの 大きさに 小さく ならべる）
+  m.bg.querySelectorAll('[data-r]').forEach(c=>raidPic(c,RAIDS.find(r=>r.id===c.dataset.r)));
+  m.bg.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{snd('tap');m.close();raidDetail3(RAIDS.find(r=>r.id===b.dataset.go),gname());});
+  m.q('[data-n]').onclick=()=>{snd('tap');m.close();townMenu();};
+  setMsg(today?'きょうは もう 討伐に 行った。また あした。':'コアラ討伐');setCmds([{label:'🐨 討伐の 一覧',fn:raidMenu3,cls:'wide hi'},{label:'← もどる',fn:townMenu,cls:'wide sub'}]);
 }
 function raidReward3(R,first){const f=R.f,u=(R.id==='r6'||R.id==='r7')?URA_GOLD:1;return {exp:Math.round(curve('exp',f)*(first?14:5)),gold:Math.round(curve('gold',f)*(first?8:3)*u)};} // 裏の 討伐は ウォンも 裏と 同じ 倍率
 async function raidDetail3(R,gn){
@@ -4736,8 +4769,14 @@ async function raidDetail3(R,gn){
   if(!G.raidNews3[R.id]){G.raidNews3[R.id]=1;save();{const N=RAID3_NEWS[R.id];for(const l of [].concat(typeof N==='function'?N():N))await talk(gn+'「'+l+'」');}}
   if(G.raidDay===G.day){await talk('きょうは もう 討伐に 行った。また あした。');raidMenu3();return;}
   const first=!G.raids[R.id],rw=raidReward3(R,first),gift=first&&RAID3[R.id].gift;
-  const c=await ask('【'+R.name+'】\n'+(RAID3_HINT[R.id]||R.hint),[{label:'⚔ 討伐に 行く',sub:'ほうび：けいけんち '+rw.exp+'、'+rw.gold+'ウォン'+(gift?'、'+EQUIP[gift].n:'')+(first&&(R.id==='r6'||R.id==='r7')?'、称号':''),cls:'wide hi'},{label:'← もどる',cls:'wide'}]);
-  if(c!==0){raidMenu3();return;}
+  // 出かける 前の 確認も、一覧と 同じ シートで（文の 枠と ボタンだと 背の 低い スマホで「もどる」が かくれた）
+  const go=await new Promise(res=>{const rew=['けいけんち '+rw.exp,rw.gold+'ウォン'].concat(gift?[EQUIP[gift].n]:[]).concat(first&&(R.id==='r6'||R.id==='r7')?['称号']:[]);
+    const m=globalThis.modal('<h2>🐨 '+R.name+'</h2><canvas class="rdbig" width="200" height="80" data-r="'+R.id+'"></canvas><p class="rdh">'+(RAID3_HINT[R.id]||R.hint).replace(/\n/g,'<br>')+'</p>'+
+      '<p class="rdrw"><b>ほうび</b>'+rew.join('・')+'</p><div class="row"><button data-n>もどる</button><button class="go" data-ok>⚔ 討伐に 行く</button></div>');
+    m.bg.querySelector('.modal')&&m.bg.querySelector('.modal').classList.add('raidm');
+    const c=m.bg.querySelector('[data-r]');if(c)raidPic(c,R);
+    m.q('[data-n]').onclick=()=>{snd('tap');m.close();res(false);};m.q('[data-ok]').onclick=()=>{snd('tap');m.close();res(true);};});
+  if(!go){raidMenu3();return;}
   G.party.forEach(m=>{const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;});
   G.raidDay=G.day;save();showPad(false);$('overlay').innerHTML='';
   startBattle(raidEnemies(R),{raid:{id:R.id,name:R.name},ts:3,tut:true,snap0:G.party.map(m=>({hp:m.hp,mp:m.mp,poison:m.poison})),after:async r=>{
