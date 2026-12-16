@@ -415,7 +415,7 @@ function doAction(i,k){
       if(first)setTimeout(()=>getCard({crops:[cr],title:'種を とった',name:CROPS[cr].name,sub:'自分で 育てて、自分で とった 種'}),300);break;}
     case 'bug':p.aphid=false;msg='アブラムシを 手で とった。';fx.bits(i,'#c8f080');sfx('pick');break;
     case 'covwait':msg=stageText(p);break;
-    case 'solar':if(!(G.mat>0)){msg='透明な ビニールが ない（ざいりょう 1 いる）。';break;}G.mat--;p.cover={k:'solar',d0:G.day};p.weeds=0;msg='水を まいて、透明な ビニールで ぴったり おおった。夏の 日ざしで 土の 中を 熱くする。';fx.bits(i,'#c8e8ff');sfx('dig');break;
+    case 'solar':if(!(G.mat>0)){msg='透明な ビニールが ない（ざいりょう 1 いる。村の 店でも 買える）。';break;}G.mat--;p.cover={k:'solar',d0:G.day};p.weeds=0;msg='水を まいて、透明な ビニールで ぴったり おおった。夏の 日ざしで 土の 中を 熱くする。';fx.bits(i,'#c8e8ff');sfx('dig');break;
     case 'mari':p.cover={k:'mari',d0:G.day};msg='マリーゴールドの 種を まいた。育てて、花ごと 土に すきこむ。';fx.bits(i,'#f0a020');sfx('plant');break;
     case 'negi':p.negi=1;p.rr*=.4;msg='株元に ネギを いっしょに 植えた。ネギの 根の まわりの 小さな 生き物が、つる割病を おさえる。';fx.bits(i,'#6ac04a');sfx('plant');break;
     case 'fert':G.compost--;p.fert++;msg='たい肥を まぜて 土づくり。次の 作物が よく 育ちそう。';fx.bits(i,'#3a2a1a');sfx('dig');break;
@@ -1207,7 +1207,7 @@ function facMenu(i){
   let h='<h2>🛠 '+(i+1)+'番の 畑の 設備</h2><p style="font-size:13px;margin-top:-4px">💰 '+G.gold+' ウォン　きょう '+G.temp+'℃ → この畑 '+effTemp(p)+'℃</p>';
   for(const k in FAC){const F=FAC[k];const has=!!f[k];const bad=(k==='net'&&p.crop&&F.tall.includes(p.crop))||(k==='tube'&&!G.well)||((F.mat||0)>(G.mat||0));
     h+='<div class="fc'+(has?' on':'')+'"><div class="fct">'+F.i+' <b>'+F.n+'</b>'+(has?' <em class="tag">ついている</em>':' <small>'+F.cost+'ウォン</small>')+'</div><small>'+F.d+'</small>'+
-      (F.mat?'<small>ざいりょう（ビニール）'+F.mat+'こ いる・もっている '+(G.mat||0)+'こ</small>':'')+
+      (F.mat?'<small>ざいりょう（ビニール）'+F.mat+'こ いる・もっている '+(G.mat||0)+'こ'+((G.mat||0)<F.mat?'（村の 店でも 買える）':'')+'</small>':'')+
       (!has&&k==='net'&&p.crop&&F.tall.includes(p.crop)?'<small class="png">いまの 作物（'+CROPS[p.crop].name+'）は 背が 高くて 使えない</small>':'')+
       (!has&&k==='tube'&&!G.well?'<small class="png">遺跡「ふるい 井戸」の ボスを 止めて、水路を つなぐと 使える</small>':'')+
       '<div class="lb">'+(has?'<button data-rm="'+k+'">はずす</button>'+(k==='house'?'<button data-vent>'+(f.open?'窓を しめる':'窓を あける')+'</button>':''):'<button data-buy="'+k+'"'+(G.gold<F.cost||bad?' disabled':'')+'>取りつける（'+F.cost+'）</button>')+'</div></div>';}
