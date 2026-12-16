@@ -673,9 +673,22 @@ body[data-scene=ruin] #app #cmd button{grid-column:auto!important}
 /* とても 背の 低い スマホ（360×640 など）の 遺跡と 戦い：絵は 4:3 の まま 少し 小さく（高さだけ 変えると つぶれる） */
 @media (max-height:660px) and (orientation:portrait){body[data-scene=ruin] #app #screen,body[data-scene=battle] #app #screen{width:min(100%,calc((100dvh - 400px) * 4 / 3));height:auto;aspect-ratio:4/3}}
 
+/* スマホの 横向き（高さが 低い 横長）：縦に もどす 案内を 画面いっぱいに */
+#rotq{display:none}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  #rotq{display:flex;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#fbf3e2;color:#4a3420;text-align:center;padding:20px}
+  #rotq b{font-size:20px}#rotq small{font-size:13px;color:#7a6040}
+  #rotq .rph{width:46px;height:78px;border:5px solid #4a3420;border-radius:10px;position:relative;animation:rotq 2.4s ease-in-out infinite}
+  #rotq .rph i{position:absolute;left:50%;bottom:4px;width:10px;height:4px;margin-left:-5px;border-radius:2px;background:#4a3420}
+}
+@keyframes rotq{0%,30%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){#rotq .rph{animation:none}}
+
 </style>
 </head>
 <body>
+<!-- スマホを 横に した とき：この ゲームは 縦の 1画面で 作って いるので、縦に もどして もらう（横では ボタンが 画面の 外に 出る） -->
+<div id="rotq" aria-live="polite"><div class="rph"><i></i></div><b>スマホを 縦に して あそんでね</b><small>横向きでは ボタンが 画面に 入りきらない</small></div>
 <div id="farm">
   <div id="stage">
     <canvas id="fcv" width="224" height="232"></canvas>
