@@ -46,6 +46,8 @@ const CROPS={
 // 1区画（約1㎡の 畝）に 植える 株数の めやす
 const PLANTS={radish:40,potato:3,tomato:2,eggplant:2,melon:1,cucumber:2,shishito:2,edamame:8,satsuma:3,pumpkin:1,corn:6,strawberry:6,pea:8,peanut:4};
 // 収穫の ときに、1株ぶんの 計算を 区画ぶんに ふやす 倍率
+// なり疲れ：[この 年れいから つかれはじめる, 1日ごとに できばえが 下がる 量]（めやす）
+const FAT={tomato:[18,2],eggplant:[18,2],shishito:[18,1.5],cucumber:[14,2.5],strawberry:[22,2],pea:[16,2]};
 const PICK_MUL={tomato:2,eggplant:2,cucumber:2,shishito:4,strawberry:6,pea:4};
 const UNIT={eggplant:'本',melon:'玉',pumpkin:'玉',cucumber:'本',shishito:'本',corn:'本',edamame:'たば',pea:'さや',peanut:'さや'};
 const unitOf=k=>UNIT[k]||'こ';
@@ -415,11 +417,14 @@ function doAction(i,k){
     case 'runner':msg='ランナーを '+p.runners+'本 切った。栄養が 実に まわる。';p.runners=0;fx.bits(i,'#b85a4a');sfx('pick');break;
     case 'poll':p.poll=p.age;p.flower=false;msg='雄花の 花粉を 雌花に つけた。きょうを おぼえておこう。';fx.sparkle(i);sfx('poll');break;
     case 'pick':{
-      const n=p.r*(PICK_MUL[p.crop]||1),q=clamp(p.q-p.stale*10,0,100),rk=rank(q);
+      // その回の できばえ＝株の できばえ − とりおくれ − 株の つかれ（なり疲れ：とれる 時期の 後半ほど 実が 小さく 味も おちる）− その 実が 育つ あいだの ようす ± ゆらぎ
+      const F=FAT[p.crop],tired=F?Math.max(0,p.age-F[0])*F[1]:0,batch=p.bd?p.bp/p.bd:0;
+      const n=p.r*(PICK_MUL[p.crop]||1),q=clamp(p.q-p.stale*10-tired-batch+(rnd()*12-6),0,100),rk=rank(q);p.bp=0;p.bd=0;
       addBasket(p.crop,n,rk);
       let note=p.stale?'すこし とりおくれ。':'';
       if(p.crop==='shishito'){const sp=p.stress>0?Math.min(n,1+Math.floor(p.stress/2)):(rnd()<.15?1:0);p.stress=0;if(sp)note='辛い シシトウが '+sp+'本 まじっていた！';}
       if(p.crop==='cucumber'&&p.stale)note='大きく なりすぎた キュウリが まじっていた。';
+      if(!note&&tired>=10)note='株が つかれてきて、実が 小さく なってきた。';else if(!note&&batch>=5)note='水や 気温の せいで、実の できが いまひとつ。';
       msg=c.name+'を '+n+unitOf(p.crop)+' 収穫！（できばえ '+rk+'）'+(note?' '+note:'');
       fx.harvest(i,n,p.crop);queueHarvest({crop:p.crop,n,rank:rk,note,skills:recordHarvest(p.crop,n,rk)});p.r=0;p.stale=0;p.cracked=0;sfx('pick');break;}
     case 'dig':{
@@ -506,6 +511,11 @@ function endDay(){
         else ev.push(lbl+'：寒くて 育ちが 止まっている（'+T+'℃）'+(p.cold>=3?'。このままだと かれる':''));}
       else p.cold=0;}
     if(T>TEMP[p.crop][2]+4){p.q-=3;ev.push(lbl+'：暑すぎて 弱っている（'+T+'℃）');}
+    // くり返し とれる 作物：つぎに とる 実の できばえは、その 実が 育った あいだの ようす（水の 多すぎ・少なすぎ、暑さ・寒さ）で きまる。
+    // 前は 株の できばえ（p.q）だけで きまり、最初に S なら ずっと S だった（2026-12-16 持ち主の 指摘）
+    if(FAT[p.crop]){const [,lo,hi]=TEMP[p.crop];let pen=0;if(p.m<30)pen+=6;else if(p.m<45)pen+=2;if(p.m>92)pen+=4;if(T<lo)pen+=Math.min(8,(lo-T)*1.5);if(T>hi)pen+=Math.min(8,(T-hi)*1.5);
+      if(p.crop==='tomato'||p.crop==='strawberry'){if(G.wx==='rain')pen+=6;else if(G.wx==='cloud')pen+=2;} // 日ざしが 少ないと あまみが のらない
+      p.bp=(p.bp||0)+pen;p.bd=(p.bd||0)+1;}
     if(p.frost&&p.crop==='satsuma')p.q-=10;
     p.gp=(p.gp||0)+rate;let a=p.age;
     while(p.gp>=1){p.gp-=1;p.age++;a=p.age;
