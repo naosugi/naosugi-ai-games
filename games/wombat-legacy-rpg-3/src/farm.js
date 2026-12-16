@@ -47,7 +47,7 @@ const CROPS={
 const PLANTS={radish:40,potato:3,tomato:2,eggplant:2,melon:1,cucumber:2,shishito:2,edamame:8,satsuma:3,pumpkin:1,corn:6,strawberry:6,pea:8,peanut:4};
 // 収穫の ときに、1株ぶんの 計算を 区画ぶんに ふやす 倍率
 // なり疲れ：[この 年れいから つかれはじめる, 1日ごとに できばえが 下がる 量]（めやす）
-const FAT={tomato:[18,2],eggplant:[18,2],shishito:[18,1.5],cucumber:[14,2.5],strawberry:[22,2],pea:[16,2]};
+const FAT={tomato:[18,2],eggplant:[18,2],shishito:[18,1.5],cucumber:[10,2.5],strawberry:[22,2],pea:[16,2]};
 const PICK_MUL={tomato:2,eggplant:2,cucumber:2,shishito:4,strawberry:6,pea:4};
 const UNIT={eggplant:'本',melon:'玉',pumpkin:'玉',cucumber:'本',shishito:'本',corn:'本',edamame:'たば',pea:'さや',peanut:'さや'};
 const unitOf=k=>UNIT[k]||'こ';
@@ -65,7 +65,8 @@ const expOf=k=>k==='bento'?BENTO.kcal:Math.max(1,Math.round(KCAL100[k]*GRAM[k]/1
 const foodName=c=>c==='bento'?'草弁当':CROPS[c].name;
 const priceOf=(k,r)=>Math.max(1,Math.round(PRICE[k]*(RANK_MUL[r]||1)));
 // 上手に 育てた ときの 1区画あたりの 収穫と 期間（試作の 計算で 出した めやす）
-const YIELD={radish:[40,5],potato:[24,14],tomato:[84,30],eggplant:[24,30],melon:[2,12],cucumber:[68,24],shishito:[84,30],edamame:[4,10],satsuma:[10,17],pumpkin:[2,13],corn:[6,13],strawberry:[60,43],pea:[100,30],peanut:[160,20]};
+// 1区画で とれる 数と、畑を つかう 日数の めやす。くり返し とる 作物は、よい 時期に 植えて 毎日 世話した ときの 試算（2026-12-16）
+const YIELD={radish:[40,5],potato:[24,14],tomato:[56,28],eggplant:[22,24],melon:[2,12],cucumber:[32,15],shishito:[48,24],edamame:[4,10],satsuma:[10,17],pumpkin:[2,13],corn:[6,13],strawberry:[36,35],pea:[32,30],peanut:[160,20]};
 // ---- 保存・需要・食べあき ----
 // ---- 気温 ----
 // 1年の 平均気温の カーブ（春の はじめ 約7℃ → 夏の なかば 約26℃ → 冬の なかば 約4℃）。日本の 平地くらいの めやす
@@ -79,19 +80,20 @@ const TEMP={radish:[4,13,22],potato:[3,12,21],tomato:[10,20,28],eggplant:[12,22,
 const TENDER=['tomato','eggplant','shishito','cucumber','melon','pumpkin','edamame','corn'];
 function growRate(k,T,d){const [mn,lo,hi]=TEMP[k];if(k==='strawberry'&&seasonOf(d??G.day)===3)return 0;if(T<=mn)return 0;if(T<lo)return (T-mn)/(lo-mn);if(T<=hi)return 1;return Math.max(.3,1-(T-hi)/8);}
 // 植えどき（1年の 中の 日：0＝春1日目）。日本の 家庭菜園の 栽培暦を ゲームの 暦に おきかえた めやす
-const PLANT_WIN={radish:[[2,11],[27,36]],potato:[[0,5],[22,26]],tomato:[[6,12]],eggplant:[[7,13]],shishito:[[7,13]],cucumber:[[6,18]],melon:[[7,12]],pumpkin:[[5,12]],edamame:[[5,16]],satsuma:[[8,15]],corn:[[4,12]],strawberry:[[27,33]],pea:[[31,36]],peanut:[[9,13]]};
-const HARV={radish:4,potato:13,tomato:7,eggplant:8,shishito:7,cucumber:5,melon:11,pumpkin:12,edamame:9,satsuma:16,corn:12,pea:12,peanut:19};
-const END_AGE={tomato:28,eggplant:28,shishito:28,cucumber:22,pea:24};
+const PLANT_WIN={radish:[[2,11],[27,36]],potato:[[0,4],[25,28]],tomato:[[6,12]],eggplant:[[7,13]],shishito:[[7,13]],cucumber:[[6,18]],melon:[[7,12]],pumpkin:[[5,12]],edamame:[[5,16]],satsuma:[[8,15]],corn:[[4,12]],strawberry:[[30,36]],pea:[[31,36]],peanut:[[9,13]]};
+const HARV={radish:4,potato:13,tomato:7,eggplant:6,shishito:7,cucumber:5,melon:11,pumpkin:12,edamame:9,satsuma:16,corn:12,pea:12,peanut:19};
+const END_AGE={tomato:28,eggplant:28,shishito:28,cucumber:14,pea:24};
 const inWin=(k,d)=>{const t=((d-1)%YEAR+YEAR)%YEAR;return PLANT_WIN[k].some(([a,b])=>t>=a&&t<=b);};
 // 植えた 日から、平均気温で 育ちを 予想する
 function predict(k,start,p){
-  let age=0;
+  let age=0,cc=0;
   for(let d=start;d<start+90;d++){
     const T0=meanTemp(d);let T=T0;if(p){const f=facOf(p);T=T0+(f.house?(T0+6>30?1:6):0)+(f.mulch&&T0<18?2:0);}
+    if(k==='potato'&&d>start&&T0>25&&age<HARV[k]&&!(p&&facOf(p).house))return {heat:d,age};
     if(d>start&&T0<7&&!(p&&facOf(p).house)&&(TENDER.includes(k)||k==='satsuma'||k==='peanut'))return {frost:d,age};
-    if(d>start&&T<TEMP[k][0]-2&&TENDER.includes(k))return {frost:d,age};
-    if(k==='strawberry'){if(seasonOf(d)===0&&dayInOf(d)>=4&&age>=9)return {first:d};}
-    else if(age>=HARV[k]){let last=d;if(END_AGE[k]){let a2=age;for(let e=d;e<d+60;e++){const T2=meanTemp(e);if(T2<TEMP[k][0]+3)break;a2+=growRate(k,T2,e);last=e;if(a2>=END_AGE[k])break;}}return {first:d,last};}
+    if(TENDER.includes(k)||k==='satsuma'||k==='peanut'){cc=T<TEMP[k][0]?cc+1:0;if(d>start&&cc>=5&&age<HARV[k])return {frost:d,age};}
+    if(k==='strawberry'){if(seasonOf(d)===0&&dayInOf(d)>=8&&age>=9)return {first:d};}
+    else if(age>=HARV[k]){let last=d;if(END_AGE[k]){let a2=age;for(let e=d;e<d+60;e++){const T2=meanTemp(e);if(T2<TEMP[k][0]+3)break;if(k==='pea'&&a2>=12&&T2>24)break;a2+=growRate(k,T2,e);last=e;if(a2>=END_AGE[k])break;}}return {first:d,last};}
     age+=growRate(k,T,d);
   }
   return {never:1};
@@ -101,7 +103,8 @@ function calUnknown(){return '<p class="png">📅 植えどき：？（暦が �
 function predictText(k,start,p){
   const P=predict(k,start,p);
   if(P.first){const n=P.first-start;return {ok:true,t:'いま 植えると：'+(k==='strawberry'?'来年の ':'')+'約'+n+'日後（'+SEASONS[seasonOf(P.first)]+'）から とれる'+(P.last&&P.last>P.first?'。'+SEASONS[seasonOf(P.last)]+'ごろまで':'')};}
-  if(P.frost)return {ok:false,t:'いま 植えると：育ちきる 前に 霜が きそう（'+SEASONS[seasonOf(P.frost)]+'）'};
+  if(P.frost)return {ok:false,t:'いま 植えると：育ちきる 前に 霜や 寒さが きそう（'+SEASONS[seasonOf(P.frost)]+'）'};
+  if(P.heat)return {ok:false,t:'いま 植えると：芋が 太る 前に 暑さで 葉が かれそう（'+SEASONS[seasonOf(P.heat)]+'）'};
   return {ok:false,t:'いま 植えると：寒すぎて ほとんど 育たない'};
 }
 // 栽培暦の 帯（52日ぶん）：植えどき・とれる時期・きょう
@@ -208,9 +211,9 @@ function plant(p,key,silent,graft){
   if(graft&&canGraft(key)){rr*=.15;}else graft=false;
   const mk=p.mk;resetPlot(p);if(mk)p.mk=1;
   p.crop=key;p.fert=0;p.last=last;p.weeds=weeds;p.m=m;p.rr=rr;p.dz=null;p.fac=fac;p.cures=cures;if(graft)p.graft=1;
-  hist.push({c:key,f:CROPS[key].fam,d:G?G.day:1});p.hist=hist.slice(-8);
+  hist.push({c:key,f:CROPS[key].fam,d:G?G.day:1});p.hist=hist.filter(h=>!G||G.day-h.d<6*YEAR); // 件数でなく 日付で のこす（前は 8件で 古い 連作の 記録が 消えた）
   p.q=clamp(80+fert*6,0,100); // たい肥 1つで +6（前は +8。たい肥2で 植えた とたん 96 に なり、何も しなくても S だった）
-  if(key==='satsuma'){p.tsuru=fert>0;p.q=p.tsuru?70:84;}
+  if(key==='satsuma'){p.tsuru=fert>=2;p.q=p.tsuru?70:84;}
 }
 
 // ---------- できばえ ----------
@@ -234,10 +237,10 @@ function stageText(p){
   switch(p.crop){
     case 'radish':return a<1?'たねを まいた。':a<2?'芽が 出た。':a<3?'葉っぱが ふえてきた。':a<4?'根もとが 赤く ふくらんできた。':a<7?'とりどき！':'とりおくれ。中に「す」が はいってきた。';
     case 'potato':
-      if(p.frost)return 'しもで 葉が かれた。芋は 土の 中。'+(p.grown?'まだ 小さいが ':'')+'掘ろう。';
+      if(p.frost)return (p.hot?'暑さで':'しもで')+' 葉が かれた。芋は 土の 中。'+(p.grown?'まだ 小さいが ':'')+'掘ろう。';
       if(a<2)return 'たねいもを うえた。';
       if(a<=4&&!p.thinned)return '芽が 何本も 出てきた。';
-      if(a<5)return '芽を 2本に したので、よく のびている。';
+      if(a<5)return '芽を 2〜3本に したので、よく のびている。';
       if(!p.earthed&&a<13)return p.green?'芋が 顔を だして、緑に なってしまった。':'株が 大きく なってきた。根もとの 芋が 心配。';
       if(a<8)return '土寄せ ずみ。ぐんぐん のびている。';
       if(a<12)return '花が さいた。土の中で 芋が 太っている。';
@@ -281,7 +284,7 @@ function stageText(p){
       return p.r>0?'サヤが '+p.r*PICK_MUL.pea+'さや。'+(p.stale>=3?' 豆が かたく なってきた。':''):'次の サヤが 育っている。';
     case 'edamame':
       if(a<1)return 'たねを まいた。';if(a<2)return '芽が 出た。';if(a<6)return '葉っぱが ふえてきた。';if(a<8)return '小さな 花が さいた。';
-      if(a<9)return 'サヤが できてきた。';if(a<12)return 'サヤが ぷっくり ふくらんだ。とりどき！';return '豆が かたく なってきた。';
+      if(a<9)return 'サヤが できてきた。';if(a<10)return 'サヤが ぷっくり ふくらんだ。とりどき！';return '豆が かたく なってきた。早く とろう';
     case 'satsuma':
       if(p.frost)return 'しもで つるが かれた。芋が 寒さで いたむ 前に 掘ろう。';
       if(a<2)return 'つる（なえ）を 植えた。根づくのを まっている。';
@@ -297,18 +300,24 @@ function stageText(p){
     case 'strawberry':
       if(season()===3)return '冬は ねむっている。';
       if(a<6)return 'なえを 植えた。'+(p.runners?' ランナーが のびている。':'');
-      if(season()!==0&&!p.r)return season()===2?'葉を ふやして、冬を こす じゅんびを している。':'実の 時期は おわった。'+(p.runners?' ランナーが のびている。':'');
-      if(a<9||dayIn()<4&&!p.r)return '白い 花が さいた。'+(p.runners?' ランナーが のびている。':'');
+      if(season()!==0&&!(season()===1&&dayIn()<=2)&&!p.r)return season()===2?'葉を ふやして、冬を こす じゅんびを している。':'実の 時期は おわった。'+(p.runners?' ランナーが のびている。':'');
+      if(a<9||season()===0&&dayIn()<8&&!p.r)return '白い 花が さいた。'+(p.runners?' ランナーが のびている。':'');
       return (p.r>0?'イチゴが '+p.r*PICK_MUL.strawberry+'こ。':'次の 実が 色づくのを まっている。')+(p.runners?' ランナーが '+p.runners+'本。':'');
   }
   return '';
 }
 const i_of=p=>G.plots.indexOf(p);
+// 今夜 かわいて あすの 朝 何に なるか（夜の かわき方と 同じ 式）。夏は 40〜70 でも ひと晩で からからに なるので、こちらで 知らせる（2026-12-16 レビュー）
+function batchWhy(p,q,bt){if(bt<3||rank(clamp(q,0,100))===rank(clamp(q+bt,0,100)))return '';
+  if(p.hit&&p.hit>=bt)return '';const w=p.bd?(p.bw||0)/p.bd:0;
+  return w*2>=bt?'土が かわいたり、水が 多すぎたり、草に 養分を とられたりして、できが 下がった。':'暑さや 寒さ、日ざしの 少なさで、できが 下がった。';}
+function mTomorrow(p){if(G.wx==='rain')return p.m;const e=WX[G.wx].ev*(.6+Math.max(0,G.temp)/40),c=p.crop?CROPS[p.crop]:null,f=facOf(p);
+  return p.m-e*(c?c.water*(p.age<2?.7:1):.8)*(f.mulch?.6:1)*(f.house&&!f.open?1.15:1);}
 function chips(p){
   const c=[];const f=facOf(p);
   for(const k in FAC)if(f[k])c.push([FAC[k].i+FAC[k].n+(k==='house'?(f.open?'（窓 あけ）':'（窓 しめ）')+' '+effTemp(p)+'℃':''),'good']);
   if(p.crop&&!p.dead||!p.crop){
-    const m=p.m;c.push(m<20?['土 からから','bad']:m<35?['土 かわきぎみ','']:m>90?['土 びしょびしょ','bad']:['土 ほどよい','good']);
+    const m=p.m,dry=p.crop&&!p.dead&&G.wx!=='rain'&&mTomorrow(p)<25;c.push(m<20?['土 からから','bad']:m<35?['土 かわきぎみ','']:m>90?['土 びしょびしょ','bad']:dry?['土 今夜 かわきそう','']:['土 ほどよい','good']);
   }
   if(p.crop&&!p.dead){
     const hp=p.hp/p.maxHp;c.push(hp>.75?['元気','good']:hp>.4?['すこし よわっている','']:['ぐったり','bad']);
@@ -316,7 +325,7 @@ function chips(p){
     else if(p.rr>0)c.push(['連作 注意（'+riskWord(p.rr)+'）','bad','rot']);
     if(p.tsuru)c.push(['つるぼけ','bad','tsuruboke']);
     {const T=effTemp(p),r=growRate(p.crop,T);if(r<.99)c.push([(T<TEMP[p.crop][1]?'寒くて':'暑くて')+' 育ち '+(r<=0?'止まる':'おそい'),r<=0?'bad':'']);}
-    if(p.crop==='corn'&&!cornMates(i_of(p)))c.push(['株が 少なめ','','wind']);
+
   }
   if(p.weeds)c.push(['草 '+'🌿'.repeat(p.weeds),p.weeds>1?'bad':'']);
   if(p.aphid)c.push(['アブラムシ','bad','bug']);
@@ -338,7 +347,7 @@ function actions(p){
   }else if(p.dead){
     A.push({k:'pull',n:'🧤 抜く'});
   }else{
-    A.push({k:'water',n:'💧 水やり',hint:p.m<35&&G.wx!=='rain'}); // 「かわきぎみ」で 知らせる（夜に からからに なって しおれる 前に。2026-12-15）
+    A.push({k:'water',n:'💧 水やり',hint:G.wx!=='rain'&&(p.m<35||mTomorrow(p)<25)}); // 今夜 からからに なりそうなら 知らせる（しおれる 前に）
     const a=p.age;
     switch(p.crop){
       case 'radish':if(a>=4)A.push({k:'dig',n:'🧺 収穫',hint:true});break; // とりどきを 目立たせる（とりおくれると す が はいる）
@@ -357,8 +366,8 @@ function actions(p){
       case 'cucumber':
         if(KN('stake')&&!p.staked)A.push({k:'stake',n:'🪵 支柱',hint:a>=2});
         if(p.r>0)A.push({k:'pick',n:'🧺 収穫',hint:true});break;
-      case 'shishito':if(p.r>0)A.push({k:'pick',n:'🧺 収穫',hint:p.r>=3});break;
-      case 'pea':if(p.r>0)A.push({k:'pick',n:'🧺 収穫',hint:p.r>=3});break;
+      case 'shishito':if(p.r>0)A.push({k:'pick',n:'🧺 収穫',hint:true});break; // 前は 3こ たまるまで 印が 出ず、その 時には もう とりおくれ だった
+      case 'pea':if(p.r>0)A.push({k:'pick',n:'🧺 収穫',hint:true});break;
       case 'peanut':if(a>=19||p.frost)A.push({k:'dig',n:'🧺 掘る',hint:true});break;
       case 'edamame':if(a>=9)A.push({k:'dig',n:'🧺 収穫',hint:true});break;
       case 'satsuma':if(a>=16)A.push({k:'dig',n:'🧺 掘る',hint:true});break;
@@ -369,7 +378,7 @@ function actions(p){
     }
     if(p.aphid)A.push({k:'bug',n:'🐛 虫をとる',hint:true});
   }
-  if(p.weeds)A.push({k:'weed',n:'🌿 草取り'});
+  if(p.weeds)A.push({k:'weed',n:'🌿 草取り',hint:p.weeds>=2&&!!p.crop});
   if(facOf(p).house){const hot=G.temp+6>=30,cold=G.temp+1<12;A.push({k:'vent',n:facOf(p).open?'🪟 窓を しめる':'🪟 窓を あける',hint:(!facOf(p).open&&hot)||(facOf(p).open&&cold)});}
   if(KN('fac')||G.well)A.push({k:'facmenu',n:'🛠 設備',sub:true});
   if(p.crop&&!p.dead)A.push({k:'pull',n:'抜く',sub:true});
@@ -410,7 +419,7 @@ function doAction(i,k){
     case 'mari':p.cover={k:'mari',d0:G.day};msg='マリーゴールドの 種を まいた。育てて、花ごと 土に すきこむ。';fx.bits(i,'#f0a020');sfx('plant');break;
     case 'negi':p.negi=1;p.rr*=.4;msg='株元に ネギを いっしょに 植えた。ネギの 根の まわりの 小さな 生き物が、つる割病を おさえる。';fx.bits(i,'#6ac04a');sfx('plant');break;
     case 'fert':G.compost--;p.fert++;msg='たい肥を まぜて 土づくり。次の 作物が よく 育ちそう。';fx.bits(i,'#3a2a1a');sfx('dig');break;
-    case 'thin':p.thinned=true;msg='元気な 芽を 2本 のこして、ほかを 抜いた。';fx.bits(i,'#7ac04a');sfx('pick');break;
+    case 'thin':p.thinned=true;msg='元気な 芽を 2〜3本 のこして、ほかを 抜いた。';fx.bits(i,'#7ac04a');sfx('pick');break;
     case 'earth':p.earthed=true;msg='根もとに 土を 寄せた。芋に 日が あたらなくなる。';fx.bits(i,'#7a5232');sfx('dig');break;
     case 'stake':p.staked=true;msg=p.crop==='cucumber'?'支柱を たてて、ネットを はった。つるが からまって のぼっていく。':'支柱を たてて、くきを ゆわえた。';fx.bits(i,'#8a6238');sfx('dig');break;
     case 'prune':msg='わき芽を '+p.shoots+'本 かいた。実に 栄養が いく。';p.shoots=0;fx.bits(i,'#9be060');sfx('pick');break;
@@ -419,12 +428,12 @@ function doAction(i,k){
     case 'pick':{
       // その回の できばえ＝株の できばえ − とりおくれ − 株の つかれ（なり疲れ：とれる 時期の 後半ほど 実が 小さく 味も おちる）− その 実が 育つ あいだの ようす ± ゆらぎ
       const F=FAT[p.crop],tired=F?Math.max(0,p.age-F[0])*F[1]:0,batch=p.bd?p.bp/p.bd:0;
-      const n=p.r*(PICK_MUL[p.crop]||1),q=clamp(p.q-p.stale*10-tired-batch+(rnd()*12-6),0,100),rk=rank(q);p.bp=0;p.bd=0;
+      const n=p.r*(PICK_MUL[p.crop]||1),q=clamp(p.q-Math.max(0,p.stale-1)*10-tired-batch-(p.hit||0)+(rnd()*6-3),0,100),rk=rank(q),why=batchWhy(p,q,batch);p.bp=0;p.bd=0;p.bw=0;p.hit=0;
       addBasket(p.crop,n,rk);
       let note=p.stale?'すこし とりおくれ。':'';
       if(p.crop==='shishito'){const sp=p.stress>0?Math.min(n,1+Math.floor(p.stress/2)):(rnd()<.15?1:0);p.stress=0;if(sp)note='辛い シシトウが '+sp+'本 まじっていた！';}
       if(p.crop==='cucumber'&&p.stale)note='大きく なりすぎた キュウリが まじっていた。';
-      if(!note&&tired>=10)note='株が つかれてきて、実が 小さく なってきた。';else if(!note&&batch>=5)note='水や 気温の せいで、実の できが いまひとつ。';
+      if(!note&&tired>=10&&rank(q+tired)!==rk)note='株が つかれてきて、実が 小さく なってきた。';else if(!note&&why)note=why;
       msg=c.name+'を '+n+unitOf(p.crop)+' 収穫！（できばえ '+rk+'）'+(note?' '+note:'');
       fx.harvest(i,n,p.crop);queueHarvest({crop:p.crop,n,rank:rk,note,skills:recordHarvest(p.crop,n,rk)});p.r=0;p.stale=0;p.cracked=0;sfx('pick');break;}
     case 'dig':{
@@ -440,18 +449,19 @@ function doAction(i,k){
       if(p.grown)n=Math.max(1,Math.round(n*p.grown));
       if(p.crop==='corn'){n=6;}
       if(p.crop==='peanut'){n=Math.max(1,Math.round(160*(p.grown||1)*(p.dz&&p.dzk==='nema'?.5:1)));}
-      q-=(p.bd?p.bp/p.bd:0)-(rnd()*12-6);p.bp=0;p.bd=0; // 育った あいだの ようす ± ゆらぎ
+      const bt=p.bd?p.bp/p.bd:0;q-=bt+(p.hit||0)-(rnd()*6-3);const why=batchWhy(p,q,bt);p.bp=0;p.bd=0;p.bw=0;p.hit=0; // 育った あいだの ようす ± ゆらぎ（±3）
       const rk=rank(clamp(q,0,100));let gn=0;
       if(p.crop==='potato'&&p.green){gn=6;n-=6;}
       addBasket(p.crop,n,rk);if(gn)addBasket('green',gn,'-');
       msg=(msg?msg+' ':'')+c.name+'を '+n+unitOf(p.crop)+' 収穫！（できばえ '+rk+'）'+(gn?' 緑の 芋が '+gn+'こ。これは 食べられない。':'');
       const wasEda=p.crop==='edamame';
-      fx.harvest(i,n+gn,p.crop);queueHarvest({crop:p.crop,n,rank:rk,green:gn,skills:recordHarvest(p.crop,n,rk),note:p.crop==='melon'&&p.age-p.poll===5?'…ちょっと はやかった。中が 白っぽい。':p.cracked?'とりおくれて 割れていた。':p.dz?'根や 芋に こぶが あった（'+p.dz+'）。':p.tsuru?'葉ばかり しげって、芋は 小さかった（つるぼけ）。':p.crop==='pumpkin'?'保存が きくので、あわてて 食べなくて いい。':''});sfx('pick');
+      fx.harvest(i,n+gn,p.crop);queueHarvest({crop:p.crop,n,rank:rk,green:gn,skills:recordHarvest(p.crop,n,rk),note:p.crop==='melon'&&p.age-p.poll===5?'…ちょっと はやかった。中が 白っぽい。':p.cracked?'とりおくれて 割れていた。':p.dz?'根や 芋に こぶが あった（'+p.dz+'）。':p.tsuru?'葉ばかり しげって、芋は 小さかった（つるぼけ）。':why?why:p.crop==='pumpkin'?'保存が きくので、あわてて 食べなくて いい。':''});sfx('pick');
       G.seen[p.crop]=1;finishPlot(p);
       if(wasEda){p.fert=Math.min(2,p.fert+1);msg+=' 根を のこした 土が 少し 肥えた。';}break;}
     case 'vent':{const f=facOf(p);f.open=!f.open;msg=f.open?'ハウスの 窓（すそ）を あけた。風が とおって すずしい。':'ハウスの 窓を しめた。中が あたたまる。';fx.bits(i,'#d8ecff');sfx('tap');break;}
     case 'pull':{
       if(p.dz){msg='病気の 株は たい肥に しない。畑の 外へ 持ちだした。';}
+      else if(!p.dead&&p.age<1){if(p.hist&&p.hist.length&&p.hist[p.hist.length-1].d===G.day)p.hist.pop();msg='植えた ばかりの 株を 抜いた。';} // 植えて すぐ 抜くのは なかった ことに（たい肥が ふえる・連作の 記録が 消える 抜け道を ふさぐ）
       else{G.compost++;msg=p.dead?'抜いて たい肥に した。失ったのは 時間だけ。':'抜いて たい肥に した。';}
       fx.bits(i,'#7a5a3a');sfx('dig');finishPlot(p);break;}
   }
@@ -493,8 +503,8 @@ function endDay(){
     if(p.mk)p.q=Math.min(100,p.q+MIMAWARI*(.4+rnd()*1.3)); // まかせ畑：村の みんなの 世話。日に よって ゆれる（平均で 主人公の 1割増し。手おくれや 天気で 下がる ぶんと あわせて、ふだんは A、ときどき S や B）
     else if(G.hero.cond!=='hurt'&&!G.hero.out)p.q=Math.min(100,p.q+MIMAWARI*(G.hero.eq&&G.hero.eq.x==='x7'?1.5:1)); // むぎわらぼうし
     if(p.m<20){p.stress=(p.stress||0)+1;hurt+=p.crop==='satsuma'?4:12;p.q-=p.crop==='satsuma'?1:4;if(p.m<8)hurt+=6;ev.push(lbl+'が しおれている（土が からから）');}
-    if(p.m>90){p.wet++;if(p.wet>=2){hurt+=p.crop==='potato'?15:8;p.q-=3;ev.push(lbl+'の 根が 水で いたんできた');}}else p.wet=0;
-    if(p.weeds>=2){hurt+=3;}
+    if(p.m>90){p.wet++;if(p.wet>=3){hurt+=p.crop==='potato'?15:8;p.q-=3;ev.push(lbl+'の 根が 水で いたんできた');}}else p.wet=0;
+    if(p.weeds>=2){hurt+=3;if(p.crop&&!p.dead){p.bp=(p.bp||0)+3;p.bw=(p.bw||0)+3;}}
     if(p.aphid){hurt+=6;p.q-=2;}
     // 連作障害：土から うつる 病気・センチュウ
     if(p.rr>0&&!p.dz&&p.age>=3&&p.age<=12&&rnd()<p.rr/5){const D=dzOf(p.crop);if(D){p.dz=D.n;p.dzk=D.kind;if(p.hist&&p.hist.length)p.hist[p.hist.length-1].dz=D.n;
@@ -508,16 +518,22 @@ function endDay(){
     // 夏の 野菜は 寒さが つづくと かれる（トマトなどは 原産地では 何年も 生きるが、日本の 畑では 冬を こせない 一年草として 育てる）。
     // 前は 育ちが 止まる だけで、年れいも 進まず、いつまでも かれなかった（2026-12-16 持ち主「ミニトマトが ずっと 枯れない」）
     if(TENDER.includes(p.crop)||p.crop==='satsuma'||p.crop==='peanut'){if(T<TEMP[p.crop][0]){p.cold=(p.cold||0)+1;hurt+=4+p.cold*3;
-        if(p.cold>=5){p.dead=true;p.frz=1;ev.push(lbl+'：寒さが つづいて かれた。夏の 野菜は 冬を こせない');return;}
+        // サツマイモ・ラッカセイは 芋や サヤが 土の 中に ある。寒さで 葉が かれても、すぐ 掘れば とれる（霜と 同じ あつかい）
+        if((p.crop==='satsuma'||p.crop==='peanut')&&p.cold>=5&&!p.frost){const H=HARV[p.crop],lo=p.crop==='satsuma'?8:10;
+          if(p.age<lo){p.dead=true;p.cd=1;ev.push(lbl+'：寒さで かれた。'+(p.crop==='satsuma'?'芋':'サヤ')+'が できる 前だった');return;}
+          if(p.age<H){p.grown=p.age/H;p.q-=(H-p.age)*2;}p.age=Math.max(p.age,H);p.frost=1;p.cold=0;ev.push(lbl+'：寒さで 葉が かれた。'+(p.crop==='satsuma'?'芋':'サヤ')+'は 土の 中。早めに 掘ろう');return;}
+        if((p.crop==='satsuma'||p.crop==='peanut')&&p.frost){if(p.cold>=6){p.dead=true;p.cd=1;ev.push(lbl+'：掘らずに おいた '+(p.crop==='satsuma'?'芋':'サヤ')+'が 寒さで いたんで しまった');return;}}
+        else if(p.cold>=5){p.dead=true;p.cd=1;ev.push(lbl+'：寒さが つづいて かれた。夏の 野菜は 冬を こせない');return;}
         else ev.push(lbl+'：寒くて 育ちが 止まっている（'+T+'℃）'+(p.cold>=3?'。このままだと かれる':''));}
       else p.cold=0;}
     if(T>TEMP[p.crop][2]+4){p.q-=3;ev.push(lbl+'：暑すぎて 弱っている（'+T+'℃）');}
     // くり返し とれる 作物：つぎに とる 実の できばえは、その 実が 育った あいだの ようす（水の 多すぎ・少なすぎ、暑さ・寒さ）で きまる。
     // 前は 株の できばえ（p.q）だけで きまり、最初に S なら ずっと S だった（2026-12-16 持ち主の 指摘）
     // 1回 とる 作物も 同じ：育った あいだ ぜんぶの ようすの 平均が、とる ときの できばえに ひびく（たい肥2で 植えると 最初から S の まま だった）
-    {const [mn,lo0,hi]=TEMP[p.crop],lo=(mn+lo0)/2;let pen=0;if(p.m<30)pen+=6;else if(p.m<45)pen+=2;if(p.m>92)pen+=4;if(T<lo)pen+=Math.min(8,(lo-T)*1.5); // 寒さは 育つ 下限と 適温の 間より 下でif(T>hi)pen+=Math.min(8,(T-hi)*1.5);
+    {const [mn,lo0,hi]=TEMP[p.crop],lo=(mn+lo0)/2;let pen=0;if(p.m<30)pen+=6;else if(p.m<45)pen+=2;if(p.m>92)pen+=4;const pw=pen;if(T<lo)pen+=Math.min(8,(lo-T)*1.5); // 寒さは 育つ 下限と 適温の 間より 下で
+      if(T>hi)pen+=Math.min(8,(T-hi)*1.5);
       if(p.crop==='tomato'||p.crop==='strawberry'){if(G.wx==='rain')pen+=6;else if(G.wx==='cloud')pen+=2;} // 日ざしが 少ないと あまみが のらない
-      p.bp=(p.bp||0)+pen;p.bd=(p.bd||0)+1;}
+      if(rate>0){p.bp=(p.bp||0)+pen;p.bw=(p.bw||0)+pw;p.bd=(p.bd||0)+1;}} // 休んで いる 日（冬越し など）は 数えない
     if(p.frost&&p.crop==='satsuma')p.q-=10;
     p.gp=(p.gp||0)+rate;let a=p.age;
     while(p.gp>=1){p.gp-=1;p.age++;a=p.age;
@@ -525,8 +541,10 @@ function endDay(){
       // とりのこした ものも、いつまでも 畑に のこらない（2026-12-16：ミニトマトと 同じく「ずっと そのまま」を なくす）。
       // ラディッシュは とうが 立って 花が さき、根は 食べられなく なる。ジャガイモは 土の 中で いずれ くさる
       case 'radish':if(a>=7){p.q-=12;}if(a===4)ev.push('ラディッシュが とりどき');
-        if(a===10)ev.push('ラディッシュの とうが 立ちはじめた。早く 抜こう');if(a>=13){p.dead=true;ev.push('ラディッシュに 花が さいた。根は もう 食べられない');}break;
+        if(a===10)ev.push('ラディッシュの とうが 立ちはじめた。早く 抜こう');if(a>=13&&p.seedFrom==null){p.dead=true;ev.push('ラディッシュに 花が さいた。根は もう 食べられない');}break;
       case 'potato':
+        if(!p.frost&&a<13&&meanTemp(G.day)>25&&!facOf(p).house){if(a<6){p.dead=true;ev.push(lbl+'：暑さで ジャガイモが かれた。芋が できる 前だった');break;}
+          p.grown=a/13;p.q-=(13-a)*2;p.age=13;p.frost=1;p.hot=1;ev.push(lbl+'：暑さで ジャガイモの 葉が かれた。芋は 土の 中。早めに 掘ろう');break;}
         if(a===5&&!p.thinned){p.q-=6;ev.push('ジャガイモの 芽が 多いまま…小さい 芋が ふえそう');}
         if(a===10&&!p.earthed){p.green=true;p.q-=12;ev.push('ジャガイモが 土から 顔を だして 緑に なった');}
         if(a===13)ev.push('ジャガイモの 葉が かれてきた。掘りどき');
@@ -537,13 +555,13 @@ function endDay(){
         if(p.shoots>=2)p.q-=(p.shoots-1)*3;
         if(p.r>0)p.stale++;
         if(p.stale>=3&&p.r>0){const lost=Math.ceil(p.r/2);p.r-=lost;ev.push('とりおくれた ミニトマトが '+lost+'こ 落ちた');}
-        if(a>=7&&a<28){const add=p.hp>60?2:1;if(p.r===0)ev.push('ミニトマトが 赤く なった');p.r=Math.min(12,p.r+add);}
-        if(a>=30){p.dead=true;p.done=true;ev.push('ミニトマトが 役目を おえた');}
+        if(a>=7&&a<28){const add=p.hp>60?2:1;if(p.r===0&&!p.r1){p.r1=1;ev.push('ミニトマトが 赤く なった');}p.r=Math.min(12,p.r+add);}
+        if(a>=30&&p.seedFrom==null){p.dead=true;p.done=true;ev.push('ミニトマトが 役目を おえた');}
         break;
       case 'eggplant':
         if(p.r>0){p.stale++;if(p.stale>=2)p.q-=6;}
-        if(a>=8&&a<28){if(p.m>=35){if(p.r===0)ev.push('ナスが とれる 大きさに なった');p.r=Math.min(6,p.r+1);}else{p.q-=4;ev.push('水が たりず、ナスの 実が かたい');}}
-        if(a>=30){p.dead=true;p.done=true;ev.push('ナスが 役目を おえた');}
+        if(a>=HARV.eggplant&&a<28){if(p.m>=35){if(p.r===0&&!p.r1){p.r1=1;ev.push('ナスが とれる 大きさに なった');}p.r=Math.min(6,p.r+1);}else{p.q-=4;ev.push('水が たりず、ナスの 実が かたい');}}
+        if(a>=30&&p.seedFrom==null){p.dead=true;p.done=true;ev.push('ナスが 役目を おえた');}
         break;
       case 'melon':case 'pumpkin':{const P=GOURD[p.crop];
         if(p.poll==null){
@@ -561,25 +579,25 @@ function endDay(){
       case 'cucumber':
         if(a>=3&&!p.staked){p.q-=3;if(a===3)ev.push('キュウリの つるが 地面を はいはじめた');}
         if(p.r>0){p.stale++;p.q-=6;if(p.stale===1)ev.push('とりわすれた キュウリが 大きく なりすぎた');}
-        if(a>=5&&a<22){const add=p.hp>60?2:1;if(p.r===0)ev.push('キュウリが とれる 大きさに なった');p.r=Math.min(8,p.r+add);}
-        if(a>=24){p.dead=true;p.done=true;ev.push('キュウリが 役目を おえた');}
+        if(a>=5&&a<14){const add=p.hp>60?2:1;if(p.r===0&&!p.r1){p.r1=1;ev.push('キュウリが とれる 大きさに なった');}p.r=Math.min(8,p.r+add);}
+        if(a>=15&&p.seedFrom==null){p.dead=true;p.done=true;ev.push('キュウリが 役目を おえた。夏に もう一度 植えると 秋まで とれる');} // 1株で とれるのは 2か月 前後（めやす）
         break;
       case 'shishito':
         if(p.r>0){p.stale++;if(p.stale>=3)p.q-=3;}
         if(a>=7&&a<28){if(p.r===0)ev.push('シシトウが とれはじめた');p.r=Math.min(10,p.r+1);}
-        if(a>=30){p.dead=true;p.done=true;ev.push('シシトウが 役目を おえた');}
+        if(a>=30&&p.seedFrom==null){p.dead=true;p.done=true;ev.push('シシトウが 役目を おえた');}
         break;
       case 'pea':
         // 冬の 前に 大きく なりすぎると 寒さで いたむ（いわき市・オールアバウトの 栽培の 話より）
         if(a>=8&&a<12&&meanTemp(G.day)<7){p.q-=5;p.hp-=6;if(!p.coldHurt){p.coldHurt=1;ev.push('エンドウが 冬の 前に 大きく なりすぎて、寒さで いたんだ');}}
         if(p.r>0){p.stale++;if(p.stale>=3)p.q-=3;}
         if(a>=12&&a<22){if(p.r===0)ev.push('エンドウの サヤが とれはじめた');p.r=Math.min(10,p.r+1);}
-        if(a>=24||(a>=12&&meanTemp(G.day)>24)){p.dead=true;p.done=true;ev.push('エンドウが 暑さで 役目を おえた');}
+        if(p.seedFrom==null&&(a>=24||(a>=12&&meanTemp(G.day)>24))){p.dead=true;p.done=true;ev.push(a>=24?'エンドウが 役目を おえた':'エンドウが 暑さで 役目を おえた');}
         break;
-      case 'edamame':if(a===9)ev.push('エダマメの サヤが ふくらんだ');if(a>=12){p.q-=15;if(a===12)ev.push('エダマメの 豆が かたく なってきた');}break;
+      case 'edamame':if(a===9)ev.push('エダマメの サヤが ふくらんだ');if(a>=10){p.q-=15;if(a===10)ev.push('エダマメの 豆が かたく なってきた');}break;
       case 'satsuma':if(a===16)ev.push('サツマイモの 掘りどき');if(a>=24)p.q-=3;break;
       case 'corn':
-        if(a===9){const mt=cornMates(i);if(mt===0){p.q-=8;ev.push('トウモロコシ：株が 1か所だけなので、実の 先まで つぶが 入りにくい');}}
+
         if(a===12)ev.push('トウモロコシの ひげが 茶色く なった。とりどき');
         if(a>=14)p.q-=10;break;
       case 'strawberry':
@@ -588,10 +606,19 @@ function endDay(){
         if(p.runners)p.q-=p.runners*2;
         if(p.r>0){p.stale++;if(p.stale>=2)p.q-=6;}
         // 実が なるのは 春だけ（冬の 寒さを こえて 花芽が できる）
-        if(season()===0&&dayIn()>=4&&a>=9&&a%2===1&&a<28){if(p.r===0)ev.push('イチゴが 赤く なった');p.r=Math.min(6,p.r+1);}
-        if(a>=30){p.dead=true;p.done=true;ev.push('イチゴが 役目を おえた');}
+        if((season()===0&&dayIn()>=8||season()===1&&dayIn()<=2)&&a>=9&&a<28){if(p.r===0&&!p.r1){p.r1=1;ev.push('イチゴが 赤く なった');}p.r=Math.min(6,p.r+1);}
+        if(a>=30&&p.seedFrom==null){p.dead=true;p.done=true;ev.push('イチゴが 役目を おえた');}
         break;
     }}
+    // とりのこし：1回 とる 作物も いつまでも 畑に のこらない（ハウスで 寒さに あたらない と いつまでも のこった。2026-12-16 レビュー）
+    if(!p.dead&&['edamame','corn','pumpkin','melon','satsuma','peanut'].includes(p.crop)&&p.seedFrom==null){
+      if(actions(p).some(x=>x.k==='dig'&&x.hint)){p.ov=(p.ov||0)+1;if(p.ov>=3)p.q-=3;
+        if(p.ov===8)ev.push(lbl+'：とりのこした '+CROPS[p.crop].name+'が いたみはじめた');
+        if(p.ov>=12){p.dead=true;ev.push(lbl+'：とりのこした '+CROPS[p.crop].name+'が いたんで しまった');}}
+      // スイカ・カボチャ：実が つかないまま（授粉されない まま）季節が すぎたら おわり
+      if(!p.dead&&(p.crop==='melon'||p.crop==='pumpkin')&&p.poll==null&&p.age>=24){p.dead=true;ev.push(lbl+'：実が つかないまま 季節が すぎた。'+(facOf(p).house?'ハウスの 中は 虫が 来ないので、手で 授粉する':'雌花に 花粉が つかなかった'));}}
+    // 種用に のこした 株も、種を とらずに おくと こぼれて しまう
+    if(!p.dead&&p.seedFrom!=null&&SEEDABLE[p.crop]!=null&&G.day-p.seedFrom>SEEDABLE[p.crop]+12){p.dead=true;p.seedFrom=null;ev.push(lbl+'：種を とらずに おいたので、こぼれて しまった');}
     // 虫
     if(!p.aphid&&a>=2&&!['radish','satsuma'].includes(p.crop)&&rnd()<(facOf(p).net?.007:.07)){p.aphid=true;ev.push(lbl+'に アブラムシが ついた');}
     if(hurt===0&&!(p.dz&&p.dzk==='wilt'))p.hp=Math.min(p.maxHp,p.hp+6);else p.hp-=hurt;
@@ -626,13 +653,13 @@ function endDay(){
     G.plots.forEach(p=>{if(!p.crop||p.dead)return;if(facOf(p).house)return;if(p.mk&&p.frostSafe)return; // まかせ畑は 村の みんなが 覆いを かける（ときどき まにあわない）
       if(p.crop==='potato'&&p.frost)return;if(p.crop==='satsuma'&&p.frost)return;
       if(p.crop==='peanut'&&p.frost)return;
-      if(p.crop==='peanut'){if(p.age<10){p.dead=true;p.done=true;p.frz=1;(p.mk?MEV:ev).push('サヤが できる 前に、しもで ラッカセイが かれた');return;}
+      if(p.crop==='peanut'){if(p.age<10){p.dead=true;p.frz=1;(p.mk?MEV:ev).push('サヤが できる 前に、しもで ラッカセイが かれた');return;}
         if(p.age<19){p.grown=p.age/19;p.q-=(19-p.age)*2;p.age=19;}p.frost=1;(p.mk?MEV:ev).push('しもで ラッカセイの 葉が かれた。サヤは 土の 中。早めに 掘ろう');return;}
       if(p.crop==='potato'){if(p.age<6){p.age=Math.max(0,p.age-2);p.q-=6;p.thinned=false;(p.mk?MEV:ev).push('しもで ジャガイモの 葉が 黒く なった。わき芽が また のびて くる');return;} // 若い 株は かれずに もどる（茨城県 晩霜対策）
         if(p.age<13){p.grown=p.age/13;p.q-=(13-p.age)*3;p.age=13;}p.frost=1;(p.mk?MEV:ev).push('しもで ジャガイモの 葉が かれた。芋は 土の 中に ある'+(p.grown?'（まだ 小さい）':'')+'。早めに 掘ろう');return;}
-      if(p.crop==='satsuma'){if(p.age<8){p.dead=true;p.done=true;(p.mk?MEV:ev).push('芋が できる 前に、しもで サツマイモが かれた');return;}
+      if(p.crop==='satsuma'){if(p.age<8){p.dead=true;p.frz=1;(p.mk?MEV:ev).push('芋が できる 前に、しもで サツマイモが かれた');return;}
         if(p.age<16)p.grown=p.age/16;p.q-=25;p.age=Math.max(p.age,16);p.frost=1;(p.mk?MEV:ev).push('しもで サツマイモの つるが かれた。芋は 寒さに 弱いので、すぐ 掘ろう');return;}
-      if(TENDER.includes(p.crop)){p.dead=true;p.done=true;p.frz=1;(p.mk?MEV:ev).push('しもで '+CROPS[p.crop].name+'が かれた');}});}
+      if(TENDER.includes(p.crop)){p.dead=true;p.frz=1;(p.mk?MEV:ev).push('しもで '+CROPS[p.crop].name+'が かれた');}});}
   if(G.wx==='rain'){
     G.plots.forEach(p=>{if(facOf(p).house)return;const before=p.m;p.m=clamp(p.m+50,0,100);
       if(p.crop&&!p.dead&&before<25){
@@ -939,7 +966,7 @@ function drawCropOne(i,t,j){
         for(let k=0;k<Math.min(4,p.r);k++){const y=5+k*5;const x=bx+ox+Math.round(Math.sin(y*.5+ox)*1.5)+sw(y)+(k%2?2:-2);R(x,by-y,1,4,p.stale>=3?'#a8b860':'#7ac050');P(x,by-y-1,'#4a8a2a');}}
       break;}
     case 'edamame':{
-      const h=Math.min(18,2+(a-1)*1.8);const pod=a>=12?'#c8b860':'#8ac060';
+      const h=Math.min(18,2+(a-1)*1.8);const pod=a>=10?'#c8b860':'#8ac060';
       for(const ox of [-5,0,5]){for(let y=0;y<h;y++)P(bx+ox+Math.round(ox*y*.06)+sw(y),by-y,'#5a9a3a');
         for(let y=4;y<h;y+=4){const x=bx+ox+Math.round(ox*y*.06)+sw(y);ell(x-2,by-y+droop*.5,2,1.6,L);ell(x+2,by-y+droop*.5,2,1.6,L);ell(x,by-y-2,2,1.6,LL);}
         if(a>=6&&a<8)P(bx+ox+sw(h-3),by-h+3,'#b48ae6');
@@ -1052,6 +1079,13 @@ function draw(t){
   const ents=[];for(let i=0;i<plotN();i++)ents.push(plantEntity(i));
   for(const w of crew)if(w.main||crewMate(w))ents.push({y:w.y,draw:tt=>drawWombat(w,tt)});
   if(MF&&typeof mfCrew==='function')ents.push(...mfCrew());
+  // 自分の 畑：いま やると よい 作業（とる・水）を、畑の 上の 小さな 印で 知らせる（まかせ畑の かごと そろえる）
+  if(!MF)for(let i=0;i<plotN();i++){const p=G.plots[i];if(!p.crop||p.dead)continue;const A=actions(p);
+    const k=A.some(x=>(x.k==='pick'||x.k==='dig')&&x.hint)?'b':A.some(x=>x.k==='water'&&x.hint)?'w':null;if(!k)continue;const pl=PLOTS[i];
+    ents.push({y:pl.y+PH+40,draw:t=>{const bx=Math.round(pl.x+pl.w/2-6),by=Math.round(pl.y-12+(G.reduce?0:Math.sin(t/260+i)*2));
+      R(bx,by,13,10,'#fff8e0');R(bx+1,by+10,11,1,'#c8a060');R(bx+5,by+11,3,2,'#fff8e0');
+      if(k==='b'){R(bx+3,by+4,7,4,'#a8783a');R(bx+3,by+4,7,1,'#c8985a');R(bx+4,by+2,1,2,'#7a5228');R(bx+8,by+2,1,2,'#7a5228');R(bx+4,by+2,5,1,'#7a5228');}
+      else{R(bx+6,by+1,1,1,'#3a8ad8');R(bx+5,by+2,3,2,'#3a8ad8');R(bx+4,by+4,5,3,'#3a8ad8');R(bx+5,by+7,3,1,'#3a8ad8');P(bx+5,by+4,'#a8d8ff');}}});}
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw(t));
   drawSel(t);
   if(G.wx==='rain'){for(const d of rain){if(!G.reduce){d.y+=d.s;d.x-=.6;if(d.y>H){d.y=-4;d.x=rnd()*W;}if(d.x<0)d.x+=W;}R(d.x,d.y,1,3,'rgba(210,225,255,.7)');}}
@@ -1216,7 +1250,7 @@ function seedMenu(i){
   for(const k of keys){const c=CROPS[k];const pr=predictText(k,G.day,p);const win=win0(k);
     h+='<div class="seed sd'+(win?' win':'')+'"><canvas width="20" height="20" data-ic="'+k+'"></canvas><span>'+c.name+'（'+c.how+'）'+(win?'<em class="tag">いまが 植えどき</em>':'')+
       (calKnown(k)?calStrip(k)+'<span class="d '+(pr.ok?'pok':'png')+'">'+pr.t+'</span>':'<span class="d png">📅 植えどき：？（暦が まだ ない）</span>')+rotNote(p,k,true)+
-      (k==='satsuma'&&p.fert>0?'<span class="w">たい肥が 入った 畑。つるぼけ するかも。<u data-tip="tsuruboke">つるぼけって？</u></span>':'')+
+      (k==='satsuma'&&p.fert>=2?'<span class="w">たい肥が 入った 畑。つるぼけ するかも。<u data-tip="tsuruboke">つるぼけって？</u></span>':'')+
       '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button>'+(canGraft(k)&&rotRisk(p,k).risk>0?'<button class="go" data-kg="'+k+'">つぎ木して 植える</button>':'')+'<button class="go" data-k="'+k+'">植える</button></span></span></div>';}
   // まだ ない 種は、地図で わかった 遺跡の 名前を そえる（畑の 中に「ほしい」を 置く。IMPROVE.md 14章 M5）
   if(lack.length){const w=lack.map(k=>[k,seedWhere(k)]),kn=w.filter(x=>x[1]),un=w.filter(x=>!x[1]);
@@ -1238,7 +1272,7 @@ function morning(ev){
   const s=SEASONS[season()];
   let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><div class="wxrow"><span>'+WX[G.wx].i+'<b>'+G.temp+'℃</b><small>きょう '+WX[G.wx].n+'</small></span><span>'+WX[G.fc].i+'<b>'+G.ftemp+'℃</b><small>あした '+WX[G.fc].n+'</small></span></div>';
   // 夜の 知らせは 大事な 順に、印を つけて 並べる（IMPROVE.md F6）
-  const K=[[/守れた|ぶじ|たまらなかった/,'🛡','good'],[/とりどき|とれる|大きさに|色づ|実が/,'🧺','good'],[/しおれ|いたん|枯れ|アオムシ|水が たまった|覆いを かけられ|弱って|アブラムシ|割れ|緑に|育ちが わるい|暑すぎ|寒くて|止まって|霜|倒れ|たおれ|かたい|傷ん|きょうまで/,'⚠','bad'],[/遠征|もどった|報告|帰って きた|出かけた/,'🗺','info'],[/経験値|レベル|Lv/,'⭐','info'],[/けが|つかれ|元気に/,'🩹','info']];
+  const K=[[/守れた|ぶじ|たまらなかった/,'🛡','good'],[/しおれ|いたん|いたみ|かれた|かれて|かれる|つつかれ|こぼれ|くさって|寒さ|とうが 立ち|花が さいた。根|実が つかない|枯れ|アオムシ|水が たまった|覆いを かけられ|弱って|アブラムシ|割れ|緑に|育ちが わるい|暑すぎ|寒くて|止まって|霜|倒れ|たおれ|かたい|傷ん|きょうまで/,'⚠','bad'],[/とりどき|とれる|大きさに|色づ|実が|赤く/,'🧺','good'],[/遠征|もどった|報告|帰って きた|出かけた/,'🗺','info'],[/経験値|レベル|Lv/,'⭐','info'],[/けが|つかれ|元気に/,'🩹','info']];
   const tag=e=>{for(const [re,i,c] of K)if(re.test(e))return [i,c];return ['・',''];};
   const ord=c=>c==='bad'?0:c==='good'?1:c==='info'?2:3;
   const evs=ev.map(e=>[e,...tag(e)]).sort((a,b)=>ord(a[2])-ord(b[2]));
@@ -1309,7 +1343,7 @@ function qtySheet(l,mode){
 }
 function help(after){
   const m=modal('<h2>あそびかた</h2><ul>'+
-    '<li>畑を タップすると、ようすと できる 作業が 出ます。赤く ふちどられた ボタンは、いま やると よい 作業です。</li>'+
+    '<li>畑を タップすると、ようすと できる 作業が 出ます。光って いる ボタンは、いま やると よい 作業です。</li>'+
     '<li>土の 色と 葉の ようすで、かわき具合が わかります。あしたの 天気も 見て 水やりを 決めましょう。</li>'+
     '<li>やることが 終わったら「夜にする」。1日が すぎます（実際の 約1週間ぶん）。</li>'+
     '<li>ウォンバットの ごはんは 草。作物は ごちそうで、食べると 経験値に なる。遠征には 草弁当だけを 持たせる。</li><li>とれた 作物は かごから 売る（ウォン）か 食べる（経験値）。同じ 物ばかりだと 安く なったり、効きめが 下がったり します。</li>'+

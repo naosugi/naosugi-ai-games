@@ -41,7 +41,7 @@ const mfReady=p=>p.crop&&!p.dead&&actions(p).some(a=>(a.k==='pick'||a.k==='dig'|
   let ev;try{ev=_ed();}finally{G.plots=home;G.plotN=hn;PSW=null;}
   const add=[];
   M.forEach((p,i)=>{const nm=p.crop&&CROPS[p.crop].name;
-    if(p.dead&&p.crop&&!p.mdead&&p.seedFrom==null){p.mdead=1;add.push('まかせ畑 '+(i+1)+'の '+nm+(p.frz?'が しもで かれた':p.done?'が 役目を おえた':'が かれた')+'。あした かたづけて くれる');}
+    if(p.dead&&p.crop&&!p.mdead&&p.seedFrom==null){p.mdead=1;add.push('まかせ畑 '+(i+1)+'の '+nm+(p.frz?'が しもで かれた':p.cd?'が 寒さで かれた':p.done?'が 役目を おえた':'が かれた')+'。あした かたづけて くれる');}
     const rd=mfReady(p);if(rd&&!p.mrd)add.push('まかせ畑 '+(i+1)+'の '+nm+'が とりどき');p.mrd=rd?1:0;});
   save();return [...ev,...add];};}
 

@@ -60,7 +60,8 @@ Object.assign(LEGACY,{
   t0:[{fl:0,k:'mat',n:'さびた くわ',v:1},
       {fl:1,k:'cal',v:['strawberry','melon'],n:'倉庫の 作業表',t:'『イチゴは 秋に 植える。スイカは 夏の はじめに』'},
       {fl:1,k:'record',n:'ネットの 札',t:'『実が 色づいたら 鳥が 来る。ネットで すきまなく おおう』'},
-      {fl:2,k:'mat',n:'ビニールの まき',v:2}],
+      {fl:2,k:'mat',n:'ビニールの まき',v:2},
+      {fl:2,k:'know',v:'runner',n:'イチゴの 札',t:'『実を 育てる あいだは、のびた ランナーを 根元で 切る』'}],
   u1:[{fl:0,k:'record',n:'水番の 日誌',t:'『雨の 少ない 丘では、カボチャと トウモロコシが 育った』'},{fl:1,k:'mat',n:'水門の 部品',v:2}],
   u2:[{fl:0,k:'record',n:'冷凍庫の 目録',t:'『寒い 山でも、秋まきの エンドウと ラディッシュは 育つ』'},{fl:1,k:'mat',n:'こおった 板',v:2}],
   u3:[{fl:0,k:'record',n:'水車の 日誌',t:'『川の 近くの 畑は 水を ためすぎない ように、うねを 高く』'},{fl:1,k:'mat',n:'銅の 線',v:2}],
@@ -103,9 +104,9 @@ const birdRipe=p=>(p.crop==='corn'&&p.age>=11)||(p.crop==='melon'&&p.poll!=null)
   if(!s.done&&G.keeper===s.day){s.done=true;s.full=false;}
   if(s.done&&s.full){ev.unshift(S.ok);return;}
   const half=s.done?.5:1;
-  if(s.k==='heat'){for(const p of plotsOf(p=>HEAT_CROPS.includes(p.crop))){p.q-=Math.round(8*half);p.r=Math.max(0,(p.r||0)-Math.round(2*half));}
+  if(s.k==='heat'){for(const p of plotsOf(p=>HEAT_CROPS.includes(p.crop))){p.hit=(p.hit||0)+Math.round(8*half);p.r=Math.max(0,(p.r||0)-Math.round(2*half));}
     ev.push(away+(s.done?'水の おかげで 少し ましだったが、':'')+'暑さで 花が 落ちた（できばえと 実の 数が 下がった）');}
-  else{for(const p of plotsOf(p=>BIRD_CROPS.includes(p.crop)&&birdRipe(p))){p.q-=Math.round(10*half);if(p.r)p.r=Math.max(0,p.r-Math.round(3*half));}
+  else{for(const p of plotsOf(p=>BIRD_CROPS.includes(p.crop)&&birdRipe(p))){if(p.r)p.r=Math.max(0,p.r-Math.round(3*half));else p.hit=(p.hit||0)+Math.round(10*half);}
     ev.push(away+(s.done?'見はって いたが、夜明けに ':'')+'鳥に 実を つつかれた（できばえが 下がった）');}};}
 // 兆しの 文と ボタン：知識で かわる ものは 関数
 {const _sa=signAct;signAct=function(){const s=signToday();if(s&&(s.k==='heat'||s.k==='bird')&&!s.done)s.full=s.k==='heat'?KN('shade'):KN('birdnet');
