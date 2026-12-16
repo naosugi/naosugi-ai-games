@@ -710,6 +710,13 @@ body[data-scene=ruin] #app #cmd button{grid-column:auto!important}
 @keyframes shopp{0%{color:#e85a3a;transform:scale(1.15)}100%{color:#a86a10;transform:scale(1)}}
 .shopw{position:sticky}.shopf{position:absolute;right:14px;top:-4px;font-style:normal;font-weight:900;color:#e85a3a;animation:shopf .9s forwards;pointer-events:none}
 @keyframes shopf{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-18px)}}
+/* パーティ：つけて いる 装備の 絵（店と 同じ 絵） */
+.mitem .eqr{display:flex;flex-direction:row;align-items:center;gap:4px;flex-wrap:wrap;margin-top:3px}
+.mitem .eqr small{margin-left:2px}
+.eqi{width:24px;height:24px;image-rendering:pixelated;background:var(--k-sunk);border-radius:6px;padding:1px;flex:none}
+.eqb{width:30px;height:30px;image-rendering:pixelated;flex:none}
+.fc.eqc{display:flex;gap:10px;align-items:flex-start}.fc.eqc .eqb{background:var(--k-sunk);border-radius:8px;padding:3px;width:36px;height:36px;box-sizing:border-box}
+.fc.eqc .eqt{flex:1;min-width:0}
 
 </style>
 </head>
@@ -8216,32 +8223,45 @@ function partySwap(id,back){
 // 同じ 形の「かえる」ボタンを 何十も 並べると、どれが だれの ものか 分からなく なるため
 function faceOf(m){return m.vil?wombatSprite(m.look,'front',{eye:m.cond==='ok'?undefined:'half'}):sprite({},'front');}
 function faceHTML(m,cls){const s=faceOf(m);return '<img class="'+(cls||'mface')+'" src="'+s.toDataURL()+'" alt="">';}
+// 装備の 小さな 絵（店と 同じ 絵）。つけて いる ものを 名前の かわりに 絵で 見せる（2026-12-17 持ち主「装備して いる ものの アイコンも 出ると 嬉しい」）
+const eqCv=(id,cls)=>'<canvas class="'+(cls||'eqi')+'" width="24" height="24" data-ic="'+id+'" title="'+EQUIP[id].n+'"></canvas>';
+function paintIcons(root){root.querySelectorAll('canvas[data-ic]').forEach(c=>{if(c.dataset.p)return;c.dataset.p=1;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(getIcon(eqIcon(c.dataset.ic)),0,0);});}
+// パーティ：遺跡へ 行く 3匹と、村に いる 仲間 ぜんぶ。だれの 装備・スキルでも 変えられる
+// （2026-12-17 持ち主「今 いる メンバーにしか できないのが 操作性 悪い」。装備は みんなで 数を 分けあう ので、
+//   パーティの 外の 仲間が つけた 装備を 回すにも、ここから その 仲間を ひらけば よい）
+function memCard(m){const d=derived(m),inP=m.hero||(G.pids||[]).includes(m.id),off=m.vil&&!canJoin(m);
+  const eq=['w','a','x'].map(s=>m.eq[s]&&EQUIP[m.eq[s]]?eqCv(m.eq[s]):'').join('');
+  return '<button class="mitem mem'+(off&&inP?' lk':'')+'" data-mem="'+m.id+'">'+faceHTML(m)+'<span><b>'+m.name+' <small style="display:inline">Lv'+m.lv+'</small>'+(inP&&m.vil?' <em class="tag">⚔</em>':'')+'</b>'+
+    '<small>'+(m.hero?'主人公':TRAITS[m.trait].n)+'・HP '+d.maxhp+'・MP '+d.maxmp+(off?'・<b class="png">'+condJP(m)+'</b>':'')+'</small>'+
+    '<span class="eqr">'+eq+'<small>'+(m.slots.length?m.slots.map(k=>SKILLS[k].name).join('・'):'スキル なし')+'</small></span></span></button>';}
 function teamMenu(){
   if(!(G.flags&&G.flags.joined)){obabaSay(['いっしょに 遺跡へ 行く 仲間は、まだ いない。'],'ヒント');return;}
   G.owned=G.owned||{};
-  const mems=[G.hero].concat((G.pids||[]).map(vilOf).filter(Boolean));
-  let h='<h2>⚔ パーティ</h2>'+once('party','<p class="dim" style="margin-top:-6px">主人公と 村人 2匹で 遺跡へ 行く。レベルは 1匹ずつ。家で 作物を 食べると、家に いる みんなが 強く なる。</p>');
-  h+='<div class="mlist">'+mems.map(m=>{const d=derived(m),off=m.vil&&!canJoin(m);
-    return '<button class="mitem mem'+(off?' lk':'')+'" data-mem="'+m.id+'">'+faceHTML(m)+'<span><b>'+m.name+' <small style="display:inline">Lv'+m.lv+'</small></b><small>'+(m.hero?'主人公':TRAITS[m.trait].n)+'・HP '+d.maxhp+'・MP '+d.maxmp+(off?'・<b class="png">'+condJP(m)+'</b>':'')+'</small><small>'+['w','a','x'].map(s=>EQUIP[m.eq[s]]?EQUIP[m.eq[s]].n:'').filter(Boolean).join('・')+(m.slots.length?' ／ '+m.slots.map(k=>SKILLS[k].name).join('・'):'')+'</small></span></button>';}).join('')+'</div>';
+  const mems=[G.hero].concat((G.pids||[]).map(vilOf).filter(Boolean)),rest=(G.vil||[]).filter(v=>!(G.pids||[]).includes(v.id));
+  let h='<h2>⚔ パーティ</h2>'+once('party','<p class="dim" style="margin-top:-6px">主人公と 村人 2匹で 遺跡へ 行く。おすと 装備と スキルを かえられる。家で 作物を 食べると、家に いる みんなが 強く なる。</p>');
+  h+='<div class="sec">遺跡へ 行く 3匹</div><div class="mlist">'+mems.map(memCard).join('')+'</div>';
   if(mems.some(m=>m.vil&&!canJoin(m)))h+='<p class="png" style="font-size:13px">遠征中や けがの 村人は いっしょに 行けない。入れかえよう。</p>';
+  if(rest.length)h+='<div class="sec">村に いる 仲間</div><div class="mlist">'+rest.map(memCard).join('')+'</div>';
   h+='<div class="row"><button data-swap>👥 メンバーを かえる</button><button data-book>📕 スキルの 解放</button></div>';
-  const m=modal(h);const byId=id=>id==='hero'?G.hero:vilOf(id);
+  const m=modal(h);const byId=id=>id==='hero'?G.hero:vilOf(id);paintIcons(m.bg);
   m.bg.querySelectorAll('[data-mem]').forEach(b=>b.onclick=()=>{sfx('tap');m.close();memberSheet(byId(b.dataset.mem));});
   m.q('[data-swap]').onclick=()=>{m.close();teamSwap();};m.q('[data-book]').onclick=()=>{m.close();skillBook();};
 }
 function memberSheet(x){
-  const d=derived(x);
+  const d=derived(x),inP=x.vil&&(G.pids||[]).includes(x.id);
   let h='<div class="mhead">'+faceHTML(x,'mbig')+'<div><h2 style="margin:0">'+x.name+' <button class="mini" data-nm>✏️ 名前</button></h2><div class="dim">'+(x.hero?'主人公':TRAITS[x.trait].n+'・'+(TRAITS[x.trait].d||''))+'</div>'+
     '<div class="stats"><span>Lv <b>'+x.lv+'</b></span><span>HP <b>'+d.maxhp+'</b></span><span>MP <b>'+d.maxmp+'</b></span><span>こうげき <b>'+d.atk+'</b></span><span>ぼうぎょ <b>'+d.def+'</b></span><span>まりょく <b>'+d.mag+'</b></span><span>すばやさ <b>'+d.spd+'</b></span></div></div></div>';
-  h+='<div class="sec">そうび</div><div class="mlist">'+['w','a','x'].map(s=>{const E=EQUIP[x.eq[s]];return '<button class="mitem" data-eq="'+s+'"'+(x.away?' disabled':'')+'><i>'+({w:'🗡',a:'👕',x:'💍'})[s]+'</i><span>'+(E?E.n:'なし')+'<small>'+SLOT_JP[s]+'</small></span></button>';}).join('')+'</div>';
+  if(x.away)h+='<p class="png" style="font-size:13px">遠征中なので、装備と スキルは もどってから かえられる。</p>';
+  h+='<div class="sec">そうび</div><div class="mlist">'+['w','a','x'].map(s=>{const id=x.eq[s],E=EQUIP[id];return '<button class="mitem" data-eq="'+s+'"'+(x.away?' disabled':'')+'><i>'+(E?eqCv(id,'eqb'):({w:'🗡',a:'👕',x:'💍'})[s])+'</i><span>'+(E?E.n:'なし')+'<small>'+SLOT_JP[s]+(E?'・'+eqStatText(E):'')+'</small></span></button>';}).join('')+'</div>';
   h+='<div class="sec">スキル（'+x.slots.length+'/'+slotMax()+'）</div><div class="mlist"><button class="mitem" data-sk'+(x.away?' disabled':'')+'><i>✨</i><span>'+(x.slots.map(k=>SKILLS[k].name).join('・')||'なし')+'<small>つけかえる</small></span></button></div>';
-  h+='<div class="row">'+(x.vil&&(G.pids||[]).includes(x.id)?'<button class="qt" data-out>パーティから はずす</button>':'')+'<button data-n>もどる</button></div>';
-  const m=modal(h);
+  h+='<div class="row">'+(inP?'<button class="qt" data-out>パーティから はずす</button>':x.vil&&canJoin(x)?'<button data-in>⚔ パーティに 入れる</button>':'')+'<button data-n>もどる</button></div>';
+  const m=modal(h);paintIcons(m.bg);
   m.q('[data-n]').onclick=()=>{m.close();teamMenu();};
   m.q('[data-nm]').onclick=()=>{m.close();nameBox(x,x.name+'の 名前',()=>{save();vlRefresh();memberSheet(x);});};
   m.bg.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{m.close();equipPick(x,b.dataset.eq,()=>memberSheet(x));});
   m.q('[data-sk]').onclick=()=>{m.close();skillPick(x,()=>memberSheet(x));};
   const out=m.q('[data-out]');if(out)out.onclick=()=>{G.pids=G.pids.filter(v=>v!==x.id);save();m.close();teamMenu();};
+  const inb=m.q('[data-in]');if(inb)inb.onclick=()=>{m.close();partySwap(x.id,()=>memberSheet(x));};
 }
 function teamSwap(){
   const mems=(G.pids||[]).map(vilOf).filter(Boolean);
@@ -8255,20 +8275,27 @@ function teamSwap(){
 }
 function equipPick(mem,s,back){
   const cur=mem.eq[s];
-  const list=Object.keys(EQUIP).filter(id=>EQUIP[id].slot===s&&(id===cur||freeCount(id)>0));
+  // あまって いる 装備に くわえ、ほかの 仲間が つけて いる 装備も ならべる（とりかえられる）
+  const holders=id=>allChars().filter(c=>c!==mem&&c.eq&&c.eq[s]===id);
+  const list=Object.keys(EQUIP).filter(id=>EQUIP[id].slot===s&&(id===cur||freeCount(id)>0||holders(id).length));
   const before=derived(mem);
   let h='<h2>'+mem.name+'の '+SLOT_JP[s]+'</h2>';
   for(const id of list){const E=EQUIP[id];const sv=mem.eq[s];mem.eq[s]=id;const d=derived(mem);mem.eq[s]=sv;
+    const free=id===cur||freeCount(id)>0,hs=holders(id),who=hs.find(c=>!c.away)||hs[0];
     const diff=(k,n)=>{const v=d[k]-before[k];return v?'<span class="'+(v>0?'fg':'fb')+'">'+n+(v>0?'+':'')+v+'</span> ':'';};
-    h+='<div class="fc'+(id===cur?' on':'')+'"><div class="fct"><b>'+E.n+'</b>'+(id===cur?' <em class="tag">つけている</em>':'')+'</div><small>'+eqStatText(E)+'</small><small>'+diff('maxhp','HP')+diff('maxmp','MP')+diff('atk','こうげき')+diff('def','ぼうぎょ')+diff('mag','まりょく')+diff('spd','すばやさ')+'</small>'+
-      (id===cur?'':'<div class="lb"><button data-pick="'+id+'">つける</button></div>')+'</div>';}
-  if(list.length<=1)h+='<p style="font-size:12px;color:var(--dimc,#7a6040)">あまっている 装備が ない。店で 買うと ふえる。</p>';
+    const btn=id===cur?'':free?'<button data-pick="'+id+'">つける</button>':who.away?'<button disabled>'+who.name+'は 遠征中</button>':'<button data-swp="'+id+'" data-who="'+who.id+'">'+who.name+(cur?'と とりかえる':'から もらう')+'</button>';
+    h+='<div class="fc eqc'+(id===cur?' on':'')+'">'+eqCv(id,'eqb')+'<div class="eqt"><div class="fct"><b>'+E.n+'</b>'+(id===cur?' <em class="tag">つけている</em>':!free?' <em class="tag tr">'+who.name+'が つけている</em>':'')+'</div><small>'+eqStatText(E)+'</small><small>'+diff('maxhp','HP')+diff('maxmp','MP')+diff('atk','こうげき')+diff('def','ぼうぎょ')+diff('mag','まりょく')+diff('spd','すばやさ')+'</small>'+
+      (btn?'<div class="lb">'+btn+'</div>':'')+'</div></div>';}
+  if(list.length<=1)h+='<p style="font-size:12px;color:var(--dimc,#7a6040)">ほかに つけられる 装備が ない。店で 買うと ふえる。</p>';
   if(s==='x'&&cur)h+='<div class="lb"><button data-off>はずす</button></div>';
   h+='<div class="row"><button data-n>もどる</button></div>';
-  const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();back();};
-  const fix=()=>{const d=derived(mem);mem.hp=Math.min(mem.hp,d.maxhp)||d.maxhp;mem.mp=Math.min(mem.mp,d.maxmp);};
-  m.bg.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{mem.eq[s]=b.dataset.pick;fix();sfx('stamp');save();m.close();back();});
-  const off=m.q('[data-off]');if(off)off.onclick=()=>{mem.eq[s]=null;fix();save();m.close();back();};
+  const m=modal(h);paintIcons(m.bg);m.q('[data-n]').onclick=()=>{m.close();back();};
+  const fix=c=>{const d=derived(c);c.hp=Math.min(c.hp,d.maxhp)||d.maxhp;c.mp=Math.min(c.mp,d.maxmp);};
+  m.bg.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{mem.eq[s]=b.dataset.pick;fix(mem);sfx('stamp');save();m.close();back();});
+  // とりかえ：相手には こちらが つけて いた ものを わたす（なければ 何も つけない）
+  m.bg.querySelectorAll('[data-swp]').forEach(b=>b.onclick=()=>{const o=b.dataset.who==='hero'?G.hero:vilOf(b.dataset.who);if(!o||o.away)return;
+    o.eq[s]=cur||(s==='w'?'w0':s==='a'?'a0':null);mem.eq[s]=b.dataset.swp;fix(mem);fix(o);sfx('stamp');save();m.close();back();});
+  const off=m.q('[data-off]');if(off)off.onclick=()=>{mem.eq[s]=null;fix(mem);save();m.close();back();};
 }
 function skillPick(mem,back){
   const got=Object.keys(G.skills||{}).filter(k=>SKILLS[k]);const cap=slotCap(mem);
