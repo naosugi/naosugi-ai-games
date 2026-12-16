@@ -16,6 +16,10 @@ function obabaSprite(pose){
 // 村人 以外の 話し手の 絵
 const SPEAKER_SPR={'ばんの ロボット':()=>robotSprite('keeper')};
 let obQ=Promise.resolve();
+function obHL(el,t){document.querySelectorAll('.hlb').forEach(b=>b.classList.remove('hlb'));el.classList.remove('top');
+  const names=[...String(t).matchAll(/「([^」]{1,8})」/g)].map(m=>m[1]);if(!names.length)return;
+  const bs=[...document.querySelectorAll('button')].filter(b=>!el.contains(b)&&b.offsetParent&&names.some(n=>b.textContent.includes(n)));
+  bs.forEach(b=>b.classList.add('hlb'));if(bs.some(b=>b.getBoundingClientRect().top>innerHeight*.4))el.classList.add('top');}
 function obabaSay(lines,who){
   obQ=obQ.then(()=>new Promise(res=>{
     let i=0;const el=document.createElement('div');el.className='obb';document.body.appendChild(el);
@@ -24,7 +28,9 @@ function obabaSay(lines,who){
       const cv=el.querySelector('canvas');if(cv){const x=cv.getContext('2d');x.imageSmoothingEnabled=false;
       const s=SPEAKER_SPR[w]?SPEAKER_SPR[w]():w==='オババ'?obabaSprite():w===G.hero.name?sprite({},'front'):(()=>{const v=(G.vil||[]).find(v=>v.name===w);return v?wombatSprite(v.look,'front',{}):sprite({},'front');})();
       cv.width=s.width;cv.height=s.height;x.drawImage(s,0,0);}
-      el.querySelector('button').onclick=()=>{sfx('tap');i++;if(i<lines.length)show();else{el.remove();res();}};};
+      // ヒントが「〇〇」と ボタンの 名前を 出す ときは、その ボタンを 光らせ、ボタンに かぶらない ように 上に 出す
+      obHL(el,t);
+      el.querySelector('button').onclick=()=>{sfx('tap');i++;if(i<lines.length)show();else{obHL(el,'');el.remove();res();}};};
     show();}));
   return obQ;
 }

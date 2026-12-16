@@ -510,3 +510,30 @@ body.tmain #app #msg{height:calc(2 * 1.55em + 16px)}
 @media (max-height:660px) and (orientation:portrait){#app #cmd.tg{gap:4px}#app #cmd.tg button{min-height:42px;padding:2px 4px}#app #cmd.tg button .ic{font-size:17px}}
 /* 顔の 絵（40×32）を 正方形の 枠に 入れる ときは、のばさずに おさめる（縦に のびて 見えた） */
 .mbig,.vface,.vlist .vchip canvas{object-fit:contain}
+
+/* ヒントが さす ボタン：光らせる。ヒントの 札は ボタンに かぶらない よう 上へ */
+.obb.top{top:calc(var(--k-sat) + 8px);bottom:auto!important}
+.hlb{outline:3px solid #ffc83a;outline-offset:2px;animation:hlb 1.1s ease-in-out infinite;position:relative;z-index:51}
+@keyframes hlb{0%,100%{outline-color:#ffc83a;outline-offset:2px}50%{outline-color:#fff0a0;outline-offset:5px}}
+@media (prefers-reduced-motion:reduce){.hlb{animation:none}}
+/* 遺跡の 中（背の 低い スマホ）：「進む」が 画面の 下に 切れない ように、仲間の 札の 役目の 行を けし、文の 枠を 2行に */
+@media (max-height:760px) and (orientation:portrait){
+  body[data-scene=ruin] #app .pc .jb{display:none}
+  body[data-scene=ruin] #app #msg{height:calc(2 * 1.55em + 16px)}
+  body[data-scene=ruin] #app #cmd button{padding-top:6px;padding-bottom:6px}
+  body[data-scene=ruin] #app #cmd button.hi{min-height:52px}
+}
+/* 遺跡の 中：「進む」と「村へ もどる」を 横に ならべて、1画面に おさめる */
+body[data-scene=ruin] #app #cmd{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+body[data-scene=ruin] #app #cmd button{grid-column:auto!important}
+/* 戦い（背の 低い スマホ）：「にげる」まで 1画面に */
+@media (max-height:760px) and (orientation:portrait){
+  body[data-scene=battle] #app .pc .jb{display:none}
+  body[data-scene=battle] #app #msg{height:calc(2 * 1.55em + 16px)}
+  body[data-scene=battle] #app #cmd{gap:5px}
+  body[data-scene=battle] #app #cmd button:not(.sub){padding-top:5px;padding-bottom:5px;min-height:50px}
+  body[data-scene=battle] #app #cmd button.sub{min-height:38px}
+  body[data-scene=battle] #app #cmd button small{display:none}
+}
+/* とても 背の 低い スマホ（360×640 など）の 遺跡と 戦い：絵は 4:3 の まま 少し 小さく（高さだけ 変えると つぶれる） */
+@media (max-height:660px) and (orientation:portrait){body[data-scene=ruin] #app #screen,body[data-scene=battle] #app #screen{width:min(100%,calc((100dvh - 400px) * 4 / 3));height:auto;aspect-ratio:4/3}}
