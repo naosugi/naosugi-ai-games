@@ -4905,7 +4905,7 @@ function predict(k,start,p){
   return {never:1};
 }
 // 暦が まだ ない ときの 説明（はじめの 1回だけ くわしく）
-function calUnknown(){return '<p class="png">📅 植えどき：？（暦が まだ ない）</p>'+once('calun','<p style="font-size:12px">遺跡で 暦の 書きつけを 見つけるか、1回 育てて とれると、植えどきと とれる 時期が わかる。</p>');}
+function calUnknown(){return '<p class="png">📅 植えどき：まだ わからない<br><small style="color:#7a6040;font-weight:normal">遺跡で 暦を 見つけるか、1回 とれると わかる</small></p>'+once('calun','<p style="font-size:12px">暦が わかると、植えどき・とれる 時期・育つ 気温が 見られる。</p>');}
 function predictText(k,start,p){
   const P=predict(k,start,p);
   if(P.first){const n=P.first-start;return {ok:true,t:'いま 植えると：'+(k==='strawberry'?'来年の ':'')+'約'+n+'日後（'+SEASONS[seasonOf(P.first)]+'）から とれる'+(P.last&&P.last>P.first?'。'+SEASONS[seasonOf(P.last)]+'ごろまで':'')};}
@@ -6055,7 +6055,7 @@ function seedMenu(i){
   const lack=Object.keys(CROPS).filter(k=>!have(k));
   for(const k of keys){const c=CROPS[k];const pr=predictText(k,G.day,p);const win=win0(k);
     h+='<div class="seed sd'+(win?' win':'')+'"><canvas width="20" height="20" data-ic="'+k+'"></canvas><span>'+c.name+'（'+c.how+'）'+(win?'<em class="tag">いまが 植えどき</em>':'')+
-      (calKnown(k)?calStrip(k)+'<span class="d '+(pr.ok?'pok':'png')+'">'+pr.t+'</span>':'<span class="d png">📅 植えどき：？（暦が まだ ない）</span>')+rotNote(p,k,true)+
+      (calKnown(k)?calStrip(k)+'<span class="d '+(pr.ok?'pok':'png')+'">'+pr.t+'</span>':'<span class="d png">📅 植えどき：まだ わからない<br><small style="color:#7a6040;font-weight:normal">遺跡で 暦を 見つけるか、1回 とれると わかる</small></span>')+rotNote(p,k,true)+
       (k==='satsuma'&&p.fert>=2?'<span class="w">たい肥が 入った 畑。つるぼけ するかも。<u data-tip="tsuruboke">つるぼけって？</u></span>':'')+
       '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button>'+(canGraft(k)&&rotRisk(p,k).risk>0?'<button class="go" data-kg="'+k+'">つぎ木して 植える</button>':'')+'<button class="go" data-k="'+k+'">植える</button></span></span></div>';}
   // まだ ない 種は、地図で わかった 遺跡の 名前を そえる（畑の 中に「ほしい」を 置く。IMPROVE.md 14章 M5）
