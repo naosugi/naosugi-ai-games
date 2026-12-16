@@ -510,12 +510,15 @@ function endDay(){
     p.gp=(p.gp||0)+rate;let a=p.age;
     while(p.gp>=1){p.gp-=1;p.age++;a=p.age;
     switch(p.crop){
-      case 'radish':if(a>=7){p.q-=12;}if(a===4)ev.push('ラディッシュが とりどき');break;
+      // とりのこした ものも、いつまでも 畑に のこらない（2026-12-16：ミニトマトと 同じく「ずっと そのまま」を なくす）。
+      // ラディッシュは とうが 立って 花が さき、根は 食べられなく なる。ジャガイモは 土の 中で いずれ くさる
+      case 'radish':if(a>=7){p.q-=12;}if(a===4)ev.push('ラディッシュが とりどき');
+        if(a===10)ev.push('ラディッシュの とうが 立ちはじめた。早く 抜こう');if(a>=13){p.dead=true;ev.push('ラディッシュに 花が さいた。根は もう 食べられない');}break;
       case 'potato':
         if(a===5&&!p.thinned){p.q-=6;ev.push('ジャガイモの 芽が 多いまま…小さい 芋が ふえそう');}
         if(a===10&&!p.earthed){p.green=true;p.q-=12;ev.push('ジャガイモが 土から 顔を だして 緑に なった');}
         if(a===13)ev.push('ジャガイモの 葉が かれてきた。掘りどき');
-        if(a>=19)p.q-=5;break;
+        if(a>=19)p.q-=5;if(a===28)ev.push('掘らずに おいた ジャガイモが いたみはじめた');if(a>=32){p.dead=true;ev.push('土の 中で ジャガイモが くさって しまった');}break;
       case 'tomato':
         if(a>=3&&!p.staked){hurt+=8;p.q-=3;ev.push('ミニトマトの くきが たおれかけている');}
         if(a>=2&&a%2===0&&p.shoots<4){p.shoots++;if(p.shoots===1)ev.push('ミニトマトに わき芽が 出てきた');}
