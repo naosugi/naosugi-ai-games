@@ -499,7 +499,12 @@ function endDay(){
     // 気温で 育つ 速さが かわる（適温で 1日1段階）
     const T=effTemp(p),rate=growRate(p.crop,T);p.rate=rate;
     if(facOf(p).house&&T>=33){hurt+=6;p.q-=3;ev.push(lbl+'：ハウスの 中が 暑すぎる（'+T+'℃）。窓を あけよう');}
-    if(TENDER.includes(p.crop)||p.crop==='satsuma'||p.crop==='peanut'){if(T<TEMP[p.crop][0]){hurt+=4;ev.push(lbl+'：寒くて 育ちが 止まっている（'+T+'℃）');}}
+    // 夏の 野菜は 寒さが つづくと かれる（トマトなどは 原産地では 何年も 生きるが、日本の 畑では 冬を こせない 一年草として 育てる）。
+    // 前は 育ちが 止まる だけで、年れいも 進まず、いつまでも かれなかった（2026-12-16 持ち主「ミニトマトが ずっと 枯れない」）
+    if(TENDER.includes(p.crop)||p.crop==='satsuma'||p.crop==='peanut'){if(T<TEMP[p.crop][0]){p.cold=(p.cold||0)+1;hurt+=4+p.cold*3;
+        if(p.cold>=5){p.dead=true;p.frz=1;ev.push(lbl+'：寒さが つづいて かれた。夏の 野菜は 冬を こせない');return;}
+        else ev.push(lbl+'：寒くて 育ちが 止まっている（'+T+'℃）'+(p.cold>=3?'。このままだと かれる':''));}
+      else p.cold=0;}
     if(T>TEMP[p.crop][2]+4){p.q-=3;ev.push(lbl+'：暑すぎて 弱っている（'+T+'℃）');}
     if(p.frost&&p.crop==='satsuma')p.q-=10;
     p.gp=(p.gp||0)+rate;let a=p.age;
