@@ -95,7 +95,7 @@ function departMenu(){
   let h='<h2>🗺 遺跡へ 行く</h2><p style="font-size:13px;margin-top:-4px">'+G.party.map(m=>m.name).join('・')+'で 行く。'+once('depart','<br>遺跡へ 行くと、その日は 畑しごとが できない（もどると 夜）。たおれて 帰ると けがで '+HURT_DAYS+'日 休む。')+(G.exOK?once('depart_ex','<br>遺跡は 村人の 遠征にも まかせられる（ボスも）。主人公は 畑に のこると いい。'):'')+'</p>';
   h+=warnHtml(prepWarn(G.party));
   // 留守番（IMPROVE.md 15章 W1）：おじいちゃんたちに ウォンで たのむと、兆しを 防いで 水やりも して くれる
-  {const sg=signToday(),need=sg&&!sg.done;h+='<label class="keep'+(need?' need':'')+'"><input type="checkbox" data-kp'+(G.gold<KEEP_COST?' disabled':need?' checked':'')+'><span><b>🏠 おじいちゃんたちに 留守番を たのむ（'+KEEP_COST+'ウォン）</b><small>'+(need?'きょうは 兆しが 出ている。':'')+'兆しを 防いで、水やりも して くれる'+(G.gold<KEEP_COST?'（ウォンが たりない）':'')+'</small></span></label>';}
+  {const sg=signToday(),need=sg&&!sg.done;h+='<label class="keep'+(need?' need':'')+'"><input type="checkbox" data-kp'+(G.gold<KEEP_COST?' disabled':need?' checked':'')+'><span><b>🏠 おじいちゃんたちに 留守番を たのむ（'+KEEP_COST+'ウォン）</b><small>'+(need?'きょうは 兆しが 出ている。':'')+'兆しに そなえて、水やりも して くれる'+(G.gold<KEEP_COST?'（ウォンが たりない）':'')+'</small></span></label>';}
   const order=Object.keys(RUINS).sort((a,b)=>(!!(G.ruins&&G.ruins[a]))-(!!(G.ruins&&G.ruins[b])));
   for(const id of order){if(!ruinOpen(id))continue;if(RUINS[id].gate&&!G.vaultOpen){h+=gateCard(id);continue;}if(RUINS[id].share&&!shared(id)){h+=shareCard(id);continue;}const R=RUINS[id];const done=G.ruins&&G.ruins[id],deep=(G.deep||{})[id]||0,sc=G.scout&&G.scout[id],sh=G.short&&G.short[id];
     const dis=R.days>1&&!G.ask?' disabled':'';

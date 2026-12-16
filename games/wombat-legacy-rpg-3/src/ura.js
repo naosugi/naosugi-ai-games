@@ -88,7 +88,7 @@ Object.assign(SIGNS,{
     ok:'日よけの おかげで、暑さでも 花が 落ちなかった'},
   bird:{i:'🐦',t:()=>'実が 色づいてきた。鳥が 畑を 見ている',a:()=>KN('birdnet')?'🕸 ネットを かける':'👀 見はる',
     done:()=>KN('birdnet')?'畑を ネットで すきまなく おおった。':'一日 畑で 見はった。夜の あいだは どうだろう。',
-    ok:'ネットの おかげで、鳥に 実を 食べられなかった'},
+    ok:'ネットの おかげで、鳥に 実を 食べられずに すんだ'},
 });
 const HEAT_CROPS=['tomato','eggplant','shishito','cucumber','melon'],BIRD_CROPS=['corn','strawberry','melon','tomato'];
 const birdRipe=p=>(p.crop==='corn'&&p.age>=11)||(p.crop==='melon'&&p.poll!=null)||((p.crop==='strawberry'||p.crop==='tomato')&&p.r>0);
@@ -148,10 +148,10 @@ SPEAKER_SPR['川ぞいの 村の ウォンバット']=()=>wombatSprite('poi','fr
 {const i=QUESTS.findIndex(q=>q.id==='ruinsAll');const Q=QUESTS[i];
   Q.end=()=>{G.info=G.info||{};G.info.k0=1;G.info.t0=1;save();const H=G.hero.name;return [[H,'3つの 遺跡の 記録に、北の 観測所と 倉庫の ことが 書いて あった。'],[H,'夏の 畑を 守る やり方も、そこに あるらしい。']];};
   QUESTS.splice(i+1,0,{id:'guard',t:'北の 観測所と 倉庫の ボスを 止めよう',how:'どちらからでも いい。夏は 暑さと 鳥に 気を つけて',done:()=>!!(G.ruins&&G.ruins.k0&&G.ruins.t0),
-    start:['夏は 暑さが こたえるよ。水を 切らさない ことだね。','鳥は 熟した 木の実を すぐ 見つけるからね。'],
+    start:['夏は 暑さが こたえるよ。水を 切らさない ことだね。','鳥は 熟した 実を すぐ 見つけるからね。'],
     end:()=>{G.info.v0=1;save();const H=G.hero.name;return [[H,'5つの 遺跡の 記録に、どれも 同じ 名前が あった。'],[H,'地図の まん中の 大きな 印……「種の 保存庫」。']];}});}
 QUESTS.push(
-  {id:'ura1',t:'ほかの 村へ 種を わけよう',how:'下の「遺跡」に 3つの 村が ある。わける 種を とって から 行く',done:()=>Object.keys(G.shared||{}).length>=1,
+  {id:'ura1',t:'ほかの 村へ 種を わけよう',how:'下の「遺跡」の 地図に 3つの 村が ある。わける 種を とって から 行く',done:()=>Object.keys(G.shared||{}).length>=1,
     start:['山の むこうの 村から、たよりが 来たよ。','「種を わけて ほしい」だって。畑を 知らない 村が あるんだね。']},
   {id:'ura2',t:'3つの 村に 畑を ひらこう',how:'村に 種を わけたら、近くの 遺跡の ボスを 止める。ボスに 合わせて スキルと 装備を えらぶ',done:()=>Object.keys(G.villages||{}).length>=3,
     after:()=>uraEnding()},

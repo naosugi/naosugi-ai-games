@@ -1,7 +1,7 @@
 // ---- トップページ（タイトル画面）・設定・導入の 終わりの タイトルコール ----
 // 見た目の 基準は ウォンバット☆レガシーアドベンチャー（ロゴを ドット絵に する・画面いっぱいの 絵・上の端に 一覧と 設定・おす タイトルコール）
 const GAME_TITLE='ウォンバット☆レガシーRPG 3';
-// ---- 設定（効果音・曲・戦いの 文の 速さ・画面の 揺れと 光）----
+// ---- 設定（効果音・曲・戦いの 文字の 速さ・画面の 揺れと 光）----
 const SET_KEY='wombatlegacy3_settings';
 const SET=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(SET_KEY)||'{}')||{};}catch(e){}return Object.assign({se:2,bgm:2,calm:0},s);})();
 function saveSet(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET));}catch(e){}applySet();}
@@ -15,7 +15,7 @@ playMusic=function(name){if(SET.bgm===0)return;_playMusic(name);if(MUS.gain)MUS.
 const msgSpdNow=()=>{try{const v=localStorage.getItem('wombatlegacy3_msgspeed');return v===null?1:+v;}catch(e){return 1;}};
 function settingsMenu(back){
   const row=(lab,key,opts)=>'<div class="setr"><span>'+lab+'</span><div>'+opts.map((o,i)=>'<button data-k="'+key+'" data-v="'+i+'"'+((key==='spd'?msgSpdNow():SET[key])===i?' class="on"':'')+'>'+o+'</button>').join('')+'</div></div>';
-  const h='<h2>設定</h2>'+row('効果音','se',['なし','小','中','大'])+row('曲','bgm',['なし','小','中','大'])+row('戦いの 文の 速さ','spd',['ゆっくり','ふつう','はやい','タップ'])+row('画面の 揺れ・光','calm',['ふつう','弱める'])+
+  const h='<h2>設定</h2>'+row('効果音','se',['なし','小','中','大'])+row('曲','bgm',['なし','小','中','大'])+row('戦いの 文字の 速さ','spd',['ゆっくり','ふつう','はやい','タップ'])+row('画面の 揺れ・光','calm',['ふつう','弱める'])+
     '<p style="font-size:12px;color:#7a6040">画面の 揺れや 光で 目が つかれる ときは「弱める」に。</p><div class="row"><button data-n>閉じる</button></div>';
   const m=modal(h,back);
   m.bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=+b.dataset.v;if(k==='spd'){V2.setMsgSpd(v);}else SET[k]=v;saveSet();

@@ -99,8 +99,8 @@ function ruinMenu(text){
   V2.setMsg(text||(R.n+'　'+(RU.fl+1)+'階'));
   const night=outOfTime();
   V2.setCmds([
-    {label:'▶ 進む',sub:night?'日が しずんだ。今日は もう 進めない':next?'つぎ：'+next:'この 階は もう 見た',fn:advance,cls:'wide hi',dis:!tgt||night},
-    {label:'🏠 村へ もどる',sub:night?'':'今日の 探索を おわる',fn:async()=>{const c=await V2.ask('遺跡を 出て、村へ もどりますか？',[{label:'🏠 村へ もどる',cls:'wide hi'},'まだ 探索する']);if(c===0)leaveRuin('back');else ruinMenu();},cls:night?'wide hi':'wide sub'},
+    {label:'▶ 進む',sub:night?'日が しずんだ。きょうは もう 進めない':next?'つぎ：'+next:'この 階は もう 見た',fn:advance,cls:'wide hi',dis:!tgt||night},
+    {label:'🏠 村へ もどる',sub:night?'':'きょうの 探索を おわる',fn:async()=>{const c=await V2.ask('遺跡を 出て、村へ もどりますか？',[{label:'🏠 村へ もどる',cls:'wide hi'},'まだ 探索する']);if(c===0)leaveRuin('back');else ruinMenu();},cls:night?'wide hi':'wide sub'},
   ]);
 }
 // 進む：つぎの 場所まで 歩く。とちゅうで 動物に 出会う ことも ある（おそく なるほど 出やすい）
@@ -111,7 +111,7 @@ async function advance(){
   for(const [nx,ny] of path){
     await walkTo(nx,ny);if(!RU)return;
     RU.since++;RU.time++;rbar();
-    if(outOfTime()){RU.busy=0;ruinMenu('日が しずんできた。\n今日は ここまで。村へ もどろう。');return;}
+    if(outOfTime()){RU.busy=0;ruinMenu('日が しずんできた。\nきょうは ここまで。村へ もどろう。');return;}
     const rate=(R.tut?1/9:1/6)*(1+1.5*lateness());
     if(RU.since>2&&Math.random()<rate&&!(nx===tgt.x&&ny===tgt.y)){RU.since=0;RU.time+=BATTLE_TIME;
       const en=rollGroup(R.floors[RU.fl],rnd).slice(0,R.tut?2:3);

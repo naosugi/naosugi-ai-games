@@ -113,7 +113,7 @@ async function battleLoop(){
     disp=G.party.map(m=>({hp:m.hp,mp:m.mp,poison:m.poison}));BA.tstat={};renderParty();
     const rr=B.opt.rr||R;
     const cmds=B.opt.replay?G.party.map((m,i)=>m.hp>0?autoCmd(B,i):null):await inputPhase();
-    if(B.opt.replay)setCmds([{label:'✖ 見返しを やめる',cls:'wide sub',fn:()=>{B.opt.stop=1;}}]);
+    if(B.opt.replay)setCmds([{label:'✖ ふりかえりを やめる',cls:'wide sub',fn:()=>{B.opt.stop=1;}}]);
     BA.cmds=cmds;enemyMark=null;partyPick=null;BA.pickE=null;
     renderParty();if(!B.opt.replay)setCmds([]);
     B.track=true;BA.vs=visState(B);
@@ -179,7 +179,7 @@ function drawBossDie(e,a,p){
 }
 async function endBattle(){
   disp=null;renderParty();const opt=B.opt||{};
-  if(opt.replay){await talk(B.over==='win'?'かった！':B.over==='lose'?'まけて しまった…':'見返しを やめた。');const P=opt.party0;G=opt.g0;B=null;BA=null;mode="town";opt.done&&opt.done();return;}
+  if(opt.replay){await talk(B.over==='win'?'かった！':B.over==='lose'?'まけて しまった…':'ふりかえりを やめた。');const P=opt.party0;G=opt.g0;B=null;BA=null;mode="town";opt.done&&opt.done();return;}
   if(B.over==='win'||B.over==='fled'){
     const rw=battleRewards(B);const rid=typeof RU!=='undefined'&&RU?RU.ruin:null;rw.gold=Math.round(rw.gold*bgold(rid));const xp=Math.max(B.over==='win'?1:0,Math.round(rw.exp*bxp(rid)));
     stopMusic();BA.win=now;G.battles=(G.battles||0)+1;

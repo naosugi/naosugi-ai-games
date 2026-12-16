@@ -413,7 +413,7 @@ function doAction(i,k){
     case 'stake':p.staked=true;msg=p.crop==='cucumber'?'支柱を たてて、ネットを はった。つるが からまって のぼっていく。':'支柱を たてて、くきを ゆわえた。';fx.bits(i,'#8a6238');sfx('dig');break;
     case 'prune':msg='わき芽を '+p.shoots+'本 かいた。実に 栄養が いく。';p.shoots=0;fx.bits(i,'#9be060');sfx('pick');break;
     case 'runner':msg='ランナーを '+p.runners+'本 切った。栄養が 実に まわる。';p.runners=0;fx.bits(i,'#b85a4a');sfx('pick');break;
-    case 'poll':p.poll=p.age;p.flower=false;msg='雄花の 花粉を 雌花に つけた。今日を おぼえておこう。';fx.sparkle(i);sfx('poll');break;
+    case 'poll':p.poll=p.age;p.flower=false;msg='雄花の 花粉を 雌花に つけた。きょうを おぼえておこう。';fx.sparkle(i);sfx('poll');break;
     case 'pick':{
       const n=p.r*(PICK_MUL[p.crop]||1),q=clamp(p.q-p.stale*10,0,100),rk=rank(q);
       addBasket(p.crop,n,rk);
@@ -529,7 +529,7 @@ function endDay(){
         if(p.poll==null){
           // 外の 畑では 虫が 花粉を はこぶ ことも ある（ハウスの 中では 虫が 来ない）。手で 授粉すれば たしか
           if(p.flower&&!facOf(p).house&&rnd()<.35){p.poll=a;p.flower=false;ev.push(lbl+'の 雌花に 虫が 来て、花粉を はこんだ');}
-          else if(p.flower){p.flowerAge++;if(p.flowerAge>=2){p.flower=false;p.nextFlower=a+2;ev.push(lbl+'の 雌花が しぼんだ。次の 花を まとう');}}
+          else if(p.flower){p.flowerAge++;if(p.flowerAge>=2){p.flower=false;p.nextFlower=a+2;ev.push(lbl+'の 雌花が しぼんだ。次の 花を 待とう');}}
           else if(a>=p.nextFlower){p.flower=true;p.flowerAge=0;ev.push(lbl+'の 雌花が さいた！');}
         }else{
           const d=a-p.poll;
@@ -1241,7 +1241,7 @@ function morning(ev){
     m.q('[data-pg]').onclick=()=>{sendProposal(PR);sfx('stamp');se3('coin');done('草弁当を 持って 出発した。');};
     m.q('[data-pn]').onclick=()=>{G.flags.propDecl=G.day;save();done('また こんど。');};}}
   m.q('[data-y]').onclick=()=>{m.close();if(G.flags.invite===1){G.flags.invite=2;save();invite();}if(!G.tipWeek){G.tipWeek=1;save();obabaSay(['畑の 1日は、本物の 畑の 約1週間ぶん（めやす）。','春・夏・秋・冬は 13日ずつ（それぞれ 約3か月ぶん）。'],'ヒント');}};
-  say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
+  say(G.wx==='rain'?'雨の 朝。きょうは 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
 }
 function gauge(v,cls,label){return '<div class="gg"><span>'+label+'</span><div class="ggb"><i class="'+cls+'" style="width:'+Math.round(v*100)+'%"></i></div></div>';}
 let BK_SCROLL=0; // かごで 売る・食べる あと、見て いた 場所に もどる

@@ -91,9 +91,9 @@ const EQUIP={
   a6:{slot:'a',n:'トゲの こうら',def:9,eff:{counter:.2},d:'なぐられると ときどき やりかえす',price:950,dev:2},
   x5:{slot:'x',n:'みどりの はちまき',spd:2,eff:{evade:.08},d:'こうげきを かわしやすい',price:500,dev:1},
   x6:{slot:'x',n:'はちみつの つぼ',hp:.05,eff:{pinchRegen:.06},d:'HPが へると 少しずつ 回復',price:700,dev:2},
-  x7:{slot:'x',n:'むぎわらぼうし',farm:1,d:'主人公が つけると 見回りの 効果 +50%（畑）',price:300,dev:0},
+  x7:{slot:'x',n:'むぎわらぼうし',farm:1,d:'主人公が つけると 見回りで できばえが 上がる 量 +50%',price:300,dev:0},
   // 遺跡で 見つかる（店に ない）
-  a7:{slot:'a',n:'ほかんこの ぼうかんぎ',def:8,hp:.1,eff:{statusResist:.3},d:'さむさに 強い 作業着。毒や ねむりにも',ruin:1},
+  a7:{slot:'a',n:'ほかんこの ぼうかんぎ',def:8,hp:.1,eff:{statusResist:.3},d:'さむさに 強い 作業着。毒や ねむりにも かかりにくい',ruin:1},
   w6:{slot:'w',n:'ロボットの アーム',atk:18,el:'thunder',d:'こうげきが いかずちに なる',ruin:1},
   w7:{slot:'w',n:'せんていばさみ',atk:16,spd:2,eff:{counter:.1},d:'すばやく、ときどき やりかえす',ruin:1},
 };
