@@ -209,7 +209,7 @@ function plant(p,key,silent,graft){
   const mk=p.mk;resetPlot(p);if(mk)p.mk=1;
   p.crop=key;p.fert=0;p.last=last;p.weeds=weeds;p.m=m;p.rr=rr;p.dz=null;p.fac=fac;p.cures=cures;if(graft)p.graft=1;
   hist.push({c:key,f:CROPS[key].fam,d:G?G.day:1});p.hist=hist.slice(-8);
-  p.q=clamp(80+fert*8,0,100);
+  p.q=clamp(80+fert*6,0,100); // たい肥 1つで +6（前は +8。たい肥2で 植えた とたん 96 に なり、何も しなくても S だった）
   if(key==='satsuma'){p.tsuru=fert>0;p.q=p.tsuru?70:84;}
 }
 
@@ -440,6 +440,7 @@ function doAction(i,k){
       if(p.grown)n=Math.max(1,Math.round(n*p.grown));
       if(p.crop==='corn'){n=6;}
       if(p.crop==='peanut'){n=Math.max(1,Math.round(160*(p.grown||1)*(p.dz&&p.dzk==='nema'?.5:1)));}
+      q-=(p.bd?p.bp/p.bd:0)-(rnd()*12-6);p.bp=0;p.bd=0; // 育った あいだの ようす ± ゆらぎ
       const rk=rank(clamp(q,0,100));let gn=0;
       if(p.crop==='potato'&&p.green){gn=6;n-=6;}
       addBasket(p.crop,n,rk);if(gn)addBasket('green',gn,'-');
@@ -513,7 +514,8 @@ function endDay(){
     if(T>TEMP[p.crop][2]+4){p.q-=3;ev.push(lbl+'：暑すぎて 弱っている（'+T+'℃）');}
     // くり返し とれる 作物：つぎに とる 実の できばえは、その 実が 育った あいだの ようす（水の 多すぎ・少なすぎ、暑さ・寒さ）で きまる。
     // 前は 株の できばえ（p.q）だけで きまり、最初に S なら ずっと S だった（2026-12-16 持ち主の 指摘）
-    if(FAT[p.crop]){const [,lo,hi]=TEMP[p.crop];let pen=0;if(p.m<30)pen+=6;else if(p.m<45)pen+=2;if(p.m>92)pen+=4;if(T<lo)pen+=Math.min(8,(lo-T)*1.5);if(T>hi)pen+=Math.min(8,(T-hi)*1.5);
+    // 1回 とる 作物も 同じ：育った あいだ ぜんぶの ようすの 平均が、とる ときの できばえに ひびく（たい肥2で 植えると 最初から S の まま だった）
+    {const [mn,lo0,hi]=TEMP[p.crop],lo=(mn+lo0)/2;let pen=0;if(p.m<30)pen+=6;else if(p.m<45)pen+=2;if(p.m>92)pen+=4;if(T<lo)pen+=Math.min(8,(lo-T)*1.5); // 寒さは 育つ 下限と 適温の 間より 下でif(T>hi)pen+=Math.min(8,(T-hi)*1.5);
       if(p.crop==='tomato'||p.crop==='strawberry'){if(G.wx==='rain')pen+=6;else if(G.wx==='cloud')pen+=2;} // 日ざしが 少ないと あまみが のらない
       p.bp=(p.bp||0)+pen;p.bd=(p.bd||0)+1;}
     if(p.frost&&p.crop==='satsuma')p.q-=10;
