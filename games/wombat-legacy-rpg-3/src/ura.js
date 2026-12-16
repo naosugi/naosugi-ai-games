@@ -62,7 +62,7 @@ Object.assign(LEGACY,{
       {fl:1,k:'record',n:'ネットの 札',t:'『実が 色づいたら 鳥が 来る。ネットで すきまなく おおう』'},
       {fl:2,k:'mat',n:'ビニールの まき',v:2}],
   u1:[{fl:0,k:'record',n:'水番の 日誌',t:'『雨の 少ない 丘では、カボチャと トウモロコシが 育った』'},{fl:1,k:'mat',n:'水門の 部品',v:2}],
-  u2:[{fl:0,k:'record',n:'冷凍庫の 目録',t:'『寒い 山でも、秋まきの エンドウと はつかは 育つ』'},{fl:1,k:'mat',n:'こおった 板',v:2}],
+  u2:[{fl:0,k:'record',n:'冷凍庫の 目録',t:'『寒い 山でも、秋まきの エンドウと ラディッシュは 育つ』'},{fl:1,k:'mat',n:'こおった 板',v:2}],
   u3:[{fl:0,k:'record',n:'水車の 日誌',t:'『川の 近くの 畑は 水を ためすぎない ように、うねを 高く』'},{fl:1,k:'mat',n:'銅の 線',v:2}],
 });
 Object.assign(TIPS,{
@@ -121,7 +121,7 @@ function fc2Line(){if(!G.fc3||G.fc2==null)return '';const w={sun:'☀',cloud:'�
 const shared=id=>!!(G.shared&&G.shared[id]);
 function shareCard(id){const R=RUINS[id],have=R.share.filter(k=>G.saved&&G.saved[k]);
   return '<div class="fc"><div class="fct">🏘 <b>'+R.village+'</b> <em class="tag">まだ 畑が ない</em></div><small>'+'わけて ほしい 種：'+R.share.map(k=>CROPS[k].name+((G.saved||{})[k]?'（ある）':'（まだ）')).join('・')+'</small>'+
-    '<div class="lb"><button data-share="'+id+'" class="go">🌰 '+(have.length===R.share.length?'種を わけに 行く':'村の 人と 話す')+'</button></div></div>';}
+    '<div class="lb"><button data-share="'+id+'" class="go">🌰 '+(have.length===R.share.length?'種を わけに 行く':'村の ウォンバットと 話す')+'</button></div></div>';}
 function shareScene(id){const R=RUINS[id],who=R.village+'の ウォンバット',H=G.hero.name,ok=R.share.every(k=>G.saved&&G.saved[k]),S=[];
   const P=(g,w,t)=>S.push({p:id,g,who:w,t});
   if(!G.flags['met_'+id]){G.flags['met_'+id]=1;P(-1,'',R.village+'に ついた。\n畑は どこにも 見あたらない。');P(-1,who,'草ばかりで、みんな 食べものに\nこまって いるんだ。');P(-1,who,'種が あれば…と 思うけど、\n育て方も わからない。');}
@@ -153,7 +153,7 @@ SPEAKER_SPR['川ぞいの 村の ウォンバット']=()=>wombatSprite('poi','fr
 QUESTS.push(
   {id:'ura1',t:'ほかの 村へ 種を わけよう',how:'下の「遺跡」に 3つの 村が ある。わける 種を とって から 行く',done:()=>Object.keys(G.shared||{}).length>=1,
     start:['山の むこうの 村から、たよりが 来たよ。','「種を わけて ほしい」だって。畑を 知らない 村が あるんだね。']},
-  {id:'ura2',t:'3つの 村に 畑を 興そう',how:'村に 種を わけたら、近くの 遺跡の ボスを 止める。ボスに 合わせて スキルと 装備を えらぶ',done:()=>Object.keys(G.villages||{}).length>=3,
+  {id:'ura2',t:'3つの 村に 畑を ひらこう',how:'村に 種を わけたら、近くの 遺跡の ボスを 止める。ボスに 合わせて スキルと 装備を えらぶ',done:()=>Object.keys(G.villages||{}).length>=3,
     after:()=>uraEnding()},
 );
 {const V=QUESTS.find(q=>q.id==='vault');V.after=()=>endingScene().then(()=>{G.info=G.info||{};G.info.u1=1;G.info.u2=1;G.info.u3=1;save();});}

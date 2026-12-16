@@ -1231,7 +1231,7 @@ function morning(ev){
   h+=fc2Line();
   {const sg=signToday();if(sg){const S=SIGNS[sg.k];h+='<div class="sign"><i>'+S.i+'</i><div><b>'+S.t()+'</b>'+once('sign','<small>畑に いれば「'+signLabel(S)+'」で 防げる。遺跡へ 行くと 防げない。</small>')+'</div></div>';}}
   h+=evs.length?'<div class="evl">'+evs.map(([e,i,c])=>'<div class="ev '+c+'"><i>'+i+'</i><span>'+e+'</span></div>').join('')+'</div>':'<p>畑は しずかな 夜だった。</p>';
-  if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡に 出かけた 日や、けがで 休んだ 日は 見回れない。</p>');
+  if(G.day>=3)h+=once('mima','<p style="font-size:13px">毎日 畑を 見回っていると、乾きや 虫に すぐ 気づけるので、できばえが 少しずつ よくなる。「足音が いちばんの 肥やし」と いう。<br>遺跡へ 行った 日や、けがで 休んだ 日は 見回れない。</p>');
   // 帰って きた 仲間の 話は、村へ 行かなくても ここから 聞ける
   const un=(G.reports||[]).findIndex(r=>!r.read);
   h+='<div class="row">'+(un>=0?'<button data-r class="go">📜 話を 聞く</button><button data-y>畑へ</button>':'<button data-y class="go">畑へ</button>')+'</div>';
@@ -1244,7 +1244,8 @@ function morning(ev){
   say(G.wx==='rain'?'雨の 朝。今日は 水やりが いらないかも。':G.fc==='rain'?'あしたは 雨らしい。水は ひかえめで いいかも。':'さあ、畑の ようすを 見に いこう。');
 }
 function gauge(v,cls,label){return '<div class="gg"><span>'+label+'</span><div class="ggb"><i class="'+cls+'" style="width:'+Math.round(v*100)+'%"></i></div></div>';}
-function basketMenu(){
+let BK_SCROLL=0; // かごで 売る・食べる あと、見て いた 場所に もどる
+function basketMenu(keep){
   let h='<h2>🧺 かご</h2><div class="wal2"><span class="pw">💰 '+G.gold+' ウォン</span><span class="ex">⭐ '+G.hero.name+' Lv'+G.hero.lv+'</span></div>';
   const lots=G.lots.slice().sort((a,b)=>((SHELF[a.c]||99)-(SHELF[b.c]||99))||(a.d-b.d));
   if(!lots.length)h+='<p>まだ からっぽ。</p>';
@@ -1256,11 +1257,12 @@ function basketMenu(){
   const gs=G.today.groups||[];
   h+='<p style="font-size:13px">きょう 食べた なかま：'+(gs.length?gs.join('・'):'まだ なし')+once('bal','<br><small style="color:#7a6040">ちがう なかまを 食べるほど、夜に バランス ボーナス。</small>')+'</p><p style="font-size:13px">たい肥：'+G.compost+'</p>';
   h+='<div class="row"><button data-mk>💰 相場表</button><button data-y>とじる</button></div>';
-  const m=modal(h);bindIcons(m.bg);
+  const m=modal(h);bindIcons(m.bg);{const md=m.bg.querySelector('.modal');if(md&&keep){md.style.animation='none';md.scrollTop=BK_SCROLL;}}
+  const keepS=()=>{const md=m.bg.querySelector('.modal');BK_SCROLL=md?md.scrollTop:0;};
   m.q('[data-y]').onclick=m.close;m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
-  m.bg.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{m.close();qtySheet(G.lots[+b.dataset.sell],'sell');});
-  m.bg.querySelectorAll('[data-eat]').forEach(b=>b.onclick=()=>{m.close();qtySheet(G.lots[+b.dataset.eat],'eat');});
-  m.bg.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const l=G.lots[+b.dataset.cp];G.compost+=Math.max(1,Math.ceil(l.n/10));G.lots.splice(G.lots.indexOf(l),1);save();refresh();m.close();basketMenu();});
+  m.bg.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{keepS();m.close();qtySheet(G.lots[+b.dataset.sell],'sell');});
+  m.bg.querySelectorAll('[data-eat]').forEach(b=>b.onclick=()=>{keepS();m.close();qtySheet(G.lots[+b.dataset.eat],'eat');});
+  m.bg.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const l=G.lots[+b.dataset.cp];G.compost+=Math.max(1,Math.ceil(l.n/10));G.lots.splice(G.lots.indexOf(l),1);save();refresh();keepS();m.close();basketMenu(true);});
 }
 function qtySheet(l,mode){
   if(!l)return;const sell=mode==='sell',c=l.c,f=freshOf(l);let n=l.n;
@@ -1276,13 +1278,13 @@ function qtySheet(l,mode){
       m.q('.qg').innerHTML=gauge(app(c),'ga','いまの 食べたい度')+gauge(Q.end,'ga','食べた あと');m.q('[data-y]').textContent='食べる';}};
   m.q('[data-r]').oninput=e=>{n=+e.target.value;up();};
   m.q('[data-m]').onclick=()=>{n=Math.max(1,n-1);up();};m.q('[data-p]').onclick=()=>{n=Math.min(l.n,n+1);up();};
-  m.q('[data-n]').onclick=()=>{m.close();basketMenu();};
+  m.q('[data-n]').onclick=()=>{m.close();basketMenu(true);};
   m.q('[data-y]').onclick=()=>{
     if(sell){const Q=sellQuote(l,n);G.gold+=Q.tot;G.demand[c]=Q.end;say(CROPS[c].name+'を '+n+unitOf(c)+' 売った。+'+Q.tot+'ウォン'+(Q.last<Q.first*.6?'（たくさん 売ったので 安く なった）':''));se3('coin');}
     else{const Q=eatQuote(l,n);const ups=feedAll(Q.tot);if(eaters().some(m=>m.vil)){G.flags.fedSince=1;G.flags.feast=1;} // 村に いる 仲間と 食べた（r0 へ また 行く 合図。expedition.js の autoScout）
      if(ups.length)setTimeout(()=>levelUp(ups),400);G.app[c]=Q.end;G.today.exp+=Q.tot;if(!(G.today.groups||[]).includes(GROUP[c]))G.today.groups.push(GROUP[c]);
       say(CROPS[c].name+'を '+n+unitOf(c)+' 食べた。+'+Q.tot+'けいけん'+(Q.end<.3?'（ちょっと あきてきた）':''));se3('eat');}
-    l.n-=n;if(l.n<=0)G.lots.splice(G.lots.indexOf(l),1);save();refresh();m.close();basketMenu();};
+    l.n-=n;if(l.n<=0)G.lots.splice(G.lots.indexOf(l),1);save();refresh();m.close();basketMenu(true);};
   up();
 }
 function help(after){

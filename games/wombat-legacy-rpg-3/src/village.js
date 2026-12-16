@@ -50,7 +50,7 @@ function vilCard(id,back){
   m.q('[data-nm]').onclick=()=>{m.close();nameBox(v,v.name+'の 名前',()=>{save();vlRefresh();vilCard(id,back);});};
   const pt=m.q('[data-pt]');if(pt)pt.onclick=()=>{m.close();if(inP){G.pids=G.pids.filter(x=>x!==id);save();vilCard(id,back);}else partySwap(id,()=>vilCard(id,back));};
 }
-const endJP=e=>({boss:'ボスを たおした',door:'いちばん 奥の とびらまで 行けた',lose:'たおれて もどった',retreat:'とちゅうで 引き返した',time:'日数ぎれで もどった',food:'食料ぎれで もどった'}[e]||e);
+const endJP=e=>({boss:'ボスを 止めた',door:'いちばん 奥の とびらまで 行けた',lose:'たおれて もどった',retreat:'とちゅうで 引き返した',time:'日数ぎれで もどった',food:'食料ぎれで もどった'}[e]||e);
 
 // ---- 掲示板：遠征を 組む ----
 let BD=null;
@@ -94,7 +94,7 @@ function foodPick(){
   const R=RUINS[BD.ruin],need=needKcal(),have=foodKcal(),days=maxDays(R),b=BD.bento||0,can=G.gold>=(b+1)*BENTO.price;
   let h='<h2>🍱 持たせる 草弁当</h2>'+once('food','<p style="font-size:12px;color:var(--dimc,#7a6040);margin-top:-4px">ウォンバットの ごはんは 草。村の まわりに いくらでも 生えて いる。遺跡の 中には 生えて いないので、草を 弁当に つめて 持たせる。作物は ごちそう。家で 食べると 経験値に なる。</p>')+
     '<div class="meter"><i style="width:'+Math.min(100,Math.round(have/need*100))+'%;background:'+(have>=need?'#5ab84a':'#e8a040')+'"></i></div><p style="font-size:13px;margin:2px 0">'+have+' / '+need+'（'+days+'日ぶんの めやす）'+(have>=need?'　たりる':'　<b class="png">たりない</b>')+'</p>'+
-    '<div class="fr bento"><span class="bic">🍱</span><span><b>草弁当</b> <small>1こ '+BENTO.price+'ウォン・1匹の 1日ぶん　💰 '+G.gold+'</small></span>'+
+    '<div class="fr bento"><span class="bic">🍱</span><span><b>草弁当</b> <small>1こ '+BENTO.price+'ウォン・1匹の 1日ぶん　💰 のこり '+(G.gold-b*BENTO.price)+'</small></span>'+
       '<button data-bm>−</button><b class="qn">'+b+'</b><button data-bp'+(can?'':' disabled')+'>＋</button></div>'+(b?'<p style="font-size:12px;margin:2px 0">'+b*BENTO.price+'ウォン（送り出す ときに はらう）</p>':'');
   h+='<div class="row"><button data-auto>日数ぶん</button><button data-z>0に</button></div><div class="row"><button data-n>もどる</button><button data-y class="go">見込みを 見る →</button></div>';
   const m=modal(h);
@@ -112,7 +112,7 @@ function forecast(){
   const word=p=>{const k=Math.round(p*10);return k>=9?'ほぼ 行ける':k>=6?'たぶん 行ける':k>=4?'半々':k>=1?'きびしい':p>0?'まれに 行ける':'まず むり';};
   let h=warnHtml(prepWarn(BD.ids.map(vilOf)))+'<h2>🔮 見込み</h2><p style="font-size:12px;color:var(--dimc,#7a6040);margin-top:-4px">今の 装備と 食料で '+res.N+'回 ためしに 行かせた けっか（本番は 運で かわる）。</p>'+
     '<div class="fc"><div class="fct">🚪 いちばん 奥まで：<b>'+word(pDoor)+'</b>（'+Math.round(pDoor*10)+'割）</div><div class="meter"><i style="width:'+Math.round(pDoor*100)+'%;background:#5ab84a"></i><i style="width:'+Math.round(pLose*100)+'%;background:#d8463a"></i></div>'+
-    '<small>🟩 奥まで '+res.door+'回'+(G.ruins&&G.ruins[BD.ruin]?'':'（ボスを たおす '+(res.boss||0)+'回）')+'・🟥 たおれて もどる '+res.lose+'回・⬜ 引き返す など '+res.retreat+'回　かかる 日数 平均 '+res.days.toFixed(1)+'日</small></div>'+
+    '<small>🟩 奥まで '+res.door+'回'+(G.ruins&&G.ruins[BD.ruin]?'':'（ボスを 止める '+(res.boss||0)+'回）')+'・🟥 たおれて もどる '+res.lose+'回・⬜ 引き返す など '+res.retreat+'回　かかる 日数 平均 '+res.days.toFixed(1)+'日</small></div>'+
     '<div class="fc"><div class="fct">⬇ たどりつく 階：平均 <b>'+res.deep.toFixed(1)+'階</b>（今の 記録 '+res.known+'階）</div><small>記録より 深く 行ける：'+Math.round(res.deeper/res.N*10)+'割。'+(res.known?'地図の ある '+res.known+'階までは 1日 2階 進める。':'')+(res.door<res.N&&res.deep<res.floors&&res.days>=maxDays(R)-0.5?'1回では 行ききれない 深さ かも。':'')+'</small></div>';
   const tips=makeTips({team,slots:team.map(v=>v.slots),eq:team.map(v=>v.eq),downs:res.downs.map(x=>x/res.N),mpOut:team.map(()=>0),dealt:null,eDmg:res.eDmg,eWeak:res.eWeak,hungry:res.hungry/res.N,ruin:BD.ruin,door:pDoor,deeper:res.deeper/res.N});
   h+=tipHtml(tips,'ためすと よさそうな こと');
@@ -246,7 +246,7 @@ function reviewPage(ri){
   h+='<div class="fc"><div class="fct">⬇ <b>'+(r.deep||0)+'階</b>まで'+(r.deep>r.deep0?' <em class="tag">前より '+(r.deep-r.deep0)+'階 深く</em>':' <small>（前と 同じ）</small>')+'</div>'+
     '<small>'+(r.start?'🔑 '+(r.start+1)+'階から 出発・':'')+'見つけた もの：'+(leg.length?'':'なし')+(L.mat?'・🧩ざいりょう +'+L.mat:'')+'</small>'+(leg.length?'<ul class="leg">'+leg.map(i=>'<li class="on">'+legText(r.ruin,i)+'</li>').join('')+'</ul>':'')+'</div>';
   if(r.end==='door'&&!(G.ruins&&G.ruins[r.ruin]))h+='<p class="note">🚪 '+R.n+'の とびらまでの 道が わかった。主人公たちは「自分たちで 遺跡へ」から とびらの 前まで 直行できる。</p>';
-  if(r.boss&&r.boss.length)h+='<div class="fc on"><div class="fct">🏆 <b>ボスを たおして 手に入れた</b></div><ul class="leg">'+r.boss.map(t=>'<li class="on">'+t+'</li>').join('')+'</ul></div>';
+  if(r.boss&&r.boss.length)h+='<div class="fc on"><div class="fct">🏆 <b>ボスを 止めて 手に入れた</b></div><ul class="leg">'+r.boss.map(t=>'<li class="on">'+t+'</li>').join('')+'</ul></div>';
   if(r.end==='time'&&r.deep>r.deep0)h+='<p style="font-size:12px;color:var(--dimc,#7a6040)">日数ぎれ。でも つぎは '+r.deep+'階までは 地図が あるので 早く 進める。</p>';
   h+='<table class="rv"><tr><th></th><th>あたえた</th><th>うけた</th><th>🩹</th><th>🍽</th></tr>'+r.st.map((s,i)=>'<tr><td>'+r.names[i]+'</td><td><i class="rbar" style="width:'+Math.round(s.dealt/mxD*48)+'px"></i>'+s.dealt+'</td><td><i class="rbar rd" style="width:'+Math.round(s.taken/mxT*48)+'px"></i>'+s.taken+'</td><td>'+(s.downs||'')+'</td><td>'+(s.ate||s.xp||0)+'</td></tr>').join('')+'</table>'+
     '<small style="color:var(--dimc,#7a6040)">🩹＝たおれた 回数・🍽＝食べた 量（kcal）</small>';
