@@ -314,7 +314,11 @@ function shopPaid(m,price,b){const g=m.bg.querySelector('#shopGold');if(g){g.tex
     const f=document.createElement('i');f.className='shopf';f.textContent='-'+price.toLocaleString('ja-JP');w.appendChild(f);setTimeout(()=>f.remove(),900);}
   m.bg.querySelectorAll('[data-buy]').forEach(x=>x.disabled=G.gold<EQUIP[x.dataset.buy].price);
   m.bg.querySelectorAll('[data-tool]').forEach(x=>{const T=TOOLS.find(t=>t.id===x.dataset.tool);x.disabled=G.gold<T.price;});
+  m.bg.querySelectorAll('[data-mat]').forEach(x=>x.disabled=G.gold<MAT_PRICE||matStock()<=0);
   const top=document.getElementById('gold');if(top)top.textContent=G.gold.toLocaleString('ja-JP')+' ウォン';try{refresh();}catch(e){}}
+const MAT_PRICE=150,MAT_PER_SEASON=2; // ハウス（500ウォン＋3枚）の 半分 くらいが ビニール代に なる ように
+const matSeason=()=>Math.floor((G.day-1)/SEASON_LEN);
+const matStock=()=>MAT_PER_SEASON-((G.matBuy&&G.matBuy.s===matSeason())?G.matBuy.n:0);
 function shopMenu(){
   const dev=G.dev||0;G.owned=G.owned||{};
   // 持って いる ウォンは シートの 上に 大きく 出し、買う たびに その 場で 減らす（2026-12-16 持ち主「買い物中に ウォンが 減らないので あと いくら 買えるか 分からない」）
@@ -325,6 +329,9 @@ function shopMenu(){
   h+='<div class="sgrid">'+av.map(id=>{const E=EQUIP[id],nw=(E.dev||0)===dev&&dev>0;
     return '<div class="sc"><canvas width="24" height="24" data-ic="'+id+'"></canvas><div class="si"><b>'+E.n+(nw?' <em class="nw">NEW</em>':'')+'</b><small>'+SLOT_JP[E.slot]+'・'+eqStatText(E)+'</small><span class="pr">'+E.price.toLocaleString('ja-JP')+'ウォン'+(G.owned[id]?'<em class="tag">もっている '+G.owned[id]+'</em>':'')+'</span></div><button data-buy="'+id+'"'+(G.gold<E.price?' disabled':'')+'>買う</button></div>';}).join('')+'</div>';
   if(lk.length)h+='<p class="slk">🔒 村が もっと 発展すると、あと '+lk.length+'つ ならぶ</p>';
+  // ざいりょう：村の だれかが 遺跡から ひろって くる 古い ビニール。作れる ものでは ない ので、1季節に 2枚まで（2026-12-17 持ち主の 決定）
+  {const st=matStock();h+='<h3 style="margin:10px 0 4px;font-size:14px">🧩 ざいりょう</h3><div class="sc"><span class="sic">🧩</span><div class="si"><b>古い ビニール</b><small>遺跡から ひろって きた もの。ハウス・ネット・太陽熱消毒・倉庫に つかう</small><span class="pr" id="matPr">'+MAT_PRICE+'ウォン<em class="tag">この 季節 のこり '+st+'</em><em class="tag">もっている '+(G.mat||0)+'</em></span></div>'+
+    (st>0?'<button data-mat'+(G.gold<MAT_PRICE?' disabled':'')+'>買う</button>':'<button disabled>売りきれ</button>')+'</div>';}
   // 遠征の 道具（IMPROVE.md 15章 W3）
   G.tools=G.tools||{};
   h+='<h3 style="margin:10px 0 4px;font-size:14px">🎒 遠征の 道具</h3>'+TOOLS.map(T=>{const have=G.tools[T.id]||0,done=T.once&&have;
@@ -333,6 +340,9 @@ function shopMenu(){
   h+='<div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};m.bg.querySelector('.modal')&&m.bg.querySelector('.modal').classList.add('shopm');
   m.bg.querySelectorAll('[data-ic]').forEach(c=>{const id=c.dataset.ic,g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(getIcon(eqIcon(id)),0,0);});
+  const mb=m.q('[data-mat]');if(mb)mb.onclick=()=>{if(G.gold<MAT_PRICE||matStock()<=0)return;G.gold-=MAT_PRICE;G.mat=(G.mat||0)+1;G.matBuy={s:matSeason(),n:((G.matBuy&&G.matBuy.s===matSeason())?G.matBuy.n:0)+1};se3('buy');save();
+    const st=matStock(),pr=m.bg.querySelector('#matPr');if(pr)pr.innerHTML=MAT_PRICE+'ウォン<em class="tag">この 季節 のこり '+st+'</em><em class="tag">もっている '+G.mat+'</em>';
+    if(st<=0){mb.textContent='売りきれ';mb.removeAttribute('data-mat');mb.disabled=true;mb.onclick=null;}shopPaid(m,MAT_PRICE,mb);};
   m.bg.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const T=TOOLS.find(t=>t.id===b.dataset.tool);if(G.gold<T.price)return;G.gold-=T.price;G.tools[T.id]=(G.tools[T.id]||0)+1;se3('buy');save();
     const card=b.closest('.sc'),pr=card&&card.querySelector('.pr');if(pr){const have=G.tools[T.id]||0;pr.innerHTML=T.price+'ウォン<em class="tag">'+(T.once?'もっている':'のこり '+have)+'</em>';}if(T.once)b.remove();shopPaid(m,T.price,b);});
   m.bg.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy,E=EQUIP[id];if(G.gold<E.price)return;G.gold-=E.price;G.owned[id]=(G.owned[id]||0)+1;sfx('stamp');save();
