@@ -261,7 +261,10 @@ function reviewPage(ri){
 // ---- 見返し：同じ たねで もう一度 戦わせて、戦闘画面で 早送りで 見せる ----
 // ---- 見返し：同じ たねで もう一度 戦わせて、2の 戦闘画面で 見せる ----
 // はじめて 読んだ ときだけ：ボスに 勝った 戦いを 流す → 見つけた 種・知識・ほうびを 絵で 見せる（IMPROVE.md 12章 E6）
-async function reportFirst(ri){
+// 話を 聞いて いる あいだ（戦いの ふりかえり → カード → 表）は、目標の 場面（エンディングなど）を はじめない
+let repBusy=false;
+async function reportFirst(ri){repBusy=true;try{await reportFirst0(ri);}finally{repBusy=false;try{questCheck();}catch(e){}}}
+async function reportFirst0(ri){
   const r=G.reports[ri];se3('report');r.read=true;save();
   if(r.end==='boss'&&r.tough&&r.tough.boss)await new Promise(res=>replay(ri,res));
   for(const i of (r.loot&&r.loot.leg)||[]){const L=LEGACY[r.ruin][i];

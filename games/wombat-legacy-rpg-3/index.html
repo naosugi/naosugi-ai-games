@@ -717,6 +717,16 @@ body[data-scene=ruin] #app #cmd button{grid-column:auto!important}
 .eqb{width:30px;height:30px;image-rendering:pixelated;flex:none}
 .fc.eqc{display:flex;gap:10px;align-items:flex-start}.fc.eqc .eqb{background:var(--k-sunk);border-radius:8px;padding:3px;width:36px;height:36px;box-sizing:border-box}
 .fc.eqc .eqt{flex:1;min-width:0}
+/* 物語の 区切りの 札 */
+#story.chband{background:#0c0a08;align-items:center;cursor:pointer;animation:chin .5s ease-out}
+#story.chband.out{opacity:0;transition:opacity .45s}
+#story.chband .cb{text-align:center;color:#f4e8c8;display:flex;flex-direction:column;gap:10px;padding:0 24px}
+#story.chband small{font-size:14px;letter-spacing:.3em;color:#c8a86a}
+#story.chband b{font-size:30px;letter-spacing:.12em;border-top:2px solid #c8a86a;border-bottom:2px solid #c8a86a;padding:10px 4px}
+#story.chband span{font-size:15px;color:#d8ccb0}
+@keyframes chin{from{opacity:0}to{opacity:1}}
+.tag.rec{background:#fff2d6;color:#8a5a1a}
+#story.chband canvas{width:300px;max-width:90vw;height:auto;image-rendering:pixelated;align-self:center;margin-bottom:6px}
 
 </style>
 </head>
@@ -5987,7 +5997,7 @@ function goingMsg(i,k){const n=k.startsWith('plant:')?CROPS[k.slice(6).split(':'
 // ---------- モーダル ----------
 function modal(html,onClose){
   const bg=document.createElement('div');bg.className='modalbg';bg.innerHTML='<div class="modal"><button class="mclose" aria-label="とじる">×</button>'+html+'</div>';document.body.appendChild(bg);
-  const close=()=>{bg.remove();if(onClose)onClose();};
+  const close=()=>{bg.remove();if(onClose)onClose();setTimeout(()=>{try{if(document.body.classList.contains('farm')&&!document.querySelector('.modalbg'))questCheck();}catch(e){}},60);};
   // ×は その シートの「もどる・とじる」と 同じ（あとの 処理を そろえる）。なければ ただ 閉じる
   bg.querySelector('.mclose').onclick=()=>{sfx('tap');const n=bg.querySelector('[data-n]');if(n)n.click();else close();};
   bg.addEventListener('click',e=>{if(e.target===bg)close();});
@@ -7030,7 +7040,7 @@ const RUINS={
 };
 // bgm：遺跡ごとの 曲（2の dungeon〜dungeon4。音で どの 遺跡か わかる ように）
 // 遺跡の 場所は、はじめは いもの 下の 地下室だけ わかっている。ほかは 遺跡の 中の 記録で わかる（legacy.js）
-const stars=R=>R.star?'<span class="stars">'+'★'.repeat(R.star)+'</span>':'';
+const stars=R=>R.star?'<span class="stars">'+'★'.repeat(R.star)+'</span>'+(R.rec?' <em class="tag rec">めやす Lv'+R.rec+'</em>':''):'';
 const ruinOpen=id=>id==='r0'||!!(G.info&&G.info[id]);
 // 遺跡の 色（2の TILESETS に たす）：5 コンクリート / 6 水の しみた コンクリート / 7 植物の はえた ガラス温室
 TILESETS[5]={f:'#6a6a64',f2:'#7a7a72',f3:'#55554e',face:'#8a8a80',face2:'#a4a498',top:'#2a2a28',top2:'#363632',bg:['#1a1a18','#3a3a36'],grid:true};
@@ -8130,7 +8140,10 @@ function reviewPage(ri){
 // ---- 見返し：同じ たねで もう一度 戦わせて、戦闘画面で 早送りで 見せる ----
 // ---- 見返し：同じ たねで もう一度 戦わせて、2の 戦闘画面で 見せる ----
 // はじめて 読んだ ときだけ：ボスに 勝った 戦いを 流す → 見つけた 種・知識・ほうびを 絵で 見せる（IMPROVE.md 12章 E6）
-async function reportFirst(ri){
+// 話を 聞いて いる あいだ（戦いの ふりかえり → カード → 表）は、目標の 場面（エンディングなど）を はじめない
+let repBusy=false;
+async function reportFirst(ri){repBusy=true;try{await reportFirst0(ri);}finally{repBusy=false;try{questCheck();}catch(e){}}}
+async function reportFirst0(ri){
   const r=G.reports[ri];se3('report');r.read=true;save();
   if(r.end==='boss'&&r.tough&&r.tough.boss)await new Promise(res=>replay(ri,res));
   for(const i of (r.loot&&r.loot.leg)||[]){const L=LEGACY[r.ruin][i];
@@ -8466,6 +8479,10 @@ function questCheck(){
   // オババは 畑に いる とき だけ 話す（読みこんだ 直後の タイトル画面や、村・遺跡の 上に 出さない）
   if(!G||G.qi==null||qBusy||!G.intro||!document.body.classList.contains('farm')||document.getElementById('title')||document.getElementById('story')||document.querySelector('.hvs'))return;
   const Q=curQ();if(!Q.id){questBar();return;}
+  // シートや カードの 上では 話さない・場面を はじめない（朝の 知らせの 上に オババが 出たり、
+  // 遠征隊の 話を 聞く 前に エンディングが はじまったり しない ように。2026-12-17 持ち主「表クリアから 裏の 接続が スムーズじゃない」）
+  if(document.querySelector('.modalbg,.getc')||(typeof repBusy!=='undefined'&&repBusy)){questBar();return;}
+  if(Q.after&&Q.done()&&(G.reports||[]).some(r=>!r.read&&r.end==='boss')){questBar('📜 仲間の 話を 聞こう');return;}
   if(!G.qStarted){G.qStarted=1;save();questBar();layout();if(Q.start)obabaSay(Q.start);return;}
   if(Q.done()){qBusy=true;
     G.qi++;G.qStarted=0;save();layout();refresh();
@@ -8473,10 +8490,10 @@ function questCheck(){
   questBar();
 }
 // 目標の 帯を 押すと、目標と やり方を「ヒント」で 出す（オババに しくみの 説明を させない）
-function questBar(){
-  let el=document.getElementById('qbar');if(!el){el=document.createElement('button');el.id='qbar';document.getElementById('stage').appendChild(el);el.onclick=()=>{sfx('tap');const Q=curQ();if(!Q.id)return;obabaSay([['ヒント',Q.t+(Q.how?'<br><small>'+Q.how+'</small>':'')]].concat(Q.start?[Q.start[Q.start.length-1]]:[]));};}
+function questBar(alt){
+  let el=document.getElementById('qbar');if(!el){el=document.createElement('button');el.id='qbar';document.getElementById('stage').appendChild(el);el.onclick=()=>{sfx('tap');if(el.dataset.alt){const un=(G.reports||[]).findIndex(r=>!r.read);if(un>=0&&typeof openReport==='function'){openReport(un,0);return;}}const Q=curQ();if(!Q.id)return;obabaSay([['ヒント',Q.t+(Q.how?'<br><small>'+Q.how+'</small>':'')]].concat(Q.start?[Q.start[Q.start.length-1]]:[]));};}
   if(G.qi==null||!G.intro||!curQ().id){el.style.display='none';return;}
-  el.style.display='';el.innerHTML='目標　'+curQ().t;
+  el.style.display='';el.innerHTML=alt||('目標　'+curQ().t);el.dataset.alt=alt?'1':'';
 }
 // 草はらを 畑に する（目標「畑を ひろげよう」の とき）
 function tillPlot(i){
@@ -8676,6 +8693,7 @@ function shareScene(id){const R=RUINS[id],who=R.village+'の ウォンバット'
   if(ok){G.shared=G.shared||{};G.shared[id]=1;
     P(0,'',H+'たちは 草はらを たがやして、\n'+R.share.map(k=>CROPS[k].name).join('と ')+'の 種を まいた。');P(.35,who,'芽が 出た！ これが 畑なんだね。');
     P(.35,who,'でも 水も 道具も、近くの 遺跡に\nとられた ままなんだ。');P(.35,H,'その 遺跡の 機械、ぼくらが 止めて くるよ。');
+    P(.35,who,'気を つけて。あの 機械は、\nいままでの どれより 手ごわいよ。');
     if(R.gift){G.owned=G.owned||{};G.owned[R.gift]=(G.owned[R.gift]||0)+4;P(.35,who,'お礼に '+EQUIP[R.gift].n+'を 4つ。\n'+EQUIP[R.gift].d+'。');}}
   else P(-1,H,'わけられる 種が まだ たりない。\n'+R.share.filter(k=>!(G.saved&&G.saved[k])).map(k=>CROPS[k].name).join('・')+'の 種を とって こよう。');
   save();return uraScene(S,{end:'畑へ もどる'}).then(()=>{refresh();questCheck();});}
@@ -8701,10 +8719,10 @@ SPEAKER_SPR['川ぞいの 村の ウォンバット']=()=>wombatSprite('poi','fr
 QUESTS.push(
   {id:'ura1',t:'ほかの 村へ 種を わけよう',how:'下の「遺跡」の 地図に 3つの 村が ある。わける 種を とって から 行く',done:()=>Object.keys(G.shared||{}).length>=1,
     start:['山の むこうの 村から、たよりが 来たよ。','「種を わけて ほしい」だって。畑を 知らない 村が あるんだね。']},
-  {id:'ura2',t:'3つの 村に 畑を ひらこう',how:'村に 種を わけたら、近くの 遺跡の ボスを 止める。ボスに 合わせて スキルと 装備を えらぶ',done:()=>Object.keys(G.villages||{}).length>=3,
+  {id:'ura2',t:'3つの 村に 畑を ひらこう',how:'村に 種を わけたら、近くの 遺跡の ボスを 止める。遺跡の 札の「めやす Lv」まで 作物を 食べて 強く なり、ボスに 合わせて スキルと 装備を えらぶ',done:()=>Object.keys(G.villages||{}).length>=3,
     after:()=>uraEnding()},
 );
-{const V=QUESTS.find(q=>q.id==='vault');V.after=()=>endingScene().then(()=>{G.info=G.info||{};G.info.u1=1;G.info.u2=1;G.info.u3=1;save();});}
+{const V=QUESTS.find(q=>q.id==='vault');V.after=()=>endingScene().then(()=>{G.info=G.info||{};G.info.u1=1;G.info.u2=1;G.info.u3=1;save();}).then(()=>chapterBand('つづきの 物語','ほかの 村へ','種と 育て方を わける 旅'));}
 // 古い セーブ（qv 2）の 目標番号を 読みかえる
 {const _mq=migrateQuests;migrateQuests=function(){_mq();if(!G||G.qi==null)return;if((G.qv||2)<3){const OLD=['plant','scout','expand','radish','feast','r0','exped','ruins','ruinsAll','seeds5','vault'];
   const id=OLD[G.qi]||'vault';let ni=QUESTS.findIndex(q=>q.id===id);if(id==='seeds5'&&!(G.ruins&&G.ruins.k0&&G.ruins.t0)&&!G.vaultOpen)ni=QUESTS.findIndex(q=>q.id==='guard');if(ni<0)ni=0;G.qi=ni;G.qv=3;if(G.info&&G.info.v0){G.info.k0=1;G.info.t0=1;}}};}
@@ -8797,7 +8815,8 @@ Object.assign(RUINS.u1,{floors:[11,12,13]});RUINS.u1.boss.f=14;RUINS.u1.boss.hpM
 Object.assign(RUINS.u2,{floors:[13,14,15]});RUINS.u2.boss.f=17;RUINS.u2.boss.hpMul=2.1;RUINS.u2.boss.magMul=1.3;RUINS.u2.boss.moves[0].rate=.85;
 Object.assign(RUINS.u3,{floors:[15,16,17]});RUINS.u3.boss.f=20;
 // 裏の さいご：川上の「はじまりの 研究所」。3つの 村の 記録に 名前が ある
-RUINS.u4={bgm:'dungeon5',n:'はじまりの 研究所',star:5,ch:5,days:3,floors:[18,19,20,21],sz:[5,4],ts:8,col:['#4a4a5a','#8a8aa0','#f0e8c8'],ura:1,
+RUINS.u1.rec=13;RUINS.u2.rec=18;RUINS.u3.rec=23;
+RUINS.u4={rec:30,bgm:'dungeon5',n:'はじまりの 研究所',star:5,ch:5,days:3,floors:[18,19,20,21],sz:[5,4],ts:8,col:['#4a4a5a','#8a8aa0','#f0e8c8'],ura:1,
   tip:'村の みんなの 話：ねむらせ、守りを けし、みんなを なぎはらう',
   boss:{n:'研究所の 守り神',kind:'arch',f:24,size:'big',weak:[],hpMul:2.6,magMul:.9,atkMul:.85,acts:2,
     moves:[{n:'ねむりの ひかり',k:'sleepAll',rate:.5,w:2},{n:'まもりを けす',k:'dispel',w:1},{n:'なぎはらう',k:'all',pow:.85,w:3},{n:'しずかな いかずち',k:'magicAll',pow:.8,w:3},{n:'ふりおろす',k:'atk',pow:1.5,w:3},{n:'とびらを とざす',k:'eguard',w:1}],
@@ -9125,7 +9144,10 @@ function endingScene(){return new Promise(res=>{
   try{ensureAudio();playMusic('ending');}catch(e){}
   G.cleared=G.cleared||G.day;save();
   const H=G.hero.name,K='ばんの ロボット',D=(G.vil||[]).find(v=>v.id==='donta'),M=(G.vil||[]).find(v=>v.id==='mogu');
+  // 遠征隊が 止めた ときは、主人公は 知らせを 聞いて あとから 行く（その 場に いなかった 主人公が いきなり 奥に いない ように）
+  const byEx=(G.reports||[]).some(r=>r.ruin==='v0'&&r.end==='boss');
   const S=[
+    byEx&&{p:'vault',who:'',t:'知らせを 聞いて、'+H+'も\n種の 保存庫へ 向かった。'},
     {p:'vault',who:'',t:'奥の とびらの 先は、\nひんやりと つめたい 部屋だった。'},
     {p:'vault',who:'',t:'たなに 小さな びんが どこまでも ならぶ。\nどの びんにも、種が 入っている。'},
     {p:'vault',who:K,t:'「ココ ハ キロクコ。\nタネ ト、ソダテカタ ノ キロク ガ アリマス」',rob:1},
@@ -9137,8 +9159,8 @@ function endingScene(){return new Promise(res=>{
     D&&{p:'vault',who:D.name,t:'じゃあ ここの 種、\nぜんぶ まいて いいのか！？'},
     M&&{p:'vault',who:M.name,t:'……いっぺんには むり。\nすこしずつ 育てて、とりなおそう。'},
     {p:'vault',who:K,t:'「タネ ヲ、オネガイ シマス」',rob:1},
-    {p:'village',who:'',t:'それから、いくつもの 季節が すぎた。'},
-    {p:'village',who:'',t:'村の はずれの 草はらは、\nいまでは 畑に なっている。'},
+    {p:'village',who:'',t:'その日から、村の みんなで\n保存庫の 種を すこしずつ まいた。'},
+    {p:'village',who:'',t:'村の はずれの 草はらも、\nいつか ぜんぶ 畑に なるだろう。'},
     {p:'meal',who:'オババ',t:'長く 生きてきたけど、\nこんなに にぎやかな ごはんは はじめてだよ。'},
     {p:'fin',who:'',t:''},
   ].filter(Boolean);
@@ -9213,6 +9235,22 @@ function endingScene(){return new Promise(res=>{
     btn('つぎへ',()=>{i++;show();},'go');};
   show();
 });}
+
+// 物語の 区切り：黒い 画面に 題を 出す（不思議のダンジョンの 階の 札と 同じ 見せ方）。表の エンディングの あと、裏の はじまりに
+function chapterBand(top,title,sub){return new Promise(res=>{
+  const el=document.createElement('div');el.id='story';el.className='chband';
+  el.innerHTML='<div class="cb"><canvas width="240" height="44"></canvas><small>'+top+'</small><b>'+title+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</div>';
+  document.body.appendChild(el);try{sfx('fanfare');}catch(e){}
+  // 主人公と 仲間が 道を 歩いて いく（説明より 絵で）
+  const cv=el.querySelector('canvas'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;const t0=performance.now();
+  const mates=['donta','mogu'].map(id=>vilOf(id)).filter(Boolean).map(v=>v.look);
+  const draw=()=>{if(!el.isConnected)return;const t=(performance.now()-t0)/1000;x.clearRect(0,0,240,44);x.fillStyle='#3a3020';x.fillRect(0,40,240,2);
+    const go=G.reduce?0:Math.min(1,t/3);const hx=110+go*70;
+    try{mates.forEach((lk,j)=>{const sp=wombatSprite(lk,'side',{bob:G.reduce?0:Math.floor(t*4+j)%2});x.drawImage(sp,Math.round(hx-40-j*38-sp.width/2),40-sp.height);});
+      const hs=sprite({bob:G.reduce?0:Math.floor(t*4)%2},'side');x.drawImage(hs,Math.round(hx-hs.width/2),40-hs.height);}catch(e){}
+    requestAnimationFrame(draw);};draw();
+  let done=false;const fin=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>{el.remove();res();},G.reduce?0:450);};
+  setTimeout(()=>{el.onclick=fin;},600);setTimeout(fin,G.reduce?1800:3200);});}
 
 // ---- src/title.js ----
 // ---- トップページ（タイトル画面）・設定・導入の 終わりの タイトルコール ----

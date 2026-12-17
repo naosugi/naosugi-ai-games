@@ -46,7 +46,7 @@ const RUINS={
 };
 // bgm：遺跡ごとの 曲（2の dungeon〜dungeon4。音で どの 遺跡か わかる ように）
 // 遺跡の 場所は、はじめは いもの 下の 地下室だけ わかっている。ほかは 遺跡の 中の 記録で わかる（legacy.js）
-const stars=R=>R.star?'<span class="stars">'+'★'.repeat(R.star)+'</span>':'';
+const stars=R=>R.star?'<span class="stars">'+'★'.repeat(R.star)+'</span>'+(R.rec?' <em class="tag rec">めやす Lv'+R.rec+'</em>':''):'';
 const ruinOpen=id=>id==='r0'||!!(G.info&&G.info[id]);
 // 遺跡の 色（2の TILESETS に たす）：5 コンクリート / 6 水の しみた コンクリート / 7 植物の はえた ガラス温室
 TILESETS[5]={f:'#6a6a64',f2:'#7a7a72',f3:'#55554e',face:'#8a8a80',face2:'#a4a498',top:'#2a2a28',top2:'#363632',bg:['#1a1a18','#3a3a36'],grid:true};

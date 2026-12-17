@@ -1174,7 +1174,7 @@ function goingMsg(i,k){const n=k.startsWith('plant:')?CROPS[k.slice(6).split(':'
 // ---------- モーダル ----------
 function modal(html,onClose){
   const bg=document.createElement('div');bg.className='modalbg';bg.innerHTML='<div class="modal"><button class="mclose" aria-label="とじる">×</button>'+html+'</div>';document.body.appendChild(bg);
-  const close=()=>{bg.remove();if(onClose)onClose();};
+  const close=()=>{bg.remove();if(onClose)onClose();setTimeout(()=>{try{if(document.body.classList.contains('farm')&&!document.querySelector('.modalbg'))questCheck();}catch(e){}},60);};
   // ×は その シートの「もどる・とじる」と 同じ（あとの 処理を そろえる）。なければ ただ 閉じる
   bg.querySelector('.mclose').onclick=()=>{sfx('tap');const n=bg.querySelector('[data-n]');if(n)n.click();else close();};
   bg.addEventListener('click',e=>{if(e.target===bg)close();});
