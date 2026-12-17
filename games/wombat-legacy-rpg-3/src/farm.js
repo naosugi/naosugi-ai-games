@@ -193,7 +193,7 @@ const WX_P=[[.5,.3,.2],[.6,.2,.2],[.45,.3,.25],[.5,.35,.15]];
 function newPlot(){return {crop:null,age:0,m:55,hp:100,maxHp:100,q:80,fert:0,last:null,weeds:0,aphid:false,wet:0,dead:false,done:false,
   staked:false,shoots:0,r:0,stale:0,cracked:0,thinned:false,earthed:false,green:false,flower:false,flowerAge:0,nextFlower:5,poll:null};}
 function farmNewGame(){
-  const g={qv:3,day:1,wx:'sun',fc:'cloud',temp:7,ftemp:8,hero:newHero(),pids:[],inv:{},flags:{},owned:{},skills:{},harv:{},slotMax:2,slv:1,dev:0,ruins:{},seeds:{potato:1},mat:0,ask:false,plotN:1,qi:0,know:{},info:{},plots:[],basket:{},lots:[],gold:0,flags:{},demand:{},app:{},today:{exp:0,groups:[]},compost:0,seen:{},zukan:{},learned:{},intro:false,reduce:false,snd:true};
+  const g={qv:4,day:1,wx:'sun',fc:'cloud',temp:7,ftemp:8,hero:newHero(),pids:[],inv:{},flags:{},owned:{},skills:{},harv:{},slotMax:2,slv:1,dev:0,ruins:{},seeds:{potato:1},mat:0,ask:false,plotN:1,qi:0,know:{},info:{},plots:[],basket:{},lots:[],gold:0,flags:{},demand:{},app:{},today:{exp:0,groups:[]},compost:0,seen:{},zukan:{},learned:{},intro:false,reduce:false,snd:true};
   for(let i=0;i<6;i++)g.plots.push(newPlot());
   for(let i=1;i<6;i++)g.plots[i].weeds=2;   // 2番から先は まだ 草はら
   return g;
@@ -1088,6 +1088,7 @@ function draw(t){
       else{R(bx+6,by+1,1,1,'#3a8ad8');R(bx+5,by+2,3,2,'#3a8ad8');R(bx+4,by+4,5,3,'#3a8ad8');R(bx+5,by+7,3,1,'#3a8ad8');P(bx+5,by+4,'#a8d8ff');}}});}
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw(t));
   drawSel(t);
+  if(typeof droughtOn==='function'&&droughtOn()&&!MF){ctx.fillStyle='rgba(210,160,60,.16)';ctx.fillRect(0,0,W,H);} // 日照り：草はらが 黄色く かれて 見える
   if(G.wx==='rain'){for(const d of rain){if(!G.reduce){d.y+=d.s;d.x-=.6;if(d.y>H){d.y=-4;d.x=rnd()*W;}if(d.x<0)d.x+=W;}R(d.x,d.y,1,3,'rgba(210,225,255,.7)');}}
   drawParts();
   // かご
