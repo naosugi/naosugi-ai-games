@@ -87,9 +87,12 @@ function questCheck(){
   // 遠征隊の 話を 聞く 前に エンディングが はじまったり しない ように。2026-12-17 持ち主「表クリアから 裏の 接続が スムーズじゃない」）
   if(document.querySelector('.modalbg,.getc')||(typeof repBusy!=='undefined'&&repBusy)){questBar();return;}
   if(Q.after&&Q.done()&&(G.reports||[]).some(r=>!r.read&&r.end==='boss')){questBar('📜 仲間の 話を 聞こう');return;}
-  if(!G.qStarted){G.qStarted=1;save();questBar();layout();if(Q.start)obabaSay(Q.start);return;}
+  // ready：はじめる 日を おくらせる（前の 目標と 同じ 日に 大きな 出来事を かさねない）。start が 関数なら 場面を 見せる
+  if(!G.qStarted){if(Q.ready&&!Q.ready()){questBar();return;}G.qStarted=1;save();questBar();layout();
+    if(typeof Q.start==='function'){qBusy=true;Promise.resolve(Q.start()).then(()=>{qBusy=false;refresh();questCheck();});return;}
+    if(Q.start)obabaSay(Q.start);return;}
   if(Q.done()){qBusy=true;
-    G.qi++;G.qStarted=0;save();layout();refresh();
+    G.qi++;G.qStarted=0;G.qEndDay=G.day;save();layout();refresh();
     sfx('fanfare');(Q.end?obabaSay(typeof Q.end==='function'?Q.end():Q.end):Promise.resolve()).then(()=>Q.after&&Q.after()).then(()=>{qBusy=false;questCheck();});}
   questBar();
 }
