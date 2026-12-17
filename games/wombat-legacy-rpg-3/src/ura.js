@@ -129,6 +129,7 @@ function shareScene(id){const R=RUINS[id],who=R.village+'の ウォンバット'
   if(ok){G.shared=G.shared||{};G.shared[id]=1;
     P(0,'',H+'たちは 草はらを たがやして、\n'+R.share.map(k=>CROPS[k].name).join('と ')+'の 種を まいた。');P(.35,who,'芽が 出た！ これが 畑なんだね。');
     P(.35,who,'でも 水も 道具も、近くの 遺跡に\nとられた ままなんだ。');P(.35,H,'その 遺跡の 機械、ぼくらが 止めて くるよ。');
+    P(.35,who,'気を つけて。あの 機械は、\nいままでの どれより 手ごわいよ。');
     if(R.gift){G.owned=G.owned||{};G.owned[R.gift]=(G.owned[R.gift]||0)+4;P(.35,who,'お礼に '+EQUIP[R.gift].n+'を 4つ。\n'+EQUIP[R.gift].d+'。');}}
   else P(-1,H,'わけられる 種が まだ たりない。\n'+R.share.filter(k=>!(G.saved&&G.saved[k])).map(k=>CROPS[k].name).join('・')+'の 種を とって こよう。');
   save();return uraScene(S,{end:'畑へ もどる'}).then(()=>{refresh();questCheck();});}
@@ -154,10 +155,10 @@ SPEAKER_SPR['川ぞいの 村の ウォンバット']=()=>wombatSprite('poi','fr
 QUESTS.push(
   {id:'ura1',t:'ほかの 村へ 種を わけよう',how:'下の「遺跡」の 地図に 3つの 村が ある。わける 種を とって から 行く',done:()=>Object.keys(G.shared||{}).length>=1,
     start:['山の むこうの 村から、たよりが 来たよ。','「種を わけて ほしい」だって。畑を 知らない 村が あるんだね。']},
-  {id:'ura2',t:'3つの 村に 畑を ひらこう',how:'村に 種を わけたら、近くの 遺跡の ボスを 止める。ボスに 合わせて スキルと 装備を えらぶ',done:()=>Object.keys(G.villages||{}).length>=3,
+  {id:'ura2',t:'3つの 村に 畑を ひらこう',how:'村に 種を わけたら、近くの 遺跡の ボスを 止める。遺跡の 札の「めやす Lv」まで 作物を 食べて 強く なり、ボスに 合わせて スキルと 装備を えらぶ',done:()=>Object.keys(G.villages||{}).length>=3,
     after:()=>uraEnding()},
 );
-{const V=QUESTS.find(q=>q.id==='vault');V.after=()=>endingScene().then(()=>{G.info=G.info||{};G.info.u1=1;G.info.u2=1;G.info.u3=1;save();});}
+{const V=QUESTS.find(q=>q.id==='vault');V.after=()=>endingScene().then(()=>{G.info=G.info||{};G.info.u1=1;G.info.u2=1;G.info.u3=1;save();}).then(()=>chapterBand('つづきの 物語','ほかの 村へ','種と 育て方を わける 旅'));}
 // 古い セーブ（qv 2）の 目標番号を 読みかえる
 {const _mq=migrateQuests;migrateQuests=function(){_mq();if(!G||G.qi==null)return;if((G.qv||2)<3){const OLD=['plant','scout','expand','radish','feast','r0','exped','ruins','ruinsAll','seeds5','vault'];
   const id=OLD[G.qi]||'vault';let ni=QUESTS.findIndex(q=>q.id===id);if(id==='seeds5'&&!(G.ruins&&G.ruins.k0&&G.ruins.t0)&&!G.vaultOpen)ni=QUESTS.findIndex(q=>q.id==='guard');if(ni<0)ni=0;G.qi=ni;G.qv=3;if(G.info&&G.info.v0){G.info.k0=1;G.info.t0=1;}}};}

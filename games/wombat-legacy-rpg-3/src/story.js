@@ -111,7 +111,10 @@ function endingScene(){return new Promise(res=>{
   try{ensureAudio();playMusic('ending');}catch(e){}
   G.cleared=G.cleared||G.day;save();
   const H=G.hero.name,K='ばんの ロボット',D=(G.vil||[]).find(v=>v.id==='donta'),M=(G.vil||[]).find(v=>v.id==='mogu');
+  // 遠征隊が 止めた ときは、主人公は 知らせを 聞いて あとから 行く（その 場に いなかった 主人公が いきなり 奥に いない ように）
+  const byEx=(G.reports||[]).some(r=>r.ruin==='v0'&&r.end==='boss');
   const S=[
+    byEx&&{p:'vault',who:'',t:'知らせを 聞いて、'+H+'も\n種の 保存庫へ 向かった。'},
     {p:'vault',who:'',t:'奥の とびらの 先は、\nひんやりと つめたい 部屋だった。'},
     {p:'vault',who:'',t:'たなに 小さな びんが どこまでも ならぶ。\nどの びんにも、種が 入っている。'},
     {p:'vault',who:K,t:'「ココ ハ キロクコ。\nタネ ト、ソダテカタ ノ キロク ガ アリマス」',rob:1},
@@ -123,8 +126,8 @@ function endingScene(){return new Promise(res=>{
     D&&{p:'vault',who:D.name,t:'じゃあ ここの 種、\nぜんぶ まいて いいのか！？'},
     M&&{p:'vault',who:M.name,t:'……いっぺんには むり。\nすこしずつ 育てて、とりなおそう。'},
     {p:'vault',who:K,t:'「タネ ヲ、オネガイ シマス」',rob:1},
-    {p:'village',who:'',t:'それから、いくつもの 季節が すぎた。'},
-    {p:'village',who:'',t:'村の はずれの 草はらは、\nいまでは 畑に なっている。'},
+    {p:'village',who:'',t:'その日から、村の みんなで\n保存庫の 種を すこしずつ まいた。'},
+    {p:'village',who:'',t:'村の はずれの 草はらも、\nいつか ぜんぶ 畑に なるだろう。'},
     {p:'meal',who:'オババ',t:'長く 生きてきたけど、\nこんなに にぎやかな ごはんは はじめてだよ。'},
     {p:'fin',who:'',t:''},
   ].filter(Boolean);
@@ -199,3 +202,19 @@ function endingScene(){return new Promise(res=>{
     btn('つぎへ',()=>{i++;show();},'go');};
   show();
 });}
+
+// 物語の 区切り：黒い 画面に 題を 出す（不思議のダンジョンの 階の 札と 同じ 見せ方）。表の エンディングの あと、裏の はじまりに
+function chapterBand(top,title,sub){return new Promise(res=>{
+  const el=document.createElement('div');el.id='story';el.className='chband';
+  el.innerHTML='<div class="cb"><canvas width="240" height="44"></canvas><small>'+top+'</small><b>'+title+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</div>';
+  document.body.appendChild(el);try{sfx('fanfare');}catch(e){}
+  // 主人公と 仲間が 道を 歩いて いく（説明より 絵で）
+  const cv=el.querySelector('canvas'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;const t0=performance.now();
+  const mates=['donta','mogu'].map(id=>vilOf(id)).filter(Boolean).map(v=>v.look);
+  const draw=()=>{if(!el.isConnected)return;const t=(performance.now()-t0)/1000;x.clearRect(0,0,240,44);x.fillStyle='#3a3020';x.fillRect(0,40,240,2);
+    const go=G.reduce?0:Math.min(1,t/3);const hx=110+go*70;
+    try{mates.forEach((lk,j)=>{const sp=wombatSprite(lk,'side',{bob:G.reduce?0:Math.floor(t*4+j)%2});x.drawImage(sp,Math.round(hx-40-j*38-sp.width/2),40-sp.height);});
+      const hs=sprite({bob:G.reduce?0:Math.floor(t*4)%2},'side');x.drawImage(hs,Math.round(hx-hs.width/2),40-hs.height);}catch(e){}
+    requestAnimationFrame(draw);};draw();
+  let done=false;const fin=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>{el.remove();res();},G.reduce?0:450);};
+  setTimeout(()=>{el.onclick=fin;},600);setTimeout(fin,G.reduce?1800:3200);});}

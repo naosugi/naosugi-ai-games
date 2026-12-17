@@ -8,7 +8,8 @@ Object.assign(RUINS.u1,{floors:[11,12,13]});RUINS.u1.boss.f=14;RUINS.u1.boss.hpM
 Object.assign(RUINS.u2,{floors:[13,14,15]});RUINS.u2.boss.f=17;RUINS.u2.boss.hpMul=2.1;RUINS.u2.boss.magMul=1.3;RUINS.u2.boss.moves[0].rate=.85;
 Object.assign(RUINS.u3,{floors:[15,16,17]});RUINS.u3.boss.f=20;
 // 裏の さいご：川上の「はじまりの 研究所」。3つの 村の 記録に 名前が ある
-RUINS.u4={bgm:'dungeon5',n:'はじまりの 研究所',star:5,ch:5,days:3,floors:[18,19,20,21],sz:[5,4],ts:8,col:['#4a4a5a','#8a8aa0','#f0e8c8'],ura:1,
+RUINS.u1.rec=13;RUINS.u2.rec=18;RUINS.u3.rec=23;
+RUINS.u4={rec:30,bgm:'dungeon5',n:'はじまりの 研究所',star:5,ch:5,days:3,floors:[18,19,20,21],sz:[5,4],ts:8,col:['#4a4a5a','#8a8aa0','#f0e8c8'],ura:1,
   tip:'村の みんなの 話：ねむらせ、守りを けし、みんなを なぎはらう',
   boss:{n:'研究所の 守り神',kind:'arch',f:24,size:'big',weak:[],hpMul:2.6,magMul:.9,atkMul:.85,acts:2,
     moves:[{n:'ねむりの ひかり',k:'sleepAll',rate:.5,w:2},{n:'まもりを けす',k:'dispel',w:1},{n:'なぎはらう',k:'all',pow:.85,w:3},{n:'しずかな いかずち',k:'magicAll',pow:.8,w:3},{n:'ふりおろす',k:'atk',pow:1.5,w:3},{n:'とびらを とざす',k:'eguard',w:1}],

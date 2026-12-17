@@ -83,6 +83,10 @@ function questCheck(){
   // オババは 畑に いる とき だけ 話す（読みこんだ 直後の タイトル画面や、村・遺跡の 上に 出さない）
   if(!G||G.qi==null||qBusy||!G.intro||!document.body.classList.contains('farm')||document.getElementById('title')||document.getElementById('story')||document.querySelector('.hvs'))return;
   const Q=curQ();if(!Q.id){questBar();return;}
+  // シートや カードの 上では 話さない・場面を はじめない（朝の 知らせの 上に オババが 出たり、
+  // 遠征隊の 話を 聞く 前に エンディングが はじまったり しない ように。2026-12-17 持ち主「表クリアから 裏の 接続が スムーズじゃない」）
+  if(document.querySelector('.modalbg,.getc')||(typeof repBusy!=='undefined'&&repBusy)){questBar();return;}
+  if(Q.after&&Q.done()&&(G.reports||[]).some(r=>!r.read&&r.end==='boss')){questBar('📜 仲間の 話を 聞こう');return;}
   if(!G.qStarted){G.qStarted=1;save();questBar();layout();if(Q.start)obabaSay(Q.start);return;}
   if(Q.done()){qBusy=true;
     G.qi++;G.qStarted=0;save();layout();refresh();
@@ -90,10 +94,10 @@ function questCheck(){
   questBar();
 }
 // 目標の 帯を 押すと、目標と やり方を「ヒント」で 出す（オババに しくみの 説明を させない）
-function questBar(){
-  let el=document.getElementById('qbar');if(!el){el=document.createElement('button');el.id='qbar';document.getElementById('stage').appendChild(el);el.onclick=()=>{sfx('tap');const Q=curQ();if(!Q.id)return;obabaSay([['ヒント',Q.t+(Q.how?'<br><small>'+Q.how+'</small>':'')]].concat(Q.start?[Q.start[Q.start.length-1]]:[]));};}
+function questBar(alt){
+  let el=document.getElementById('qbar');if(!el){el=document.createElement('button');el.id='qbar';document.getElementById('stage').appendChild(el);el.onclick=()=>{sfx('tap');if(el.dataset.alt){const un=(G.reports||[]).findIndex(r=>!r.read);if(un>=0&&typeof openReport==='function'){openReport(un,0);return;}}const Q=curQ();if(!Q.id)return;obabaSay([['ヒント',Q.t+(Q.how?'<br><small>'+Q.how+'</small>':'')]].concat(Q.start?[Q.start[Q.start.length-1]]:[]));};}
   if(G.qi==null||!G.intro||!curQ().id){el.style.display='none';return;}
-  el.style.display='';el.innerHTML='目標　'+curQ().t;
+  el.style.display='';el.innerHTML=alt||('目標　'+curQ().t);el.dataset.alt=alt?'1':'';
 }
 // 草はらを 畑に する（目標「畑を ひろげよう」の とき）
 function tillPlot(i){
