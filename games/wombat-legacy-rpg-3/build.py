@@ -84,11 +84,11 @@ FILES3 = ['src/farm.js', 'src/happen.js', 'src/produce.js', 'src/harvest.js', 's
 js = '\n'.join(f'// ---- {n} ----\n{s}' for n, s in GLOBAL1) + '\n' + V2 + '\n' + \
      '\n'.join(f'// ---- {n} ----\n{read(n)}' for n in FILES3 if os.path.exists(os.path.join(D, n)))
 
-# 2の CSS と 画面の 部品を 入れる（一覧への リンクは 試作中の 一覧へ）
+# 2の CSS と 画面の 部品を 入れる（一覧への リンクは サンプルの 一覧へ。2026-12-18 試作から 本番へ）
 v2tpl = read('v2/template.html')
 v2css = re.search(r'<style>(.*?)</style>', v2tpl, re.S).group(1)
 v2body = re.search(r'<body>\s*(.*?)\s*<script>', v2tpl, re.S).group(1)
-v2body = v2body.replace('href="../../samples/"', 'href="../../trial/"').replace('ウォンバット☆レガシーRPG 2', 'ウォンバット☆レガシーRPG 3')
+v2body = v2body.replace('ウォンバット☆レガシーRPG 2', 'ウォンバット☆レガシーRPG 3')
 tpl = read('src/template.html').replace('/*@@V2CSS@@*/', v2css).replace('/*@@CSS3@@*/', read('src/style3.css')).replace('<!--@@V2BODY@@-->', v2body)
 out_path = os.path.join(D, 'index.html')
 if os.path.exists(out_path):

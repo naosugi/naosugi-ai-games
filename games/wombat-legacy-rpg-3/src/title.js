@@ -125,7 +125,7 @@ function titleScene(cv,mode){
 }
 function titleDom(){
   const el=document.createElement('div');el.id='title';
-  el.innerHTML='<div class="ttop"><a href="../../trial/">← ゲーム一覧</a><button data-set>設定</button></div>'+
+  el.innerHTML='<div class="ttop"><a href="../../samples/">← ゲーム一覧</a><button data-set>設定</button></div>'+
     '<div class="tsc"><canvas class="tbg" width="200" height="150"></canvas></div><div class="tlogo"></div><div class="tmenu"></div><div class="tver">'+GAME_TITLE+'</div>';
   const lc=makeLogo(),img=document.createElement('canvas');img.width=lc.width;img.height=lc.height;img.getContext('2d').drawImage(lc,0,0);img.className='lg';el.querySelector('.tlogo').appendChild(img);
   el.querySelector('[data-set]').onclick=()=>{sfx('tap');settingsMenu();};
