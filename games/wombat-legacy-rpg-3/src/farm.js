@@ -1361,7 +1361,7 @@ function menu(){
   const m=modal('<h2>メニュー</h2><div class="mlist">'+
     it('pty','⚔','パーティ','遺跡へ 行く 3匹・装備・スキル')+it('tl','📖','作業の ことば','知識の 手順を 見なおす')+it('zk','📗','作物図鑑','とった 作物の 記録')+it('mk','💰','相場と 経験値','売ると いくら・食べると どれだけ')+
     '</div><div class="mlist">'+it('h','❓','あそびかた','')+it('set','⚙','設定','音・文の 速さ・揺れ')+it('ttl','🏠','タイトルへ','記録は のこる')+
-    '<a class="mitem" href="../../trial/"><i>←</i><span>ゲーム一覧へ<small>このゲームを 出る（記録は のこる）</small></span></a></div>');
+    '<a class="mitem" href="../../samples/"><i>←</i><span>ゲーム一覧へ<small>このゲームを 出る（記録は のこる）</small></span></a></div>');
   m.q('[data-h]').onclick=()=>{m.close();help();};
   m.q('[data-pty]').onclick=()=>{m.close();teamMenu();};
   m.q('[data-tl]').onclick=()=>{m.close();tipList();};m.q('[data-zk]').onclick=()=>{m.close();zukanMenu();};m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
