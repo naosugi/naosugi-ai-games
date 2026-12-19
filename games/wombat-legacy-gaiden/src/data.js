@@ -195,7 +195,7 @@ const STAGES={
        [288,[['thorny',3],['galah',4]],52,6],[335,[['redroo',2],['emu',2],['scorp',3],['taipan',2]],62,6],
        [384,[['thyla',3],['wonambi',1]],56,6],[425,[['thyleo',1],['genyo',2],['procop',1],['quink',1],['thyla',3]],72,7]],
     ev:[[30,'ring','wantr',20,'アリに かこまれた'],[60,'gold'],[80,'boss','antQ'],[125,'swarm','ffox',22,'オオコウモリの 群れが 来る'],[172,'boss','kMageB'],[215,'gold'],[230,'ring','yabby',22,'ヤビーに かこまれた'],[268,'boss','codB'],[310,'swarm','emu',16,'エミューの 群れが 来る'],[330,'gold'],[364,'boss','opalB'],[405,'gold'],[440,'swarm','thyla',18,'フクロオオカミの 群れが 来る'],[480,'last','mega']]},
-  vault:{n:'眠らない 貯蔵庫',sub:'作物を 集めつづける 機械を とめる',lv:'むずかしい',hp:1.85,dmg:1.7,bgm:'gVault',won:2,left:'いちばん 奥まで',need:'hole',bound:250,
+  vault:{n:'眠らない 貯蔵庫',sub:'作物を 集めつづける 機械を とめる',lv:'むずかしい',hp:2,dmg:1.8,bgm:'gVault',won:2,left:'いちばん 奥まで',need:'hole',bound:250,
     w:[[0,[['rClean',4]],13,3],[35,[['rClean',5],['rVolt',1]],20,4],[80,[['rCarry',1],['rClean',5],['rVolt',1]],28,4],[130,[['rPump',1],['rCarry',3],['rVolt',2]],38,5],[180,[['rFreeze',2],['rClean',5],['rVolt',3]],46,5],
        [240,[['rGuard',3],['rPump',1],['rClean',4]],54,6],[300,[['rGuard',3],['rFreeze',2],['rVolt',3]],62,6],[360,[['rGuard',4],['rCarry',3],['rPump',1]],70,7],[420,[['rGuard',4],['rVolt',4],['rFreeze',3],['rPump',1]],84,8]],
     ev:[[50,'gold'],[70,'swarm','rVolt',12,'はつでんロボが なだれこむ'],[110,'dark',0,0,'明かりが 消えた'],[160,'boss','vaultB'],[205,'gold'],[225,'ring','rClean',26,'ロボに かこまれた'],[275,'dark',0,0,'明かりが 消えた'],[320,'boss','farmB'],[375,'gold'],[395,'swarm','rCarry',16,'はこびロボが なだれこむ'],[430,'dark',0,0,'明かりが 消えた'],[445,'ring','rGuard',20,'ロボに かこまれた'],[480,'last','minori']]},

@@ -11,7 +11,8 @@ function newRun(stage,party,o){o=o||{};const seed=o.seed||R01()*1e9|0,S=makeStag
   G={stage,ch,party,own:{},rk:[],rkT:8,rkN:0,buf:{},fresh:0,jobq:[],plan:0,late:[],healT:4,shT:0,hold:null,hard:o.hard?1:0,hz:[],gz:7,falls:0,S,t:0,rt:0,lv:1,xp:0,need:XP_NEED(1),kills:0,won:0,wep:{},pas:{},evo:{},dmgBy:{},loot:[0,0,0,0],kcal:0,ly:0,evi:0,st:'play',
     reroll:u('reroll')*2,leaf:u('leaf'),en:[],gems:[],items:[],pr:[],eb:[],fx:[],num:[],pt:[],tele:[],cubes:[],spawnT:0,shake:0,stop:0,flash:0,dark:0,boss:null,bossN:0,pend:0,chest:0,seed,
     p:{x:0,y:0,dx:1,dy:0,face:1,hp:100,inv:0,hurt:0,walk:0,mv:0,dig:0,digT:0,digCd:0,digX:0,digY:0,pop:0,slow:0}};
-  G.m=party.map(mem);G.m[0]=Object.assign(G.p,mem(ch,0),{hp:100});party.forEach((c,i)=>addWeapon(CHARS[c].w,i));calc();for(const a of G.m)if(a.i)a.hp=allyMax();G.p.hp=G.s.hp;G.p.digN=G.s.digMax;const st0=u('start')+(G.S.gim==='gold'?4:0);if(st0&&!o.load){G.pend=st0;G.lv+=st0;G.need=XP_NEED(G.lv);}return G;}
+  G.m=party.map(mem);G.m[0]=Object.assign(G.p,mem(ch,0),{hp:100});party.forEach((c,i)=>addWeapon(CHARS[c].w,i));calc();for(const a of G.m)if(a.i)a.hp=allyMax();G.p.hp=G.s.hp;G.p.digN=G.s.digMax;if(!o.load&&ch!=='obaba')G.jobq=[0];   // ポテは 出発して すぐ 基本職を えらぶ。仲間と 段を そろえ、2匹目の ぬしの あとに 王に なれる ように
+  const st0=u('start')+(G.S.gim==='gold'?4:0);if(st0&&!o.load){G.pend=st0;G.lv+=st0;G.need=XP_NEED(G.lv);}return G;}
 const allyMax=()=>G.s.hp*.7,up3=()=>G.m.filter(a=>a.i&&!a.down);
 function calc(){const u=k=>SV.up[k]||0,P=G.pas,q=(k,f)=>(P[k]||0)*(PASSIVES[k][f]||0);const old=G.s?G.s.hp:0;
   const c={},f=G.f={};for(const a of G.m){for(const k in CHARS[a.ch].m)c[k]=(c[k]||0)+CHARS[a.ch].m[k];a.J={};for(const j of a.jobs){a.J[j]=1;f[j]=(f[j]||0)+1;}}if(f.dan)f.speed=.12;
@@ -286,7 +287,7 @@ function step(dt){const g=G,p=g.p;g.rt+=dt;
   for(const b of g.eb){b.t+=dt;if(b.t<0)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;if(p.digT<=0&&Math.hypot(b.x-p.x,b.y-(p.y-9))<b.r+7){b.dead=1;hurtP(b.d,'とんできた たま');}if(b.t>b.T)b.dead=1;}g.eb=g.eb.filter(b=>!b.dead);
   for(const q of g.tele){q.t+=dt;if(q.e&&q.e.dead)q.t=9;if(q.rain&&q.t>=q.T&&!q.dn){q.dn=1;G.fx.push({k:'boom',x:q.x,y:q.y,r:q.r,t:0,T:.3});se('boom');if(Math.hypot(p.x-q.x,(p.y-q.y)*1.2)<q.r+4)hurtP(q.d,'ふってきた もの');}}g.tele=g.tele.filter(q=>q.t<q.T);
   gemsStep(dt);effects(dt);
-  if(g.st==='play'&&!g.dying){if(g.jobq.length){g.st='job';UI.jobUp();}else if(g.plan){g.plan=0;if(g.m.length>1){g.st='plan';UI.planTime();}}else if(g.chest>0){g.chest--;g.st='chest';UI.chest();}else if(g.pend>0){g.st='lv';UI.levelUp();}}}
+  if(g.st==='play'&&!g.dying){if(g.jobq.length){if(g.rt>1.8){g.st='job';UI.jobUp();}}else if(g.plan){g.plan=0;if(g.m.length>1){g.st='plan';UI.planTime();}}else if(g.chest>0){g.chest--;g.st='chest';UI.chest();}else if(g.pend>0){g.st='lv';UI.levelUp();}}}
 function gemsStep(dt){const p=G.p,mg=G.s.magnet;for(const g of G.gems){g.t+=dt;if(g.z>0||g.vz>0){g.z+=g.vz*dt;g.vz-=260*dt;if(g.z<=0){g.z=0;g.vz=0;}}const dx=p.x-g.x,dy=p.y-6-g.y,d=Math.hypot(dx,dy);if(!g.pull&&d<mg)g.pull=1;
     if(g.pull){g.sp=Math.min(420,(g.sp||-60)+dt*700);g.x+=dx/(d||1)*g.sp*dt;g.y+=dy/(d||1)*g.sp*dt;if(d<12){g.dead=1;eat(g);}}}
   G.gems=G.gems.filter(g=>!g.dead);
