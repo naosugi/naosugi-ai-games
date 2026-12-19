@@ -172,7 +172,7 @@ const CURE={solar:{n:'太陽熱消毒',f:(fam,kind)=>fam==='ナス科'?.8:.2,day
 const GRAFT=['tomato','eggplant','cucumber','melon'];
 // つぎ木は 自分で つくる（店では 売って いない）。キュウリ・スイカの 台木は カボチャ、トマト・ナスは 温室で 見つけた 台木用の 種
 const canGraft=k=>KN('graft')&&GRAFT.includes(k)&&(CROPS[k].fam!=='ウリ科'||!!(G.seeds&&G.seeds.pumpkin));
-const cureMul=(p,fam,since,key)=>{let m=1;const D=key?dzOf(key):DISEASE[fam],kind=(D||{}).kind;for(const c of p.cures||[])if(c.d>since)m*=CURE[c.k].f(fam,kind,D);return m;};
+const cureMul=(p,fam,since,key)=>{let m=1;const D=key?dzOf(key):DISEASE[fam],kind=(D||{}).kind;for(const c of p.cures||[])if(c.d>since)m*=1-(1-CURE[c.k].f(fam,kind,D))*(c.s??1);return m;};
 function rotRisk(p,key){
   const Y=ROT[key],fam=CROPS[key].fam;
   const prev=(p.hist||[]).filter(h=>h.f===fam&&(G.day-h.d)<Math.max(Y,.01)*YEAR);
@@ -228,7 +228,7 @@ function basketTotal(){return G.lots.reduce((a,l)=>a+l.n,0);}
 
 // ---------- 段階の説明 ----------
 function stageText(p){
-  if(p.cover){const C=CURE[p.cover.k],n=p.cover.d0+C.days-G.day;return p.cover.k==='solar'?'透明な ビニールで おおって 太陽熱消毒中。あと '+n+'日（めやす）。':'マリーゴールドを 育てて いる。花ごと 土に すきこむ まで あと '+n+'日（めやす）。';}
+  if(p.cover){const C=CURE[p.cover.k],n=p.cover.d0+C.days-G.day;return p.cover.k==='solar'?'透明な ビニールで おおって 太陽熱消毒中。あと '+n+'日（めやす）。':'マリーゴールドを 育てて いる。花ごと 土に すきこむ まで あと '+n+'日（めやす）。途中でも すきこめるが、効き目は 育った 日数の 分だけ。';}
   if(!p.crop)return p.fert?'土づくり ずみの 畑。':'あいている 畑。';
   if(p.dead)return p.done?'役目を おえた。ありがとう。':p.dz?'かれてしまった…（'+p.dz+'）。病気の 株は 畑の 外へ。':'かれてしまった…。抜いて たい肥に しよう。';
   if(p.seedFrom!=null){const n=SEEDABLE[p.crop]-(G.day-p.seedFrom);return n>0?'種用に のこしている。熟して かれるまで あと '+n+'日（めやす）。':'種が とれる ころ。';}
@@ -335,9 +335,12 @@ function chips(p){
 
 // ---------- できること ----------
 const KN=k=>!!(G.know&&G.know[k]);
+const mariPow=p=>Math.max(0,Math.min(1,(G.day-p.cover.d0)/CURE.mari.days));
 function actions(p){
   const A=[];
-  if(!p.crop&&p.cover){A.push({k:'covwait',n:'⏳ 待つ',sub:true});return A;}
+  // マリーゴールドは 途中でも すきこめる。効き目は 育った 日数しだい（10日で 100%。2026-12-19 持ち主「途中で 抜けないのを なんとか したい」）
+  if(!p.crop&&p.cover){if(p.cover.k==='mari'){const s=mariPow(p);A.push({k:'mariplow',n:'🌼 いま すきこむ（効き目 '+Math.round(s*100)+'%）'});}
+    A.push({k:'covwait',n:'⏳ 待つ',sub:true});return A;}
   if(!p.crop){
     A.push({k:'plant',n:'🌱 植える'});
     if(KN('fert')&&G.compost>0&&p.fert<2)A.push({k:'fert',n:'🍂 土づくり'});
@@ -415,6 +418,9 @@ function doAction(i,k){
       if(first)setTimeout(()=>getCard({crops:[cr],title:'種を とった',name:CROPS[cr].name,sub:'自分で 育てて、自分で とった 種'}),300);break;}
     case 'bug':p.aphid=false;msg='アブラムシを 手で とった。';fx.bits(i,'#c8f080');sfx('pick');break;
     case 'covwait':msg=stageText(p);break;
+    case 'mariplow':{const s=mariPow(p);p.cures=(p.cures||[]).concat([{k:'mari',d:G.day,s}]).slice(-4);delete p.cover;
+      if(s>=.5)p.fert=Math.min(2,(p.fert||0)+1); // 若い 草は 量が 少ないので、土づくりは 半分 以上 育てた ときだけ
+      msg='マリーゴールドを 土に すきこんだ（効き目 '+Math.round(s*100)+'%'+(s>=.5?'・土も 肥えた':'')+'）。';fx.bits(i,'#f0a020');sfx('plant');break;}
     case 'solar':if(!(G.mat>0)){msg='透明な ビニールが ない（ざいりょう 1 いる。村の 店でも 買える）。';break;}G.mat--;p.cover={k:'solar',d0:G.day};p.weeds=0;msg='水を まいて、透明な ビニールで ぴったり おおった。夏の 日ざしで 土の 中を 熱くする。';fx.bits(i,'#c8e8ff');sfx('dig');break;
     case 'mari':p.cover={k:'mari',d0:G.day};msg='マリーゴールドの 種を まいた。育てて、花ごと 土に すきこむ。';fx.bits(i,'#f0a020');sfx('plant');break;
     case 'negi':p.negi=1;p.rr*=.4;msg='株元に ネギを いっしょに 植えた。ネギの 根の まわりの 小さな 生き物が、つる割病を おさえる。';fx.bits(i,'#6ac04a');sfx('plant');break;
