@@ -172,7 +172,7 @@ button:active{transform:scale(.94)}
   <div class="subHead"><button onclick="toMenu()">← もどる</button><h2>あそびかた</h2></div>
   <canvas id="demoCanvas" width="680" height="350"></canvas>
   <ol class="howList">
-    <li>生垣の間を歩いて、噴水のゴールを目指す。石だたみ1枚が1マス。</li>
+    <li>生垣の間を歩いて、噴水のゴールを目指す。石だたみ1枚が1マス。ゴールの場所は地図に出ている。</li>
     <li>上の画面で見えた生垣や門を、下の地図に指でなぞって書く。もう一度なぞると消える。</li>
     <li>鍵を拾い、同じ色の門の前で前へ進むと、門が開く。</li>
     <li>歩数が少ないほど、よい記録。向きを変える・門を開けるのは0歩。</li>
@@ -610,12 +610,15 @@ function drawMap(){
   ctx.strokeStyle='#cdbd98'; ctx.lineWidth=1; ctx.setLineDash([3,3]); ctx.beginPath(); for(let i=1;i<n;i++){ ctx.moveTo(i*cs,0); ctx.lineTo(i*cs,n*cs); ctx.moveTo(0,i*cs); ctx.lineTo(n*cs,i*cs); } ctx.stroke(); ctx.setLineDash([]);
   ctx.textAlign='center'; ctx.textBaseline='middle';
   for(const ck in P.mapping.stamps){ const [x,y]=ck.split(',').map(Number), t=P.mapping.stamps[ck]; if(t==='key') drawSpr(ctx,'key_yellow',x*cs+cs/2,y*cs+cs/2,cs*.7); else { ctx.font=`bold ${cs*.6}px sans-serif`; ctx.fillStyle='#b0482a'; ctx.fillText(t,x*cs+cs/2,y*cs+cs/2); } }
-  if(P.visited.has(cellKey(P.maze.goal.x,P.maze.goal.y))) drawSpr(ctx,'fountain',P.maze.goal.x*cs+cs/2,P.maze.goal.y*cs+cs/2,cs*.7);
+  const G=P.maze.goal, gx=(G.x+.5)*cs, gy=(G.y+.5)*cs; ctx.fillStyle='#bfe3f0'; ctx.fillRect(G.x*cs,G.y*cs,cs,cs); drawSpr(ctx,'fountain',gx,gy,cs*.74); // ゴールの場所だけは、はじめから分かる（どちらへ向かうかを考えられるように）
   const line=([k,a,b],c,w)=>{ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(a*cs,b*cs); ctx.lineTo((a+(k==='h'))*cs,(b+(k==='v'))*cs); ctx.stroke(); }, w=Math.max(3.5,cs*.13); ctx.lineCap='round';
   ctx.strokeStyle='#2f5a22'; ctx.lineWidth=w+1; ctx.strokeRect(0,0,n*cs,n*cs); // いちばん外の生垣は、はじめから書いてある
   if(penHot) line(penHot,'rgba(216,52,92,.45)',w+7);
   for(const ek in P.mapping.edges){ const [k,a,b]=ek.split(','), t=P.mapping.edges[ek]; line([k,+a,+b],{wall:'#3f7d2c','door-red':'#d83a2c','door-blue':'#2f6ad0','door-yellow':'#d89a10'}[t],t==='wall'?w:w+2); }
   const px=(P.px-.5)/2*cs, py=(P.py-.5)/2*cs, p=(a,r)=>[px+Math.cos(P.angle+a)*cs*r,py+Math.sin(P.angle+a)*cs*r]; ctx.beginPath(); ctx.moveTo(...p(0,.4)); ctx.lineTo(...p(2.45,.34)); ctx.lineTo(...p(Math.PI,.14)); ctx.lineTo(...p(-2.45,.34)); ctx.closePath(); ctx.fillStyle='#d8345c'; ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.stroke(); ctx.fill();
+  // 拡大していてゴールが外にあるときは、その向きを地図の端に出す
+  const sx=v.ox+gx, sy=v.oy+gy; if(sx<0||sy<0||sx>W||sy>H){ const m=28, ex=Math.max(m,Math.min(W-m,sx)), ey=Math.max(m,Math.min(H-m,sy)), a=Math.atan2(sy-ey,sx-ex); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.translate(ex,ey); ctx.fillStyle='#12200f'; ctx.beginPath(); ctx.arc(0,0,16,0,7); ctx.fill();
+    ctx.save(); ctx.rotate(a); ctx.fillStyle='#12200f'; ctx.beginPath(); ctx.moveTo(26,0); ctx.lineTo(11,-12); ctx.lineTo(11,12); ctx.closePath(); ctx.fill(); ctx.restore(); drawSpr(ctx,'fountain',0,0,20); }
 }
 /* 指で書くしくみ（地図とエディタで共用）。なぞると続けて線が引け、タップはいちばん近い辺に当たる。
    最初に触れた辺に同じ線があれば「消す」、なければ「書く」で、離すまで変わらない */
