@@ -421,7 +421,7 @@ function equipPick(mem,s,back){
   const cur=mem.eq[s];
   // あまって いる 装備に くわえ、ほかの 仲間が つけて いる 装備も ならべる（とりかえられる）
   const holders=id=>allChars().filter(c=>c!==mem&&c.eq&&c.eq[s]===id);
-  const list=Object.keys(EQUIP).filter(id=>EQUIP[id].slot===s&&(id===cur||freeCount(id)>0||holders(id).length));
+  const list=Object.keys(EQUIP).filter(id=>EQUIP[id].slot===s&&(!EQUIP[id].hero||mem.hero)&&(id===cur||freeCount(id)>0||holders(id).length));
   const before=derived(mem);
   let h='<h2>'+mem.name+'の '+SLOT_JP[s]+'</h2>';
   for(const id of list){const E=EQUIP[id];const sv=mem.eq[s];mem.eq[s]=id;const d=derived(mem);mem.eq[s]=sv;
@@ -454,7 +454,7 @@ function skillPick(mem,back){
   m.bg.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>{setSkill(mem,b.dataset.on,true);sfx('stamp');save();m.close();skillPick(mem,back);});
   m.bg.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{setSkill(mem,b.dataset.off,false);save();m.close();skillPick(mem,back);});
 }
-function skillText(k){const S=SKILLS[k];const t={guard:'仲間を かばう',heal:'1匹の HPを 回復',healall:'みんなの HPを 回復',cure:'どくを なおす',revive:'たおれた 仲間を おこす',buff:'みんなを 強く する',passive:'いつも きく 力',status:'敵を 状態異常に',mag:'まほうで こうげき',phys:'つよい こうげき',finisher:'きあいを ためて 大わざ',mpheal:'みんなの MPを 回復'}[S.kind]||'';
+function skillText(k){const S=SKILLS[k];const t={guard:'仲間を かばう',heal:'1匹の HPを 回復',healall:'みんなの HPを 回復',cure:'どくを なおす',revive:'たおれた 仲間を おこす',buff:'みんなを 強く する',passive:'いつも きく 力',status:'敵を 状態異常に',mag:'まほうで こうげき',phys:'つよい こうげき',finisher:'きあいを ためて 大わざ',mpheal:'みんなの MPを 回復',cheer:'仲間1匹の 次の こうげきを 強く',cureAll:'みんなの どくを なおす'}[S.kind]||'';if(S.kind==='passive'&&S.eff&&S.eff.partyRegen)return '毎ターン みんなの HPが 少し 回復（いつも きく）';
   const tg={enemies:'（敵 ぜんぶ）',allies:'（仲間 ぜんぶ）'}[S.tgt]||'';const el=S.el&&EL_NAME[S.el]?'・'+EL_NAME[S.el]:S.el==='best'?'・よわい ところを つく':'';return t+tg+el;}
 function skillBook(){
   let h='<h2>📕 スキルの 解放条件</h2><p style="font-size:12px;color:var(--dimc,#7a6040);margin-top:-4px">どれか 1つの 条件で 解放。同じ スキルを べつの 作物でも 取れる。</p>';

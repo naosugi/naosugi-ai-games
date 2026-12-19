@@ -137,8 +137,11 @@ const UNLOCK={
   bolt:[['tomato','S'],['melon','S']],
 };
 const RANK_ORD={C:0,B:1,A:2,S:3};
-function condText(c,cond){const n=CROPS[c].name;if(cond==='first')return n+'を はじめて 収穫';if(cond.startsWith('n:'))return n+'を 合計 '+cond.slice(2)+unitOf(c)+' 収穫';return n+'を できばえ '+cond+' 以上で 収穫';}
-function condMet(c,cond){const H=(G.harv||{})[c];if(!H)return false;if(cond==='first')return H.n>0;if(cond.startsWith('n:'))return H.n>=+cond.slice(2);return RANK_ORD[H.best]>=RANK_ORD[cond];}
+// c==='share'：おすそわけの 条件（seeds.js）。gift:N もらった 回数／vil:N 種を わけた 村人の 数／ch:N サイドストーリーの 話
+function condText(c,cond){if(c==='share'){const [t,v]=cond.split(':'),n=+v;return t==='gift'?(n===1?'はじめて おすそわけを もらう':'おすそわけを '+n+'回 もらう'):t==='vil'?(n>=6?'村人 6匹 全員に 種を わける':'村人 '+n+'匹に 種を わける'):'「おすそわけの わ」第'+n+'話を おえる';}
+  const n=CROPS[c].name;if(cond==='first')return n+'を はじめて 収穫';if(cond.startsWith('n:'))return n+'を 合計 '+cond.slice(2)+unitOf(c)+' 収穫';return n+'を できばえ '+cond+' 以上で 収穫';}
+function condMet(c,cond){if(c==='share'){const [t,v]=cond.split(':'),n=+v;return t==='gift'?(G.giftN||0)>=n:t==='vil'?(G.vil||[]).filter(x=>x.garden).length>=n:(G.side||0)>=n;}
+  const H=(G.harv||{})[c];if(!H)return false;if(cond==='first')return H.n>0;if(cond.startsWith('n:'))return H.n>=+cond.slice(2);return RANK_ORD[H.best]>=RANK_ORD[cond];}
 // 収穫を 記録して、新しく 解放された スキルを 返す
 function recordHarvest(c,n,rk){
   G.harv=G.harv||{};const H=G.harv[c]||(G.harv[c]={n:0,best:'C'});H.n+=n;if(RANK_ORD[rk]>RANK_ORD[H.best])H.best=rk;
@@ -146,6 +149,8 @@ function recordHarvest(c,n,rk){
   for(const k in UNLOCK)if(!G.skills[k]&&UNLOCK[k].some(([cc,cond])=>condMet(cc,cond))){G.skills[k]=1;got.push(k);}
   return got;
 }
+// 収穫 いがいで 条件が みたされた とき（おすそわけ など）
+function skillCheck(){G.skills=G.skills||{};const got=[];for(const k in UNLOCK)if(SKILLS[k]&&!G.skills[k]&&UNLOCK[k].some(([cc,cond])=>condMet(cc,cond))){G.skills[k]=1;got.push(k);}return got;}
 
 // ---- なかま：主人公 1匹＋村人から 2匹。レベルは 1匹ずつ（家で 食べると 家に いる 全員に 経験値）----
 const HERO_NAME='ポテ';
