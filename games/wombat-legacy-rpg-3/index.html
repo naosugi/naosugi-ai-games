@@ -740,6 +740,23 @@ body[data-scene=ruin] #app #cmd button{grid-column:auto!important}
 .sc .sb{display:flex;flex-direction:column;gap:4px;flex:none}
 .sc .sb button{min-height:36px;font-size:13px;padding:4px 8px}
 .sc canvas.sic{width:32px;height:32px;image-rendering:pixelated;flex:none}
+/* 裏の エンディングの スタッフロール（書き方は レガシーアドベンチャーに そろえる） */
+#story.roll3{background:#1a140e;display:block;overflow:hidden}
+#story.roll3 canvas{position:absolute;left:50%;top:calc(var(--k-sat,0px) + 4%);transform:translateX(-50%);width:min(100%,calc(100vh * 224 / 150));height:auto;image-rendering:pixelated;opacity:.6}
+#story.roll3 .rv{position:absolute;inset:0;overflow:hidden;display:flex;justify-content:center}
+#story.roll3 .rin{position:absolute;top:0;width:min(92%,480px);text-align:center;color:#fff8e0;text-shadow:0 2px 4px #000,0 0 8px #000;will-change:transform}
+#story.roll3 .rin b{display:block;font-size:24px;margin:0 0 6px}
+#story.roll3 .rin h4{margin:34px 0 6px;font-size:13px;color:#f0c870;letter-spacing:.1em}
+#story.roll3 .rin p{margin:4px 0;font-size:17px}
+#story.roll3 .rin p.big{font-size:19px;margin-top:40px}
+#story.roll3 .rskip{position:absolute;right:calc(12px + var(--k-sar,0px));bottom:calc(14px + var(--k-sab));min-height:40px;padding:6px 14px;font-size:13px;opacity:.75}
+#story.roll3.out{opacity:0;transition:opacity .6s}
+#story.fin3 .f1{transition:opacity 1s;font-size:clamp(18px,5.6vw,30px);white-space:nowrap;letter-spacing:.06em}
+#story.fin3 .f2{width:min(80vw,420px);height:auto;image-rendering:pixelated;opacity:0;transition:opacity 1.2s;align-self:center}
+#story.fin3.s2 .f1{opacity:.6}
+#story.fin3.s2 .f2{opacity:1}
+#story.fin3 .f3{transition:opacity .8s;align-self:center;min-width:200px}
+@media (min-aspect-ratio:4/3){#story.roll3 canvas{top:50%;transform:translate(-50%,-50%)}}
 
 </style>
 </head>
@@ -9527,6 +9544,71 @@ function festScene(){const y=yearOf(),h=G.harv||{},prev=G.festPrev||{};
   if(best&&vs[0])S.push({p:'fest',food:F,c:C,who:vName(vs[0].k),t:'ことしの '+CROPS[best].name+'、\nほんとうに おいしかった！'});
   S.push({p:'fest',food:F.length?F:['potato'],c:C,who:'オババ',t:y===1?'村で 祭りなんて、はじめてだよ。\nらいねんも やろうね。':'ことしも にぎやかだね。\n村の みんなが '+(nv+2)+'匹に なった。'});
   return scene3(S,{end:'畑へ もどる'}).then(()=>getCard({kind:'info',title:'収穫祭の お礼',name:'たい肥 +'+gift,sub:'村の みんなが、落ち葉と 草を あつめて くれた'}));}
+
+// ---- 裏の エンディング：ドラクエ3の オマージュ（2026-12-19 持ち主「裏クリアの エンディング、ドラクエ3の オマージュに したい。そして農耕へ が そして伝説へ の パロディ。メインテーマは 村の BGM」）----
+// 3では 主人公が 称号を さずけられ「そして伝説が始まった」。ここでは 称号の かわりに、主人公が わけた 種に 名前が つき、村から 村へ わたって いく
+// 借りるのは 流れと 見せ方だけ（曲・せりふ・名前は 使わない）。スタッフロールの 書き方は ほかの 作品（レガシーアドベンチャー）に そろえる
+{const _ue=uraEnding;uraEnding=function(){G.uraCleared=G.uraCleared||G.day;save();const H=G.hero.name;
+  return uraScene([
+    {p:'u1',who:'',t:'かわいた 丘の 村に、水が もどった。\nカボチャの つるが、丘を はって いく。'},
+    {p:'u2',g:.35,who:'',t:'雪山の 村では、雪の 下で\nエンドウの なえが 春を 待って いる。'},
+    {p:'u3',who:'',t:'川ぞいの 村の 畑に、\n赤い トマトが ならんだ。'},
+    {p:'u3',who:'',t:'研究所の いちばん 古い 種も、\n3つの 村の 畑に まかれた。'}],{music:'ending',end:'つぎへ'})
+  .then(()=>{try{playMusic('ending');}catch(e){}const F=['pumpkin','pea','tomato','potato','corn','radish'],
+    C=[{k:'hero',x:40},{k:'obaba',x:78},{k:'',look:'war',n:'かわいた 丘の 村の ウォンバット',x:118},{k:'',look:'sin',n:'雪山の 村の ウォンバット',x:156},{k:'',look:'poi',n:'川ぞいの 村の ウォンバット',x:194}];
+    return scene3([
+      {p:'fest',food:F,c:C,who:'',t:'3つの 村の みんなが、\nユーカリ村に あつまった。'},
+      {p:'fest',food:F,c:C,who:'オババ',t:'遠くの 村の 野菜だって？\n……ああ、うちの 畑の 味が するよ。'},
+      {p:'fest',food:F,c:C,who:'川ぞいの 村の ウォンバット',t:'この 種、どこから 来たのって きかれたら、\nなんて こたえよう？'},
+      {p:'fest',food:F,c:C,who:'雪山の 村の ウォンバット',t:'「'+H+'の 種」って よぼうよ。'},
+      {p:'fest',food:F,c:C,who:'かわいた 丘の 村の ウォンバット',t:'うん。いちばん さいしょに\n種を わけて くれたからね。'},
+      {p:'fest',food:F,c:C,who:H,t:'……てれるなあ。'},
+      {p:'night',food:F,c:[{k:'hero',x:112}],who:'',t:'その 種は いつしか「'+H+'の 種」と よばれ、\n村から 村へ わたって いった。'}],{end:'つぎへ'});})
+  .then(()=>staffRoll3()).then(()=>finale3());};}
+// スタッフロール：村の 曲（この ゲームの メインテーマ）。地図の 上で 畑が 村から 村へ ひろがって いく
+function staffRoll3(){return new Promise(res=>{try{ensureAudio();playMusic('town');}catch(e){}
+  const rm=G.reduce,H=G.hero.name,crops=Object.keys(G.harv||{}).filter(k=>CROPS[k]&&G.harv[k].n>0).map(k=>CROPS[k].name);
+  const vil=(G.vil||[]).map(v=>v.name);
+  const L=[['b','ウォンバット☆レガシーRPG 3'],['big','〜 そして 農耕へ 〜'],
+    ['h','企画・監修'],['p','naosugi'],['h','シナリオ・プログラム・ドット絵・音楽'],['p','Claude'],
+    ['h','登場'],['p',H],['p','オババ'],...vil.map(n=>['p',n]),['p','おじいちゃんたち'],['p','ばんの ロボット'],['p','3つの 村の ウォンバット'],['p','研究所の 守り神'],
+    ['h','育てた 作物'],...(crops.length?crops:['ラディッシュ']).map(n=>['p',n]),
+    ['h','畑を つづけた 日'],['p',G.day+'日'],
+    ['big','遊んでくれて、ありがとうございました。']];
+  const el=document.createElement('div');el.id='story';el.className='roll3';
+  el.innerHTML='<canvas width="224" height="150"></canvas><div class="rv"><div class="rin">'+L.map(([t,s])=>t==='h'?'<h4>'+s+'</h4>':t==='b'?'<b>'+s+'</b>':'<p class="'+(t==='big'?'big':'')+'">'+s+'</p>').join('')+'</div></div><button class="rskip">とばす ▶</button>';
+  document.body.appendChild(el);
+  const cv=el.querySelector('canvas'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h));};
+  // 地図：ユーカリ村（まん中）と 3つの 村・研究所。畑が 村から 村へ 道に そって ふえて いく
+  const P={home:[112,80],u1:[44,46],u2:[178,34],u3:[66,124],lab:[190,118]},route=['home','u1','u2','u3','lab'];
+  const dur=rm?20000:42000,t0=performance.now();let done=false;
+  const fin=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>{el.remove();res();},rm?0:600);};
+  el.querySelector('.rskip').onclick=()=>{sfx('tap');fin();};
+  const inn=el.querySelector('.rin');
+  const draw=()=>{if(!el.isConnected)return;const t=Math.min(1,(performance.now()-t0)/dur);
+    R(0,0,224,150,'#c8b888');for(let k=0;k<80;k++)R((k*53)%224,(k*29)%150,2,1,'#b8a878');
+    R(0,0,224,14,'#8ab8d8');R(150,0,74,22,'#e8eef4');// 雪山
+    x.fillStyle='#5aa8d8';for(let X=0;X<224;X++)R(X,108+Math.round(Math.sin(X*.05)*4),1,3,'#5aa8d8'); // 川
+    // 道
+    for(let j=1;j<route.length;j++){const [a,b]=P[route[0]],[c,d]=P[route[j]];for(let s=0;s<1;s+=.02)R(a+(c-a)*s,b+(d-b)*s,1,1,'#8a7050');}
+    // 畑：時間とともに 村から 村へ
+    for(let j=0;j<route.length;j++){const on=Math.max(0,Math.min(1,(t*1.25-j*.18)*2.2));if(on<=0)continue;const [cx,cy]=P[route[j]],n=Math.floor(on*9);
+      for(let k=0;k<n;k++){const a=k*2.4,r=6+k*1.6;const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r*.7;R(px-3,py-2,6,4,'#6a4a2a');R(px-2,py-3,4,2,k%3===0?'#e8c040':'#5ab83a');}}
+    // 村
+    for(const k of route){const [cx,cy]=P[k];if(k==='lab'){R(cx-6,cy-8,12,10,'#7a8090');R(cx-2,cy-12,4,4,'#9aa0b0');}else{R(cx-5,cy-6,10,6,'#a86a3a');R(cx-6,cy-8,12,3,'#7a3a2a');}}
+    // 種を はこぶ ウォンバット
+    if(!rm){const seg=Math.floor(t*4)%4+1,u=(t*4)%1,[a,b]=P.home,[c,d]=P[route[seg]];const sp=wombatSprite(['war','sin','poi','kar'][seg-1],'side',{bob:Math.floor(performance.now()/180)%2});
+      x.drawImage(sp,Math.round(a+(c-a)*u-sp.width/4),Math.round(b+(d-b)*u-sp.height/2),Math.round(sp.width/2),Math.round(sp.height/2));}
+    inn.style.transform='translateY('+(100-t*(100+inn.offsetHeight/inn.parentNode.offsetHeight*100))+'%)';
+    if(t>=1){fin();return;}requestAnimationFrame(draw);};
+  requestAnimationFrame(draw);});}
+// さいご：「そして 農耕が はじまった」→ ロゴ
+function finale3(){return new Promise(res=>{const el=document.createElement('div');el.id='story';el.className='chband fin3';
+  el.innerHTML='<div class="cb"><b class="f1">そして 農耕が はじまった</b><canvas class="f2"></canvas><button class="go f3" style="opacity:0">畑を つづける</button></div>';
+  document.body.appendChild(el);try{sfx('fanfare');}catch(e){}
+  const lg=makeLogo(),c=el.querySelector('canvas');c.width=lg.width;c.height=lg.height;c.getContext('2d').drawImage(lg,0,0);
+  const b=el.querySelector('button');setTimeout(()=>{el.classList.add('s2');},G.reduce?300:2600);setTimeout(()=>{b.style.opacity=1;},G.reduce?600:4200);
+  b.onclick=()=>{sfx('tap');el.remove();try{playMusic('farm');}catch(e){}refresh();res();};});}
 
 // ---- src/cropev.js ----
 // ---- 作物ごとの できごと（2026-12-18 持ち主「農作物ごとの イベントを 作りたい。このゲームの 主題は そこ」「全部」「出来栄えも 見せる」）----
