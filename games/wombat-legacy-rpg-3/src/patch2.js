@@ -89,6 +89,7 @@ function townMenu(){
       {label:'🏪 店',sub:'装備を 買う',fn:()=>globalThis.shopMenu()},
       {label:'🔨 建てる',sub:G.store?'倉庫が ある':'倉庫',fn:()=>globalThis.buildMenu()},
       {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
+      {label:'🌰 自分の 種',sub:(()=>{const n=Object.values(G.saved||{}).reduce((a,b)=>a+b,0);return n?n+'こ':'まだ ない';})(),fn:()=>globalThis.seedBag()},
       {label:'🏅 かくし装備',sub:(()=>{const n=Object.keys(G.hidden||{}).length;return n?n+'こ 見つけた':'条件を みたすと 手に 入る';})(),fn:()=>globalThis.hiddenMenu()},
       {label:'🙋 畑を たのむ',sub:[G.ask?'水やり':'',G.askPick?'収穫':''].filter(Boolean).join('・')+(G.ask||G.askPick?'を たのんでいる':'たのんでいない'),fn:()=>globalThis.askMenu(),cls:'wide'}]},
   ]);

@@ -398,7 +398,7 @@ const SEEDABLE={tomato:1,shishito:2,eggplant:3,cucumber:4,pumpkin:2,melon:2,edam
 
 // ---------- 作業の結果 ----------
 function doAction(i,k){
-  if(k.startsWith('plant:')){const [key,gf]=k.slice(6).split(':'),q=G.plots[i];plant(q,key,false,gf==='g');q.planted=performance.now();fx.plant(i,key);sfx('plant');
+  if(k.startsWith('plant:')){const [key,gf]=k.slice(6).split(':'),q=G.plots[i];plant(q,key,false,gf==='g');if(gf==='o'&&ownUse(key)>0)ownPlant(q,key);q.planted=performance.now();fx.plant(i,key);sfx('plant');
     // たね・なえは 植えた あと 水を たっぷり（たねいもは やらない）
     const wet=CROPS[key].how!=='たねいも';if(wet)q.m=Math.max(q.m,75);
     if(!G.reduce)harvestScene({crop:key,n:PLANTS[key],plant:true});
@@ -413,7 +413,7 @@ function doAction(i,k){
       fx.water(i);sfx('water');break;}
     case 'weed':p.weeds=0;msg='草を 取った。すっきり。';fx.bits(i,'#6aa83a');sfx('dig');break;
     case 'seedkeep':p.seedFrom=G.day;msg='いちばん よい 株を 種用に のこした。熟して かれるまで 待つ（あと '+SEEDABLE[p.crop]+'日 めやす）。';fx.bits(i,'#c8a060');sfx('pick');break;
-    case 'seedtake':{const cr=p.crop,first=!(G.saved&&G.saved[cr]);G.saved=G.saved||{};G.saved[cr]=(G.saved[cr]||0)+1;p.dead=true;p.done=true;p.seedFrom=null;
+    case 'seedtake':{const cr=p.crop,first=!(G.saved&&G.saved[cr]);G.saved=G.saved||{};G.saved[cr]=(G.saved[cr]||0)+1;G.sgen=G.sgen||{};G.sgen[cr]=Math.max(G.sgen[cr]||1,p.own?Math.min(3,p.own+1):1);p.dead=true;p.done=true;p.seedFrom=null;
       msg=CROPS[cr].name+'の 種を とった。よく かわかして しまっておく。';fx.bits(i,'#8a6a3a');sfx('harvest');
       if(first)setTimeout(()=>getCard({crops:[cr],title:'種を とった',name:CROPS[cr].name,sub:'自分で 育てて、自分で とった 種'}),300);break;}
     case 'bug':p.aphid=false;msg='アブラムシを 手で とった。';fx.bits(i,'#c8f080');sfx('pick');break;
@@ -1259,7 +1259,7 @@ function seedMenu(i){
     h+='<div class="seed sd'+(win?' win':'')+'"><canvas width="20" height="20" data-ic="'+k+'"></canvas><span>'+c.name+'（'+c.how+'）'+(win?'<em class="tag">いまが 植えどき</em>':'')+
       (calKnown(k)?calStrip(k)+'<span class="d '+(pr.ok?'pok':'png')+'">'+pr.t+'</span>':'<span class="d png">📅 植えどき：まだ わからない<br><small style="color:#7a6040;font-weight:normal">遺跡で 暦を 見つけるか、1回 とれると わかる</small></span>')+rotNote(p,k,true)+
       (k==='satsuma'&&p.fert>=2?'<span class="w">たい肥が 入った 畑。つるぼけ するかも。<u data-tip="tsuruboke">つるぼけって？</u></span>':'')+
-      '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button>'+(canGraft(k)&&rotRisk(p,k).risk>0?'<button class="go" data-kg="'+k+'">つぎ木して 植える</button>':'')+'<button class="go" data-k="'+k+'">植える</button></span></span></div>';}
+      '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button>'+(canGraft(k)&&rotRisk(p,k).risk>0?'<button class="go" data-kg="'+k+'">つぎ木して 植える</button>':'')+(ownUse(k)>0?'<button class="go" data-ko="'+k+'">🌰 自分の 種で（'+ownGen(k)+'代目）</button>':'')+'<button class="go" data-k="'+k+'">植える</button></span></span></div>';}
   // まだ ない 種は、地図で わかった 遺跡の 名前を そえる（畑の 中に「ほしい」を 置く。IMPROVE.md 14章 M5）
   if(lack.length){const w=lack.map(k=>[k,seedWhere(k)]),kn=w.filter(x=>x[1]),un=w.filter(x=>!x[1]);
     h+='<div class="lack"><b>まだ 種が ない</b>'+kn.map(([k,r])=>'<span><canvas width="20" height="20" data-ic="'+k+'"></canvas>'+CROPS[k].name+'<small>🗺 '+r+'</small></span>').join('')+
@@ -1271,6 +1271,7 @@ function seedMenu(i){
   const doPlant=k=>{goTo(i,'plant:'+k);goingMsg(i,'plant:'+k);refresh();};
   m.bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m.close();doPlant(b.dataset.k);});
   m.bg.querySelectorAll('[data-kg]').forEach(b=>b.onclick=()=>{m.close();doPlant(b.dataset.kg+':g');});
+  m.bg.querySelectorAll('[data-ko]').forEach(b=>b.onclick=()=>{m.close();doPlant(b.dataset.ko+':o');});
   m.bg.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const k=b.dataset.info;m.close();cropCard(k,{go:()=>doPlant(k),back:()=>seedMenu(i)});});
 }
 function morning(ev){

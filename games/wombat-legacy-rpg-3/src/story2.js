@@ -230,7 +230,8 @@ function festScene(){const y=yearOf(),h=G.harv||{},prev=G.festPrev||{};
   const kinds=Object.keys(h).filter(k=>CROPS[k]&&h[k].n>(prev[k]||0)),cnt=kinds.reduce((a,k)=>a+h[k].n-(prev[k]||0),0);
   G.festPrev=Object.fromEntries(Object.keys(h).map(k=>[k,h[k].n]));
   const nv=(G.vil||[]).length,gift=2+Math.min(6,kinds.length);G.compost=(G.compost||0)+gift;save();
-  const F=kinds.sort((a,b)=>(h[b].n-(prev[b]||0))-(h[a].n-(prev[a]||0))).slice(0,8),best=F[0];
+  const gk=(G.vil||[]).map(v=>v.garden&&v.garden.k).filter(k=>k&&CROPS[k]); // 村人の 家の 畑の 作物も 持ちよる
+  const F=kinds.sort((a,b)=>(h[b].n-(prev[b]||0))-(h[a].n-(prev[a]||0))).concat(gk).filter((v,i,a)=>a.indexOf(v)===i).slice(0,8),best=kinds[0];
   const vs=(G.vil||[]).slice(0,5).map((v,j)=>({k:v.id,x:[76,112,148,184,210][j]}));
   const C=[{k:'hero',x:40},{k:'obaba',x:16}].concat(vs);
   const S=[{p:'fest',food:F.length?F:['potato'],c:C,who:'',t:y+'年目の 秋の おわり。\n村の 収穫祭が ひらかれた。'}];

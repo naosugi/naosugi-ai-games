@@ -736,6 +736,10 @@ body[data-scene=ruin] #app #cmd button{grid-column:auto!important}
 #stBtns.chs{flex-direction:column;gap:6px}
 #stBtns.chs button{flex:none;min-height:46px}
 #story:has(#stBtns.chs) #stBox{bottom:calc(var(--k-sab) + 128px)}
+/* 自分の 種 */
+.sc .sb{display:flex;flex-direction:column;gap:4px;flex:none}
+.sc .sb button{min-height:36px;font-size:13px;padding:4px 8px}
+.sc canvas.sic{width:32px;height:32px;image-rendering:pixelated;flex:none}
 
 </style>
 </head>
@@ -4612,6 +4616,7 @@ function townMenu(){
       {label:'🏪 店',sub:'装備を 買う',fn:()=>globalThis.shopMenu()},
       {label:'🔨 建てる',sub:G.store?'倉庫が ある':'倉庫',fn:()=>globalThis.buildMenu()},
       {label:'👴 おじいちゃんたち',sub:'むかしの 話',fn:()=>globalThis.grandMenu()},
+      {label:'🌰 自分の 種',sub:(()=>{const n=Object.values(G.saved||{}).reduce((a,b)=>a+b,0);return n?n+'こ':'まだ ない';})(),fn:()=>globalThis.seedBag()},
       {label:'🏅 かくし装備',sub:(()=>{const n=Object.keys(G.hidden||{}).length;return n?n+'こ 見つけた':'条件を みたすと 手に 入る';})(),fn:()=>globalThis.hiddenMenu()},
       {label:'🙋 畑を たのむ',sub:[G.ask?'水やり':'',G.askPick?'収穫':''].filter(Boolean).join('・')+(G.ask||G.askPick?'を たのんでいる':'たのんでいない'),fn:()=>globalThis.askMenu(),cls:'wide'}]},
   ]);
@@ -5230,7 +5235,7 @@ const SEEDABLE={tomato:1,shishito:2,eggplant:3,cucumber:4,pumpkin:2,melon:2,edam
 
 // ---------- 作業の結果 ----------
 function doAction(i,k){
-  if(k.startsWith('plant:')){const [key,gf]=k.slice(6).split(':'),q=G.plots[i];plant(q,key,false,gf==='g');q.planted=performance.now();fx.plant(i,key);sfx('plant');
+  if(k.startsWith('plant:')){const [key,gf]=k.slice(6).split(':'),q=G.plots[i];plant(q,key,false,gf==='g');if(gf==='o'&&ownUse(key)>0)ownPlant(q,key);q.planted=performance.now();fx.plant(i,key);sfx('plant');
     // たね・なえは 植えた あと 水を たっぷり（たねいもは やらない）
     const wet=CROPS[key].how!=='たねいも';if(wet)q.m=Math.max(q.m,75);
     if(!G.reduce)harvestScene({crop:key,n:PLANTS[key],plant:true});
@@ -5245,7 +5250,7 @@ function doAction(i,k){
       fx.water(i);sfx('water');break;}
     case 'weed':p.weeds=0;msg='草を 取った。すっきり。';fx.bits(i,'#6aa83a');sfx('dig');break;
     case 'seedkeep':p.seedFrom=G.day;msg='いちばん よい 株を 種用に のこした。熟して かれるまで 待つ（あと '+SEEDABLE[p.crop]+'日 めやす）。';fx.bits(i,'#c8a060');sfx('pick');break;
-    case 'seedtake':{const cr=p.crop,first=!(G.saved&&G.saved[cr]);G.saved=G.saved||{};G.saved[cr]=(G.saved[cr]||0)+1;p.dead=true;p.done=true;p.seedFrom=null;
+    case 'seedtake':{const cr=p.crop,first=!(G.saved&&G.saved[cr]);G.saved=G.saved||{};G.saved[cr]=(G.saved[cr]||0)+1;G.sgen=G.sgen||{};G.sgen[cr]=Math.max(G.sgen[cr]||1,p.own?Math.min(3,p.own+1):1);p.dead=true;p.done=true;p.seedFrom=null;
       msg=CROPS[cr].name+'の 種を とった。よく かわかして しまっておく。';fx.bits(i,'#8a6a3a');sfx('harvest');
       if(first)setTimeout(()=>getCard({crops:[cr],title:'種を とった',name:CROPS[cr].name,sub:'自分で 育てて、自分で とった 種'}),300);break;}
     case 'bug':p.aphid=false;msg='アブラムシを 手で とった。';fx.bits(i,'#c8f080');sfx('pick');break;
@@ -6091,7 +6096,7 @@ function seedMenu(i){
     h+='<div class="seed sd'+(win?' win':'')+'"><canvas width="20" height="20" data-ic="'+k+'"></canvas><span>'+c.name+'（'+c.how+'）'+(win?'<em class="tag">いまが 植えどき</em>':'')+
       (calKnown(k)?calStrip(k)+'<span class="d '+(pr.ok?'pok':'png')+'">'+pr.t+'</span>':'<span class="d png">📅 植えどき：まだ わからない<br><small style="color:#7a6040;font-weight:normal">遺跡で 暦を 見つけるか、1回 とれると わかる</small></span>')+rotNote(p,k,true)+
       (k==='satsuma'&&p.fert>=2?'<span class="w">たい肥が 入った 畑。つるぼけ するかも。<u data-tip="tsuruboke">つるぼけって？</u></span>':'')+
-      '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button>'+(canGraft(k)&&rotRisk(p,k).risk>0?'<button class="go" data-kg="'+k+'">つぎ木して 植える</button>':'')+'<button class="go" data-k="'+k+'">植える</button></span></span></div>';}
+      '<span class="sdb"><button data-info="'+k+'">ⓘ くわしく</button>'+(canGraft(k)&&rotRisk(p,k).risk>0?'<button class="go" data-kg="'+k+'">つぎ木して 植える</button>':'')+(ownUse(k)>0?'<button class="go" data-ko="'+k+'">🌰 自分の 種で（'+ownGen(k)+'代目）</button>':'')+'<button class="go" data-k="'+k+'">植える</button></span></span></div>';}
   // まだ ない 種は、地図で わかった 遺跡の 名前を そえる（畑の 中に「ほしい」を 置く。IMPROVE.md 14章 M5）
   if(lack.length){const w=lack.map(k=>[k,seedWhere(k)]),kn=w.filter(x=>x[1]),un=w.filter(x=>!x[1]);
     h+='<div class="lack"><b>まだ 種が ない</b>'+kn.map(([k,r])=>'<span><canvas width="20" height="20" data-ic="'+k+'"></canvas>'+CROPS[k].name+'<small>🗺 '+r+'</small></span>').join('')+
@@ -6103,6 +6108,7 @@ function seedMenu(i){
   const doPlant=k=>{goTo(i,'plant:'+k);goingMsg(i,'plant:'+k);refresh();};
   m.bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m.close();doPlant(b.dataset.k);});
   m.bg.querySelectorAll('[data-kg]').forEach(b=>b.onclick=()=>{m.close();doPlant(b.dataset.kg+':g');});
+  m.bg.querySelectorAll('[data-ko]').forEach(b=>b.onclick=()=>{m.close();doPlant(b.dataset.ko+':o');});
   m.bg.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const k=b.dataset.info;m.close();cropCard(k,{go:()=>doPlant(k),back:()=>seedMenu(i)});});
 }
 function morning(ev){
@@ -9507,7 +9513,8 @@ function festScene(){const y=yearOf(),h=G.harv||{},prev=G.festPrev||{};
   const kinds=Object.keys(h).filter(k=>CROPS[k]&&h[k].n>(prev[k]||0)),cnt=kinds.reduce((a,k)=>a+h[k].n-(prev[k]||0),0);
   G.festPrev=Object.fromEntries(Object.keys(h).map(k=>[k,h[k].n]));
   const nv=(G.vil||[]).length,gift=2+Math.min(6,kinds.length);G.compost=(G.compost||0)+gift;save();
-  const F=kinds.sort((a,b)=>(h[b].n-(prev[b]||0))-(h[a].n-(prev[a]||0))).slice(0,8),best=F[0];
+  const gk=(G.vil||[]).map(v=>v.garden&&v.garden.k).filter(k=>k&&CROPS[k]); // 村人の 家の 畑の 作物も 持ちよる
+  const F=kinds.sort((a,b)=>(h[b].n-(prev[b]||0))-(h[a].n-(prev[a]||0))).concat(gk).filter((v,i,a)=>a.indexOf(v)===i).slice(0,8),best=kinds[0];
   const vs=(G.vil||[]).slice(0,5).map((v,j)=>({k:v.id,x:[76,112,148,184,210][j]}));
   const C=[{k:'hero',x:40},{k:'obaba',x:16}].concat(vs);
   const S=[{p:'fest',food:F.length?F:['potato'],c:C,who:'',t:y+'年目の 秋の おわり。\n村の 収穫祭が ひらかれた。'}];
@@ -9688,6 +9695,71 @@ function cevFirstScene(k){cevMark(k+'_h');const L=lastLot(k),A=CEV_AFTER[k];
   return _qc();};}
 // 古い セーブ：もう とった ことの ある 作物の「はじめての 収穫」は 見た ことに する
 {const _m=migrateQuests;migrateQuests=function(){_m();if(!G)return;if(!G.cev){G.cev={};const h=G.harv||{};for(const k of Object.keys(h))if(h[k]&&h[k].n>0)G.cev[k+'_h']=G.day||1;}};}
+
+// ---- src/seeds.js ----
+// ---- 自分で とった 種の 使い道（2026-12-19 持ち主「種の 使い道 もっと ない？」→ 案 1・2・4。4の 売るは 2の できごとの あと）----
+// 1 自分の 種で 植える：代を かさねるほど 土地に なじむ（自家採種を くり返すと その 土地に あった 種に なる、と 言われる。数値は めやす）
+// 2 村人に わける：家の まわりで 育てて、ときどき おすそわけが とどく。はじめての おすそわけで、種を 売れる ように なる
+// 4 食べる（カボチャ・ラッカセイ）・売る
+// どの 種も 1つは 保存用に のこす（保存庫に とどける・ほかの 村に わける・かくし装備の 条件は「種類」を 見る ため）
+const ownUse=k=>Math.max(0,((G.saved&&G.saved[k])||0)-1);
+const ownGen=k=>Math.min(3,(G.sgen&&G.sgen[k])||1);
+function ownPlant(p,k){const g=ownGen(k);G.saved[k]--;p.own=g;p.q=Math.min(100,(p.q||0)+2+2*g);save();
+  say(CROPS[k].name+'を 自分の 種（'+g+'代目）で 植えた。この 土地に なじんで いる。');}
+const SEED_EAT={pumpkin:{n:'炒った カボチャの 種',kcal:170},peanut:{n:'炒った ラッカセイ',kcal:170}}; // ひとにぎり（約30g）の めやす
+const SEED_PRICE=80; // 1つ（めやす）
+const GIFT_N={radish:5,potato:5,tomato:6,eggplant:3,melon:1,cucumber:3,shishito:6,edamame:5,satsuma:2,pumpkin:1,corn:2,strawberry:5,pea:8,peanut:6};
+const seedSell=()=>!!(G.flags&&G.flags.seedShop);
+
+function seedBag(){
+  const ks=Object.keys(G.saved||{}).filter(k=>CROPS[k]&&G.saved[k]>0);
+  let h='<h2>🌰 自分の 種</h2>'+once('seedbag','<p class="dim" style="margin-top:-6px">畑で「種用に のこす」と とれる。どの 種も 1つは 保存用に のこして おく。自分の 種で 植えると、代を かさねるほど この 土地に なじむ。</p>');
+  if(!ks.length)h+='<p>まだ 自分で とった 種が ない。<br>実が 熟れる 前の 株を「種用に のこす」と とれる。</p>';
+  h+='<div class="sgrid">';
+  for(const k of ks){const n=G.saved[k],u=ownUse(k),E=SEED_EAT[k];
+    h+='<div class="sc"><canvas width="20" height="20" data-ic="'+k+'" class="sic"></canvas><div class="si"><b>'+CROPS[k].name+'の 種</b><small>'+n+'こ（使えるのは '+u+'こ）・'+ownGen(k)+'代目</small></div>'+
+      '<div class="sb">'+'<button data-give="'+k+'"'+(u?'':' disabled')+'>🐾 わける</button>'+(E?'<button data-eat="'+k+'"'+(u?'':' disabled')+'>🔥 食べる</button>':'')+(seedSell()?'<button data-sell="'+k+'"'+(u?'':' disabled')+'>💰 売る（'+SEED_PRICE+'）</button>':'')+'</div></div>';}
+  h+='</div>';
+  const gs=(G.vil||[]).filter(v=>v.garden);if(gs.length)h+='<div class="sec">家の まわりで 育てて いる 村人</div><p style="font-size:13px">'+gs.map(v=>v.name+'：'+CROPS[v.garden.k].name).join('　')+'</p>';
+  if(!seedSell()&&!gs.length&&ks.length)h+='<p class="dim" style="font-size:12px">村人に 種を わけると、家の まわりで 育てはじめる。</p>';
+  h+='<div class="row"><button data-n>とじる</button></div>';
+  const m=modal(h);bindIcons(m.bg);m.q('[data-n]').onclick=m.close;
+  m.bg.querySelectorAll('[data-give]').forEach(b=>b.onclick=()=>{m.close();givePick(b.dataset.give);});
+  m.bg.querySelectorAll('[data-eat]').forEach(b=>b.onclick=()=>{const k=b.dataset.eat,E=SEED_EAT[k];if(ownUse(k)<=0)return;G.saved[k]--;const ups=feedAll(E.kcal);if(ups.length)setTimeout(()=>levelUp(ups),400);
+    se3('eat');say(E.n+'を みんなで 食べた。こうばしい！ +'+E.kcal+' kcal');save();m.close();seedBag();});
+  m.bg.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{const k=b.dataset.sell;if(ownUse(k)<=0)return;G.saved[k]--;G.gold+=SEED_PRICE;se3('buy');
+    say(CROPS[k].name+'の 種を 店に 売った。+'+SEED_PRICE+'ウォン（畑を はじめたい 村の ウォンバットへ）');save();try{refresh();}catch(e){}m.close();seedBag();});
+}
+globalThis.seedBag=seedBag;
+function givePick(k){
+  const vs=(G.vil||[]);
+  let h='<h2>🐾 '+CROPS[k].name+'の 種を だれに？</h2><p class="dim" style="margin-top:-6px">家の まわりで 育てて、とれたら おすそわけ して くれる。1匹 1しゅるい。</p><div class="mlist">';
+  for(const v of vs)h+='<button class="mitem" data-v="'+v.id+'">'+faceHTML(v)+'<span><b>'+v.name+'</b><small>'+(v.garden?'いまは '+CROPS[v.garden.k].name+'を 育てている（かわりに これを）':'まだ 育てて いない')+(v.fav===k?'・好物！':'')+'</small></span></button>';
+  h+='</div><div class="row"><button data-n>もどる</button></div>';
+  const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();seedBag();};
+  m.bg.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const v=vilOf(b.dataset.v);if(!v||ownUse(k)<=0)return;G.saved[k]--;v.garden={k,d:G.day,last:G.day};save();m.close();
+    const first=!G.flags.vgarden;G.flags.vgarden=1;save();
+    const C=[{k:'hero',x:70},{k:v.id,x:140}];
+    scene3([{p:'vil',fields:2,grow:.2,c:C,who:v.name,t:'うちの 前でも、'+CROPS[k].name+'を\n育てて みたい！'},
+      {p:'vil',fields:2,grow:.2,c:C,who:G.hero.name,t:first?'水を わすれずにね。\nとれたら、少し わけて くれる？':'たのしみに してるよ。'},
+      {p:'vil',fields:2,grow:.2,c:C,who:v.name,t:'うん！'}],{end:'もどる'}).then(()=>{});});}
+// おすそわけ：その 作物が 育つ 気温の ころ、4日ごとに かごへ（作物が 育たない 季節は お休み）
+{const _ed=endDay;endDay=function(){const ev=_ed.apply(this,arguments);try{for(const v of G.vil||[]){const g=v.garden;if(!g||!CROPS[g.k])continue;
+    const T=meanTemp(G.day),R=TEMP[g.k];if(T<R[0]+2||T>R[2]+3)continue;if(G.day-(g.last||g.d)<4)continue;g.last=G.day;
+    const n=GIFT_N[g.k]||3;addBasket(g.k,n,'B');if(Array.isArray(ev))ev.push(v.name+'が、家の まわりで とれた '+CROPS[g.k].name+'を おすそわけ して くれた（'+n+unitOf(g.k)+'）');
+    if(!G.flags.vgift){G.flags.vgift=v.id;}}}catch(e){}return ev;};}
+// はじめての おすそわけ：村に 畑が ひろがる 場面。種を 店で 売れる ように なる
+function giftScene(){const v=vilOf(G.flags.vgift)||(G.vil||[])[0];G.flags.seedShop=1;save();const k=v&&v.garden?v.garden.k:'radish';
+  const C=[{k:'hero',x:56},{k:'obaba',x:100}].concat(v?[{k:v.id,x:160}]:[]);
+  return scene3([
+    {p:'vil',fields:4,grow:.7,c:C,who:v?v.name:'',t:'うちの 前で とれた '+CROPS[k].name+'だよ！\nはじめて 自分で 育てたんだ。'},
+    {p:'vil',fields:4,grow:.7,c:C,who:'オババ',t:'村の あちこちで、\n畑が はじまったね。'},
+    {p:'vil',fields:4,grow:.7,c:C,who:'オババ',t:'種を ほしがる 子が ふえて きたよ。\n店で 種を 買い取って くれるそうだ。'},
+  ],{end:'畑へ もどる'}).then(()=>getCard({kind:'info',title:'種を 売れる ように なった',name:'村の 店が 種を 買い取る',sub:'村の「🌰 自分の 種」から 売れる（1つは 保存用に のこる）'}));}
+{const _qc=questCheck;questCheck=function(){
+  if(G&&G.flags&&G.flags.vgift&&!G.flags.seedShop&&document.body.classList.contains('farm')&&!document.getElementById('story')&&!document.querySelector('.getc,.obb,.modalbg,.hvs')&&!qBusy&&!(typeof repBusy!=='undefined'&&repBusy)&&!harvestQ.length&&!cutOpen){
+    qBusy=true;giftScene().then(()=>{qBusy=false;refresh();questCheck();});return;}
+  return _qc();};}
 
 // ---- src/title.js ----
 // ---- トップページ（タイトル画面）・設定・導入の 終わりの タイトルコール ----
