@@ -172,7 +172,7 @@ button:active{transform:scale(.94)}
   <div class="subHead"><button onclick="toMenu()">← もどる</button><h2>あそびかた</h2></div>
   <canvas id="demoCanvas" width="680" height="350"></canvas>
   <ol class="howList">
-    <li>生垣の間を歩いて、噴水のゴールを目指す。</li>
+    <li>生垣の間を歩いて、噴水のゴールを目指す。石だたみ1枚が1マス。</li>
     <li>上の画面で見えた生垣や門を、下の地図に指でなぞって書く。もう一度なぞると消える。</li>
     <li>鍵を拾い、同じ色の門の前で前へ進むと、門が開く。</li>
     <li>歩数が少ないほど、よい記録。向きを変える・門を開けるのは0歩。</li>
@@ -290,7 +290,7 @@ function blankMaze(n,name){
    - 2面から、行き止まりに入ると損をする作りにする（地図を書く意味を作るため）
    - 門はすべて通らないとゴールできない。鍵は行き止まりに置く */
 const STAGE_MAPS=[
-  {name:'第1面 はじめての迷路', dir:1, hint:'↑で前へ。←→は向きが変わるだけ', map:[
+  {name:'第1面 はじめての迷路', dir:1, hint:'石だたみ1枚が1マス。←→は向きが変わるだけ', map:[
     '+-+-+-+-+-+',
     '|        G|',
     '+ +-+-+-+-+',
@@ -979,11 +979,14 @@ function buildWalls(){
   for(let x=0;x<W;x++) jag[x]=R()*5|0;
   const grass=new Uint32Array(64*64), G=['#7cb04c','#86ba52','#8fc25a','#98ca63'].map(hexc); for(let i=0;i<4096;i++) grass[i]=G[R()*4|0];
   for(let k=0;k<26;k++){ const x=R()*62|0,y=R()*62|0,c=hexc(['#ffffff','#ffd94d','#ff9ec0'][k%3]); grass[y*64+x]=c; grass[y*64+x+1]=c; grass[(y+1)*64+x]=hexc('#5f9438'); }
+  // 1マス＝石だたみ1枚。マスの境目（生垣の角）には石の柱を立て、何マス先かを数えられるようにする
+  const slab=new Uint32Array(4096), rim=hexc('#a8936a'), ST=['#ddd0a8','#d5c69c','#e3d7b2'].map(hexc), joint=hexc('#c2b184'); for(let y=0;y<64;y++)for(let x=0;x<64;x++) slab[y*64+x]=y%16===0||(x+(y>>4&1)*8)%16===0?joint:ST[R()*3|0];
+  const post=new Uint32Array(64*80), PC=['#fff8e6','#efe3c8','#ddceac','#c0ad88','#93815f'].map(hexc); for(let y=0;y<80;y++){ const cap=y<7||y>72, a=cap?24:26, z=63-a; for(let x=a;x<=z;x++) post[y*64+x]=y===7||y===72?PC[4]:y%16===0&&!cap?PC[3]:PC[Math.min(4,(x-a)/(z-a+1)*4.4|0)]; }
   const gate=a=>{ const t=new Uint32Array(64*80), S=(x,y,c)=>{ t[y*64+x]=hexc(c); }, M=['#f4fafa','#c3d0d4','#93a2a9','#5b696f','#3c474c'];
     for(let x=0;x<64;x++)for(let y=0;y<80;y++){ const b=x%11-3; if(b>=0&&b<5&&y>=Math.abs(b-2)*3) S(x,y,M[b]); for(const q of [14,66]) if(y>=q&&y<q+5) S(x,y,M[y-q]); }
     for(let y=-17;y<=17;y++)for(let x=-17;x<=17;x++){ const r=Math.hypot(x,y); if(r<17.4) S(32+x,40+y,r>16.2?'#4a3008':r>13.4?(x+y<-6?'#fff0b0':x+y<8?'#f4c24a':'#b87818'):r>12.4?'#4a3008':x+y<-8&&r>9?'#ffffff':a);
       if(Math.hypot(x,y+4)<4.6||(y>0&&y<10&&Math.abs(x)<1.6+y*.3)) S(32+x,40+y,'#201810'); } return t; };
-  Object.assign(VT,{hedge,jag,grass,gate:{2:gate('#e0483a'),3:gate('#3f7ce0'),4:gate('#f0b428')}});
+  Object.assign(VT,{slab,rim,post,hedge,jag,grass,gate:{2:gate('#e0483a'),3:gate('#3f7ce0'),4:gate('#f0b428')}});
 }
 /* 空・遠くの丘。トップと迷路の中で同じものを使う。向きの角度で位置が決まるので、一周しても継ぎ目が出ない */
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5], SKY=['#4f9fe0','#63afe8','#7cc0ee','#98d0f2','#b5dff4','#d2ebf0','#ecefdc','#fbe9c4'].map(hexc);
@@ -996,24 +999,27 @@ function paintSky(buf,W,H,hz,F,yaw,t){
     const X=W/2+Math.tan(a)*F, Y=hz*(.16+((i*37)%60)/95), s=5+(i*5)%6; for(const [c,o] of [[ca,2],[cb,0]]){ puff(X,Y+o,s,c); puff(X-s*1.1,Y+o+s*.3,s*.7|0,c); puff(X+s*1.2,Y+o+s*.25,s*.8|0,c); puff(X+s*2,Y+o+s*.45,s*.45|0,c); } }
   for(const [o,amp,k1,k2,c] of HILLS) for(let x=0;x<W;x++){ const a=Math.atan((x-W/2)/F)+yaw; for(let y=Math.max(0,Math.round(hz-o-(Math.sin(a*k1)+Math.sin(a*k2+1)*.6)*amp));y<H&&y<hz+60;y++) buf[y*W+x]=c; }
 }
-const EYE=.62, WALL=1.28, VIEW={};
+const EYE=.84, WALL=1.28, VIEW={};
 function draw3D(){
   const cv=$('view'), rc=cv.getBoundingClientRect(); if(rc.width<10) return; if(!VT.hedge) buildWalls();
-  const px=rc.width>700?3:2, W=Math.ceil(rc.width/px), H=Math.ceil(rc.height/px);
+  const dpr=window.devicePixelRatio||1, px=rc.height>420?2:Math.max(1,Math.round(1.4*dpr)/dpr), W=Math.ceil(rc.width/px), H=Math.ceil(rc.height/px);
   if(cv.width!==W||cv.height!==H||!VIEW.img){ cv.width=W; cv.height=H; VIEW.img=cv.getContext('2d').createImageData(W,H); VIEW.buf=new Uint32Array(VIEW.img.data.buffer); VIEW.dep=new Float32Array(W*H); }
   const {buf,dep}=VIEW, t=performance.now()/1000, a=P.angle, fx=Math.cos(a), fy=Math.sin(a), rx=-fy, ry=fx, F=Math.max(H*.62,W*.36), moving=P.anim&&(P.anim.toX!==P.anim.fromX||P.anim.toY!==P.anim.fromY);
-  const hz=Math.round(H*.45+(moving&&!SET.calm?Math.sin(P.anim.t/27)*H*.008:0)), shx=shakeT>0?Math.round((Math.random()-.5)*shakeT):0; if(shakeT>0) shakeT--;
+  const hz=Math.round(H*.38+(moving&&!SET.calm?Math.sin(P.anim.t/27)*H*.008:0)), shx=shakeT>0?Math.round((Math.random()-.5)*shakeT):0; if(shakeT>0) shakeT--;
   const cx=P.px-fx*.47, cy=P.py-fy*.47, N=2*P.maze.n+1, grid=P.grid, at=(x,y)=>x<0||y<0||x>=N||y>=N?1:grid[y*N+x]; // 少し引いた所から見ると、左右の道が見えて迷いにくい
   const fr=0x86,fg=0xb0,fb=0x88, shade=(c,k,f)=>rgb((c&255)*k*(1-f)+fr*f|0,(c>>8&255)*k*(1-f)+fg*f|0,(c>>16&255)*k*(1-f)+fb*f|0), fog=d=>Math.min(.55,Math.floor(Math.max(0,d-3)*1.5)*.028);
   paintSky(buf,W,H,hz,F,a,t); dep.fill(1e9);
   for(let y=Math.max(0,hz+1);y<H;y++){ const d=EYE*F/(y-hz+.01), f=fog(d); for(let x=0;x<W;x++){ const s=(x-W/2)/F, X=cx+(fx+rx*s)*d, Y=cy+(fy+ry*s)*d, ix=Math.floor(X), iy=Math.floor(Y), u=X-ix, v=Y-iy;
-    const near=(u<.16&&at(ix-1,iy)===1)||(v<.16&&at(ix,iy-1)===1)||(u>.93&&at(ix+1,iy)===1)||(v>.93&&at(ix,iy+1)===1); buf[y*W+x]=shade(VT.grass[((Y*48)&63)*64+((X*48)&63)],near?.7:1,f); dep[y*W+x]=d; } }
+    const near=(u<.16&&at(ix-1,iy)===1)||(v<.16&&at(ix,iy-1)===1)||(u>.93&&at(ix+1,iy)===1)||(v>.93&&at(ix,iy+1)===1); const gap=(u<.13&&at(ix-1,iy)===1)||(u>.87&&at(ix+1,iy)===1)||(v<.13&&at(ix,iy-1)===1)||(v>.87&&at(ix,iy+1)===1);
+    // マスの中心からの距離で敷くので、道のある向きへ石が伸び、マスの境目にだけ芝が残る
+    const ci=Math.floor((X-.5)/2), cj=Math.floor((Y-.5)/2), qx=Math.abs(X-2*ci-1.5), qy=Math.abs(Y-2*cj-1.5), q=Math.max(qx,qy), slab=gap||q>.86?0:q>.8?VT.rim:VT.slab[((Y*32)&63)*64+((X*32)&63)];
+    buf[y*W+x]=shade(slab||VT.grass[((Y*48)&63)*64+((X*48)&63)],(near?.76:1)*(slab&&(ci+cj)&1?.91:1),f); dep[y*W+x]=d; } }
   const gates=[];
   for(let x=0;x<W;x++){ const s=(x+shx-W/2)/F, dx=fx+rx*s||1e-9, dy=fy+ry*s||1e-9; let mx=Math.floor(cx), my=Math.floor(cy); const ax=Math.abs(1/dx), ay=Math.abs(1/dy), sx=dx<0?-1:1, sy=dy<0?-1:1; let tx=(dx<0?cx-mx:mx+1-cx)*ax, ty=(dy<0?cy-my:my+1-cy)*ay, side=0, hit=0;
     for(let g=0;g<70;g++){ if(tx<ty){ tx+=ax; mx+=sx; side=0; } else { ty+=ay; my+=sy; side=1; } const c=at(mx,my); if(c===1){ hit=1; break; }
       if(c>=2){ const ek=edgeKey(mx,my), g=P.gate&&P.gate.ek===ek?P.gate:null; if(P.opened.has(ek)&&!g) continue; const vert=mx%2===0, d=vert?(mx+.5-cx)/dx:(my+.5-cy)/dy, u=vert?cy+dy*d-my:cx+dx*d-mx; if(d>0&&u>=0&&u<1) gates.push(x,d,u,c,g?g.lift:0,g?g.glow:0); } }
-    if(!hit) continue; const d=side===0?tx-ax:ty-ay, wx=side===0?cy+dy*d:cx+dx*d, u=((wx-Math.floor(wx))*64|0)+((mx*5+my*3)&3)*64, bot=hz+EYE*F/d, h=WALL*F/d, f=fog(d), k=(side?.82:1)*(u%64<2||u%64>61?.86:1);
-    for(let y=Math.max(0,Math.ceil(bot-h*(1-VT.jag[u]/80)));y<bot&&y<H;y++){ buf[y*W+x]=shade(VT.hedge[Math.min(79,(y-bot+h)/h*80|0)*256+u],k,f); dep[y*W+x]=d; } }
+    if(!hit) continue; const d=side===0?tx-ax:ty-ay, wx=side===0?cy+dy*d:cx+dx*d, u=((wx-Math.floor(wx))*64|0)+((mx*5+my*3)&3)*64, bot=hz+EYE*F/d, h=WALL*F/d, f=fog(d), k=(side?.82:1)*(u%64<2||u%64>61?.86:1), pil=!(mx&1)&&!(my&1), pu=u&63, onPost=pil&&VT.post[40*64+pu]!==0;
+    for(let y=Math.max(0,Math.ceil(bot-h*(onPost?1.05:1-VT.jag[u]/80)));y<bot&&y<H;y++){ const v=Math.max(0,Math.min(79,(y-bot+h)/h*80|0)); buf[y*W+x]=shade((pil&&VT.post[v*64+pu])||VT.hedge[v*256+u],k,f); dep[y*W+x]=d; } }
   for(let i=0;i<gates.length;i+=6){ const x=gates[i],d=gates[i+1],u=gates[i+2]*64|0,tex=VT.gate[gates[i+3]],lift=gates[i+4],glow=gates[i+5],bot=hz+EYE*F/d,h=WALL*F/d,f=fog(d); for(let y=Math.max(0,Math.ceil(bot-h));y<bot&&y<H;y++){ const v=((y-bot+h)/h+lift)*80|0; if(v>=80) break; const c=tex[v*64+u]; if(c&&d<dep[y*W+x]){ buf[y*W+x]=glow&&Math.hypot(u-32,v-40)<17*glow?hexc('#fffbe0'):shade(c,1,f); dep[y*W+x]=d; } } }
   // 置いてあるもの
   const proj=(X,Y,z)=>{ const a=X-cx,b=Y-cy,d=a*fx+b*fy; return d<.25?null:{x:W/2+(a*rx+b*ry)*F/d-shx,y:hz+(EYE-z)*F/d,d,s:F/d}; };
