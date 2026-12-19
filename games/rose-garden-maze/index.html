@@ -34,9 +34,7 @@ h2{color:#ffd97a;margin:14px 0 8px}
 #hud b{color:#ffd97a;font-size:21px}
 #msg{text-align:center;min-height:24px;color:#ffe9a8;font-size:16px}
 .controls{display:flex;justify-content:center;gap:8px;margin:10px 0;flex-wrap:wrap}
-.dpad{display:grid;grid-template-columns:56px 56px 56px;gap:6px;justify-content:center;margin:8px auto}
-.dpad button{height:52px;font-size:20px;padding:0}
-#mapCanvas,#edCanvas{background:#e9dfc8;border-radius:8px;display:block;margin:8px auto;max-width:100%;touch-action:none}
+#edCanvas{background:#e9dfc8;border-radius:8px;display:block;margin:8px auto;max-width:100%;touch-action:none}
 .palette{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
 input[type=text],select,textarea{background:#101216;color:#eee;border:1px solid #555;border-radius:8px;padding:9px;font-size:15px}
 textarea{width:100%;height:70px;font-size:12px}
@@ -67,15 +65,13 @@ canvas[data-icon]{width:20px;height:20px;image-rendering:pixelated;flex:none}
 .calm #titleLogo,.calm .logoBox p{animation:none}
 /* ゲーム中のドット絵と、大事な場面 */
 #view,#itemCv{image-rendering:pixelated}
-#hud canvas,#scr-play .controls canvas,.palette canvas{vertical-align:-4px;margin-right:4px}
-#scr-play #hud span span{border:0;background:none;padding:0}
+.palette canvas,.controls canvas{vertical-align:-4px;margin-right:4px}
 #confetti{width:100%;height:100%;image-rendering:pixelated}
-#itemCard,#goalCard{display:none;position:absolute;left:0;right:0;top:12%;z-index:8;text-align:center}
-#itemCard.on,#goalCard.on{display:block}
-#itemCv{width:240px;height:240px}
-#itemCard p{display:inline-block;margin:-18px 0 0;padding:8px 20px;border-radius:999px;background:#12200fee;border:2px solid #ffd97a;color:#fff3c4;font-weight:bold;font-size:18px}
-#itemCard::after{content:"";display:block;height:0}
-#goalCard b{display:inline-block;font-size:60px;letter-spacing:6px;color:#ffe9a8;-webkit-text-stroke:10px #24521f;paint-order:stroke fill;filter:drop-shadow(0 5px 0 #0d2410);animation:stamp .45s cubic-bezier(.5,0,.9,.6) both}
+#itemCard,#goalCard{display:none;position:absolute;inset:0;z-index:8;align-items:center;justify-content:center}
+#itemCard.on,#goalCard.on{display:flex}
+#itemCv{height:min(96%,300px);aspect-ratio:1}
+#itemCard p{position:absolute;bottom:8px;margin:0;padding:5px 18px;border-radius:999px;background:#12200fee;border:2px solid #ffd97a;color:#fff3c4;font-weight:bold;font-size:16px;white-space:nowrap}
+#goalCard b{display:inline-block;font-size:clamp(44px,13vw,64px);letter-spacing:6px;color:#ffe9a8;-webkit-text-stroke:10px #24521f;paint-order:stroke fill;filter:drop-shadow(0 5px 0 #0d2410);animation:stamp .45s cubic-bezier(.5,0,.9,.6) both}
 #stageCard{display:none;position:absolute;inset:0;z-index:9;overflow:hidden}
 #stageCard.on{display:flex;align-items:center;justify-content:center}
 #stageCard i{position:absolute;top:0;bottom:0;width:50.2%;left:0;background:var(--hedge) 0 0/512px 240px;image-rendering:pixelated;transition:transform .6s cubic-bezier(.6,0,.8,.4);box-shadow:0 0 0 4px #24521f,0 0 30px #0008}
@@ -96,28 +92,39 @@ canvas[data-icon]{width:20px;height:20px;image-rendering:pixelated;flex:none}
 #setModal{display:none;position:fixed;inset:0;z-index:40;background:#0009;align-items:center;justify-content:center;padding:16px}#setModal.on{display:flex}
 .setCard{width:min(100%,380px);background:#1a2c16;border:2px solid #ffd97a;border-radius:16px;padding:16px;text-align:center}
 .setRow{text-align:left;margin:0 0 16px}.seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1;min-height:44px;padding:0}
-/* プレイ画面：縦持ちスマホでスクロールなしの1画面固定 */
-#scr-play.active{position:fixed;inset:0;z-index:20;background:#12200f;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));overflow:hidden}
-#scr-play #view{flex:1 1 auto;width:100%;max-width:none;min-height:0;aspect-ratio:auto;border-radius:12px;border:1px solid #4a4436;box-shadow:0 0 24px #000 inset}
-#scr-play #hud{margin:2px 0 6px;font-size:clamp(11px,3.3vw,14px);gap:clamp(4px,1.4vw,8px);flex-wrap:nowrap;overflow:hidden}
-#scr-play #hud span{background:#1a2c16;border:1px solid #3c5a30;border-radius:999px;padding:4px clamp(6px,2vw,10px);white-space:nowrap}
-#scr-play #hud b{font-size:clamp(14px,4.2vw,18px)}
-@media(max-width:480px){#hud canvas[data-icon]{width:16px;height:16px;margin-right:2px}#scr-play #hud{font-size:clamp(10px,3.1vw,14px)}#scr-play .controls{gap:5px;flex-wrap:nowrap}#scr-play .controls button{padding:7px clamp(5px,2vw,10px);white-space:nowrap}}
-#scr-play #msg{margin:6px 0 2px;font-size:14px;min-height:20px}
-#scr-play .controls{margin:4px 0}
-#scr-play .controls button{padding:7px 10px;font-size:13px}
-#scr-play .dpad{grid-template-columns:64px 64px 64px;gap:7px;margin:2px auto 0}
-#scr-play .dpad button{height:58px;font-size:23px;border-radius:12px;background:#2e4a26;border-color:#5d8148}
-#scr-play .dpad button svg{display:block;margin:0 auto;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 #16240f)}
-#scr-play .dpad button:active{background:#b8862f}
-#scr-play #mapWrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
-#scr-play #mapCanvas{width:min(100%,56dvh);height:auto}
+/* プレイ画面：上が迷路、下が地図の2画面。縦が短いスマホ（ブラウザの枠がある状態）でも両方見えるよう、地図を優先して場所を分ける */
+#scr-play.active{position:fixed;inset:0;z-index:20;background:#12200f;display:flex;flex-direction:column;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));overflow:hidden;user-select:none;-webkit-user-select:none}
+.playHead{display:flex;align-items:center;gap:6px;flex:none}
+.playHead b{flex:1;text-align:center;color:#ffd97a;font-size:clamp(13px,3.8vw,16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.playHead button{min-height:36px;padding:4px 9px;font-size:12px;white-space:nowrap}
+.playHead canvas{width:16px;height:16px;vertical-align:-4px;margin-right:3px}
+#screens{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+#upper{position:relative;flex:2 1 0;min-height:0;border-radius:12px;overflow:hidden;border:2px solid #3c5a30;background:#000}
+#scr-play #view{position:absolute;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0;margin:0}
+#lower{flex:3.9 1 0;min-height:0;display:flex;flex-direction:column;gap:6px}
+#mapBox{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;border:3px solid #b98a4a;background:#e9dfc8}
+#mapCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#btnZoom{position:absolute;left:6px;top:6px;min-height:34px;padding:2px 10px;font-size:12px;opacity:.94}
+#scr-play #hud{position:absolute;left:0;right:0;top:5px;margin:0;display:flex;justify-content:center;gap:4px;flex-wrap:nowrap;font-size:12px;pointer-events:none}
+#scr-play #hud>span{display:inline-flex;align-items:center;gap:3px;background:#12200fd9;border-radius:999px;padding:3px 9px;white-space:nowrap}
+#scr-play #hud b{font-size:15px}#scr-play #hud canvas{width:16px;height:16px;margin:0}
+#scr-play #msg{position:absolute;left:8px;right:8px;bottom:7px;margin:0;min-height:0;text-align:center;font-size:13px;line-height:1.4;pointer-events:none;opacity:0;transition:opacity .3s}
+#scr-play #msg.on{opacity:1}#msg span{display:inline-block;background:#12200fe6;color:#ffe9a8;border-radius:10px;padding:5px 12px}
+#mapPalette{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+#mapPalette button{min-height:42px;padding:2px 0;display:grid;justify-items:center;align-content:center;gap:1px;line-height:1.1;border-radius:9px}
+#mapPalette canvas{width:20px;height:20px}#mapPalette b{font-size:17px;line-height:20px}#mapPalette small{font-size:11px}
+.dpad{flex:none;display:grid;grid-template-columns:1fr 1.35fr 1fr .8fr;gap:6px}
+.dpad button{height:54px;padding:0;border-radius:12px;background:#2e4a26;border-color:#5d8148;touch-action:manipulation}
+.dpad button svg{display:block;margin:0 auto;filter:drop-shadow(2px 2px 0 #16240f)}
+.dpad button:active{background:#b8862f}
+@media(max-height:600px){.dpad button{height:46px}#mapPalette button{min-height:36px}#mapPalette small{display:none}}
+@media(min-aspect-ratio:1/1){#screens{flex-direction:row}#upper{flex:1.15 1 0}#lower{flex:1 1 0}}
 button:active{transform:scale(.94)}
 .pulse{animation:pulseA .3s}@keyframes pulseA{40%{transform:scale(1.45);color:#fff}}
 .pop{animation:popA .35s}@keyframes popA{30%{transform:scale(1.12)}}
 #flash{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;z-index:5}
 #confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6}
-#scr-play #clearBox{position:absolute;left:10px;right:10px;bottom:10px;max-width:520px;margin:0 auto;max-height:88dvh;overflow:auto;z-index:7;box-shadow:0 8px 30px #000}
+#scr-play #clearBox{position:absolute;left:10px;right:10px;bottom:10px;max-width:520px;margin:0 auto;max-height:92dvh;overflow:auto;z-index:7;box-shadow:0 8px 30px #000}
 </style>
 </head>
 <body>
@@ -166,49 +173,45 @@ button:active{transform:scale(.94)}
   <canvas id="demoCanvas" width="680" height="350"></canvas>
   <ol class="howList">
     <li>生垣の間を歩いて、噴水のゴールを目指す。</li>
-    <li>「マップを書く」で、通った所の生垣や門を自分で書き込む。</li>
+    <li>上の画面で見えた生垣や門を、下の地図に指でなぞって書く。もう一度なぞると消える。</li>
     <li>鍵を拾い、同じ色の門の前で前へ進むと、門が開く。</li>
     <li>歩数が少ないほど、よい記録。向きを変える・門を開けるのは0歩。</li>
   </ol>
-  <div class="card legend"><b>スマホ</b>　画面の矢印ボタン<br><b>キーボード</b>　W・↑ 前へ ／ S・↓ 後ろへ ／ A・D・←・→ 向きを変える ／ M マップ</div>
+  <div class="card legend"><b>スマホ</b>　矢印ボタン。上の画面の左右の端をタップで向き、まん中で前へ<br><b>キーボード</b>　W・↑ 前へ ／ S・↓ 後ろへ ／ A・D・←・→ 向きを変える ／ M 地図の大きさ</div>
 </div>
 
 <!-- PLAY -->
 <div id="scr-play" class="screen">
   <div id="flash"></div><canvas id="confetti"></canvas>
+  <div id="stageCard"><i></i><i></i><div><span class="scNo"></span><b class="scName"></b><span class="scSize"></span></div></div>
+  <div class="playHead"><button class="btnLeave" onclick="leavePlay()"></button><b id="hMaze"></b><button onclick="restart()"><canvas data-icon="back"></canvas>最初から</button></div>
+  <div id="screens">
+    <div id="upper">
+      <canvas id="view" width="380" height="240"></canvas>
+      <div id="hud">
+        <span><canvas data-icon="foot"></canvas><b id="hSteps">0</b>歩</span>
+        <span><canvas data-icon="cup"></canvas><b id="hBest">-</b></span>
+        <span id="hKeys"></span>
+        <span><canvas data-icon="compass"></canvas><b id="hDir">北</b></span>
+      </div>
+      <p id="msg"></p>
   <div id="itemCard"><canvas id="itemCv" width="80" height="80"></canvas><p></p></div>
   <div id="goalCard"><b>ゴール</b></div>
-  <div id="stageCard"><i></i><i></i><div><span class="scNo"></span><b class="scName"></b><span class="scSize"></span></div></div>
-  <div style="text-align:center;font-weight:bold;color:#ffd97a" id="hMaze"></div>
-  <div id="hud">
-    <span><canvas data-icon="foot"></canvas>歩数 <b id="hSteps">0</b></span>
-    <span><canvas data-icon="cup"></canvas>ベスト <b id="hBest">-</b></span>
-    <span id="hKeys"></span>
-    <span><canvas data-icon="compass"></canvas><b id="hDir">北</b></span>
-  </div>
-  <canvas id="view" width="760" height="475"></canvas>
-  <div id="mapWrap" style="display:none">
-    <canvas id="mapCanvas" width="540" height="540"></canvas>
-    <div class="palette" id="mapPalette">
-      <button data-mt="wall" class="on"><canvas data-icon="hedge"></canvas>生垣</button>
-      <button data-mt="door-red"><canvas data-icon="gate" data-c="red"></canvas>赤門</button>
-      <button data-mt="door-blue"><canvas data-icon="gate" data-c="blue"></canvas>青門</button>
-      <button data-mt="door-yellow"><canvas data-icon="gate" data-c="yellow"></canvas>黄門</button>
-      <button data-mt="!">！</button><button data-mt="?">？</button>
-      <button data-mt="★">★</button><button data-mt="key"><canvas data-icon="key" data-c="yellow"></canvas>メモ</button>
-      <button data-mt="erase"><canvas data-icon="erase"></canvas>消す</button>
     </div>
-    <p class="small" style="text-align:center">辺の近くをタップ＝生垣・門を書く　マスの中をタップ＝印を置く　色の付いたマスは歩いた所</p>
-  </div>
-  <p id="msg"></p>
-  <div class="controls">
-    <button id="btnMap" onclick="toggleMap()"></button>
-    <button onclick="restart()"><canvas data-icon="back"></canvas>最初から</button>
-    <button class="btnLeave" onclick="leavePlay()"></button>
-  </div>
-  <div class="dpad">
-    <button onclick="turn(-1)" aria-label="左を向く"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M2 1h1v1h-1zM1 2h2v1h-2zM0 3h7v1h-7zM1 4h2v1h-2zM2 5h1v1h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button><button onclick="move(1)" aria-label="前進"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M3 0h1v1h-1zM2 1h3v1h-3zM1 2h5v1h-5zM3 3h1v4h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button><button onclick="turn(1)" aria-label="右を向く"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M4 1h1v1h-1zM4 2h2v1h-2zM0 3h7v1h-7zM4 4h2v1h-2zM4 5h1v1h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button>
-    <span></span><button onclick="move(-1)" aria-label="後退"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M3 0h1v4h-1zM1 4h5v1h-5zM2 5h3v1h-3zM3 6h1v1h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button><span></span>
+    <div id="lower">
+      <div id="mapBox"><canvas id="mapCanvas"></canvas><button id="btnZoom" onclick="toggleZoom()"></button></div>
+      <div id="mapPalette">
+        <button data-mt="wall" class="on"><canvas data-icon="hedge"></canvas><small>生垣</small></button>
+        <button data-mt="door-red" aria-label="赤い門"><canvas data-icon="gate" data-c="red"></canvas><small>門</small></button>
+        <button data-mt="door-blue" aria-label="青い門"><canvas data-icon="gate" data-c="blue"></canvas><small>門</small></button>
+        <button data-mt="door-yellow" aria-label="黄色い門"><canvas data-icon="gate" data-c="yellow"></canvas><small>門</small></button>
+        <button data-mt="key"><canvas data-icon="key" data-c="yellow"></canvas><small>鍵</small></button>
+        <button data-mt="★" aria-label="星の印"><b>★</b><small>印</small></button>
+        <button data-mt="?" aria-label="はてなの印"><b>？</b><small>印</small></button>
+        <button data-mt="erase"><canvas data-icon="erase"></canvas><small>消す</small></button>
+      </div>
+      <div class="dpad"><button onclick="turn(-1)" aria-label="左を向く"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M2 1h1v1h-1zM1 2h2v1h-2zM0 3h7v1h-7zM1 4h2v1h-2zM2 5h1v1h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button><button onclick="move(1)" aria-label="前進"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M3 0h1v1h-1zM2 1h3v1h-3zM1 2h5v1h-5zM3 3h1v4h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button><button onclick="turn(1)" aria-label="右を向く"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M4 1h1v1h-1zM4 2h2v1h-2zM0 3h7v1h-7zM4 4h2v1h-2zM4 5h1v1h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button><button onclick="move(-1)" aria-label="後退"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M3 0h1v4h-1zM1 4h5v1h-5zM2 5h3v1h-3zM3 6h1v1h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button></div>
+    </div>
   </div>
   <div id="clearBox" class="card" style="display:none;text-align:center">
     <p id="clearText"></p>
@@ -247,7 +250,7 @@ button:active{transform:scale(.94)}
     <button data-et="erase"><canvas data-icon="erase"></canvas>消す</button>
   </div>
   <canvas id="edCanvas" width="540" height="540"></canvas>
-  <p class="small" style="text-align:center">辺の近くをタップ＝生垣・門を置く、外す　マスの中をタップ＝鍵・スタート・ゴールを置く</p>
+  <p class="small" style="text-align:center">なぞると生垣を続けて引けます。同じ所をもう一度なぞると消えます</p>
   <p id="edMsg" style="text-align:center;color:#ffe9a8;min-height:22px"></p>
   <div class="controls">
     <button class="primary" onclick="saveEditor()">保存する</button>
@@ -287,7 +290,7 @@ function blankMaze(n,name){
    - 2面から、行き止まりに入ると損をする作りにする（地図を書く意味を作るため）
    - 門はすべて通らないとゴールできない。鍵は行き止まりに置く */
 const STAGE_MAPS=[
-  {name:'第1面 はじめての迷路', dir:1, hint:'上の矢印で前へ。左右の矢印は向きが変わるだけ', map:[
+  {name:'第1面 はじめての迷路', dir:1, hint:'↑で前へ。←→は向きが変わるだけ', map:[
     '+-+-+-+-+-+',
     '|        G|',
     '+ +-+-+-+-+',
@@ -300,7 +303,7 @@ const STAGE_MAPS=[
     '|S        |',
     '+-+-+-+-+-+',
   ]},
-  {name:'第2面 地図を書こう', dir:0, hint:'行き止まりに着いたら「マップを書く」で記そう', map:[
+  {name:'第2面 地図を書こう', dir:0, hint:'見えた生垣を、下の地図に指でなぞって書こう', map:[
     '+-+-+-+-+-+-+-+',
     '|            G|',
     '+ + + + + +-+-+',
@@ -480,15 +483,15 @@ function beginPlay(maze,test,again){
   const maps=getMaps();
   P={ maze, test:!!test, grid:tileGrid(maze), cx:maze.start.x, cy:maze.start.y, dir:maze.start.dir??1,
       steps:0, path:[[maze.start.x,maze.start.y]], hold:false, inv:{red:0,blue:0,yellow:0}, opened:new Set(), got:new Set(), visited:new Set(),
-      mapMode:false, finished:false, anim:null,
+      finished:false, anim:null,
       mapping: maps[maze.id]||{edges:{},stamps:{}} };
   P.px=2*P.cx+1.5; P.py=2*P.cy+1.5; P.angle=P.dir*Math.PI/2-Math.PI/2; // dir0=北(-y)
   P.angle=[-Math.PI/2,0,Math.PI/2,Math.PI][P.dir];
   P.visited.add(cellKey(P.cx,P.cy));
-  $('clearBox').style.display='none'; $('mapWrap').style.display='none'; $('view').style.display='block';
-  document.querySelector('.dpad').style.display='grid'; // 地図を開いたまま「最初から」を押したときも戻す
-  document.querySelectorAll('.btnLeave').forEach(b=>{ b.innerHTML=P.test?'エディタへ':icon('home')+'メニューへ'; });
-  $('btnMap').innerHTML=icon('maze')+'マップを書く'; $('itemCard').className=$('goalCard').className=$('stageCard').className='';
+  $('clearBox').style.display='none'; mapDirty=true;
+  document.querySelectorAll('.btnLeave').forEach(b=>{ b.innerHTML=P.test?'エディタへ':icon('home')+'メニュー'; });
+  const has=c=>Object.values(maze.edges).includes(c); for(const c in DOOR_CODE) document.querySelector(`[data-mt=door-${c}]`).style.display=has(DOOR_CODE[c])?'':'none'; pickTool('wall'); // その面にない色の門は道具に出さない
+  $('itemCard').className=$('goalCard').className=$('stageCard').className='';
   $('hMaze').textContent=maze.name;
   setMsg(maze.hint||'ゴールまで何歩で行けるかな？'); updateHUD(); show('scr-play');
   stopPlay(); loop(); drawIcons(); if(!again) stageIntro(maze); // やり直しのときは題名を出さず、すぐ歩けるようにする
@@ -498,7 +501,7 @@ function stopPlay(){ if(rafId) cancelAnimationFrame(rafId); rafId=null; }
 function restart(){ if(P) beginPlay(P.maze,P.test,true); }
 function leavePlay(){ if(P&&P.test){ stopPlay(); show('scr-edit'); drawEditor(); } else toMenu(); } // テストプレイは、保存前の迷路を失わないようエディタへ戻す
 function nextStage(){ const i=STAGES.indexOf(P.maze); if(i>=0&&i+1<STAGES.length) startPlay(i+1); }
-function setMsg(t){ const m=$('msg'); m.textContent=t; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
+function setMsg(t){ const m=$('msg'); m.innerHTML='<span></span>'; m.firstChild.textContent=t; m.className='on'; clearTimeout(setMsg.t); setMsg.t=setTimeout(()=>m.className='',P&&P.steps?2600:7000); } // 上の画面に重ねて出し、少したつと消える
 function updateHUD(){
   $('hSteps').textContent=P.steps;
   const b=bestOf(P.maze.id); $('hBest').textContent=b===null?'-':b;
@@ -510,7 +513,7 @@ function tileAt(tx,ty){ const M=2*P.maze.n+1; if(tx<0||ty<0||tx>=M||ty>=M) retur
 const CODE_COLOR={2:'red',3:'blue',4:'yellow'};
 
 function tryStep(nd, isStrafe){
-  if(!P||P.anim||P.finished||P.mapMode||P.hold) return;
+  if(!P||P.anim||P.finished||P.hold) return;
   const [dx,dy]=DIRS[nd];
   const nx=P.cx+dx, ny=P.cy+dy;
   if(nx<0||ny<0||nx>=P.maze.n||ny>=P.maze.n){ sndBump(); return; }
@@ -534,13 +537,13 @@ function arrive(){
   P.visited.add(cellKey(P.cx,P.cy)); P.path.push([P.cx,P.cy]);
   const ck=cellKey(P.cx,P.cy);
   if(P.maze.keys[ck] && !P.got.has(ck)){
-    const c=P.maze.keys[ck]; P.got.add(ck); P.inv[c]++; updateHUD(); setMsg(`${DOOR_NAME[c]}の鍵。同じ色の門が開く`); keyScene(c);
+    const c=P.maze.keys[ck]; P.got.add(ck); P.inv[c]++; updateHUD(); keyScene(c);
   }
   if(P.cx===P.maze.goal.x && P.cy===P.maze.goal.y) goalScene();
 }
 function move(d){ if(!P)return; tryStep(d>0?P.dir:(P.dir+2)%4,false); }
 function turn(d){
-  if(!P||P.anim||P.finished||P.mapMode||P.hold) return;
+  if(!P||P.anim||P.finished||P.hold) return;
   const nd=(P.dir+d+4)%4;
   P.anim={t:0,dur:140,fromX:P.px,fromY:P.py,toX:P.px,toY:P.py,fromA:P.angle,toA:P.angle+d*Math.PI/2,onDone:()=>{ P.dir=nd; P.angle=[-Math.PI/2,0,Math.PI/2,Math.PI][nd]; updateHUD(); }};
   beep(300,0.04,'triangle',0.03);
@@ -584,81 +587,59 @@ function loop(now){
     P.angle=P.anim.fromA+(P.anim.toA-P.anim.fromA)*e;
     if(k>=1){ const f=P.anim.onDone; P.anim=null; if(f)f(); }
   }
-  if(!P.mapMode) draw3D();
+  draw3D(); if(P.anim||mapDirty) drawMap();
 }
 
 function rng32(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
-/* ---- マッピングモード ---- */
-let mapTool='wall';
-document.querySelectorAll('#mapPalette button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('#mapPalette button').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on'); mapTool=b.dataset.mt;
-});
-function toggleMap(){
-  if(!P||P.finished||P.hold||P.anim) return;
-  P.mapMode=!P.mapMode;
-  $('mapWrap').style.display=P.mapMode?'block':'none';
-  $('view').style.display=P.mapMode?'none':'block';
-  $('btnMap').innerHTML=icon(P.mapMode?'foot':'maze')+(P.mapMode?'迷路に戻る':'マップを書く'); drawIcons();
-  document.querySelector('.dpad').style.display=P.mapMode?'none':'grid';
-  if(P.mapMode) drawMap(); else { const all=getMaps(); all[P.maze.id]=P.mapping; save('mc_maps',all); }
-}
+/* ---- 下の画面：自分で書く地図 ---- */
+let mapTool='wall', mapNear=true, mapDirty=true, penHot=null;
+function pickTool(t){ mapTool=t; document.querySelectorAll('#mapPalette button').forEach(x=>{ const on=x.dataset.mt===t; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on); }); }
+document.querySelectorAll('#mapPalette button').forEach(b=>b.onclick=()=>{ pickTool(b.dataset.mt); noise(.04,.12,2400); });
+function toggleZoom(){ mapNear=!mapNear; mapDirty=true; }
+// 広い迷路を全部入れるとマスが小さすぎて指で書けないので、ふだんは今いる所のまわりを大きく出す
+function mapView(W,H){ const n=P.maze.n, fit=Math.min(W-16,H-16)/n, zoom=fit<33, cs=zoom&&mapNear?42:fit, pos=(L,c)=>n*cs<=L-16?(L-n*cs)/2:Math.max(L-n*cs-8,Math.min(8,L/2-c*cs));
+  return {cs,ox:pos(W,(P.px-.5)/2),oy:pos(H,(P.py-.5)/2),zoom}; }
 function drawMap(){
-  const cv=$('mapCanvas'), ctx=cv.getContext('2d'), n=P.maze.n, cs=cv.width/n;
-  ctx.fillStyle='#e9dfc8'; ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.strokeStyle='#c9bb98'; ctx.lineWidth=1;
-  for(let i=0;i<=n;i++){ ctx.beginPath();ctx.moveTo(i*cs,0);ctx.lineTo(i*cs,cv.height);ctx.stroke(); ctx.beginPath();ctx.moveTo(0,i*cs);ctx.lineTo(cv.width,i*cs);ctx.stroke(); }
-  P.visited.forEach(ck=>{ const [x,y]=ck.split(',').map(Number); ctx.fillStyle='rgba(120,160,90,0.35)'; ctx.fillRect(x*cs+1,y*cs+1,cs-2,cs-2); });
-  // スタンプ
+  const cv=$('mapCanvas'), W=cv.clientWidth, H=cv.clientHeight; if(!W||!H) return; mapDirty=false;
+  const dpr=Math.min(3,window.devicePixelRatio||1); if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+  const ctx=cv.getContext('2d'), n=P.maze.n, v=cv.penView||mapView(W,H), cs=v.cs; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#cdbb94'; ctx.fillRect(0,0,W,H); ctx.translate(v.ox,v.oy);
+  const z=$('btnZoom'); z.style.display=v.zoom?'':'none'; z.textContent=mapNear?'全体を見る':'近くを見る';
+  ctx.fillStyle='#f0e6cd'; ctx.fillRect(0,0,n*cs,n*cs);
+  P.visited.forEach(ck=>{ const [x,y]=ck.split(',').map(Number); ctx.fillStyle='#cfdcae'; ctx.fillRect(x*cs,y*cs,cs,cs); });
+  ctx.fillStyle='#ffe08a'; ctx.fillRect(P.cx*cs,P.cy*cs,cs,cs);
+  ctx.strokeStyle='#cdbd98'; ctx.lineWidth=1; ctx.setLineDash([3,3]); ctx.beginPath(); for(let i=1;i<n;i++){ ctx.moveTo(i*cs,0); ctx.lineTo(i*cs,n*cs); ctx.moveTo(0,i*cs); ctx.lineTo(n*cs,i*cs); } ctx.stroke(); ctx.setLineDash([]);
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  for(const ck in P.mapping.stamps){ const [x,y]=ck.split(',').map(Number);
-    ctx.font=`${cs*0.62}px serif`; ctx.fillStyle='#5a3a1a'; if(P.mapping.stamps[ck]==='key') drawSpr(ctx,'key_yellow',x*cs+cs/2,y*cs+cs/2,cs*.7); else ctx.fillText(P.mapping.stamps[ck], x*cs+cs/2, y*cs+cs/2); }
-  if(P.visited.has(cellKey(P.maze.goal.x,P.maze.goal.y)))drawSpr(ctx,'fountain',P.maze.goal.x*cs+cs/2,P.maze.goal.y*cs+cs/2,cs*.7);
-  // 書き込んだ辺
-  for(const ek in P.mapping.edges){
-    const [kind,a,b]=ek.split(','); const t=P.mapping.edges[ek];
-    ctx.strokeStyle= t==='wall'?'#3a2c18':({red:'#c0453a',blue:'#3a6fc0',yellow:'#a8861f'})[t.replace('door-','')]||'#3a2c18';
-    ctx.lineWidth=t==='wall'?4:6; ctx.beginPath();
-    if(kind==='v'){ ctx.moveTo(+a*cs, +b*cs); ctx.lineTo(+a*cs, (+b+1)*cs); }
-    else { ctx.moveTo(+a*cs, +b*cs); ctx.lineTo((+a+1)*cs, +b*cs); }
-    ctx.stroke();
-  }
-  // プレイヤー
-  const px=P.cx*cs+cs/2, py=P.cy*cs+cs/2;
-  ctx.fillStyle='#c22'; ctx.beginPath();
-  const ang=[-Math.PI/2,0,Math.PI/2,Math.PI][P.dir];
-  ctx.moveTo(px+Math.cos(ang)*cs*0.36, py+Math.sin(ang)*cs*0.36);
-  ctx.lineTo(px+Math.cos(ang+2.5)*cs*0.26, py+Math.sin(ang+2.5)*cs*0.26);
-  ctx.lineTo(px+Math.cos(ang-2.5)*cs*0.26, py+Math.sin(ang-2.5)*cs*0.26);
-  ctx.closePath(); ctx.fill();
+  for(const ck in P.mapping.stamps){ const [x,y]=ck.split(',').map(Number), t=P.mapping.stamps[ck]; if(t==='key') drawSpr(ctx,'key_yellow',x*cs+cs/2,y*cs+cs/2,cs*.7); else { ctx.font=`bold ${cs*.6}px sans-serif`; ctx.fillStyle='#b0482a'; ctx.fillText(t,x*cs+cs/2,y*cs+cs/2); } }
+  if(P.visited.has(cellKey(P.maze.goal.x,P.maze.goal.y))) drawSpr(ctx,'fountain',P.maze.goal.x*cs+cs/2,P.maze.goal.y*cs+cs/2,cs*.7);
+  const line=([k,a,b],c,w)=>{ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(a*cs,b*cs); ctx.lineTo((a+(k==='h'))*cs,(b+(k==='v'))*cs); ctx.stroke(); }, w=Math.max(3.5,cs*.13); ctx.lineCap='round';
+  ctx.strokeStyle='#2f5a22'; ctx.lineWidth=w+1; ctx.strokeRect(0,0,n*cs,n*cs); // いちばん外の生垣は、はじめから書いてある
+  if(penHot) line(penHot,'rgba(216,52,92,.45)',w+7);
+  for(const ek in P.mapping.edges){ const [k,a,b]=ek.split(','), t=P.mapping.edges[ek]; line([k,+a,+b],{wall:'#3f7d2c','door-red':'#d83a2c','door-blue':'#2f6ad0','door-yellow':'#d89a10'}[t],t==='wall'?w:w+2); }
+  const px=(P.px-.5)/2*cs, py=(P.py-.5)/2*cs, p=(a,r)=>[px+Math.cos(P.angle+a)*cs*r,py+Math.sin(P.angle+a)*cs*r]; ctx.beginPath(); ctx.moveTo(...p(0,.4)); ctx.lineTo(...p(2.45,.34)); ctx.lineTo(...p(Math.PI,.14)); ctx.lineTo(...p(-2.45,.34)); ctx.closePath(); ctx.fillStyle='#d8345c'; ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.stroke(); ctx.fill();
 }
-$('mapCanvas').addEventListener('pointerdown',e=>{
-  if(!P||!P.mapMode) return;
-  const r=e.target.getBoundingClientRect(), n=P.maze.n;
-  const gx=(e.clientX-r.left)/r.width*n, gy=(e.clientY-r.top)/r.height*n;
-  const lx=Math.round(gx), ly=Math.round(gy);
-  const nearV=Math.abs(gx-lx)<0.30, nearH=Math.abs(gy-ly)<0.30;
-  if((nearV||nearH) && ['wall','door-red','door-blue','door-yellow','erase'].includes(mapTool)){
-    if(nearV && (!nearH || Math.abs(gx-lx)<=Math.abs(gy-ly))){
-      const y=Math.floor(gy); if(lx>=0&&lx<=n&&y>=0&&y<n){ const k='v,'+lx+','+y;
-        if(mapTool==='erase') delete P.mapping.edges[k]; else P.mapping.edges[k]=mapTool; }
-    } else {
-      const x=Math.floor(gx); if(ly>=0&&ly<=n&&x>=0&&x<n){ const k='h,'+x+','+ly;
-        if(mapTool==='erase') delete P.mapping.edges[k]; else P.mapping.edges[k]=mapTool; }
-    }
-  } else {
-    const x=Math.floor(gx), y=Math.floor(gy); if(x<0||y<0||x>=n||y>=n) return;
-    const k=cellKey(x,y);
-    if(mapTool==='erase') delete P.mapping.stamps[k]; else if(!['wall','door-red','door-blue','door-yellow'].includes(mapTool)) P.mapping.stamps[k]=mapTool;
-  }
-  const all=getMaps(); all[P.maze.id]=P.mapping; save('mc_maps',all);
-  drawMap();
-});
+/* 指で書くしくみ（地図とエディタで共用）。なぞると続けて線が引け、タップはいちばん近い辺に当たる。
+   最初に触れた辺に同じ線があれば「消す」、なければ「書く」で、離すまで変わらない */
+function nearEdge(gx,gy,n){ if(gx<-.5||gy<-.5||gx>n+.5||gy>n+.5) return null; const c=v=>Math.max(0,Math.min(n-1,Math.floor(v))), lx=Math.round(gx), ly=Math.round(gy), dv=Math.abs(gx-lx), dh=Math.abs(gy-ly);
+  const e=dv<=dh?{e:['v',lx,c(gy)],d:dv,al:gy-Math.floor(gy)}:{e:['h',c(gx),ly],d:dh,al:gx-Math.floor(gx)}; e.border=e.e[0]==='v'?lx<=0||lx>=n:ly<=0||ly>=n; return e; }
+function attachPen(cv,o){
+  let s=null; const pt=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left-s.v.ox)/s.v.cs,(e.clientY-r.top-s.v.oy)/s.v.cs]; }, edgeTool=()=>/^(wall|door-)/.test(o.tool());
+  const apply=q=>{ if(!q||q.border) return; const now=o.get(q.e), t=o.tool(); if(s.on===undefined) s.on=now!==t; const to=s.on?t:null; if(s.on?now!==t:now===t){ o.put(q.e,to); noise(.05,.14,s.on?2600:1500); } };
+  const wipe=(g,tap)=>{ const q=nearEdge(...g,o.n()), x=Math.floor(g[0]), y=Math.floor(g[1]); if(q&&!q.border&&o.get(q.e)&&(q.d<.3||(tap&&!o.hasCell(x,y)))) { o.put(q.e,null); noise(.05,.14,1500); } else if(o.hasCell(x,y)&&(tap||q&&q.d>.25)) { o.cell(x,y,null); noise(.05,.14,1500); } };
+  cv.addEventListener('pointerdown',e=>{ if(!o.ok()||s) return; e.preventDefault(); const r=cv.getBoundingClientRect(); s={id:e.pointerId,v:o.view(r.width,r.height),x:e.clientX,y:e.clientY}; cv.penView=s.v; s.p=pt(e); try{ cv.setPointerCapture(e.pointerId); }catch(_){} if(edgeTool()){ const q=nearEdge(...s.p,o.n()); o.hot(q&&!q.border?q.e:null); } });
+  cv.addEventListener('pointermove',e=>{ if(!s||e.pointerId!==s.id) return; if(!s.drag&&Math.hypot(e.clientX-s.x,e.clientY-s.y)<8) return; s.drag=true; o.hot(null); const q=pt(e), a=s.p, k=Math.max(1,Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/.12));
+    for(let i=0;i<=k;i++){ const g=[a[0]+(q[0]-a[0])*i/k,a[1]+(q[1]-a[1])*i/k]; if(o.tool()==='erase') wipe(g); else if(edgeTool()){ const w=nearEdge(...g,o.n()); if(w&&w.d<.34&&w.al>.2&&w.al<.8) apply(w); } } s.p=q; o.draw(); });
+  const end=ok=>e=>{ if(!s||e.pointerId!==s.id) return; if(ok&&!s.drag){ const g=s.p, n=o.n(), x=Math.floor(g[0]), y=Math.floor(g[1]), inn=x>=0&&y>=0&&x<n&&y<n; if(o.tool()==='erase') wipe(g,true); else if(edgeTool()) apply(nearEdge(...g,n)); else if(inn){ o.cell(x,y,o.tool()); noise(.05,.14,2600); } } s=null; cv.penView=null; o.hot(null); o.save(); o.draw(); };
+  cv.addEventListener('pointerup',end(true)); cv.addEventListener('pointercancel',end(false));
+}
+attachPen($('mapCanvas'),{ ok:()=>P&&!P.finished, n:()=>P.maze.n, tool:()=>mapTool, view:mapView, get:e=>P.mapping.edges[e.join()]||null, put:(e,t)=>{ if(t) P.mapping.edges[e.join()]=t; else delete P.mapping.edges[e.join()]; },
+  hasCell:(x,y)=>!!P.mapping.stamps[cellKey(x,y)], cell:(x,y,t)=>{ const k=cellKey(x,y); if(!t||P.mapping.stamps[k]===t) delete P.mapping.stamps[k]; else P.mapping.stamps[k]=t; }, hot:e=>{ penHot=e; mapDirty=true; }, draw:()=>mapDirty=true, save:()=>{ const all=getMaps(); all[P.maze.id]=P.mapping; save('mc_maps',all); } });
+addEventListener('resize',()=>mapDirty=true);
+// 上の画面をタップしても動ける（左右の端＝向きを変える、まん中＝前へ）
+$('view').addEventListener('click',e=>{ const r=e.target.getBoundingClientRect(), k=(e.clientX-r.left)/r.width; if(k<.28) turn(-1); else if(k>.72) turn(1); else move(1); });
 
 document.addEventListener('keydown',e=>{
   if(!$('scr-play').classList.contains('active')||!P) return;
-  if(e.key==='m'||e.key==='M'||e.key==='Tab'){ e.preventDefault(); toggleMap(); return; }
-  if(P.mapMode) return;
+  if(e.key==='m'||e.key==='M'){ toggleZoom(); return; }
   const k=e.key.toLowerCase();
   if(k==='w'||e.key==='ArrowUp'){ e.preventDefault(); move(1); }
   else if(k==='s'||e.key==='ArrowDown'){ e.preventDefault(); move(-1); }
@@ -709,32 +690,9 @@ function drawEditor(){
     ctx.stroke();
   }
 }
-$('edCanvas').addEventListener('pointerdown',e=>{
-  if(!ED) return;
-  const r=e.target.getBoundingClientRect(), n=ED.n;
-  const gx=(e.clientX-r.left)/r.width*n, gy=(e.clientY-r.top)/r.height*n;
-  const lx=Math.round(gx), ly=Math.round(gy);
-  const nearV=Math.abs(gx-lx)<0.30, nearH=Math.abs(gy-ly)<0.30;
-  const isEdgeTool=['wall','door-red','door-blue','door-yellow'].includes(edTool);
-  if((nearV||nearH)&&(isEdgeTool||edTool==='erase')){
-    let tx,ty;
-    if(nearV && (!nearH || Math.abs(gx-lx)<=Math.abs(gy-ly))){ const y=Math.floor(gy); if(y<0||y>=n||lx<0||lx>n)return; tx=2*lx; ty=2*y+1; }
-    else { const x=Math.floor(gx); if(x<0||x>=n||ly<0||ly>n)return; tx=2*x+1; ty=2*ly; }
-    const k=edgeKey(tx,ty), border=(tx===0||ty===0||tx===2*n||ty===2*n);
-    if(edTool==='erase'){ if(!border) delete ED.edges[k]; }
-    else if(edTool==='wall'){ if(ED.edges[k]===1 && !border) delete ED.edges[k]; else ED.edges[k]=1; }
-    else { const code=DOOR_CODE[edTool.replace('door-','')]; if(ED.edges[k]===code && !border) delete ED.edges[k]; else ED.edges[k]=code; }
-  } else {
-    const x=Math.floor(gx), y=Math.floor(gy); if(x<0||y<0||x>=n||y>=n) return;
-    const k=cellKey(x,y);
-    if(edTool==='erase'){ delete ED.keys[k]; }
-    else if(edTool.startsWith('key-')){ ED.keys[k]=edTool.replace('key-',''); }
-    else if(edTool==='start'){ ED.start={x,y,dir:1}; }
-    else if(edTool==='goal'){ ED.goal={x,y}; }
-    else return;
-  }
-  drawEditor();
-});
+const edKey=([k,a,b])=>k==='v'?edgeKey(2*a,2*b+1):edgeKey(2*a+1,2*b), ED_TOOLS={1:'wall',2:'door-red',3:'door-blue',4:'door-yellow'};
+attachPen($('edCanvas'),{ ok:()=>!!ED, n:()=>ED.n, tool:()=>edTool, view:W=>({cs:W/ED.n,ox:0,oy:0}), get:e=>ED_TOOLS[ED.edges[edKey(e)]]||null, put:(e,t)=>{ if(t) ED.edges[edKey(e)]=t==='wall'?1:DOOR_CODE[t.slice(5)]; else delete ED.edges[edKey(e)]; },
+  hasCell:(x,y)=>!!ED.keys[cellKey(x,y)], cell:(x,y,t)=>{ if(!t) delete ED.keys[cellKey(x,y)]; else if(t==='start') ED.start={x,y,dir:1}; else if(t==='goal') ED.goal={x,y}; else if(t.startsWith('key-')) ED.keys[cellKey(x,y)]=t.slice(4); }, hot:()=>{}, draw:()=>drawEditor(), save:()=>{} });
 function editorMaze(){
   const m=JSON.parse(JSON.stringify(ED));
   m.name=$('edName').value.trim()||'無題の迷路';
@@ -1043,9 +1001,9 @@ function draw3D(){
   const cv=$('view'), rc=cv.getBoundingClientRect(); if(rc.width<10) return; if(!VT.hedge) buildWalls();
   const px=rc.width>700?3:2, W=Math.ceil(rc.width/px), H=Math.ceil(rc.height/px);
   if(cv.width!==W||cv.height!==H||!VIEW.img){ cv.width=W; cv.height=H; VIEW.img=cv.getContext('2d').createImageData(W,H); VIEW.buf=new Uint32Array(VIEW.img.data.buffer); VIEW.dep=new Float32Array(W*H); }
-  const {buf,dep}=VIEW, t=performance.now()/1000, a=P.angle, fx=Math.cos(a), fy=Math.sin(a), rx=-fy, ry=fx, F=Math.max(H*.62,W*.5), moving=P.anim&&(P.anim.toX!==P.anim.fromX||P.anim.toY!==P.anim.fromY);
+  const {buf,dep}=VIEW, t=performance.now()/1000, a=P.angle, fx=Math.cos(a), fy=Math.sin(a), rx=-fy, ry=fx, F=Math.max(H*.62,W*.36), moving=P.anim&&(P.anim.toX!==P.anim.fromX||P.anim.toY!==P.anim.fromY);
   const hz=Math.round(H*.45+(moving&&!SET.calm?Math.sin(P.anim.t/27)*H*.008:0)), shx=shakeT>0?Math.round((Math.random()-.5)*shakeT):0; if(shakeT>0) shakeT--;
-  const cx=P.px-fx*.42, cy=P.py-fy*.42, N=2*P.maze.n+1, grid=P.grid, at=(x,y)=>x<0||y<0||x>=N||y>=N?1:grid[y*N+x]; // 少し引いた所から見ると、左右の道が見えて迷いにくい
+  const cx=P.px-fx*.47, cy=P.py-fy*.47, N=2*P.maze.n+1, grid=P.grid, at=(x,y)=>x<0||y<0||x>=N||y>=N?1:grid[y*N+x]; // 少し引いた所から見ると、左右の道が見えて迷いにくい
   const fr=0x86,fg=0xb0,fb=0x88, shade=(c,k,f)=>rgb((c&255)*k*(1-f)+fr*f|0,(c>>8&255)*k*(1-f)+fg*f|0,(c>>16&255)*k*(1-f)+fb*f|0), fog=d=>Math.min(.55,Math.floor(Math.max(0,d-3)*1.5)*.028);
   paintSky(buf,W,H,hz,F,a,t); dep.fill(1e9);
   for(let y=Math.max(0,hz+1);y<H;y++){ const d=EYE*F/(y-hz+.01), f=fog(d); for(let x=0;x<W;x++){ const s=(x-W/2)/F, X=cx+(fx+rx*s)*d, Y=cy+(fy+ry*s)*d, ix=Math.floor(X), iy=Math.floor(Y), u=X-ix, v=Y-iy;
@@ -1086,11 +1044,11 @@ function stageIntro(m){
 }
 // 鍵を手に入れた：品物を大きくかかげる
 async function keyScene(c){
-  P.hold=true; duck(1300); sndKey(); fxFlash({red:'rgba(255,120,90,.8)',blue:'rgba(120,180,255,.8)',yellow:'rgba(255,225,110,.85)'}[c]);
+  P.hold=true; $('msg').className=''; duck(1300); sndKey(); fxFlash({red:'rgba(255,120,90,.8)',blue:'rgba(120,180,255,.8)',yellow:'rgba(255,225,110,.85)'}[c]);
   const el=$('itemCard'), g=$('itemCv').getContext('2d'); el.querySelector('p').textContent=DOOR_NAME[c]+'い鍵を手に入れた'.replace('い',c==='yellow'?'色い':'い'); el.className='on'; let skip=false; el.onclick=()=>skip=true;
   const p=P; await tween(1350,k=>{ if(skip&&k<1){ el.className=''; } g.clearRect(0,0,80,80); for(let i=0;i<12;i++){ const a=i*Math.PI/6+k*(SET.calm?0:1.6), r=Math.min(38,k*130); g.fillStyle=i%2?'#fff3c4':KEY_PAL[c].h; for(let q=15;q<r;q++){ const w=1+q*.11; g.fillRect(Math.round(40+Math.cos(a)*q-w/2),Math.round(40+Math.sin(a)*q-w/2),Math.ceil(w),Math.ceil(w)); } }
     const s=k<.16?k/.16*1.25:k<.24?1.25-(k-.16)/.08*.25:1; drawSpr(g,'key_'+c,40,40,34*s); });
-  if(P===p){ el.className=''; P.hold=false; }
+  if(P===p){ el.className=''; P.hold=false; setMsg(`${DOOR_NAME[c]}の鍵。同じ色の門が開く`); }
 }
 // 門を開ける：鍵が飛び、紋章が光り、門が上へ引き上がる
 async function gateScene(ek,c){
@@ -1100,7 +1058,7 @@ async function gateScene(ek,c){
 }
 // ゴール：噴水が高く上がり、花びらが舞ってから結果を出す
 async function goalScene(){
-  const p=P; P.hold=true; P.finished=true; stopBgm(); sndClear(); fxFlash('rgba(255,235,170,.8)'); confetti(); $('goalCard').className='on'; await tween(1900,k=>{ P.burst=Math.min(1,k*3); }); if(P!==p) return; $('goalCard').className=''; clearMaze();
+  const p=P; P.hold=true; P.finished=true; $('msg').className=''; stopBgm(); sndClear(); fxFlash('rgba(255,235,170,.8)'); confetti(); $('goalCard').className='on'; await tween(1900,k=>{ P.burst=Math.min(1,k*3); }); if(P!==p) return; $('goalCard').className=''; clearMaze();
 }
 // 最短歩数（鍵と門の順番もふくめて調べる）。大きすぎる自作迷路ではあきらめて null
 function shortest(m){
