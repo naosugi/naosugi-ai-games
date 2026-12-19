@@ -79,7 +79,7 @@ Object.assign(STAGES,{
   snow:{n:'雪の 山',sub:'足が すべる。大きな 雪玉が ころがる',gx:'すべる 足・ころがる 雪玉',lv:'ふつう',hp:1.5,dmg:1.28,xp:.92,bgm:'gSnow',won:1.5,need:'coast',gim:'snow',col:[30,46,100],la:.5,lm:.1,last:'devilB',
     w:[[0,[['bilby',4]],10,2],[40,[['fox',3],['bilby',3]],18,3],[85,[['echidna',2],['fox',4]],24,3],[130,[['platy',2],['echidna',2],['fox',4]],30,4],[185,[['dingo',2],['platy',2],['fox',3]],38,5],[245,[['kooka',1],['dingo',3],['lyre',1],['fox',2]],44,5],[310,[['devil',2],['echidna',2],['dingo',2]],54,6],[370,[['eagle',2],['devil',3],['dingo',2]],64,6],[425,[['devil',4],['redroo',1],['eagle',2]],76,8]],
     ev:EVS('platyB','echB','devilB','fox','echidna','dingo',['アカギツネの 群れが 来る','ディンゴの 群れが 来る'])},
-  desert:{n:'まっかな 砂漠',sub:'砂あらしに 流され、流砂に 足を とられる',gx:'砂あらし・流砂',lv:'むずかしい',hp:1.88,dmg:1.7,xp:.8,bgm:'gDesert',won:1.8,need:'hole',gim:'desert',col:[70,20,20],la:.46,lm:.06,last:'taipanB',
+  desert:{n:'まっかな 砂漠',sub:'砂あらしに 流され、流砂に 足を とられる',gx:'砂あらし・流砂',lv:'むずかしい',hp:1.8,dmg:1.62,xp:.8,bgm:'gDesert',won:1.8,need:'hole',gim:'desert',col:[70,20,20],la:.46,lm:.06,last:'taipanB',
     w:[[0,[['bilby',4]],12,3],[40,[['galah',3],['bilby',3]],20,3],[85,[['thorny',2],['galah',3]],28,4],[130,[['scorp',2],['thorny',2],['bilby',3]],36,4],[185,[['emu',2],['shingle',2],['scorp',2]],44,5],[245,[['taipan',2],['emu',2],['galah',4]],52,5],[310,[['redroo',2],['scorp',3],['shingle',2]],60,6],[370,[['perentie',2],['redroo',2],['taipan',3]],68,6],[425,[['redroo',3],['emu',3],['perentie',2],['taipan',3]],80,8]],
     ev:EVS('emuB','redB','taipanB','galah','scorp','emu',['モモイロインコの 群れが 来る','エミューの 群れが 来る'])},
   vault:BASE_ST.vault,
@@ -103,7 +103,9 @@ function endlessPlan(seed){const r=rng(seed|0),w=[],ev=[],bio=['field'],B=['ding
     if(i%2)ev.push([t+20,'boss',B[Math.min(B.length-1,(i/2|0)+(r()*8|0))]]);else if(i){ev.push([t+22,'gold']);ev.push([t+48,r()<.5?'ring':'swarm',MOBS[m].spd?m:W[1][0][0],18,'むれが 来る']);}}
   return {w,ev,bio};}
 const HARD={hp:1.65,dmg:1.35,won:1.7};
-function makeStage(id,hard,seed){const S=Object.assign({},STAGES[id]);if(S.endless)Object.assign(S,endlessPlan(seed));if(hard){S.hp*=HARD.hp;S.dmg*=HARD.dmg;S.won*=HARD.won;}return S;}
+// 3.3で 弱い 職業を 底上げした ぶん、相手も 全体に 強くする（道具屋で 育てる 意味を のこす）。場所ごとの 数字は その前の 値
+const LIFT={hp:1.2,dmg:1.14};
+function makeStage(id,hard,seed){const S=Object.assign({},STAGES[id]);if(id!=='gold'){S.hp*=LIFT.hp;S.dmg*=LIFT.dmg;}if(S.endless)Object.assign(S,endlessPlan(seed));if(hard){S.hp*=HARD.hp;S.dmg*=HARD.dmg;S.won*=HARD.won;}return S;}
 
 // ---- 図鑑 ----
 const FIC='（ゲームの 空想）';

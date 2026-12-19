@@ -4,27 +4,27 @@
 // ききめは「見て 分かる もの」だけに する（威力 +8% の ような 数字だけの ものは 遊んでいて 気づけない。持ち主の 指摘 2026-12-19）
 // own を 多めに して、どの わざを だれに 持たせるか（作戦タイム）に 意味を 出す。hit＝good：many たくさん あたる わざ向き／big 一発が 重い わざ向き
 const JOBS={
-  war:{tier:1,name:'戦士',k:'auto',t:'4秒ごとに さけんで、近くの 相手を じぶんへ 引きつける'},
+  war:{tier:1,name:'戦士',k:'auto',t:'4秒ごとに さけぶ。近くの 相手が ひるみ、じぶんへ 引きつけられる'},
   kar:{tier:1,name:'空手家',k:'own',good:'big',t:'3回に 1回、わざが 金色の「ひっさつ」に なる。重い わざは 3.4倍、ほかは 1.4倍'},
-  mag:{tier:1,name:'魔法使い',k:'auto',t:'星の たまを 2つ、つぎつぎに とばす'},
+  mag:{tier:1,name:'魔法使い',k:'auto',t:'星の たまを 3つ、つぎつぎに とばす'},
   pri:{tier:1,name:'僧侶',k:'auto',t:'5秒ごとに 緑の 光で みんなを いやす'},
   poi:{tier:1,name:'毒使い',k:'own',good:'many',t:'わざを あてた 相手が 緑に なる。あてるほど 毒が かさなる'},
   sin:{tier:1,name:'歌い手',k:'all',t:'歌が ひびく あいだ（8秒に 4秒）、3匹の 威力 1.5倍'},
-  hwar:{tier:2,name:'上級戦士',req:['war','kar'],k:'all',t:'先頭が やられると、大きな「はんげき」で はねかえす'},
+  hwar:{tier:2,name:'上級戦士',req:['war','kar'],k:'all',t:'先頭の うける ダメージ -25%。やられると、大きな「はんげき」で はねかえす'},
   ber:{tier:2,name:'狂戦士',req:['war','poi'],k:'all',t:'先頭の HPが 半分より 少ないと、3匹が 赤く 光って 威力 1.7倍'},
   pal:{tier:2,name:'聖騎士',req:['war','pri'],k:'all',t:'先頭を 光の たてが つつむ。1回 ふせぎ、8秒で また はる'},
-  mfi:{tier:2,name:'魔拳士',req:['kar','mag'],k:'own',t:'わざを あてた 相手が 燃える。強い わざほど よく 燃える'},
-  dan:{tier:2,name:'舞闘家',req:['kar','sin'],k:'all',t:'残像を のこして 歩く。はやさ +12%・4回に 1回 よける'},
+  mfi:{tier:2,name:'魔拳士',req:['kar','mag'],k:'own',t:'わざを あてた 相手が 燃える。たおれると、まわりにも 燃えうつる'},
+  dan:{tier:2,name:'舞闘家',req:['kar','sin'],k:'all',t:'残像を のこして 歩く。はやさ +18%・3回に 1回 よけて、まわりの 相手を 切る'},
   ill:{tier:2,name:'幻術師',req:['mag','sin'],k:'own',good:'many',t:'わざを あてた 相手が、ときどき 眠りこむ。眠った 相手には ダメージ 1.5倍'},
-  cur:{tier:2,name:'呪術師',req:['mag','poi'],k:'own',good:'many',t:'のろいの しるしを つける。ダメージ 1.35倍、たおれると はじける'},
+  cur:{tier:2,name:'呪術師',req:['mag','poi'],k:'own',good:'many',t:'のろいの しるしを つける。ダメージ 1.25倍、たおれると はじける'},
   hym:{tier:2,name:'聖歌士',req:['pri','sin'],k:'auto',t:'5秒ごとの 光の 輪が、みんなを いやして 相手を おしかえす'},
   apo:{tier:2,name:'薬師',req:['pri','poi'],k:'all',t:'草弁当が 4倍 落ちる。草弁当と ごちそうの ききめ 1.5倍'},
   kNin:{tier:3,name:'忍者王',req:['dan','mfi','ill','apo'],k:'own',t:'影の 分身が あらわれて、じぶんの わざを まねる'},
-  kAll:{tier:3,name:'万能王',req:['hwar','pal','mfi','hym'],k:'auto',t:'にじ色の たまを 7つ、まわりへ とばしつづける'},
-  kMag:{tier:3,name:'魔道王',req:['ill','cur','hym','apo'],k:'auto',t:'相手の 多い ところへ いん石を おとす'},
+  kAll:{tier:3,name:'万能王',req:['hwar','pal','mfi','hym'],k:'auto',t:'にじ色の たまを 7つ、とばしつづけて、みんなを いやす'},
+  kMag:{tier:3,name:'魔道王',req:['ill','cur','hym','apo'],k:'auto',t:'せまって くる むれへ 大きな いん石を 2つ おとす。あたると 目を まわす'},
   kAtk:{tier:3,name:'突撃王',req:['hwar','ber','mfi','cur'],k:'all',t:'歩いて いると 炎を まとい、ぶつかる 相手を はじきとばす'},
   kIdl:{tier:3,name:'アイドル王',req:['dan','ill','hym','pal'],k:'all',t:'9秒に 4秒の ステージ。相手が 見とれて おそくなり、わざが 2倍 はやい'},
-  kDig:{tier:3,name:'あなほり王',req:['hwar','ber','dan','apo'],k:'all',t:'穴から 出るたびに 作物が とびだす。待ち時間 -35%・宝が 2つ'},
+  kDig:{tier:3,name:'あなほり王',req:['hwar','ber','dan','apo'],k:'all',t:'穴から 出るたびに 作物が とびだす。衝撃波 1.6倍・待ち時間 -35%・宝が 2つ'},
 };
 const JK={own:'じぶんの わざに',all:'3匹に',auto:'じどうで 出る'};
 // 1秒に あたる 数と 1回の 重さを 測って 分けた。数字を 変えたら 測り直す
