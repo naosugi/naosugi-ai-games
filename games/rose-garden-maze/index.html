@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ROSE GARDEN MAZE - バラ園3D迷路マッピング</title>
+<!-- OGP: tools/build.py が書き出します -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="作ってみたゲームの発表会">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="ROSE GARDEN MAZE">
+<meta property="og:description" content="バラ園の生垣迷路を一人称3Dで歩き、ゴールまでの歩数を競う迷路ゲーム。歩いた場所を思い出しながら、地図は自分で書き込む。鍵を拾って同じ色の門を開けて進む。自分で迷路を作り、コードで友達に渡すこともできる。">
+<meta property="og:url" content="https://naosugi.github.io/naosugi-ai-games/games/rose-garden-maze/">
+<meta property="og:image" content="https://naosugi.github.io/naosugi-ai-games/games/rose-garden-maze/thumb.jpg">
+<meta property="og:image:width" content="960">
+<meta property="og:image:height" content="540">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /OGP -->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0d0f14;color:#e8e4d8;font-family:"Hiragino Kaku Gothic ProN",sans-serif;min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:1px solid #4a4436;background:#23251d;color:#e8e4d8;border-radius:8px;padding:9px 14px;font-size:15px}
+button:hover{background:#34362a} button.on{background:#b8862f;color:#111;border-color:#ffd97a;font-weight:bold}
+button.primary{background:#b8862f;color:#111;font-weight:bold;border-color:#ffd97a}
+h1{font-size:30px;letter-spacing:3px;margin:10px 0;color:#ffd97a;text-shadow:0 0 18px #b8862f66}
+h2{color:#ffd97a;margin:14px 0 8px}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.screen{display:none}.screen.active{display:block}
+.card{background:#171a20;border:1px solid #333;border-radius:12px;padding:14px;margin:10px 0}
+.stage,.mazeitem{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1d2027;border:1px solid #333;border-radius:10px;padding:10px 12px;margin:7px 0;flex-wrap:wrap}
+.small{font-size:13px;color:#aaa}.clear{color:#7ee081;font-weight:bold}
+#view{width:100%;max-width:760px;aspect-ratio:16/10;background:#000;border-radius:10px;display:block;margin:0 auto;touch-action:none}
+#hud{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:17px;margin:10px 0}
+#hud b{color:#ffd97a;font-size:21px}
+#msg{text-align:center;min-height:24px;color:#ffe9a8;font-size:16px}
+.controls{display:flex;justify-content:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+.dpad{display:grid;grid-template-columns:56px 56px 56px;gap:6px;justify-content:center;margin:8px auto}
+.dpad button{height:52px;font-size:20px;padding:0}
+#mapCanvas,#edCanvas{background:#e9dfc8;border-radius:8px;display:block;margin:8px auto;max-width:100%;touch-action:none}
+.palette{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+input[type=text],select,textarea{background:#101216;color:#eee;border:1px solid #555;border-radius:8px;padding:9px;font-size:15px}
+textarea{width:100%;height:70px;font-size:12px}
+table{border-collapse:collapse;margin:6px auto}td,th{border:1px solid #444;padding:4px 14px;text-align:center}
+.keyR{color:#ff7a6e}.keyB{color:#6eb5ff}.keyY{color:#ffd94d}
+.legend{font-size:13px;color:#bbb;line-height:1.7}
+.hero{background:linear-gradient(160deg,#2e5c24,#4f8f3e 55%,#79b657);border:2px solid #ffd97a;border-radius:16px;padding:20px 14px;text-align:center;box-shadow:0 6px 24px #0008;margin-top:6px}
+.hero h1{margin:4px 0;font-size:32px;color:#fff;text-shadow:0 2px 0 #2c541f,0 0 22px #ffd97a88}
+.hero .sub{color:#eef7e2;font-size:14px;line-height:1.6}
+.badge{display:inline-block;background:#12240ecc;border:1px solid #ffd97a;color:#ffe9a8;border-radius:999px;padding:3px 11px;font-size:12px;margin:2px}
+.heroStats{margin:10px 0;font-size:14px;color:#fff}
+.secTitle{display:flex;align-items:center;gap:8px;margin:20px 0 4px}
+.secTitle .no{background:#b8862f;color:#111;font-weight:bold;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+#demoCanvas{width:100%;height:auto;background:#8ec9ee;border:2px solid #ffd97a;border-radius:12px;display:block}
+.bigStart{font-size:19px;padding:14px 26px;border-radius:999px;box-shadow:0 4px 0 #7a5410}
+/* プレイ画面：縦持ちスマホでスクロールなしの1画面固定 */
+#scr-play.active{position:fixed;inset:0;z-index:20;background:#0d0f14;display:flex;flex-direction:column;padding:8px 10px calc(8px + env(safe-area-inset-bottom));overflow:hidden}
+#scr-play #view{flex:1 1 auto;width:100%;max-width:none;min-height:0;aspect-ratio:auto;border-radius:12px;border:1px solid #4a4436;box-shadow:0 0 24px #000 inset}
+#scr-play #hud{margin:2px 0 6px;font-size:14px;gap:8px;flex-wrap:nowrap;overflow:hidden}
+#scr-play #hud span{background:#1d2027;border:1px solid #3a382c;border-radius:999px;padding:4px 10px;white-space:nowrap}
+#scr-play #hud b{font-size:18px}
+#scr-play #msg{margin:6px 0 2px;font-size:14px;min-height:20px}
+#scr-play .controls{margin:4px 0}
+#scr-play .controls button{padding:7px 10px;font-size:13px}
+#scr-play .dpad{grid-template-columns:64px 64px 64px;gap:7px;margin:2px auto 0}
+#scr-play .dpad button{height:58px;font-size:23px;border-radius:12px;background:#2e4a26;border-color:#5d8148}
+#scr-play .dpad button svg{display:block;margin:0 auto;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 #16240f)}
+#scr-play .dpad button:active{background:#b8862f}
+#scr-play #mapWrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#scr-play #mapCanvas{width:min(100%,56dvh);height:auto}
+button:active{transform:scale(.94)}
+.pulse{animation:pulseA .3s}@keyframes pulseA{40%{transform:scale(1.45);color:#fff}}
+.pop{animation:popA .35s}@keyframes popA{30%{transform:scale(1.12)}}
+#flash{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;z-index:5}
+#confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6}
+#scr-play #clearBox{position:absolute;left:10px;right:10px;bottom:10px;max-height:72dvh;overflow:auto;z-index:7;box-shadow:0 8px 30px #000}
+#confetti i{position:absolute;top:-30px;font-style:normal;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105dvh) rotate(560deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- MENU -->
+<div id="scr-menu" class="screen active">
+  <p id="backLink" style="margin:2px 0 8px"><a href="../../samples/" style="color:#9fc48a;text-decoration:none">← ゲーム一覧</a></p>
+  <div class="hero">
+    <div style="font-size:40px">🌹⛲🌹</div>
+    <h1>ROSE GARDEN MAZE</h1>
+    <p class="sub">バラ園の生垣迷路を一人称で探索！<br>地図は自分で書き込む。ゴールまで<b>何歩</b>で行ける？</p>
+    <div>
+      <span class="badge">👀 一人称3D</span><span class="badge">✏️ 手描きマッピング</span>
+      <span class="badge">🔑 鍵と門</span><span class="badge">🏆 歩数ランキング</span><span class="badge">🛠️ 迷路作成</span>
+    </div>
+    <div class="heroStats" id="heroStats"></div>
+    <button class="primary bigStart" onclick="startPlay(0)">▶ ゲームスタート（第1面）</button>
+  </div>
+
+  <div class="secTitle"><span class="no">▶</span><h2 style="margin:0">遊び方アニメーション</h2></div>
+  <canvas id="demoCanvas" width="680" height="350"></canvas>
+  <p class="small">① 生垣の間を進む → ② 歩いた場所を地図に書き込む → ③ 鍵を拾って門を開ける → ④ 噴水のゴールへ！ 歩数が少ないほどスゴい。</p>
+
+  <div class="secTitle"><span class="no">1</span><h2 style="margin:0">チュートリアル面</h2></div>
+  <div id="stageList"></div>
+
+  <div class="secTitle"><span class="no">2</span><h2 style="margin:0">自作迷路であそぶ</h2></div>
+  <div id="customList"></div>
+
+  <div class="secTitle"><span class="no">3</span><h2 style="margin:0">迷路をつくる・もらう</h2></div>
+  <div class="controls" style="justify-content:flex-start">
+    <button class="primary" onclick="newMaze()">＋ 新しい迷路を作る</button>
+    <button onclick="document.getElementById('importBox').style.display='block'">📥 迷路コードを読み込む</button>
+  </div>
+  <div id="importBox" class="card" style="display:none">
+    <p class="small">友達からもらった迷路コードを貼り付けてね</p>
+    <textarea id="importText" placeholder="MAZE1:..."></textarea>
+    <div class="controls"><button class="primary" onclick="importMaze()">読み込む</button></div>
+    <p id="importMsg" class="small"></p>
+  </div>
+
+  <div class="secTitle"><span class="no">4</span><h2 style="margin:0">ルールと操作</h2></div>
+  <div class="card legend">
+    ⌨️ W / ↑：前進　S / ↓：後退　A・D / ←・→：振り向き　M：マップモード切替（スマホは画面のドット絵ボタン）<br>
+    🚶 歩数は「移動したマス数」だけ。振り向きと門を開けるのは0歩。<br>
+    🔑 鍵を拾うと、同じ色の門の前で前進したときに自動で開く（鍵は消費される）。<br>
+    ✏️ マップモードでは、歩いた場所を思い出しながら生垣や門を自分で書き込もう。それが最短歩数への近道。
+  </div>
+</div>
+
+<!-- PLAY -->
+<div id="scr-play" class="screen">
+  <div id="flash"></div><div id="confetti"></div>
+  <div style="text-align:center;font-weight:bold;color:#ffd97a" id="hMaze"></div>
+  <div id="hud">
+    <span>🚶 歩数 <b id="hSteps">0</b></span>
+    <span>🏆 ベスト <b id="hBest">-</b></span>
+    <span id="hKeys"></span>
+    <span>🧭 <b id="hDir">北</b></span>
+  </div>
+  <canvas id="view" width="760" height="475"></canvas>
+  <div id="mapWrap" style="display:none">
+    <canvas id="mapCanvas" width="540" height="540"></canvas>
+    <div class="palette" id="mapPalette">
+      <button data-mt="wall" class="on">✏️ 生垣</button>
+      <button data-mt="door-red">🚪赤門</button>
+      <button data-mt="door-blue">🚪青門</button>
+      <button data-mt="door-yellow">🚪黄門</button>
+      <button data-mt="!">！</button><button data-mt="?">？</button>
+      <button data-mt="★">★</button><button data-mt="key">🔑メモ</button>
+      <button data-mt="erase">🧹 消す</button>
+    </div>
+    <p class="small" style="text-align:center">辺の近くをタップ＝壁/門を書き込む　マスの中をタップ＝記号スタンプ　薄く色が付いたマスは「歩いた場所」</p>
+  </div>
+  <p id="msg"></p>
+  <div class="controls">
+    <button id="btnMap" onclick="toggleMap()">🗺️ マップを書く (M)</button>
+    <button onclick="restart()">↩️ 最初から</button>
+    <button class="btnLeave" onclick="leavePlay()">🏠 メニューへ</button>
+  </div>
+  <div class="dpad">
+    <button onclick="turn(-1)" aria-label="左を向く"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M2 1h1v1h-1zM1 2h2v1h-2zM0 3h7v1h-7zM1 4h2v1h-2zM2 5h1v1h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button><button onclick="move(1)" aria-label="前進"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M3 0h1v1h-1zM2 1h3v1h-3zM1 2h5v1h-5zM3 3h1v4h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button><button onclick="turn(1)" aria-label="右を向く"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M4 1h1v1h-1zM4 2h2v1h-2zM0 3h7v1h-7zM4 4h2v1h-2zM4 5h1v1h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button>
+    <span></span><button onclick="move(-1)" aria-label="後退"><svg viewBox="0 0 7 7" width="34" height="34" aria-hidden="true"><path d="M3 0h1v4h-1zM1 4h5v1h-5zM2 5h3v1h-3zM3 6h1v1h-1z" fill="#ffe9a8" stroke="#2c2413" stroke-width="0.18"/></svg></button><span></span>
+  </div>
+  <div id="clearBox" class="card" style="display:none;text-align:center">
+    <h2>🎉 ゴール！</h2>
+    <p id="clearText" style="font-size:19px"></p>
+    <div id="rankTable"></div>
+    <div class="controls">
+      <button class="primary" id="btnNext" onclick="nextStage()">▶ 次の面へ</button>
+      <button onclick="restart()">もう一度挑戦</button>
+      <button class="btnLeave" onclick="leavePlay()">🏠 メニューへ</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDITOR -->
+<div id="scr-edit" class="screen">
+  <h2>🛠️ 迷路エディタ</h2>
+  <div class="controls">
+    <input type="text" id="edName" placeholder="迷路の名前" size="18">
+    <select id="edSize" onchange="resizeEditor()">
+      <option value="8">狭い 8×8</option>
+      <option value="12" selected>普通 12×12</option>
+      <option value="18">広い 18×18</option>
+    </select>
+  </div>
+  <div class="palette" id="edPalette">
+    <button data-et="wall" class="on">🌿 生垣</button>
+    <button data-et="door-red">🚪赤門</button>
+    <button data-et="door-blue">🚪青門</button>
+    <button data-et="door-yellow">🚪黄門</button>
+    <button data-et="key-red">🔑赤鍵</button>
+    <button data-et="key-blue">🔑青鍵</button>
+    <button data-et="key-yellow">🔑黄鍵</button>
+    <button data-et="start">🏁 スタート</button>
+    <button data-et="goal">⛲ ゴール</button>
+    <button data-et="erase">🧹 消す</button>
+  </div>
+  <canvas id="edCanvas" width="540" height="540"></canvas>
+  <p class="small" style="text-align:center">辺の近くをクリック＝壁/門の設置・解除　マスの中をクリック＝鍵/スタート/ゴールの配置</p>
+  <p id="edMsg" style="text-align:center;color:#ffe9a8;min-height:22px"></p>
+  <div class="controls">
+    <button class="primary" onclick="saveEditor()">💾 保存する</button>
+    <button onclick="playEditor()">▶️ テストプレイ</button>
+    <button onclick="exportEditor()">📤 共有コードを出す</button>
+    <button onclick="toMenu()">🏠 メニューへ</button>
+  </div>
+  <div id="exportBox" class="card" style="display:none">
+    <p class="small">このコードをコピーして友達に渡すと、相手もこの迷路で遊べるよ</p>
+    <textarea id="exportText" readonly></textarea>
+  </div>
+</div>
+
+</div>
+<script>
+"use strict";
+/* ============ 共通データ ============ */
+const DOOR_CODE={red:2,blue:3,yellow:4}, DOOR_NAME={red:'赤',blue:'青',yellow:'黄'};
+const KEYCLS={red:'keyR',blue:'keyB',yellow:'keyY'};
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]], DIRNAME=['北','東','南','西'];
+const $=id=>document.getElementById(id);
+const edgeKey=(tx,ty)=>tx+','+ty;
+const cellKey=(x,y)=>x+','+y;
+
+function blankMaze(n,name){
+  const m={id:'m'+Date.now()+Math.floor(Math.random()*999),name:name||'無題の迷路',n,edges:{},keys:{},start:{x:0,y:n-1,dir:1},goal:{x:n-1,y:0}};
+  for(let i=0;i<=n;i++){ m.edges[edgeKey(2*i,0)]=1; m.edges[edgeKey(2*i,2*n)]=1; m.edges[edgeKey(0,2*i)]=1; m.edges[edgeKey(2*n,2*i)]=1; }
+  for(let x=0;x<n;x++){ m.edges[edgeKey(2*x+1,0)]=1; m.edges[edgeKey(2*x+1,2*n)]=1; }
+  for(let y=0;y<n;y++){ m.edges[edgeKey(0,2*y+1)]=1; m.edges[edgeKey(2*n,2*y+1)]=1; }
+  return m;
+}
+function V(m,x,y,code){ m.edges[edgeKey(2*x,2*y+1)]=code||1; }   // 縦の辺（マスx-1とxの間）
+function H(m,x,y,code){ m.edges[edgeKey(2*x+1,2*y)]=code||1; }   // 横の辺（マスy-1とyの間）
+function KEY(m,x,y,c){ m.keys[cellKey(x,y)]=c; }
+
+function buildStages(){
+  const S=[];
+  // 1: 基本の移動
+  let m=blankMaze(6,'第1面 はじめての迷路'); m.start={x:0,y:5,dir:1}; m.goal={x:5,y:0};
+  V(m,2,0);V(m,2,1);V(m,2,2);V(m,2,3); H(m,3,3);H(m,4,3);H(m,5,3); V(m,4,4);V(m,4,5);
+  S.push(m);
+  // 2: マッピング練習
+  m=blankMaze(8,'第2面 地図を書こう'); m.start={x:0,y:7,dir:1}; m.goal={x:7,y:0};
+  V(m,3,0);V(m,3,1);V(m,3,2);V(m,3,3);V(m,3,4); H(m,1,4);H(m,2,4); V(m,6,3);V(m,6,4);V(m,6,5);V(m,6,6);V(m,6,7); H(m,4,6);H(m,5,6); H(m,6,1);H(m,7,1);
+  S.push(m);
+  // 3: 赤鍵と赤門
+  m=blankMaze(8,'第3面 赤い鍵と門'); m.start={x:0,y:7,dir:1}; m.goal={x:7,y:0};
+  for(let y=0;y<8;y++) V(m,4,y, y===3?DOOR_CODE.red:1);
+  KEY(m,1,2,'red'); V(m,2,4);V(m,2,5);V(m,2,6); H(m,5,5);H(m,6,5);H(m,7,5); V(m,6,1);V(m,6,2);
+  S.push(m);
+  // 4: 赤→青の順番
+  m=blankMaze(10,'第4面 二つの鍵'); m.start={x:0,y:9,dir:1}; m.goal={x:9,y:0};
+  for(let y=0;y<10;y++) V(m,3,y, y===6?DOOR_CODE.red:1);
+  for(let y=0;y<10;y++) V(m,7,y, y===2?DOOR_CODE.blue:1);
+  KEY(m,1,8,'red'); KEY(m,5,1,'blue'); H(m,5,5);H(m,6,5); V(m,5,7);V(m,5,8); H(m,8,7);H(m,9,7);
+  S.push(m);
+  // 5: 大迷路・三つの鍵
+  m=blankMaze(12,'第5面 大迷宮'); m.start={x:0,y:11,dir:1}; m.goal={x:11,y:0};
+  for(let y=0;y<12;y++) V(m,4,y, y===8?DOOR_CODE.red:1);
+  for(let y=0;y<12;y++) V(m,8,y, y===3?DOOR_CODE.blue:1);
+  for(let x=8;x<12;x++) H(m,x,7, x===10?DOOR_CODE.yellow:1);
+  KEY(m,2,2,'red'); KEY(m,6,10,'blue'); KEY(m,9,5,'yellow');
+  V(m,2,5);V(m,2,6);V(m,2,7); H(m,6,6);H(m,7,6); V(m,10,9);V(m,10,10); H(m,1,3);H(m,2,3);
+  S.push(m);
+  S.forEach((s,i)=>{ s.id='stage'+(i+1); s.stage=true; });
+  return S;
+}
+const STAGES=buildStages();
+
+/* ============ 保存 ============ */
+const load=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k))||d; }catch(e){ return d; } };
+const save=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } };
+const getCustom=()=>load('mc_custom',[]);
+const getRecords=()=>load('mc_records',{});
+const getMaps=()=>load('mc_maps',{});
+function bestOf(id){ const r=getRecords()[id]; return r&&r.length?r[0].steps:null; }
+
+/* ============ 画面遷移 ============ */
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active');
+  if(typeof startDemo==='function'){ if(id==='scr-menu') startDemo(); else stopDemo(); } }
+function toMenu(){ stopPlay(); renderMenu(); show('scr-menu'); }
+function renderMenu(){
+  const prog=load('mc_progress',{});
+  const clearedN=STAGES.filter(x=>prog[x.id]).length;
+  const hs=$('heroStats'); if(hs) hs.innerHTML='✅ クリア面 <b>'+clearedN+' / '+STAGES.length+'</b>　🧩 自作迷路 <b>'+getCustom().length+'</b>　🏆 記録 <b>'+Object.keys(getRecords()).length+'</b>件';
+  $('stageList').innerHTML=STAGES.map((s,i)=>{
+    const b=bestOf(s.id);
+    return `<div class="stage"><span>${prog[s.id]?'✅':'⬜'} <b>${s.name}</b> <span class="small">${s.n}×${s.n}${b?' / ベスト '+b+'歩':''}</span></span><button onclick="startPlay(${i})">▶️ 遊ぶ</button></div>`;
+  }).join('');
+  const cs=getCustom();
+  $('customList').innerHTML= cs.length? cs.map((s,i)=>{
+    const b=bestOf(s.id);
+    return `<div class="mazeitem"><span>🧩 <b>${esc(s.name)}</b> <span class="small">${s.n}×${s.n}${b?' / ベスト '+b+'歩':''}</span></span>
+    <span><button onclick="startCustom(${i})">▶️ 遊ぶ</button> <button onclick="editMaze(${i})">✏️ 編集</button> <button onclick="shareMaze(${i})">📤 共有</button> <button onclick="delMaze(${i})">🗑️</button></span></div>`;
+  }).join('') : '<p class="small">まだ自作迷路はないよ。「＋ 新しい迷路を作る」から作ってみよう。</p>';
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function delMaze(i){ if(!confirm('この迷路を削除する？'))return; const cs=getCustom(); cs.splice(i,1); save('mc_custom',cs); renderMenu(); }
+function shareMaze(i){ const cs=getCustom(); const code=encodeMaze(cs[i]); prompt('このコードをコピーして友達に渡してね',code); }
+function encodeMaze(m){ return 'MAZE1:'+btoa(unescape(encodeURIComponent(JSON.stringify(m)))); }
+function decodeMaze(code){ code=code.trim(); if(code.startsWith('MAZE1:'))code=code.slice(6); return JSON.parse(decodeURIComponent(escape(atob(code)))); }
+// 共有コードは他人が作った文字列なので、決まった形の値だけを取り出して作り直す（画面へのHTML混入と、壊れた迷路を防ぐ）
+function cleanMaze(r){
+  const n=r.n, inN=v=>Number.isInteger(v)&&v>=0&&v<n;
+  if(!Number.isInteger(n)||n<4||n>30||!r.start||!r.goal||![r.start.x,r.start.y,r.goal.x,r.goal.y].every(inN)) throw 0;
+  const m=blankMaze(n,String(r.name||'').slice(0,40));
+  for(const k in r.edges||{}){ const [x,y]=k.split(',').map(Number), c=r.edges[k];
+    if([x,y].every(v=>Number.isInteger(v)&&v>=0&&v<=2*n)&&[1,2,3,4].includes(c)) m.edges[edgeKey(x,y)]=c; }
+  for(const k in r.keys||{}){ const [x,y]=k.split(',').map(Number), c=r.keys[k]; if(inN(x)&&inN(y)&&Object.hasOwn(DOOR_CODE,c)) m.keys[cellKey(x,y)]=c; }
+  m.start={x:r.start.x,y:r.start.y,dir:[0,1,2,3].includes(r.start.dir)?r.start.dir:1}; m.goal={x:r.goal.x,y:r.goal.y};
+  return m;
+}
+function importMaze(){
+  try{ const m=cleanMaze(decodeMaze($('importText').value));
+    const cs=getCustom(); cs.push(m); save('mc_custom',cs);
+    $('importMsg').textContent='読み込んだよ：'+m.name; renderMenu();
+  }catch(e){ $('importMsg').textContent='⚠️ コードが読み取れなかった…'; }
+}
+</script>
+<script>
+/* ============ プレイ画面 ============ */
+let P=null, rafId=null, actx=null;
+function beep(f,d,type,g){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=actx.createOscillator(),gn=actx.createGain(); o.type=type||'square'; o.frequency.value=f;
+  gn.gain.setValueAtTime(g||0.06,actx.currentTime); gn.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+(d||0.08));
+  o.connect(gn); gn.connect(actx.destination); o.start(); o.stop(actx.currentTime+(d||0.08)); }catch(e){} }
+const sndStep=()=>beep(220,0.05,'triangle',0.04), sndBump=()=>beep(90,0.12,'sawtooth',0.07),
+      sndKey=()=>{beep(880,0.09);setTimeout(()=>beep(1320,0.14),90);},
+      sndDoor=()=>{beep(160,0.2,'sawtooth',0.05);setTimeout(()=>beep(320,0.2,'sawtooth',0.04),120);},
+      sndClear=()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.22,'triangle',0.07),i*140));};
+
+function tileGrid(m){
+  const M=2*m.n+1, g=new Array(M*M).fill(0);
+  for(let y=0;y<M;y++)for(let x=0;x<M;x++) if(x%2===0&&y%2===0) g[y*M+x]=1;
+  for(const k in m.edges) { const [x,y]=k.split(',').map(Number); g[y*M+x]=m.edges[k]; }
+  return g;
+}
+function startPlay(i){ beginPlay(STAGES[i]); }
+function startCustom(i){ beginPlay(getCustom()[i]); }
+function beginPlay(maze,test){
+  const maps=getMaps();
+  P={ maze, test:!!test, grid:tileGrid(maze), cx:maze.start.x, cy:maze.start.y, dir:maze.start.dir??1,
+      steps:0, inv:{red:0,blue:0,yellow:0}, opened:new Set(), got:new Set(), visited:new Set(),
+      mapMode:false, finished:false, anim:null,
+      mapping: maps[maze.id]||{edges:{},stamps:{}} };
+  P.px=2*P.cx+1.5; P.py=2*P.cy+1.5; P.angle=P.dir*Math.PI/2-Math.PI/2; // dir0=北(-y)
+  P.angle=[-Math.PI/2,0,Math.PI/2,Math.PI][P.dir];
+  P.visited.add(cellKey(P.cx,P.cy));
+  $('clearBox').style.display='none'; $('mapWrap').style.display='none'; $('view').style.display='block';
+  document.querySelector('.dpad').style.display='grid'; // 地図を開いたまま「最初から」を押したときも戻す
+  document.querySelectorAll('.btnLeave').forEach(b=>b.textContent=P.test?'🛠️ エディタへ':'🏠 メニューへ');
+  $('btnMap').textContent='🗺️ マップを書く (M)';
+  $('hMaze').textContent='🗺️ '+maze.name+'（'+maze.n+'×'+maze.n+'）';
+  setMsg('ゴールまで何歩で行けるかな？'); updateHUD(); show('scr-play');
+  stopPlay(); loop();
+}
+function stopPlay(){ if(rafId) cancelAnimationFrame(rafId); rafId=null; }
+function restart(){ if(P) beginPlay(P.maze,P.test); }
+function leavePlay(){ if(P&&P.test){ stopPlay(); show('scr-edit'); drawEditor(); } else toMenu(); } // テストプレイは、保存前の迷路を失わないようエディタへ戻す
+function nextStage(){ const i=STAGES.indexOf(P.maze); if(i>=0&&i+1<STAGES.length) startPlay(i+1); }
+function setMsg(t){ const m=$('msg'); m.textContent=t; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
+function updateHUD(){
+  $('hSteps').textContent=P.steps;
+  const b=bestOf(P.maze.id); $('hBest').textContent=b===null?'-':b;
+  $('hDir').textContent=DIRNAME[P.dir];
+  $('hKeys').innerHTML=Object.keys(P.inv).filter(c=>P.inv[c]>0).map(c=>`<span class="${KEYCLS[c]}">🔑×${P.inv[c]}</span>`).join(' ')||'🔑 なし';
+}
+function edgeTile(cx,cy,dir){ const [dx,dy]=DIRS[dir]; return [2*cx+1+dx, 2*cy+1+dy]; }
+function tileAt(tx,ty){ const M=2*P.maze.n+1; if(tx<0||ty<0||tx>=M||ty>=M) return 1; return P.grid[ty*M+tx]; }
+const CODE_COLOR={2:'red',3:'blue',4:'yellow'};
+
+function tryStep(nd, isStrafe){
+  if(!P||P.anim||P.finished||P.mapMode) return;
+  const [dx,dy]=DIRS[nd];
+  const nx=P.cx+dx, ny=P.cy+dy;
+  if(nx<0||ny<0||nx>=P.maze.n||ny>=P.maze.n){ sndBump(); return; }
+  const [etx,ety]=edgeTile(P.cx,P.cy,nd), code=tileAt(etx,ety), ek=edgeKey(etx,ety);
+  if(code===1){ sndBump(); setMsg('🌿 生垣だ！'); shake(); return; }
+  if(code>=2 && !P.opened.has(ek)){
+    const c=CODE_COLOR[code];
+    if(P.inv[c]>0){ P.inv[c]--; P.opened.add(ek); sndDoor(); fxFlash('rgba(255,210,110,.7)'); setMsg(`🔑 ${DOOR_NAME[c]}の鍵を使って門を開けた！（開けるのは0歩）`); updateHUD(); }
+    else { sndBump(); setMsg(`🚪 ${DOOR_NAME[c]}の鍵がかかっている… ${DOOR_NAME[c]}の鍵が必要だ`); shake(); }
+    return;
+  }
+  P.steps++; sndStep(); const st=$('hSteps'); st.classList.remove('pulse'); void st.offsetWidth; st.classList.add('pulse');
+  const fromX=P.px, fromY=P.py;
+  P.cx=nx; P.cy=ny;
+  P.anim={t:0,dur:170,fromX,fromY,toX:2*nx+1.5,toY:2*ny+1.5,fromA:P.angle,toA:P.angle,onDone:()=>arrive()};
+  updateHUD();
+}
+function arrive(){
+  P.visited.add(cellKey(P.cx,P.cy));
+  const ck=cellKey(P.cx,P.cy);
+  if(P.maze.keys[ck] && !P.got.has(ck)){
+    const c=P.maze.keys[ck]; P.got.add(ck); P.inv[c]++; sndKey(); fxFlash({red:'rgba(255,80,60,.8)',blue:'rgba(80,150,255,.8)',yellow:'rgba(255,215,60,.85)'}[c]);
+    setMsg(`🔑 ${DOOR_NAME[c]}の鍵を拾った！`); updateHUD();
+  }
+  if(P.cx===P.maze.goal.x && P.cy===P.maze.goal.y) clearMaze();
+}
+function move(d){ if(!P)return; tryStep(d>0?P.dir:(P.dir+2)%4,false); }
+function turn(d){
+  if(!P||P.anim||P.finished||P.mapMode) return;
+  const nd=(P.dir+d+4)%4;
+  P.anim={t:0,dur:140,fromX:P.px,fromY:P.py,toX:P.px,toY:P.py,fromA:P.angle,toA:P.angle+d*Math.PI/2,onDone:()=>{ P.dir=nd; P.angle=[-Math.PI/2,0,Math.PI/2,Math.PI][nd]; updateHUD(); }};
+  beep(300,0.04,'triangle',0.03);
+}
+let shakeT=0; function shake(){ shakeT=6; }
+function fxFlash(color){ const f=$('flash'); f.style.background='radial-gradient(circle, '+color+' 0%, transparent 70%)'; f.style.transition='none'; f.style.opacity='0.55'; requestAnimationFrame(()=>{ f.style.transition='opacity .6s'; f.style.opacity='0'; }); }
+function confetti(){ const c=$('confetti'); c.innerHTML=''; const em=['🎉','⭐','✨','🎊','💛'];
+  for(let i=0;i<42;i++){ const d=document.createElement('i'); d.textContent=em[i%em.length];
+    d.style.left=Math.random()*100+'%'; d.style.fontSize=(14+Math.random()*16)+'px';
+    d.style.animationDuration=(1.6+Math.random()*1.6)+'s'; d.style.animationDelay=(Math.random()*0.5)+'s'; c.appendChild(d); }
+  setTimeout(()=>c.innerHTML='',3800); }
+
+function clearMaze(){
+  P.finished=true; sndClear(); fxFlash('rgba(255,220,90,.9)'); confetti();
+  const prev=bestOf(P.maze.id), si=STAGES.indexOf(P.maze);
+  $('btnNext').style.display= si>=0&&si+1<STAGES.length?'':'none';
+  const head=`<b style="color:#ffd97a;font-size:26px">${P.steps}歩</b> でゴール！ `;
+  if(P.test){ $('clearText').innerHTML=head+'<br><span class="small">テストプレイなので記録は残らないよ</span>'; $('rankTable').innerHTML=''; }
+  else {
+    const rec=getRecords(), list=rec[P.maze.id]||[], now={steps:P.steps,date:new Date().toLocaleDateString('ja-JP')};
+    list.push(now); list.sort((a,b)=>a.steps-b.steps); rec[P.maze.id]=list.slice(0,10); save('mc_records',rec);
+    if(P.maze.stage){ const pr=load('mc_progress',{}); pr[P.maze.id]=true; save('mc_progress',pr); }
+    $('clearText').innerHTML=head+(prev!==null&&P.steps<prev?'🏆 自己ベスト更新！':'');
+    $('rankTable').innerHTML='<table><tr><th>順位</th><th>歩数</th><th>日付</th></tr>'+
+      rec[P.maze.id].map((r,i)=>`<tr${r===now?' style="color:#ffd97a;font-weight:bold"':''}><td>${i+1}</td><td>${r.steps}歩</td><td>${r.date}</td></tr>`).join('')+'</table>';
+    updateHUD();
+  }
+  $('clearBox').style.display='block';
+  $('clearBox').scrollIntoView({behavior:'smooth'});
+}
+
+/* ---- レイキャスティング描画 ---- */
+let lastT=0;
+function loop(now){
+  if(!P) return;
+  const dt=now&&lastT?Math.min(50,now-lastT):16.7; lastT=now||0;
+  rafId=requestAnimationFrame(loop);
+  if(P.anim){
+    P.anim.t+=dt; // 120Hzの画面でも同じ速さになるよう、経過時間で進める
+    const k=Math.min(1,P.anim.t/P.anim.dur), e=k*k*(3-2*k);
+    P.px=P.anim.fromX+(P.anim.toX-P.anim.fromX)*e;
+    P.py=P.anim.fromY+(P.anim.toY-P.anim.fromY)*e;
+    P.angle=P.anim.fromA+(P.anim.toA-P.anim.fromA)*e;
+    if(k>=1){ const f=P.anim.onDone; P.anim=null; if(f)f(); }
+  }
+  if(!P.mapMode) draw3D();
+}
+
+/* ============ バラ園テクスチャ（起動時に手続き生成） ============ */
+function rng32(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function makeHedgeTexture(){
+  const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'); const R=rng32(20261204);
+  const bg=x.createLinearGradient(0,0,0,256); bg.addColorStop(0,'#598f3c'); bg.addColorStop(0.75,'#477a30'); bg.addColorStop(1,'#33591f');
+  x.fillStyle=bg; x.fillRect(0,0,256,256);
+  const greens=['#5c9440','#6fae4e','#3e6d2a','#7fbc5e','#2f5a22','#8fce74','#4c8438','#a5d98a'];
+  for(let i=0;i<2600;i++){ // 葉の房
+    x.fillStyle=greens[Math.floor(R()*greens.length)]; x.globalAlpha=0.5+R()*0.5;
+    x.beginPath(); x.ellipse(R()*256, R()*256, 3+R()*7, 2+R()*5, R()*3.2, 0, 7); x.fill();
+  }
+  x.globalAlpha=1;
+  const roses=[['#e75480','#f78fb0','#c22e63'],['#d23c50','#ef7186','#a11f38'],['#f7e8ee','#ffffff','#d9b8c4'],['#f2b13c','#ffd94d','#cf8a1d']];
+  for(let i=0;i<26;i++){ // バラの花房
+    const cx=R()*256, cy=R()*256, set=roses[Math.floor(R()*roses.length)];
+    x.fillStyle='#2c551f'; x.beginPath(); x.arc(cx,cy,8+R()*5,0,7); x.fill();
+    for(let k=0;k<5;k++){ const a=k/5*Math.PI*2+R(); x.fillStyle=set[0]; x.beginPath(); x.arc(cx+Math.cos(a)*4.2, cy+Math.sin(a)*4.2, 3.4, 0, 7); x.fill(); }
+    x.fillStyle=set[1]; x.beginPath(); x.arc(cx,cy,3,0,7); x.fill();
+    x.fillStyle=set[2]; x.beginPath(); x.arc(cx-0.8,cy-0.8,1.4,0,7); x.fill();
+    x.fillStyle='rgba(255,255,255,0.85)'; x.fillRect(cx+1.5,cy-2,1.4,1.4);
+  }
+  for(let i=0;i<70;i++){ x.fillStyle='rgba(255,255,240,'+(0.1+R()*0.25)+')'; x.fillRect(R()*256,R()*256,1.6,1.6); } // 露のきらめき
+  const top=x.createLinearGradient(0,0,0,54); top.addColorStop(0,'rgba(255,255,220,0.20)'); top.addColorStop(1,'rgba(255,255,220,0)');
+  x.fillStyle=top; x.fillRect(0,0,256,54); // 日の当たる上面
+  const bot=x.createLinearGradient(0,190,0,256); bot.addColorStop(0,'rgba(0,20,0,0)'); bot.addColorStop(1,'rgba(0,20,0,0.34)');
+  x.fillStyle=bot; x.fillRect(0,190,256,66); // 根元の影
+  return c;
+}
+function makeGateTexture(accent){
+  const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); const R=rng32(accent.length*777+128);
+  const bg=x.createLinearGradient(0,0,0,128); bg.addColorStop(0,'#2a3620'); bg.addColorStop(1,'#141c0e');
+  x.fillStyle=bg; x.fillRect(0,0,128,128);
+  for(let i=0;i<50;i++){ x.fillStyle=['#33482a','#3e5c30','#22331a'][Math.floor(R()*3)]; x.globalAlpha=0.6;
+    x.beginPath(); x.ellipse(R()*128,R()*128,4+R()*9,3+R()*6,R()*3,0,7); x.fill(); }
+  x.globalAlpha=1;
+  for(let bx=6; bx<128; bx+=17){ // 鉄格子の縦棒
+    const g=x.createLinearGradient(bx,0,bx+6,0); g.addColorStop(0,'#3c4247'); g.addColorStop(0.45,'#aeb6bc'); g.addColorStop(0.55,'#7d858c'); g.addColorStop(1,'#2c3033');
+    x.fillStyle=g; x.fillRect(bx,16,6,112);
+    x.fillStyle='#565d63'; x.beginPath(); x.moveTo(bx,16); x.lineTo(bx+3,4); x.lineTo(bx+6,16); x.closePath(); x.fill(); // 槍先
+  }
+  [24,100].forEach(ry=>{ const g=x.createLinearGradient(0,ry,0,ry+8); g.addColorStop(0,'#9aa2a8'); g.addColorStop(0.5,'#5a6167'); g.addColorStop(1,'#33373b');
+    x.fillStyle=g; x.fillRect(0,ry,128,8); });
+  x.strokeStyle='#d9b45a'; x.lineWidth=3; x.beginPath(); x.arc(64,62,15,0,7); x.stroke(); // 紋章リング
+  x.fillStyle=accent; x.beginPath(); x.arc(64,62,12,0,7); x.fill();
+  x.fillStyle='#f78fb0'; for(let k=0;k<5;k++){ const a=k/5*Math.PI*2; x.beginPath(); x.arc(64+Math.cos(a)*5,62+Math.sin(a)*5,3.6,0,7); x.fill(); }
+  x.fillStyle='#fff0f3'; x.beginPath(); x.arc(64,62,3,0,7); x.fill();
+  const bot=x.createLinearGradient(0,104,0,128); bot.addColorStop(0,'rgba(0,0,0,0)'); bot.addColorStop(1,'rgba(0,0,0,0.4)');
+  x.fillStyle=bot; x.fillRect(0,104,128,24);
+  return c;
+}
+const TX={};
+function ensureTextures(){ if(!TX.hedge){ TX.hedge=makeHedgeTexture(); TX.gate={2:makeGateTexture('#c8483c'),3:makeGateTexture('#3f72c4'),4:makeGateTexture('#d9a92c')}; } }
+
+/* 地面の草花（3D投影で正しい位置に描く） */
+function drawGroundDetails(ctx,W,H,zbuf,FOV,horizon){
+  const pts=[], plane=Math.tan(FOV/2);
+  const ix0=Math.floor((P.px-6)*2), ix1=Math.ceil((P.px+6)*2), iy0=Math.floor((P.py-6)*2), iy1=Math.ceil((P.py+6)*2);
+  for(let ix=ix0;ix<=ix1;ix++)for(let iy=iy0;iy<=iy1;iy++){
+    const gx=ix/2+0.25, gy=iy/2+0.25;
+    const tc=tileAt(Math.floor(gx),Math.floor(gy));
+    if(tc>0 && !(tc>=2&&P.opened.has(edgeKey(Math.floor(gx),Math.floor(gy))))) continue;
+    const rx=gx-P.px, ry=gy-P.py, dist=Math.hypot(rx,ry);
+    if(dist<0.45||dist>7) continue;
+    let rel=Math.atan2(ry,rx)-P.angle; rel=((rel+Math.PI*3)%(Math.PI*2))-Math.PI;
+    if(Math.abs(rel)>FOV/2+0.12) continue;
+    const sx=W/2+(Math.tan(rel)/plane)*(W/2);
+    const ci=Math.max(0,Math.min(zbuf.length-1,Math.floor(sx/W*zbuf.length)));
+    const corr=dist*Math.cos(rel);
+    if(corr>zbuf[ci]+0.25) continue;
+    const hsh=((ix*73856093)^(iy*19349663))>>>0;
+    pts.push({sx, sy:horizon+(0.5*H)/corr, size:Math.max(1.2,(H*0.016)/corr), kind:hsh%23, dist});
+  }
+  pts.sort((a,b)=>b.dist-a.dist);
+  pts.forEach(p=>{
+    if(p.kind<3){ // 小花
+      ctx.strokeStyle='#2e5c24'; ctx.lineWidth=Math.max(1,p.size*0.3);
+      ctx.beginPath(); ctx.moveTo(p.sx,p.sy); ctx.lineTo(p.sx,p.sy-p.size*1.6); ctx.stroke();
+      ctx.fillStyle=['#e75480','#ffd94d','#ffffff','#f2a7c3'][p.kind%4];
+      ctx.beginPath(); ctx.arc(p.sx,p.sy-p.size*1.8,p.size*0.75,0,7); ctx.fill();
+      ctx.fillStyle='#ffdf6b'; ctx.beginPath(); ctx.arc(p.sx,p.sy-p.size*1.8,p.size*0.3,0,7); ctx.fill();
+    } else if(p.kind<9){ // 草の房
+      ctx.strokeStyle='rgba(30,70,22,0.8)'; ctx.lineWidth=Math.max(1,p.size*0.28);
+      for(let k=-1;k<=1;k++){ ctx.beginPath(); ctx.moveTo(p.sx,p.sy); ctx.lineTo(p.sx+k*p.size*0.7,p.sy-p.size*(1.3-Math.abs(k)*0.35)); ctx.stroke(); }
+    }
+  });
+}
+/* 舞うバラの花びら */
+let petals=null;
+function drawPetals(ctx,W,H){
+  if(!petals){ petals=[]; for(let i=0;i<16;i++) petals.push({x:Math.random(),y:Math.random(),s:0.5+Math.random(),ph:Math.random()*7,sp:0.0005+Math.random()*0.0011}); }
+  petals.forEach(p=>{
+    p.y+=p.sp; p.x+=Math.sin(Date.now()/900+p.ph)*0.0007;
+    if(p.y>1.05){ p.y=-0.05; p.x=Math.random(); }
+    const sz=4*p.s+3;
+    ctx.save(); ctx.translate(p.x*W,p.y*H); ctx.rotate(Math.sin(Date.now()/700+p.ph)*0.9);
+    ctx.fillStyle='rgba(240,130,170,0.7)'; ctx.beginPath(); ctx.ellipse(0,0,sz,sz*0.55,0,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,205,225,0.85)'; ctx.beginPath(); ctx.ellipse(-sz*0.25,-sz*0.15,sz*0.5,sz*0.28,0,0,7); ctx.fill();
+    ctx.restore();
+  });
+}
+
+function draw3D(){
+  const cv=$('view');
+  const rect=cv.getBoundingClientRect();
+  if(rect.width>10 && (Math.abs(cv.width-rect.width)>2||Math.abs(cv.height-rect.height)>2)){ cv.width=Math.round(rect.width); cv.height=Math.round(rect.height); }
+  ensureTextures();
+  const ctx=cv.getContext('2d'), W=cv.width, H=cv.height;
+  const moving=P.anim && (P.anim.toX!==P.anim.fromX||P.anim.toY!==P.anim.fromY);
+  const bobY=moving? Math.sin(P.anim.t/26)*Math.min(7,H*0.012) : 0;
+  const horizon=H/2+bobY;
+  // 空：青空・太陽・流れる雲
+  const g1=ctx.createLinearGradient(0,0,0,horizon); g1.addColorStop(0,'#5ea9e6'); g1.addColorStop(1,'#d9f2fc');
+  ctx.fillStyle=g1; ctx.fillRect(0,0,W,horizon+1);
+  const sun=ctx.createRadialGradient(W*0.8,horizon*0.2,5,W*0.8,horizon*0.2,W*0.4);
+  sun.addColorStop(0,'rgba(255,246,190,0.95)'); sun.addColorStop(0.25,'rgba(255,240,170,0.45)'); sun.addColorStop(1,'rgba(255,240,170,0)');
+  ctx.fillStyle=sun; ctx.fillRect(0,0,W,horizon);
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  for(let i=0;i<5;i++){
+    const cxp=((Date.now()/160 + i*260 - P.angle*70) % (W+280)) - 140;
+    const cyp=horizon*(0.16+(i%3)*0.24), cs2=14+(i%3)*7;
+    ctx.beginPath();
+    ctx.ellipse(cxp,cyp,cs2*2.1,cs2*0.75,0,0,7); ctx.ellipse(cxp-cs2,cyp+cs2*0.25,cs2*1.2,cs2*0.55,0,0,7); ctx.ellipse(cxp+cs2,cyp+cs2*0.25,cs2*1.3,cs2*0.6,0,0,7);
+    ctx.fill();
+  }
+  // 遠景：園の向こうの木々のシルエット
+  ctx.fillStyle='rgba(40,88,34,0.8)';
+  const toff=((-P.angle*160)%120+120)%120;
+  for(let i=-1;i<W/120+2;i++){ const txp=i*120-toff, tr=30+((i*53)%27);
+    ctx.beginPath(); ctx.arc(txp+60,horizon+4,tr,Math.PI,0); ctx.fill();
+    ctx.beginPath(); ctx.arc(txp+25,horizon+4,tr*0.6,Math.PI,0); ctx.fill();
+    ctx.beginPath(); ctx.arc(txp+95,horizon+4,tr*0.65,Math.PI,0); ctx.fill(); }
+  ctx.fillStyle='rgba(70,130,54,0.5)';
+  for(let i=-1;i<W/120+2;i++){ const txp=i*120-toff+40;
+    ctx.beginPath(); ctx.arc(txp+60,horizon+4,20+((i*31)%15),Math.PI,0); ctx.fill(); }
+  // 芝生：グラデーション＋奥行きライン＋小花
+  const g2=ctx.createLinearGradient(0,horizon,0,H); g2.addColorStop(0,'#79b657'); g2.addColorStop(1,'#2e5c24');
+  ctx.fillStyle=g2; ctx.fillRect(0,horizon,W,H-horizon);
+  ctx.strokeStyle='rgba(24,54,16,0.35)'; ctx.lineWidth=2;
+  for(let i=1;i<=11;i++){ const y=horizon+(H-horizon)*Math.pow(i/11,2.4); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+    for(let j=0;j<16;j++){ if((i*31+j*17)%9===0){ const fx=(j*97+i*61)%Math.max(1,Math.floor(W)); ctx.fillStyle=['#e75480','#ffd94d','#ffffff','#f2a7c3'][(i+j)%4]; ctx.globalAlpha=0.75; ctx.fillRect(fx,y-2,3,3); ctx.globalAlpha=1; } } }
+  const RAYS=Math.min(420,Math.max(200,Math.floor(W/2))), FOV=Math.PI/3, zbuf=[];
+  const shx=shakeT>0?(Math.random()-0.5)*shakeT:0; if(shakeT>0)shakeT--;
+  const cw=W/RAYS;
+  for(let i=0;i<RAYS;i++){
+    const cam=2*i/RAYS-1, ra=P.angle+Math.atan(cam*Math.tan(FOV/2));
+    const rdx=Math.cos(ra), rdy=Math.sin(ra);
+    let mx=Math.floor(P.px), my=Math.floor(P.py);
+    const ddx=Math.abs(1/(rdx||1e-9)), ddy=Math.abs(1/(rdy||1e-9));
+    let sx,sy,sdx,sdy;
+    if(rdx<0){sx=-1;sdx=(P.px-mx)*ddx;}else{sx=1;sdx=(mx+1-P.px)*ddx;}
+    if(rdy<0){sy=-1;sdy=(P.py-my)*ddy;}else{sy=1;sdy=(my+1-P.py)*ddy;}
+    let side=0, code=0, guard=0;
+    while(guard++<64){
+      if(sdx<sdy){sdx+=ddx;mx+=sx;side=0;}else{sdy+=ddy;my+=sy;side=1;}
+      code=tileAt(mx,my);
+      if(code>=2 && P.opened.has(edgeKey(mx,my))) code=0;
+      if(code>0) break;
+    }
+    const dist= side===0 ? (sdx-ddx) : (sdy-ddy);
+    const corr=dist*Math.cos(ra-P.angle);
+    zbuf[i]=corr;
+    let wallX= side===0 ? P.py+dist*rdy : P.px+dist*rdx; wallX-=Math.floor(wallX);
+    const lh=Math.min(H*2.2, H/Math.max(0.05,corr));
+    const y0=horizon-lh/2+shx;
+    let col;
+    if(code===1) col= side? '#3c7030':'#4f8f3e';
+    else if(code===2) col= side? '#93322a':'#c8483c';
+    else if(code===3) col= side? '#2a5294':'#3f72c4';
+    else if(code===4) col= side? '#937726':'#c4a238';
+    else col='#555';
+    const shade=Math.max(0.22, 1-corr/15);
+    const tex= code===1? TX.hedge : TX.gate[code];
+    if(tex){
+      const sxp=Math.min(tex.width-1, Math.floor(wallX*tex.width));
+      ctx.globalAlpha=1;
+      ctx.drawImage(tex, sxp,0,1,tex.height, i*cw, y0, cw+1, lh);
+      const dark=(1-shade)*(side?0.6:0.42); // 面と距離の陰影
+      if(dark>0.01){ ctx.fillStyle='rgba(8,20,6,'+dark+')'; ctx.fillRect(i*cw,y0,cw+1,lh); }
+      const fogA=Math.min(0.5, Math.max(0,(corr-3)/26)); // 空気遠近法
+      if(fogA>0.01){ ctx.fillStyle='rgba(186,216,242,'+fogA+')'; ctx.fillRect(i*cw,y0,cw+1,lh); }
+      if(wallX<0.03||wallX>0.97){ ctx.fillStyle='rgba(10,24,6,0.28)'; ctx.fillRect(i*cw,y0,cw+1,lh); } // 隅の影
+    }
+  }
+  drawGroundDetails(ctx,W,H,zbuf,FOV,horizon);
+  drawSprites(ctx,W,H,zbuf,FOV,horizon);
+  // 日差しとビネット
+  const tg=ctx.createRadialGradient(W/2,H*0.3,10,W/2,H*0.4,W*0.8);
+  tg.addColorStop(0,'rgba(255,246,200,0.10)'); tg.addColorStop(1,'rgba(8,30,8,0.38)');
+  ctx.fillStyle=tg; ctx.fillRect(0,0,W,H);
+  drawPetals(ctx,W,H);
+}
+function drawSprites(ctx,W,H,zbuf,FOV,horizon){ horizon=horizon||H/2;
+  const items=[];
+  for(const ck in P.maze.keys){ if(P.got.has(ck))continue; const [x,y]=ck.split(',').map(Number);
+    items.push({x:2*x+1.5,y:2*y+1.5,type:'key',c:P.maze.keys[ck]}); }
+  items.push({x:2*P.maze.goal.x+1.5,y:2*P.maze.goal.y+1.5,type:'goal'});
+  // 装飾（マスの隅にランダム配置・通行は妨げない）
+  const PROPS=['🌹','🌷','🌻','🌳','🪴','🦋'];
+  for(let cx=0;cx<P.maze.n;cx++)for(let cy=0;cy<P.maze.n;cy++){
+    if((cx===P.maze.start.x&&cy===P.maze.start.y)||(cx===P.maze.goal.x&&cy===P.maze.goal.y)||P.maze.keys[cellKey(cx,cy)]) continue;
+    const hsh=((cx*73856093)^(cy*19349663))>>>0;
+    if(hsh%11===0) items.push({x:2*cx+1.26,y:2*cy+1.26,type:'prop',e:PROPS[hsh%PROPS.length]});
+  }
+  for(let i=0;i<2;i++){ // 蝶が周りを舞う
+    const bx=P.px+Math.sin(Date.now()/1600+i*2.6)*1.9, by=P.py+Math.cos(Date.now()/1900+i*3.4)*1.9;
+    const bt=tileAt(Math.floor(bx),Math.floor(by));
+    if(bt===0) items.push({x:bx,y:by,type:'bfly',seed:i});
+  }
+  items.forEach(it=>it.d=Math.hypot(it.x-P.px,it.y-P.py));
+  items.sort((a,b)=>b.d-a.d);
+  const dx=Math.cos(P.angle), dy=Math.sin(P.angle);
+  const plane=Math.tan(FOV/2);
+  items.forEach(it=>{
+    const rx=it.x-P.px, ry=it.y-P.py;
+    const dist=Math.hypot(rx,ry); if(dist<0.3) return;
+    const rel=Math.atan2(ry,rx)-P.angle;
+    let a=((rel+Math.PI*3)%(Math.PI*2))-Math.PI;
+    if(Math.abs(a)>FOV/2+0.25) return;
+    const sx=W/2 + (Math.tan(a)/plane)*(W/2);
+    const colIdx=Math.max(0,Math.min(zbuf.length-1,Math.floor(sx/W*zbuf.length)));
+    if(dist>zbuf[colIdx]+0.4) return;
+    const size=Math.min(H*0.9,(H*0.55)/dist)*(it.type==='prop'?0.5:1), base=horizon+ (H*0.5)/dist*0.5;
+    ctx.save(); ctx.translate(sx, base-size*0.55+(it.type==='prop'?size*0.25:Math.sin(Date.now()/300+dist)*size*0.03));
+    if(it.type==='bfly'){
+      ctx.font=`${size*0.5}px serif`; ctx.textAlign='center'; ctx.shadowBlur=0;
+      ctx.save(); ctx.translate(0,-size*0.75+Math.sin(Date.now()/130+it.seed*2)*size*0.1); ctx.fillText('🦋',0,0); ctx.restore();
+    } else if(it.type==='goal'){
+      ctx.font=`${size*0.8}px serif`; ctx.textAlign='center'; ctx.shadowColor='#ffd94d'; ctx.shadowBlur=24;
+      ctx.fillText('⛲',0,0);
+      ctx.font=`${size*0.22}px sans-serif`; ctx.fillStyle='#ffd94d'; ctx.fillText('GOAL',0,size*0.35);
+    } else if(it.type==='prop'){
+      ctx.font=`${size*0.6}px serif`; ctx.textAlign='center'; ctx.shadowBlur=0;
+      ctx.globalAlpha=0.95; ctx.fillText(it.e,0,0); ctx.globalAlpha=1;
+    } else {
+      ctx.font=`${size*0.55}px serif`; ctx.textAlign='center';
+      ctx.shadowColor={red:'#ff5040',blue:'#4090ff',yellow:'#ffd94d'}[it.c]; ctx.shadowBlur=18;
+      ctx.fillText('🔑',0,0);
+    }
+    ctx.restore();
+  });
+}
+
+/* ---- マッピングモード ---- */
+let mapTool='wall';
+document.querySelectorAll('#mapPalette button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#mapPalette button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); mapTool=b.dataset.mt;
+});
+function toggleMap(){
+  if(!P||P.finished) return;
+  P.mapMode=!P.mapMode;
+  $('mapWrap').style.display=P.mapMode?'block':'none';
+  $('view').style.display=P.mapMode?'none':'block';
+  $('btnMap').textContent=P.mapMode?'🏃 移動モードに戻る (M)':'🗺️ マップを書く (M)';
+  document.querySelector('.dpad').style.display=P.mapMode?'none':'grid';
+  if(P.mapMode) drawMap(); else { const all=getMaps(); all[P.maze.id]=P.mapping; save('mc_maps',all); }
+}
+function drawMap(){
+  const cv=$('mapCanvas'), ctx=cv.getContext('2d'), n=P.maze.n, cs=cv.width/n;
+  ctx.fillStyle='#e9dfc8'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle='#c9bb98'; ctx.lineWidth=1;
+  for(let i=0;i<=n;i++){ ctx.beginPath();ctx.moveTo(i*cs,0);ctx.lineTo(i*cs,cv.height);ctx.stroke(); ctx.beginPath();ctx.moveTo(0,i*cs);ctx.lineTo(cv.width,i*cs);ctx.stroke(); }
+  P.visited.forEach(ck=>{ const [x,y]=ck.split(',').map(Number); ctx.fillStyle='rgba(120,160,90,0.35)'; ctx.fillRect(x*cs+1,y*cs+1,cs-2,cs-2); });
+  // スタンプ
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const ck in P.mapping.stamps){ const [x,y]=ck.split(',').map(Number);
+    ctx.font=`${cs*0.62}px serif`; ctx.fillStyle='#5a3a1a'; ctx.fillText(P.mapping.stamps[ck]==='key'?'🔑':P.mapping.stamps[ck], x*cs+cs/2, y*cs+cs/2); }
+  if(P.visited.has(cellKey(P.maze.goal.x,P.maze.goal.y))){ ctx.font=`${cs*0.6}px serif`; ctx.fillText('⛲',P.maze.goal.x*cs+cs/2,P.maze.goal.y*cs+cs/2); }
+  // 書き込んだ辺
+  for(const ek in P.mapping.edges){
+    const [kind,a,b]=ek.split(','); const t=P.mapping.edges[ek];
+    ctx.strokeStyle= t==='wall'?'#3a2c18':({red:'#c0453a',blue:'#3a6fc0',yellow:'#a8861f'})[t.replace('door-','')]||'#3a2c18';
+    ctx.lineWidth=t==='wall'?4:6; ctx.beginPath();
+    if(kind==='v'){ ctx.moveTo(+a*cs, +b*cs); ctx.lineTo(+a*cs, (+b+1)*cs); }
+    else { ctx.moveTo(+a*cs, +b*cs); ctx.lineTo((+a+1)*cs, +b*cs); }
+    ctx.stroke();
+  }
+  // プレイヤー
+  const px=P.cx*cs+cs/2, py=P.cy*cs+cs/2;
+  ctx.fillStyle='#c22'; ctx.beginPath();
+  const ang=[-Math.PI/2,0,Math.PI/2,Math.PI][P.dir];
+  ctx.moveTo(px+Math.cos(ang)*cs*0.36, py+Math.sin(ang)*cs*0.36);
+  ctx.lineTo(px+Math.cos(ang+2.5)*cs*0.26, py+Math.sin(ang+2.5)*cs*0.26);
+  ctx.lineTo(px+Math.cos(ang-2.5)*cs*0.26, py+Math.sin(ang-2.5)*cs*0.26);
+  ctx.closePath(); ctx.fill();
+}
+$('mapCanvas').addEventListener('pointerdown',e=>{
+  if(!P||!P.mapMode) return;
+  const r=e.target.getBoundingClientRect(), n=P.maze.n;
+  const gx=(e.clientX-r.left)/r.width*n, gy=(e.clientY-r.top)/r.height*n;
+  const lx=Math.round(gx), ly=Math.round(gy);
+  const nearV=Math.abs(gx-lx)<0.30, nearH=Math.abs(gy-ly)<0.30;
+  if((nearV||nearH) && ['wall','door-red','door-blue','door-yellow','erase'].includes(mapTool)){
+    if(nearV && (!nearH || Math.abs(gx-lx)<=Math.abs(gy-ly))){
+      const y=Math.floor(gy); if(lx>=0&&lx<=n&&y>=0&&y<n){ const k='v,'+lx+','+y;
+        if(mapTool==='erase') delete P.mapping.edges[k]; else P.mapping.edges[k]=mapTool; }
+    } else {
+      const x=Math.floor(gx); if(ly>=0&&ly<=n&&x>=0&&x<n){ const k='h,'+x+','+ly;
+        if(mapTool==='erase') delete P.mapping.edges[k]; else P.mapping.edges[k]=mapTool; }
+    }
+  } else {
+    const x=Math.floor(gx), y=Math.floor(gy); if(x<0||y<0||x>=n||y>=n) return;
+    const k=cellKey(x,y);
+    if(mapTool==='erase') delete P.mapping.stamps[k]; else if(!['wall','door-red','door-blue','door-yellow'].includes(mapTool)) P.mapping.stamps[k]=mapTool;
+  }
+  const all=getMaps(); all[P.maze.id]=P.mapping; save('mc_maps',all);
+  drawMap();
+});
+
+document.addEventListener('keydown',e=>{
+  if(!$('scr-play').classList.contains('active')||!P) return;
+  if(e.key==='m'||e.key==='M'||e.key==='Tab'){ e.preventDefault(); toggleMap(); return; }
+  if(P.mapMode) return;
+  const k=e.key.toLowerCase();
+  if(k==='w'||e.key==='ArrowUp'){ e.preventDefault(); move(1); }
+  else if(k==='s'||e.key==='ArrowDown'){ e.preventDefault(); move(-1); }
+  else if(k==='a'||e.key==='ArrowLeft'){ e.preventDefault(); turn(-1); }
+  else if(k==='d'||e.key==='ArrowRight'){ e.preventDefault(); turn(1); }
+});
+</script>
+<script>
+/* ============ エディタ ============ */
+let ED=null, edTool='wall', edReturnIndex=-1;
+document.querySelectorAll('#edPalette button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#edPalette button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); edTool=b.dataset.et;
+});
+function newMaze(){
+  ED=blankMaze(12,''); edReturnIndex=-1;
+  $('edName').value=''; $('edSize').value='12'; $('edMsg').textContent='';
+  $('exportBox').style.display='none'; show('scr-edit'); drawEditor();
+}
+function editMaze(i){
+  const cs=getCustom(); ED=JSON.parse(JSON.stringify(cs[i])); edReturnIndex=i;
+  $('edName').value=ED.name; $('edSize').value=String(ED.n); $('edMsg').textContent='';
+  $('exportBox').style.display='none'; show('scr-edit'); drawEditor();
+}
+function resizeEditor(){
+  const n=+$('edSize').value;
+  const old=ED; ED=blankMaze(n,old?old.name:'');
+  if(old && old.n===n) ED=old;
+  else if(old){ ED.start={x:0,y:n-1,dir:1}; ED.goal={x:n-1,y:0}; }
+  drawEditor();
+}
+function drawEditor(){
+  const cv=$('edCanvas'), ctx=cv.getContext('2d'), n=ED.n, cs=cv.width/n;
+  ctx.fillStyle='#efe6cf'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle='#c9bb98'; ctx.lineWidth=1;
+  for(let i=0;i<=n;i++){ ctx.beginPath();ctx.moveTo(i*cs,0);ctx.lineTo(i*cs,cv.height);ctx.stroke(); ctx.beginPath();ctx.moveTo(0,i*cs);ctx.lineTo(cv.width,i*cs);ctx.stroke(); }
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`${cs*0.6}px serif`;
+  ctx.fillText('🏁', ED.start.x*cs+cs/2, ED.start.y*cs+cs/2);
+  ctx.fillText('⛲', ED.goal.x*cs+cs/2, ED.goal.y*cs+cs/2);
+  for(const ck in ED.keys){ ctx.fillText('🔑', ck.split(',')[0]*cs+cs/2, ck.split(',')[1]*cs+cs/2);
+    ctx.fillStyle={red:'rgba(220,60,40,.35)',blue:'rgba(50,110,220,.35)',yellow:'rgba(220,180,30,.4)'}[ED.keys[ck]];
+    ctx.fillRect(ck.split(',')[0]*cs+2, ck.split(',')[1]*cs+2, cs-4, cs-4); ctx.fillStyle='#000'; }
+  for(const ek in ED.edges){
+    const [tx,ty]=ek.split(',').map(Number), code=ED.edges[ek];
+    ctx.strokeStyle= code===1?'#3a2c18':({2:'#c0453a',3:'#3a6fc0',4:'#a8861f'})[code];
+    ctx.lineWidth=code===1?5:7; ctx.beginPath();
+    if(tx%2===0&&ty%2===1){ const x=tx/2, y=(ty-1)/2; ctx.moveTo(x*cs,y*cs); ctx.lineTo(x*cs,(y+1)*cs); }
+    else if(ty%2===0&&tx%2===1){ const x=(tx-1)/2, y=ty/2; ctx.moveTo(x*cs,y*cs); ctx.lineTo((x+1)*cs,y*cs); }
+    else continue;
+    ctx.stroke();
+  }
+}
+$('edCanvas').addEventListener('pointerdown',e=>{
+  if(!ED) return;
+  const r=e.target.getBoundingClientRect(), n=ED.n;
+  const gx=(e.clientX-r.left)/r.width*n, gy=(e.clientY-r.top)/r.height*n;
+  const lx=Math.round(gx), ly=Math.round(gy);
+  const nearV=Math.abs(gx-lx)<0.30, nearH=Math.abs(gy-ly)<0.30;
+  const isEdgeTool=['wall','door-red','door-blue','door-yellow'].includes(edTool);
+  if((nearV||nearH)&&(isEdgeTool||edTool==='erase')){
+    let tx,ty;
+    if(nearV && (!nearH || Math.abs(gx-lx)<=Math.abs(gy-ly))){ const y=Math.floor(gy); if(y<0||y>=n||lx<0||lx>n)return; tx=2*lx; ty=2*y+1; }
+    else { const x=Math.floor(gx); if(x<0||x>=n||ly<0||ly>n)return; tx=2*x+1; ty=2*ly; }
+    const k=edgeKey(tx,ty), border=(tx===0||ty===0||tx===2*n||ty===2*n);
+    if(edTool==='erase'){ if(!border) delete ED.edges[k]; }
+    else if(edTool==='wall'){ if(ED.edges[k]===1 && !border) delete ED.edges[k]; else ED.edges[k]=1; }
+    else { const code=DOOR_CODE[edTool.replace('door-','')]; if(ED.edges[k]===code && !border) delete ED.edges[k]; else ED.edges[k]=code; }
+  } else {
+    const x=Math.floor(gx), y=Math.floor(gy); if(x<0||y<0||x>=n||y>=n) return;
+    const k=cellKey(x,y);
+    if(edTool==='erase'){ delete ED.keys[k]; }
+    else if(edTool.startsWith('key-')){ ED.keys[k]=edTool.replace('key-',''); }
+    else if(edTool==='start'){ ED.start={x,y,dir:1}; }
+    else if(edTool==='goal'){ ED.goal={x,y}; }
+    else return;
+  }
+  drawEditor();
+});
+function editorMaze(){
+  const m=JSON.parse(JSON.stringify(ED));
+  m.name=$('edName').value.trim()||'無題の迷路';
+  return m;
+}
+function validateMaze(m){
+  const doorCols=new Set(Object.values(m.edges).filter(c=>c>=2).map(c=>CODE_COLOR[c]));
+  const keyCols=new Set(Object.values(m.keys));
+  const missing=[...doorCols].filter(c=>!keyCols.has(c));
+  if(m.start.x===m.goal.x&&m.start.y===m.goal.y) return 'スタートとゴールが同じマスだよ';
+  if(missing.length) return '⚠️ '+missing.map(c=>DOOR_NAME[c]+'の門').join('・')+'に対応する鍵が置かれていないよ（開けられない門になる）';
+  return '';
+}
+function saveEditor(){
+  const m=editorMaze(), w=validateMaze(m);
+  const cs=getCustom();
+  if(edReturnIndex>=0){ m.id=cs[edReturnIndex].id; cs[edReturnIndex]=m; }
+  else { cs.push(m); edReturnIndex=cs.length-1; ED.id=m.id; }
+  save('mc_custom',cs);
+  $('edMsg').textContent='💾 保存したよ！ '+(w||'');
+}
+function playEditor(){
+  const m=editorMaze(); const w=validateMaze(m);
+  if(w && w.startsWith('スタート')){ $('edMsg').textContent=w; return; }
+  beginPlay(m,true);
+}
+function exportEditor(){
+  saveEditor();
+  $('exportText').value=encodeMaze(editorMaze());
+  $('exportBox').style.display='block';
+}
+if(!/^https?:$/.test(location.protocol)){ const bl=document.getElementById('backLink'); if(bl) bl.style.display='none'; }
+renderMenu();
+</script>
+<script>
+/* ============ トップの遊び方アニメーション ============ */
+let demoRaf=null;
+const DEMO_PATH=[[0,4],[1,4],[2,4],[2,3],[2,2],[3,2],[3,1],[3,0],[4,0]];
+const DEMO_WALLS=new Set(['v,2,0','v,2,1','v,4,1','v,4,2','v,1,2','v,3,4','h,1,3','h,4,4','h,0,1','h,2,1','h,1,0','v,1,0']);
+const DEMO_GATE='h,3,2', DEMO_KEY=[2,2], DEMO_GOAL=[4,0];
+function demoEdge(a,b){
+  if(a[0]===b[0]) return 'h,'+a[0]+','+Math.max(a[1],b[1]);
+  return 'v,'+Math.max(a[0],b[0])+','+a[1];
+}
+function startDemo(){
+  const cv=$('demoCanvas'); if(!cv||demoRaf) return;
+  const ctx=cv.getContext('2d');
+  const SEG=620, HOLD=700, END=1900, TOTAL=HOLD+(DEMO_PATH.length-1)*SEG+END;
+  const t0=performance.now();
+  function hedge(x1,y1,x2,y2){
+    ctx.strokeStyle='#3c7030'; ctx.lineWidth=11; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.fillStyle='#e75480';
+    [[0.25,3],[0.55,-3],[0.8,2]].forEach(o=>{ ctx.beginPath(); ctx.arc(x1+(x2-x1)*o[0], y1+(y2-y1)*o[0]+o[1], 3, 0, 7); ctx.fill(); });
+  }
+  function frame(now){
+    demoRaf=requestAnimationFrame(frame);
+    const t=(now-t0)%TOTAL;
+    // 進行計算（やり直し）：経過から現在の区間と補間を求める
+    let seg=0, frac=0, steps=0;
+    if(t>=HOLD){ const e=t-HOLD; seg=Math.min(DEMO_PATH.length-2, Math.floor(e/SEG)); frac=Math.min(1,(e-seg*SEG)/SEG); steps=seg+(frac>=1?1:0); if(e>=(DEMO_PATH.length-1)*SEG){ seg=DEMO_PATH.length-2; frac=1; steps=DEMO_PATH.length-1; } }
+    const A=DEMO_PATH[seg], B=DEMO_PATH[seg+1]||A;
+    const px=A[0]+(B[0]-A[0])*frac, py=A[1]+(B[1]-A[1])*frac;
+    const gotKey= steps>=4 || seg>3;
+    const gateOpen= seg>=5; // 門（5歩目の先）をくぐる前に開く
+    const visited=new Set(DEMO_PATH.slice(0,steps+1).map(p=>p[0]+','+p[1])); visited.add(Math.round(px)+','+Math.round(py));
+    const finished= steps>=DEMO_PATH.length-1 && t>HOLD+(DEMO_PATH.length-1)*SEG+100;
+    // 背景
+    ctx.fillStyle='#8ec9ee'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#fff'; ctx.font='bold 17px sans-serif'; ctx.fillStyle='#17300f';
+    ctx.fillText('🌹 バラ園を探索', 16, 24); ctx.fillText('✏️ 地図に書き込む', 386, 24);
+    // 左：庭園
+    const ox=16, oy=36, cs=54;
+    ctx.fillStyle='#79b657'; ctx.fillRect(ox,oy,cs*5,cs*5);
+    ctx.strokeStyle='rgba(24,54,16,0.25)'; ctx.lineWidth=1;
+    for(let i=0;i<=5;i++){ ctx.beginPath();ctx.moveTo(ox+i*cs,oy);ctx.lineTo(ox+i*cs,oy+cs*5);ctx.stroke(); ctx.beginPath();ctx.moveTo(ox,oy+i*cs);ctx.lineTo(ox+cs*5,oy+i*cs);ctx.stroke(); }
+    // 外周と壁
+    hedge(ox,oy,ox+cs*5,oy); hedge(ox,oy+cs*5,ox+cs*5,oy+cs*5); hedge(ox,oy,ox,oy+cs*5); hedge(ox+cs*5,oy,ox+cs*5,oy+cs*5);
+    DEMO_WALLS.forEach(w=>{ const [k,a,b]=w.split(',');
+      if(k==='v') hedge(ox+ +a*cs, oy+ +b*cs, ox+ +a*cs, oy+(+b+1)*cs);
+      else hedge(ox+ +a*cs, oy+ +b*cs, ox+(+a+1)*cs, oy+ +b*cs); });
+    // 門
+    if(!gateOpen){ ctx.strokeStyle='#c0453a'; ctx.lineWidth=8; ctx.beginPath(); ctx.moveTo(ox+3*cs,oy+2*cs); ctx.lineTo(ox+4*cs,oy+2*cs); ctx.stroke(); }
+    // 鍵とゴール
+    ctx.font='26px serif'; ctx.textAlign='center';
+    if(!gotKey) ctx.fillText('🔑', ox+DEMO_KEY[0]*cs+cs/2, oy+DEMO_KEY[1]*cs+cs/2+9);
+    ctx.fillText('⛲', ox+DEMO_GOAL[0]*cs+cs/2, oy+DEMO_GOAL[1]*cs+cs/2+9);
+    ctx.fillText('🏁', ox+0*cs+cs/2, oy+4*cs+cs/2+9);
+    // プレイヤー
+    ctx.fillStyle='#ff8c1a'; ctx.strokeStyle='#7a3c00'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(ox+px*cs+cs/2, oy+py*cs+cs/2, 11, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.font='bold 12px sans-serif'; ctx.fillText('YOU', ox+px*cs+cs/2, oy+py*cs+cs/2+4);
+    // 歩数
+    ctx.fillStyle='#12240e'; ctx.globalAlpha=0.85; ctx.fillRect(ox, oy+cs*5+6, 130, 24); ctx.globalAlpha=1;
+    ctx.fillStyle='#ffe9a8'; ctx.font='bold 15px sans-serif'; ctx.textAlign='left'; ctx.fillText('🚶 歩数 '+steps, ox+10, oy+cs*5+23);
+    if(gotKey){ ctx.fillStyle='#12240e'; ctx.fillRect(ox+140, oy+cs*5+6, 130, 24); ctx.fillStyle='#ffe9a8'; ctx.fillText('🔑 鍵ゲット！', ox+150, oy+cs*5+23); }
+    // 右：マップ
+    const mx=386, my=36, mcs=54;
+    ctx.fillStyle='#e9dfc8'; ctx.fillRect(mx,my,mcs*5,mcs*5);
+    ctx.strokeStyle='#c9bb98'; ctx.lineWidth=1;
+    for(let i=0;i<=5;i++){ ctx.beginPath();ctx.moveTo(mx+i*mcs,my);ctx.lineTo(mx+i*mcs,my+mcs*5);ctx.stroke(); ctx.beginPath();ctx.moveTo(mx,my+i*mcs);ctx.lineTo(mx+mcs*5,my+i*mcs);ctx.stroke(); }
+    visited.forEach(vk=>{ const [x,y]=vk.split(',').map(Number); ctx.fillStyle='rgba(120,160,90,0.4)'; ctx.fillRect(mx+x*mcs+1,my+y*mcs+1,mcs-2,mcs-2); });
+    // 訪れたマスの周りの壁だけが地図に描かれる
+    ctx.strokeStyle='#3a2c18'; ctx.lineCap='round';
+    visited.forEach(vk=>{ const [x,y]=vk.split(',').map(Number);
+      const edges=[['v,'+x+','+y,'v0'],['v,'+(x+1)+','+y,'v1'],['h,'+x+','+y,'h0'],['h,'+x+','+(y+1),'h1']];
+      edges.forEach(([ek,pos])=>{
+        const isBorder= ek.startsWith('v,0')||ek.startsWith('v,5')||ek.startsWith('h,0')||ek.startsWith('h,5');
+        const isGate= ek===DEMO_GATE;
+        if(!DEMO_WALLS.has(ek) && !isBorder && !isGate) return;
+        ctx.strokeStyle= isGate? (gateOpen?'#7aa95c':'#c0453a') : '#3a2c18'; ctx.lineWidth=isGate?6:4;
+        ctx.beginPath();
+        if(pos==='v0'){ ctx.moveTo(mx+x*mcs,my+y*mcs); ctx.lineTo(mx+x*mcs,my+(y+1)*mcs); }
+        if(pos==='v1'){ ctx.moveTo(mx+(x+1)*mcs,my+y*mcs); ctx.lineTo(mx+(x+1)*mcs,my+(y+1)*mcs); }
+        if(pos==='h0'){ ctx.moveTo(mx+x*mcs,my+y*mcs); ctx.lineTo(mx+(x+1)*mcs,my+y*mcs); }
+        if(pos==='h1'){ ctx.moveTo(mx+x*mcs,my+(y+1)*mcs); ctx.lineTo(mx+(x+1)*mcs,my+(y+1)*mcs); }
+        ctx.stroke();
+      });
+    });
+    ctx.font='22px serif'; ctx.textAlign='center';
+    if(gotKey) ctx.fillText('🔑', mx+DEMO_KEY[0]*mcs+mcs/2, my+DEMO_KEY[1]*mcs+mcs/2+8);
+    if(finished) ctx.fillText('⛲', mx+DEMO_GOAL[0]*mcs+mcs/2, my+DEMO_GOAL[1]*mcs+mcs/2+8);
+    // 現在地の矢印
+    ctx.fillStyle='#c22'; ctx.beginPath(); ctx.arc(mx+px*mcs+mcs/2, my+py*mcs+mcs/2, 7, 0, 7); ctx.fill();
+    ctx.fillStyle='#17300f'; ctx.font='13px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(gateOpen?'門が開いた！':'歩いた所だけ地図に増えていくよ', mx, my+mcs*5+23);
+    if(finished){
+      ctx.fillStyle='rgba(18,36,14,0.88)'; ctx.fillRect(120,130,440,64);
+      ctx.strokeStyle='#ffd97a'; ctx.lineWidth=2; ctx.strokeRect(120,130,440,64);
+      ctx.fillStyle='#ffe9a8'; ctx.font='bold 26px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('🏆 8歩でゴール！', 340, 170);
+    }
+    ctx.textAlign='left';
+  }
+  demoRaf=requestAnimationFrame(frame);
+}
+function stopDemo(){ if(demoRaf) cancelAnimationFrame(demoRaf); demoRaf=null; }
+startDemo();
+</script>
+</body>
+</html>
