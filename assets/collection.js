@@ -13,9 +13,10 @@
 
   function renderHead() {
     document.title = (info.title || 'ゲーム一覧') + ' - 作ってみたゲームの発表会';
-    $('title').textContent = info.title || '';
+    // 「づくり講座」「第1弾」が途中で改行されないようにする
+    $('title').innerHTML = esc(info.title).replace(/づくり講座|第\d+[弾回]/g, '<span class="nb">$&</span>');
     $('lead').textContent = info.lead || '';
-    $('evmeta').innerHTML = [info.date && '📅 ' + esc(info.date), info.place && '📍 ' + esc(info.place)].filter(Boolean).map(s => '<span>' + s + '</span>').join('');
+    $('evmeta').innerHTML = [info.date && '<i>日程</i>' + esc(info.date), info.place && '<i>会場</i>' + esc(info.place)].filter(Boolean).map(s => '<span>' + s + '</span>').join('');
   }
 
   // about: [{h, p:[...], ul:[...], tables:[{caption, goal, rows:[[...]]}]}]。**太字** と [文字](URL) だけ使える
@@ -28,7 +29,7 @@
       (s.ul && s.ul.length ? '<ul>' + s.ul.map(t => '<li>' + inline(t) + '</li>').join('') + '</ul>' : '') +
       (s.tables || []).map(t => `<div class="tbl"><h3>${esc(t.caption)}</h3>` +
         (t.goal ? `<div class="goal">到達点：${inline(t.goal)}</div>` : '') +
-        '<table>' + (t.rows || []).map(r => '<tr>' + r.map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</table></div>').join('') +
+        '<table>' + (t.rows || []).map(r => '<tr>' + r.map((c, i) => i ? '<td>' + inline(c) + '</td>' : '<th scope="row">' + inline(c) + '</th>').join('') + '</tr>').join('') + '</table></div>').join('') +
       '</div>').join('');
     $('about').hidden = false;
     $('gamesh').hidden = false;
@@ -39,9 +40,10 @@
     return `
       <div class="card">
         <a class="thumb" href="${esc(p)}" ${g.thumbnail ? `style="background-image:url('${esc(g.thumbnail)}')"` : ''}>
-          ${g.thumbnail ? '' : '<div class="ph">🎮</div>'}${isNew(g) ? '<span class="new">NEW</span>' : ''}${g.rating === 3 ? '<span class="rec">おすすめ</span>' : ''}
+          ${g.thumbnail ? '' : '<div class="ph">🎮</div>'}
         </a>
         <div class="body">
+          ${isNew(g) || g.rating === 3 ? `<div class="labels">${isNew(g) ? '<span class="new">NEW</span>' : ''}${g.rating === 3 ? '<span class="rec">おすすめ</span>' : ''}</div>` : ''}
           <h2><a href="${esc(p)}">${esc(g.title)}</a></h2>
           ${g.author && !oneAuthor ? `<div class="author">制作者: ${esc(g.author)}</div>` : ''}
           <p>${esc(g.description)}</p>
@@ -52,7 +54,7 @@
               <a class="play" href="${esc(p)}">遊ぶ ▶</a>
               <a class="dl" href="${esc(p)}index.html" download="${esc(g.id)}.html">⬇ ダウンロード</a>
             </div>
-            <a class="qr" href="qr/${esc(g.id)}.png" target="_blank" title="QRコード（画像を開く）"><img src="qr/${esc(g.id)}.png" alt="${esc(g.title)} のQRコード" loading="lazy"></a>
+            <a class="qr" href="qr/${esc(g.id)}.png" target="_blank" title="QRコード（新しいタブで画像を開く）"><img src="qr/${esc(g.id)}.png" alt="${esc(g.title)} のQRコード（新しいタブで画像を開く）" loading="lazy"></a>
           </div>
         </div>
       </div>`;
@@ -72,10 +74,10 @@
       return `
           <div class="sitem">
             <a class="sgo" href="${esc(p)}">
-              <span class="sthumb" ${g.thumbnail ? `style="background-image:url('${esc(g.thumbnail)}')"` : ''}>${isNew(g) ? '<span class="new">NEW</span>' : ''}</span>
-              <span class="stxt">${g.id === s.start ? '<span class="sfirst">はじめての人はここから</span>' : ''}<b>${esc(g.title)}</b><span class="snote">${esc(g.note || g.description)}</span></span>
+              <span class="sthumb" ${g.thumbnail ? `style="background-image:url('${esc(g.thumbnail)}')"` : ''}></span>
+              <span class="stxt">${isNew(g) ? '<span class="new">NEW</span>' : ''}${g.id === s.start ? '<span class="sfirst">はじめての人はここから</span>' : ''}<b>${esc(g.title)}</b><span class="snote">${esc(g.note || g.description)}</span></span>
             </a>
-            <div class="sacts"><a class="play" href="${esc(p)}" aria-label="${esc(g.title)} を遊ぶ">遊ぶ ▶</a><a class="dl" href="${esc(p)}index.html" download="${esc(g.id)}.html">⬇ ダウンロード</a><a class="dl" href="qr/${esc(g.id)}.png" target="_blank">QR</a></div>
+            <div class="sacts"><a class="play" href="${esc(p)}" aria-label="${esc(g.title)} を遊ぶ">遊ぶ ▶</a><a class="dl" href="${esc(p)}index.html" download="${esc(g.id)}.html">⬇ ダウンロード</a><a class="dl" href="qr/${esc(g.id)}.png" target="_blank" aria-label="${esc(g.title)} のQRコード（新しいタブで画像を開く）">QR</a></div>
           </div>`;
     }).join('')}
         </div>
@@ -113,7 +115,7 @@
           <span class="kind">${kindName(c.kind)}</span>
           <h2>${esc(c.title)}</h2>
           <p>${esc(c.lead)}</p>
-          <span class="play" style="align-self:flex-start;margin-top:auto">一覧を見る ▶</span>
+          <span class="play">一覧を見る ▶</span>
         </div>
       </a>`).join('') + '</div>';
     $('grid').after(el);
@@ -137,7 +139,7 @@
   }
   function renderTags() {
     const all = [...new Set(games.flatMap(g => g.tags || []))];
-    $('tags').innerHTML = all.length ? ['', ...all].map(t => `<button class="tag${t === activeTag ? ' on' : ''}" data-t="${esc(t)}">${t ? esc(t) : 'すべて'}</button>`).join('') : '';
+    $('tags').innerHTML = all.length ? ['', ...all].map(t => `<button type="button" class="tag${t === activeTag ? ' on' : ''}" aria-pressed="${t === activeTag}" data-t="${esc(t)}">${t ? esc(t) : 'すべて'}</button>`).join('') : '';
   }
 
   function renderPrint() {
@@ -162,7 +164,7 @@
       else if (info.kind !== 'event') games.sort(byNew);
       renderHead();
       if (mode === 'print') { renderPrint(); return; }
-      $('tags').addEventListener('click', e => { const b = e.target.closest('.tag'); if (!b) return; activeTag = b.dataset.t; renderTags(); renderList(); });
+      $('tags').addEventListener('click', e => { const b = e.target.closest('.tag'); if (!b) return; activeTag = b.dataset.t; renderTags(); renderList(); [...$('tags').children].find(x => x.dataset.t === activeTag)?.focus(); });
       $('q').addEventListener('input', renderList);
       // 全ゲームが同じ制作者なら、カードに制作者を出さない（サンプル一覧など）
       oneAuthor = games.length > 1 && new Set(games.map(g => g.author || '')).size === 1;

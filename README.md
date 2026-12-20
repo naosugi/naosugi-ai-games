@@ -53,7 +53,8 @@
 ```
 index.html                    トップ（collections.json を読み込み、サンプル・イベントの入口を表示）
 collections.json              トップに出す一覧ページの登録（hidden: true でトップに出さない）
-assets/site.css               共通の見た目
+assets/site.css               共通の見た目（色と絵柄は講座のポスターに合わせる。文字・余白・部品はデジタル庁デザインシステムを参考）
+assets/fonts/                 見出し用のドット文字（DotGothic16 から、かな・漢字などを抜き出したもの）
 assets/collection.js          一覧ページ・印刷用QRシートの表示処理（同じフォルダの games.json を読む）
 tools/build.py                各一覧ページの index.html / print.html とQRコード画像を書き出す
 
@@ -112,11 +113,15 @@ events/<番号>/         イベントで作られたゲームの一覧（samples
 
 QRコードの生成には [segno](https://github.com/heuer/segno)（BSD 3-Clause）、共有用画像 `assets/og.jpg` の作成には [Pillow](https://python-pillow.org/)（MIT-CMU License）を使っています（ビルド時のみ。サイトには含めていません）。
 
-このリポジトリのコードは MIT License（[LICENSE](LICENSE)）です。ただし、下の「引用している文章」と「同梱しているサードパーティ製ソフトウェア」は MIT License の対象外で、それぞれ元のライセンスに従います。転載・再利用するときは、その部分について元のライセンスの条件（出典の表示など）を守ってください。
+このリポジトリのコードは MIT License（[LICENSE](LICENSE)）です。ただし、下の「引用している文章」「同梱しているフォント」「同梱しているサードパーティ製ソフトウェア」は MIT License の対象外で、それぞれ元のライセンスに従います。転載・再利用するときは、その部分について元のライセンスの条件（出典の表示など）を守ってください。
 
 引用している文章:
 
 - `games/eigo-road/index.html` の講義スライドの英文2文は、[Wikipedia「Overfitting」](https://en.wikipedia.org/wiki/Overfitting)の執筆者による文章で、[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.ja) で提供されています。この2文を再利用するときは、出典とライセンスを表示し、改変したものも同じ CC BY-SA 4.0 で提供してください。ゲーム内のクレジットにも出典を表示しています。それ以外の英文は、このゲームのオリジナルです。
+
+同梱しているフォント:
+
+- **DotGothic16**（SIL Open Font License 1.1, Copyright 2020 The DotGothic16 Project Authors）— `assets/fonts/` に、使う文字を抜き出して同梱（トップと一覧ページの見出し）。ライセンス全文は `assets/fonts/OFL.txt`。
 
 同梱しているサードパーティ製ソフトウェア:
 

@@ -28,32 +28,34 @@ LIST = '''<!doctype html>
 </head>
 <body data-mode="list">
 <!-- このファイルは tools/build.py が書き出します。直接編集しないでください -->
-<div class="wrap">
-  <header>
+<header class="hero">
+  <div class="wrap">
     <a class="toplink" href="{up}">← 作ってみたゲームの発表会</a>
+    <h1 id="title"></h1>
     <div class="pagehead">
-      <div class="txt">
-        <h1 id="title"></h1>
+      <div class="window">
         <div class="evmeta" id="evmeta"></div>
         <p class="lead" id="lead"></p>
       </div>
-      <a class="pageqr" href="print.html" style="text-decoration:none">
-        <img src="qr/_page.png" alt="このページのQRコード">
-        <div>🖨 QRコードを印刷する<br>（このページと全ゲームのQRをA4に）</div>
+      <a class="pageqr" href="print.html">
+        <img src="qr/_page.png" alt="">
+        <span>このページと全ゲームのQRコードを印刷する</span>
       </a>
     </div>
-    <p class="note">各ゲームは「⬇ ダウンロード」でHTMLファイル1つとして保存でき、ネットにつながっていなくても遊べます（パソコン・Android。iPhone・iPad では開けないことがあります）。記録やランキングは遊んだブラウザの中に保存され、ダウンロードしたファイルで遊んだ記録はWeb版とは別になります。</p>
-  </header>
+  </div>
+</header>
+<main class="wrap page">
   <section class="about" id="about" hidden></section>
   <h2 class="sec" id="gamesh" hidden>作られたゲーム</h2>
+  <p class="note">各ゲームは「⬇ ダウンロード」でHTMLファイル1つとして保存でき、ネットにつながっていなくても遊べます（パソコン・Android。iPhone・iPad では開けないことがあります）。記録やランキングは遊んだブラウザの中に保存され、ダウンロードしたファイルで遊んだ記録はWeb版とは別になります。</p>
   <div class="bar" id="bar">
-    <input class="search" id="q" type="search" placeholder="ゲームを検索" aria-label="ゲームを検索">
-    <div class="tags" id="tags"></div>
+    <div><label for="q">ゲームを検索</label><input class="search" id="q" type="search"></div>
+    <div role="group" aria-labelledby="taglab"><span class="lab" id="taglab">種類でしぼりこむ</span><div class="tags" id="tags"></div></div>
   </div>
-  <div class="count" id="count"></div>
-  <main class="grid" id="grid"></main>
-  <footer>各ゲームのQRコードは、押すと画像で開けます（保存・印刷用）。</footer>
-</div>
+  <div class="count" id="count" role="status"></div>
+  <div class="grid" id="grid"></div>
+</main>
+<footer><div class="wrap">各ゲームのQRコードは、押すと新しいタブで画像が開きます（保存・印刷用）。</div></footer>
 <script src="{up}assets/collection.js"></script>
 </body>
 </html>
@@ -68,16 +70,19 @@ PRINT = '''<!doctype html>
 <style>
 @page{{size:A4;margin:12mm}}
 *{{box-sizing:border-box}}
-body{{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#111;background:#fff}}
+body{{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#191b2b;background:#fff}}
 .wrap{{max-width:186mm;margin:0 auto;padding:16px}}
-.tools{{margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:14px}}
-.tools button{{font:inherit;font-weight:700;padding:8px 16px;border-radius:8px;border:1px solid #333;background:#fff;cursor:pointer}}
-.head{{display:flex;gap:16px;align-items:center;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px}}
+a{{color:#1a55b8}}a:visited{{color:#8a2a6b}}
+:focus-visible{{outline:4px solid #000;outline-offset:2px;box-shadow:0 0 0 2px #ffd43b}}
+.tools{{margin-bottom:24px;display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;font-size:16px;line-height:1.6}}
+.tools a{{display:inline-flex;align-items:center;min-height:44px}}
+.tools button{{font:inherit;font-weight:700;min-height:48px;padding:8px 16px;border:2px solid #191b2b;background:#fed23e;color:#191b2b;cursor:pointer}}
+.head{{display:flex;gap:16px;align-items:center;border-bottom:3px solid #1c2a5b;padding-bottom:10px;margin-bottom:14px}}
 .head img{{width:34mm;height:34mm}}
-.head h1{{margin:0;font-size:20px}}
+.head h1{{margin:0;font-size:22px;line-height:1.5;color:#1c2a5b}}
 .head p{{margin:4px 0 0;font-size:12px}}
 .sheet{{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm 4mm}}
-.item{{border:1px dashed #999;border-radius:3mm;padding:3mm;text-align:center;break-inside:avoid}}
+.item{{border:1px dashed #7485b0;padding:3mm;text-align:center;break-inside:avoid}}
 .item img{{width:36mm;height:36mm;display:block;margin:0 auto}}
 .t{{font-weight:700;font-size:13px;margin-top:2mm;line-height:1.3}}
 .a{{font-size:11px;margin-top:1mm}}

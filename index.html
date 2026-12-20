@@ -19,16 +19,18 @@
 <meta name="description" content="令和の技術で令和の発想を平成初期風ゲームに。個人開発のHTMLゲーム置き場">
 <link rel="stylesheet" href="assets/site.css">
 </head>
-<body>
-<div class="wrap">
-  <header>
-    <h1>作ってみたゲームの発表会</h1>
-    <p class="catch">令和の技術で令和の発想を平成初期風ゲームに</p>
-    <p class="lead">個人で作ったHTMLゲームの置き場です。どのゲームもHTMLファイル1つで動き、インストールは要りません。ファイルをダウンロードすれば、インターネットがなくても遊べます。</p>
-  </header>
-  <main class="grid" id="grid"></main>
-  <footer>記録やランキングは各ブラウザ内に保存されます。</footer>
-</div>
+<body class="home">
+<header class="hero">
+  <div class="wrap">
+    <h1>作ってみた<span class="nb">ゲームの</span><span class="nb">発表会</span></h1>
+    <div class="window">
+      <p class="catch">令和の技術で令和の発想を平成初期風ゲームに</p>
+      <p class="lead">個人で作ったHTMLゲームの置き場です。どのゲームもHTMLファイル1つで動き、インストールは要りません。ファイルをダウンロードすれば、インターネットがなくても遊べます。</p>
+    </div>
+  </div>
+</header>
+<main class="wrap page grid" id="grid"></main>
+<footer><div class="wrap">記録やランキングは各ブラウザ内に保存されます。</div></footer>
 <script>
 (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,9 +44,9 @@
           <div class="body">
             <span class="kind">${c.kind === 'event' ? 'イベント' : c.kind === 'trial' ? '試作中' : 'サンプル'}</span>
             <h2>${esc(c.title)}</h2>
-            ${c.date || c.place ? `<div class="evmeta">${c.date ? '<span>📅 ' + esc(c.date) + '</span>' : ''}${c.place ? '<span>📍 ' + esc(c.place) + '</span>' : ''}</div>` : ''}
+            ${c.date || c.place ? `<div class="evmeta">${c.date ? '<span><i>日程</i>' + esc(c.date) + '</span>' : ''}${c.place ? '<span><i>会場</i>' + esc(c.place) + '</span>' : ''}</div>` : ''}
             <p>${esc(c.lead)}</p>
-            <span class="play" style="align-self:flex-start;margin-top:auto">${c.kind === 'event' ? 'くわしく見る' : '一覧を見る'} ▶</span>
+            <span class="play">${c.kind === 'event' ? 'くわしく見る' : '一覧を見る'} ▶</span>
           </div>
         </a>`).join('');
     })
