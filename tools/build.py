@@ -175,6 +175,11 @@ def main():
             gs.sort(key=lambda g: (g.get('rating') or 0, g.get('added', '')), reverse=True)
         elif c.get('kind') != 'event':
             gs.sort(key=lambda g: g.get('added', ''), reverse=True)
+        # シリーズは一覧で1枚のカードなので、並べる画像もいちばん上の1本だけにする
+        for s in data.get('series', []):
+            ids = [x['id'] for x in s['games']]
+            first = next((g['id'] for g in gs if g['id'] in ids), None)
+            gs = [g for g in gs if g['id'] not in ids or g['id'] == first]
         mine = [posixpath.normpath(rel + '/' + g['thumbnail']) for g in gs]
         thumbs += mine
         # トップのカード画像に "<一覧>/thumb.jpg" を指定した一覧は、その一覧の上位9本を並べて作る

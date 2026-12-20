@@ -1,5 +1,5 @@
 // ===== トップページ・えらぶ 画面・道具屋・図鑑・お話 =====
-const ver='ウォンバット☆レガシー外伝 v3.7（試作中）';
+const ver='ウォンバット☆レガシー外伝 v3.7';
 function bgLoop(c,fn){const x=c.getContext('2d'),t0=performance.now();const loop=()=>{if(!c.isConnected)return;const z=Math.max(2,Math.round(Math.min(innerWidth,innerHeight*.75)/200)),W=Math.ceil(innerWidth/z),H=Math.ceil(innerHeight/z);if(c.width!==W||c.height!==H){c.width=W;c.height=H;}x.imageSmoothingEnabled=false;fn(x,W,H,(performance.now()-t0)/1000);requestAnimationFrame(loop);};loop();}
 // 夜の 畑。作物の 山を 背に 立つ 主役と、暗がりで 光る 目
 function titleArt(x,W,H,t){const y0=drawNight(x,W,H,t,0,.44),R=rect(x);drawHouse(x,W*.08,y0+15,0,t);drawHouse(x,W*.78,y0+11,0,t);const gy=Math.round(H*.69);
@@ -13,7 +13,7 @@ function titleArt(x,W,H,t){const y0=drawNight(x,W,H,t,0,.44),R=rect(x);drawHouse
   const M=['dingo','koala','croc','eagle','fox','toad'],pts=[[.07,.6,1],[.93,.62,-1],[.14,.76,1],[.88,.79,-1],[.04,.9,1],[.96,.93,-1]];
   pts.forEach(([a,b,f],i)=>{const d=MOBS[M[i]],m=mobSprite(M[i],d),k=Math.sin(t*.35+i*1.3)*6,X=Math.round(a*W+f*k),Y=Math.round(b*H);x.globalAlpha=.92;x.drawImage(cached('ts'+i,()=>silhouette(m.c[f>0?0:1],'#0c1426')),X-m.w/2|0,Y-m.h|0);x.globalAlpha=1;if(((t+i*.9)%3.6)>.16){const e=EYE[M[i]]||[.8,.3],ex=X+(f>0?1:-1)*(e[0]-.5)*m.w,ey=Y-m.h*(1-e[1]);R(ex-2,ey,2,2,'#ffe04a');R(ex+2,ey,2,2,'#ffe04a');}});}
 const EYE={dingo:[.78,.3],fox:[.8,.33],koala:[.5,.28],croc:[.69,.42],eagle:[.5,.22],toad:[.72,.28]};
-function makeTitle(cls){const o=el('title '+(cls||''),'<canvas class="tbg"></canvas><div class="ttop"><a href="../../trial/">← ゲーム一覧</a><button data-set>設定</button></div><div class="tlogo"></div><div class="tmenu"></div><div class="tver">'+ver+'</div>');const l=makeLogo(),c=mk(l.width,l.height);c.getContext('2d').drawImage(l,0,0);c.className='lg';o.querySelector('.tlogo').appendChild(c);click(o,'[data-set]',()=>settingsMenu());return o;}
+function makeTitle(cls){const o=el('title '+(cls||''),'<canvas class="tbg"></canvas><div class="ttop"><a href="../../samples/">← ゲーム一覧</a><button data-set>設定</button></div><div class="tlogo"></div><div class="tmenu"></div><div class="tver">'+ver+'</div>');const l=makeLogo(),c=mk(l.width,l.height);c.getContext('2d').drawImage(l,0,0);c.className='lg';o.querySelector('.tlogo').appendChild(c);click(o,'[data-set]',()=>settingsMenu());return o;}
 // 村の 曲（town）は 1・2・3と 同じ もの。はじめの お話を 見た あとは、トップ＝村（道具屋・たのみごと・行き先えらび）として 鳴らす
 function showTitle(){document.querySelectorAll('.title,.ov').forEach(e=>e.remove());G=null;UI.hud();const o=makeTitle();bgLoop(o.querySelector('.tbg'),titleArt);music(SV.seen.intro?'town':'gTitle');const M=o.querySelector('.tmenu'),r=rdLS(RUN_KEY,null);
   const b=(t,fn,c,sub)=>{const q=document.createElement('button');q.className='tb '+(c||'');q.innerHTML=(/pri/.test(c)?'<i>▶</i>':'')+'<span>'+t+'</span>'+(sub?'<small>'+sub+'</small>':'');q.onclick=()=>{se('tap');fn();};M.appendChild(q);return q;};

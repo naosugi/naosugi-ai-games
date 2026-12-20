@@ -58,6 +58,41 @@
       </div>`;
   }
 
+  // series: 同じシリーズのゲームを1枚にまとめたカード（games.json の series）。中から直接遊べる
+  function seriesCard(s) {
+    const items = s.games.map(x => ({ ...games.find(g => g.id === x.id), note: x.note })).filter(g => g.path);
+    return `
+      <section class="card series">
+        <div class="shead">
+          <h2>${esc(s.title)}</h2><span class="snum">${items.length}本</span>${items.some(g => g.rating === 3) ? '<span class="srec">おすすめ</span>' : ''}
+          <p>${esc(s.lead)}</p>
+        </div>
+        <div class="sgrid">${items.map(g => {
+      const p = href(g.path);
+      return `
+          <div class="sitem">
+            <a class="sgo" href="${esc(p)}">
+              <span class="sthumb" ${g.thumbnail ? `style="background-image:url('${esc(g.thumbnail)}')"` : ''}>${isNew(g) ? '<span class="new">NEW</span>' : ''}</span>
+              <span class="stxt">${g.id === s.start ? '<span class="sfirst">はじめての人はここから</span>' : ''}<b>${esc(g.title)}</b><span class="snote">${esc(g.note || g.description)}</span></span>
+            </a>
+            <div class="sacts"><a class="play" href="${esc(p)}" aria-label="${esc(g.title)} を遊ぶ">遊ぶ ▶</a><a class="dl" href="${esc(p)}index.html" download="${esc(g.id)}.html">⬇ ダウンロード</a><a class="dl" href="qr/${esc(g.id)}.png" target="_blank">QR</a></div>
+          </div>`;
+    }).join('')}
+        </div>
+      </section>`;
+  }
+  // まとめるのは、しぼりこんでいないときだけ（検索やタグでは1本ずつ見つかるように）
+  function cards(list) {
+    const ss = activeTag || $('q').value.trim() ? [] : (info.series || []), done = new Set();
+    return list.map(g => {
+      const s = ss.find(x => x.games.some(y => y.id === g.id));
+      if (!s) return card(g);
+      if (done.has(s)) return '';
+      done.add(s);
+      return seriesCard(s);
+    }).join('');
+  }
+
   // controls は「スマホの操作 / PCの操作」。区切りがあれば 📱 / 💻 を付けて出す
   function controls(c) {
     const [sp, pc] = String(c).split(' / ');
@@ -98,7 +133,7 @@
     $('count').textContent = list.length + ' / ' + games.length + ' 本';
     $('grid').innerHTML = !games.length
       ? '<div class="msg">ゲームはまだありません。<br>講座のあとに掲載します。</div>'
-      : list.length ? list.map(card).join('') : '<div class="msg">該当するゲームがありません</div>';
+      : list.length ? cards(list) : '<div class="msg">該当するゲームがありません</div>';
   }
   function renderTags() {
     const all = [...new Set(games.flatMap(g => g.tags || []))];
