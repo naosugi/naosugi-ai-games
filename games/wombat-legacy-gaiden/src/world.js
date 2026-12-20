@@ -2,17 +2,17 @@
 // ---- わざ ----
 Object.assign(WEAPONS,{
   ice:{n:'こおりの かけら',pair:'water',evo:'まっしろ ふぶき',evoT:'まわり ぜんぶへ ふきつけて こおらせる',desc:'おうぎ形に とばす。相手が おそくなり、ときどき こおる',
-    L:[{d:17,cd:1.1,n:5,r:5,t:'5つ とばす'},{d:25,cd:1.05,n:7,r:5,t:'かけら +2・威力 アップ'},{d:35,cd:1,n:8,r:6,t:'かけら +1・威力 アップ'},{d:46,cd:.9,n:10,r:6,t:'かけら +2・威力 アップ'}],E:{d:54,cd:.75,n:18,r:8}},
-  quake:{n:'だいちの いちげき',pair:'drum',evo:'だいちの おたけび',evoT:'3つの 向きへ 地面が つき出る',desc:'相手の 方へ 地面が つぎつぎ つき出る',
-    L:[{d:46,cd:1.7,n:4,r:17,t:'4つ つき出る'},{d:66,cd:1.6,n:5,r:18,t:'つき出る 数 +1・威力 アップ'},{d:88,cd:1.45,n:6,r:20,t:'つき出る 数 +1・威力 アップ'},{d:116,cd:1.3,n:7,r:22,t:'つき出る 数 +1・威力 アップ'}],E:{d:124,cd:1.2,n:7,r:26}},
+    L:[{d:9,cd:1.1,n:5,r:5,t:'5つ とばす'},{d:14,cd:1.05,n:7,r:5,t:'かけら +2・威力 アップ'},{d:20,cd:1,n:8,r:6,t:'かけら +1・威力 アップ'},{d:26,cd:.9,n:10,r:6,t:'かけら +2・威力 アップ'}],E:{d:30,cd:.75,n:18,r:8}},
+  quake:{n:'だいちの いちげき',pair:'drum',evo:'だいちの おたけび',evoT:'3つの 向きへ 地面が つき出る',desc:'相手の 方へ 地面が つぎつぎ つき出て、ふらつかせる',
+    L:[{d:69,cd:1.7,n:4,r:17,t:'4つ つき出る'},{d:99,cd:1.6,n:5,r:18,t:'つき出る 数 +1・威力 アップ'},{d:132,cd:1.45,n:6,r:20,t:'つき出る 数 +1・威力 アップ'},{d:174,cd:1.3,n:7,r:22,t:'つき出る 数 +1・威力 アップ'}],E:{d:186,cd:1.2,n:7,r:26}},
   cuke:{n:'きゅうり ブーメラン',pair:'feather',evo:'大きゅうり ブーメラン',evoT:'大きく なって、2回 行って もどる',desc:'行きと 帰りで 2回 あたる',
-    L:[{d:20,cd:1.5,n:1,r:11,t:'1本 なげる'},{d:27,cd:1.4,n:2,r:11,t:'きゅうり +1・威力 アップ'},{d:32,cd:1.3,n:3,r:12,t:'きゅうり +1・威力 アップ'},{d:37,cd:1.2,n:4,r:13,t:'きゅうり +1・威力 アップ'}],E:{d:42,cd:1.2,n:4,r:20}},
-  egg:{n:'ナスばくだん',pair:'pot',evo:'ナスだらけ ばくだん',evoT:'はじけた あと、小さな ナスが もう3つ はじける',desc:'相手の 多い ところへ なげて はじける',
-    L:[{d:44,cd:2,n:1,r:38,t:'1つ なげる'},{d:62,cd:1.9,n:1,r:45,t:'威力と 広さ アップ'},{d:76,cd:1.8,n:2,r:47,t:'ナス +1・威力 アップ'},{d:88,cd:1.6,n:2,r:54,t:'威力と 広さ アップ・はやくなる'}],E:{d:108,cd:1.5,n:2,r:60}},
+    L:[{d:24,cd:1.5,n:1,r:11,t:'1本 なげる'},{d:32,cd:1.4,n:2,r:11,t:'きゅうり +1・威力 アップ'},{d:38,cd:1.3,n:3,r:12,t:'きゅうり +1・威力 アップ'},{d:44,cd:1.2,n:4,r:13,t:'きゅうり +1・威力 アップ'}],E:{d:50,cd:1.2,n:4,r:20}},
+  egg:{n:'ナスばくだん',pair:'pot',evo:'ナスだらけ ばくだん',evoT:'はじけた あと、小さな ナスが もう3つ はじける',desc:'相手の 多い ところで はじけて、ふきとばし 目を まわす',
+    L:[{d:125,cd:1.44,n:1,r:38,t:'1つ なげる'},{d:175,cd:1.37,n:1,r:45,t:'威力と 広さ アップ'},{d:215,cd:1.3,n:2,r:47,t:'ナス +1・威力 アップ'},{d:251,cd:1.15,n:2,r:54,t:'威力と 広さ アップ・はやくなる'}],E:{d:307,cd:1.08,n:2,r:60}},
   radish:{n:'ラディッシュ ミサイル',pair:'glove',evo:'大ラディッシュ ミサイル',evoT:'大きな ラディッシュが つきぬけて、さいごに はじける',desc:'まっすぐ つきぬける',
-    L:[{d:40,cd:1.5,n:1,r:10,t:'1本 とばす'},{d:56,cd:1.4,n:1,r:12,t:'威力と 大きさ アップ'},{d:68,cd:1.3,n:2,r:12,t:'ラディッシュ +1・威力 アップ'},{d:88,cd:1.15,n:2,r:14,t:'威力と 大きさ アップ'}],E:{d:104,cd:1.1,n:3,r:22}},
+    L:[{d:75,cd:1.5,n:1,r:10,t:'1本 とばす'},{d:105,cd:1.4,n:1,r:12,t:'威力と 大きさ アップ'},{d:128,cd:1.3,n:2,r:12,t:'ラディッシュ +1・威力 アップ'},{d:165,cd:1.15,n:2,r:14,t:'威力と 大きさ アップ'}],E:{d:195,cd:1.1,n:3,r:22}},
   whirl:{n:'つむじ風',pair:'bell',evo:'大たつまき',evoT:'大きな たつまきが 2つ。作物も すいよせる',desc:'うろうろして 相手を すいよせる',
-    L:[{d:9,cd:4.2,n:1,r:24,dur:3.4,t:'1つ 出る'},{d:13,cd:4,n:1,r:29,dur:3.8,t:'威力と 広さ アップ'},{d:16,cd:3.8,n:2,r:30,dur:4,t:'つむじ風 +1・威力 アップ'},{d:21,cd:3.5,n:2,r:35,dur:4.4,t:'威力と 広さ アップ'}],E:{d:26,cd:3.4,n:2,r:50,dur:4.6}},
+    L:[{d:30,cd:3.36,n:1,r:24,dur:3.4,t:'1つ 出る'},{d:42,cd:3.2,n:1,r:29,dur:3.8,t:'威力と 広さ アップ'},{d:53,cd:3.04,n:2,r:30,dur:4,t:'つむじ風 +1・威力 アップ'},{d:66,cd:2.8,n:2,r:35,dur:4.4,t:'威力と 広さ アップ'}],E:{d:84,cd:2.72,n:2,r:50,dur:4.6}},
 });
 // はじめから 16しゅるい 出ると、進化の 組み合わせが そろわない。場所を クリアする たびに 1つ ふやす
 const WUN={cuke:'field',radish:'forest',whirl:'coast',quake:'hole',egg:'koala',ice:'snow'};
@@ -73,7 +73,7 @@ Object.assign(STAGES,{
     w:[[0,[['rakali',4]],10,2],[40,[['ssnake',3],['rakali',3]],18,3],[85,[['crab',1],['ssnake',3]],24,3],[130,[['crab',2],['ray',2],['ssnake',2]],30,4],[185,[['octo',1],['crab',2],['ray',3]],40,5],[245,[['archer',1],['ray',3],['cod',3]],48,5],[310,[['turtle',1],['octo',1],['ssnake',5]],58,6],[370,[['cod',3],['ray',4],['turtle',1]],66,6],[425,[['croc',1],['ray',4],['octo',1],['cod',3]],76,8]],
     ev:EVS('tideB','rayB','octoB','ssnake','crab','ray',['ウミヘビの 群れが 来る','エイの 群れが 来る'])},
   hole:BASE_ST.hole,
-  koala:{n:'コアラの 王国',sub:'やぐらの おうえんで 相手が 強くなる',gx:'おうえんの やぐら。こわすと ほうび',lv:'ふつう',hp:1.62,dmg:1.55,xp:.85,bgm:'gKoala',won:1.5,need:'forest',gim:'koala',col:[40,16,50],la:.5,lm:.08,last:'kingB',
+  koala:{n:'コアラの 王国',sub:'やぐらの おうえんで 相手が 強くなる',gx:'おうえんの やぐら。こわすと ほうび',lv:'ふつう',hp:1.55,dmg:1.45,xp:.85,bgm:'gKoala',won:1.5,need:'forest',gim:'koala',col:[40,16,50],la:.5,lm:.08,last:'kingB',
     w:[[0,[['bilby',3],['koala',1]],9,2],[40,[['koala',4],['bilby',3]],16,3],[90,[['koala',4],['kPriest',1],['bilby',2]],23,3],[135,[['kMage',1],['koala',5],['kKarate',1]],30,4],[185,[['kSinger',1],['kWarrior',1],['koala',3]],40,5],[245,[['kPoison',1],['kKarate',2],['koala',3],['kPriest',1]],46,5],[310,[['kWarrior',2],['kSinger',1],['kKarate',3]],56,6],[370,[['kMage',1],['kWarrior',2],['kPriest',1],['kKarate',3]],64,6],[425,[['kWarrior',3],['kKarate',4],['kPoison',1],['kSinger',1]],76,8]],
     ev:EVS('kKarB','kIdlB','kingB','koala','koala','kKarate',['コアラの とつげき','空手家コアラの とつげき'])},
   snow:{n:'雪の 山',sub:'足が すべる。大きな 雪玉が ころがる',gx:'すべる 足・ころがる 雪玉',lv:'ふつう',hp:1.5,dmg:1.28,xp:.92,bgm:'gSnow',won:1.5,need:'coast',gim:'snow',col:[30,46,100],la:.5,lm:.1,last:'devilB',
@@ -86,7 +86,7 @@ Object.assign(STAGES,{
   lab:{n:'草の むした 研究所',sub:'古い 見はりの 光が はしる',gx:'光の すじ。相手にも あたる',lv:'むずかしい',hp:2.05,dmg:1.8,xp:1.04,bgm:'gLab',won:2.2,need:'vault',gim:'lab',bound:250,ts:7,col:[10,30,16],la:.54,lm:.06,last:'voltB',
     w:[[0,[['rClean',4]],12,3],[40,[['rKeep',1],['rClean',5]],20,4],[85,[['rWind',1],['rKeep',2],['rClean',5]],26,4],[130,[['rWind',1],['rVolt',3],['rKeep',2]],36,5],[185,[['rGate',1],['rVolt',3],['rKeep',2]],44,5],[245,[['rPump',1],['rKeep',4],['rVolt',2]],52,6],[310,[['rGate',1],['rGuard',3],['rWind',1]],60,6],[370,[['rGuard',4],['rKeep',3],['rPump',1]],70,7],[425,[['rGate',2],['rGuard',4],['rVolt',4],['rWind',1]],82,8]],
     ev:EVS('gateB','windB','voltB','rClean','rClean','rVolt',['みがきロボが なだれこむ','はつでんロボが なだれこむ'])},
-  valley:{n:'太古の 谷',sub:'大きな けものが むれで かけぬける',gx:'大行進。赤い 道から よけよう',lv:'とても むずかしい',hp:1.5,dmg:1.4,xp:.95,bgm:'gValley',won:2.5,need:'desert',gim:'valley',col:[50,30,10],la:.5,lm:.06,last:'procB',
+  valley:{n:'太古の 谷',sub:'大きな けものが むれで かけぬける',gx:'大行進。赤い 道から よけよう',lv:'とても むずかしい',hp:1.35,dmg:1.3,xp:.95,bgm:'gValley',won:2.5,need:'desert',gim:'valley',col:[50,30,10],la:.5,lm:.06,last:'procB',
     w:[[0,[['bilby',4]],11,3],[40,[['bilby',4],['goanna',1]],18,3],[85,[['goanna',2],['bilby',4]],24,4],[130,[['thyla',1],['goanna',3],['bilby',3]],28,4],[185,[['thyla',1],['goanna',3],['wonambi',1]],36,5],[245,[['thyla',2],['genyo',1],['goanna',2],['perentie',1]],42,5],[310,[['quink',1],['thyla',2],['wonambi',1],['perentie',1]],48,6],[370,[['procop',1],['thyleo',1],['thyla',4]],56,6],[425,[['procop',1],['thyleo',2],['quink',1],['genyo',2],['meio',1]],64,7]],
     ev:EVS('meioB','leoB','procB','bilby','thyla','genyo',['ミミナガバンディクートの 群れが 来る','ゲニオルニスの 群れが 来る'])},
   gold:{n:'おうごんの 丘',sub:'ハリモグラだけの 丘。時間いっぱい 追いかける',gx:'「金の きっぷ」が 1まい いる',lv:'ごほうび',hp:1,dmg:.5,bgm:'gGold',won:1,need:'field',gim:'gold',col:[70,40,10],la:.3,lm:0,len:215,tix:1,gv:40,
@@ -103,8 +103,8 @@ function endlessPlan(seed){const r=rng(seed|0),w=[],ev=[],bio=['field'],B=['ding
     if(i%2)ev.push([t+20,'boss',B[Math.min(B.length-1,(i/2|0)+(r()*8|0))]]);else if(i){ev.push([t+22,'gold']);ev.push([t+48,r()<.5?'ring':'swarm',MOBS[m].spd?m:W[1][0][0],18,'むれが 来る']);}}
   return {w,ev,bio};}
 const HARD={hp:1.65,dmg:1.35,won:1.7};
-// 3.3で 弱い 職業を 底上げした ぶん、相手も 全体に 強くする（道具屋で 育てる 意味を のこす）。場所ごとの 数字は その前の 値
-const LIFT={hp:1.2,dmg:1.14};
+// 3.3で 弱い 職業を、3.5で 弱い わざを 底上げした ぶん、相手も 全体に 強くする（道具屋で 育てる 意味を のこす）。場所ごとの 数字は その前の 値
+const LIFT={hp:1.9,dmg:1.42};
 function makeStage(id,hard,seed){const S=Object.assign({},STAGES[id]);if(id!=='gold'){S.hp*=LIFT.hp;S.dmg*=LIFT.dmg;}if(S.endless)Object.assign(S,endlessPlan(seed));if(hard){S.hp*=HARD.hp;S.dmg*=HARD.dmg;S.won*=HARD.won;}return S;}
 
 // ---- 図鑑 ----
