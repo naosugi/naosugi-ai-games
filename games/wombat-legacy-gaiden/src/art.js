@@ -134,12 +134,13 @@ function decoSprite(k){return cached('deco|'+k,()=>{const c=mk(84,104),x=c.getCo
 let logoCv=null;
 function makeLogo(){if(logoCv)return logoCv;const W=204,H=96,F='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",system-ui,sans-serif';
   const t=mk(W,H).getContext('2d');t.fillStyle='#fff';t.textAlign='center';t.textBaseline='middle';
-  t.font='900 21px '+F;t.fillText('ウォンバット☆',W/2,15);t.font='900 18px '+F;t.fillText('レガシー',W/2-30,47);t.font='900 29px '+F;t.fillText('外伝',W/2+47,47);t.font='bold 14px '+F;t.fillText('〜 収穫祭の 長い夜 〜',W/2,82);
+  t.font='900 21px '+F;t.fillText('ウォンバット☆',W/2,15);let gx;{const A='レガシーRPG 3',B='外伝';let a=18,b=29,wa,wb;for(;;){t.font='900 '+a+'px '+F;wa=t.measureText(A).width;t.font='900 '+b+'px '+F;wb=t.measureText(B).width;if(wa+wb+7<=W-8||a<13)break;a--;b-=1.5;}const x0=(W-wa-wb-7)/2;gx=Math.round(x0+wa+3);t.font='900 '+a+'px '+F;t.fillText(A,x0+wa/2,49);t.font='900 '+b+'px '+F;t.fillText(B,x0+wa+7+wb/2,47);}   // 字の 幅は 端末で ちがうので、はかって ならべる
+  t.font='bold 14px '+F;t.fillText('〜 収穫祭の 長い夜 〜',W/2,82);
   const d=t.getImageData(0,0,W,H).data,m=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&d[(y*W+x)*4+3]>120;const near=(x,y,r)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(m(x+i,y+j))return true;return false;};
   const c=mk(W,H+3),g=c.getContext('2d'),P=(x,y,f)=>{g.fillStyle=f;g.fillRect(x,y,1,1);};
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(near(x,y,2))P(x,y+2,'#0c0818');
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const g2=y>=30&&y<66&&x>W/2+16;if(!m(x,y)&&near(x,y,y>68?1:2))P(x,y,g2?'#4a0f1e':y>68?'#2a2450':'#3e2410');}
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!m(x,y))continue;const g2=y>=30&&y<66&&x>W/2+16;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const g2=y>=30&&y<66&&x>=gx;if(!m(x,y)&&near(x,y,y>68?1:2))P(x,y,g2?'#4a0f1e':y>68?'#2a2450':'#3e2410');}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!m(x,y))continue;const g2=y>=30&&y<66&&x>=gx;
     if(y>68){P(x,y,!m(x,y-1)?'#ffffff':y<83?'#e8ecff':'#b8c0f0');continue;}
     const k=y<29?(y-4)/22:g2?(y-33)/28:(y-39)/17;P(x,y,!m(x,y-1)?'#ffffff':g2?(k<.3?'#ffe0c8':k<.55?'#ff9a5a':k<.8?'#e85038':'#a82838'):(k<.25?'#fff6c8':k<.55?'#ffd060':k<.8?'#f0a838':'#c87a28'));}
   return logoCv=c;}
