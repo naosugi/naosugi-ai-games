@@ -84,7 +84,8 @@ function drawE(e,sh,T){const x=ctx,m=e.m,dy=G.dying&&G.dying.e===e?G.dying:null,
   const sw=w*.8;x.drawImage(sh,Math.round(e.x-sw/2),Math.round(e.y-sw*.1),Math.round(sw),Math.round(sw*.24));
   if(e.born>0&&!e.boss)x.globalAlpha=clamp(1-e.born,.25,1);
   if(dy){X+=(R01()*4-2)|0;x.drawImage((dy.t*10|0)%2?m.f[k]:m.c[k],X,Y);return;}
-  x.drawImage(e.fl>0?m.f[k]:m.c[k],X,Y);x.globalAlpha=1;
+  x.drawImage(e.fl>0?m.f[k]:m.c[k],X+(e.roar>0&&!SET.calm?((T*24|0)%2?2:-2):0),Y);x.globalAlpha=1;
+  if(e.roar>0){x.globalAlpha=.25+.2*Math.sin(T*9);x.drawImage(tint(m,'#ff4a2a',k),X,Y);x.globalAlpha=1;}
   if(e.slow>0||e.stun>0){x.globalAlpha=.28;x.drawImage(m.z[k],X,Y);x.globalAlpha=1;}
   // 職業の ききめが ついている しるし
   if(e.poT>0||e.buT>0){x.globalAlpha=.42;x.drawImage(tint(m,e.buT>0?'#ff7a1a':'#4ad84a',k),X,Y);x.globalAlpha=1;}

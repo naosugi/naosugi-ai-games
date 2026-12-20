@@ -67,14 +67,14 @@ function runEvent(E){const [,k,id,n,txt]=E,p=G.p;
   if(k==='ring'){se('warn');const R=Math.min(VW*.62,230);for(let i=0;i<n;i++){const a=i/n*TAU;const e=spawn(id,p.x+Math.cos(a)*R,p.y+Math.sin(a)*R,{hpK:.8});if(e){e.born=.8;e.spd*=.75;}}}
   if(k==='gold'){const e=spawn('gold',null,null,{d:GOLD,side:sideRnd()});if(e){e.life=26;e.gold=1;UI.banner('おうごんハリモグラ！ '+GOLD_WON+'ウォン もっている','gold');se('get');}}
   if(k==='dark'){G.dark=9;se('off');}
-  if(k==='boss'||k==='last'){G.last=k==='last';for(const e of G.en)if(e.sw)e.sw=0;const d=BOSSES[id];UI.bossIntro(d,G.last,()=>{const a=G.S.bound?0:-Math.PI/2;const e=spawn(id,p.x+Math.cos(a)*(G.S.bound?VW/2+20:0),p.y+Math.sin(a)*(VH/2-40),{d,boss:1});e.tm=1.6;G.boss=e;music(G.last?'lastboss':'boss');});}}
+  if(k==='boss'||k==='last'){G.last=k==='last';for(const e of G.en)if(e.sw)e.sw=0;const d=BOSSES[id];UI.bossIntro(d,G.last,()=>{const a=G.S.bound?0:-Math.PI/2;const e=spawn(id,p.x+Math.cos(a)*(G.S.bound?VW/2+20:0),p.y+Math.sin(a)*(VH/2-40),{d,boss:1});setBars(e);e.tm=1.6;G.boss=e;music(G.last?'lastboss':'boss');});}}
 const BIOG=L=>STAGES[G.S.bio[L%24]],curBgm=()=>G.S.layers?LAYERS[G.ly].bgm:G.S.bio?BIOG(G.ly).bgm:G.S.bgm,cnt=k=>{SV.n[k]=(SV.n[k]||0)+1;};
 // 床が くずれて 下の 層へ（2の「ひびわれた床」）
 function fall(L){G.st='fall';se('crack');const lay=G.S.layers?LAYERS[L]:{bio:BIOG(L),i:L};UI.fall(lay,()=>{for(const e of G.en)if(!e.gold)dropGem(e);G.en=G.en.filter(e=>e.gold);G.rk=[];G.ly=L;G.hz=[];G.gz=6;G.storm=0;G.eb=[];G.tele=[];G.cubes=[];G.pr=[];for(const g of G.gems)g.pull=1;music(curBgm());},()=>{G.st='play';});}
 
 // ---- あてる・たおす ----
 
-function hurtE(e,d,src,kx,ky,o){if(e.dead||e.hide||e.born>0&&!e.boss&&e.born>.5)return;o=o||{};let c=R01()<G.s.crit;const F=G.f;if(!o.raw)d*=G.s.pow*(.92+R01()*.16)*(c?2:1)*(raging()?1+.7*ks('ber'):1)*(singing()?1+.5*ks('sin'):1)*(G.buf.pow>0?1.5:1);else c=0;
+function hurtE(e,d,src,kx,ky,o){if(e.dead||e.roar>0||e.hide||e.born>0&&!e.boss&&e.born>.5)return;o=o||{};let c=R01()<G.s.crit;const F=G.f;if(!o.raw)d*=G.s.pow*(.92+R01()*.16)*(c?2:1)*(raging()?1+.7*ks('ber'):1)*(singing()?1+.5*ks('sin'):1)*(G.buf.pow>0?1.5:1);else c=0;
   // その わざを もつ 1匹の 職業の ききめ
   const w=G.own[src]!=null&&!o.raw?G.m[G.own[src]].J:null;if(w){
     if(w.poi){e.poS=e.poT>0?Math.min(12,(e.poS||0)+1):1;e.poT=3;e.poN=Math.min(e.poN||0,.5);}if(w.mfi){e.buT=2;e.buD=Math.max(e.buT>0?e.buD||0:0,d*.4);e.buX=1;}
@@ -91,7 +91,7 @@ const jp=()=>28+G.lv*4.2;
 function dropGem(e,x,y){const g=e.d.g>=3?3:e.d.g;addGem(x==null?e.x:x,y==null?e.y:y,g);}
 function addGem(x,y,k){if(G.gems.length>190){let far=null,fd=0;for(const g of G.gems){const d=Math.abs(g.x-x)+Math.abs(g.y-y);if(g.k===k&&d<90){g.n++;g.v+=GEMS[k].v;g.t=0;return;}}for(const g of G.gems)if(g.k===k){g.v+=GEMS[k].v;g.n++;return;}}
   G.gems.push({x,y,k,n:1,v:GEMS[k].v,vy:-50,z:2,vz:70,t:0});}
-function kill(e){if(e.dead)return;e.dead=1;if(e.boss){bossDead(e);return;}if(e.d.b==='tower'){towerDown(e);return;}if(e.cuT>0){G.fx.push({k:'curse',x:e.x,y:e.y-8,r:50,t:0,T:.4});const x=e.x,y=e.y;G.late.push([.07,()=>blast(x,y-6,50,jp()*1.1,'curse',60)]);}
+function kill(e){if(e.dead)return;if(e.bars>1){barBreak(e);return;}e.dead=1;if(e.boss){bossDead(e);return;}if(e.d.b==='tower'){towerDown(e);return;}if(e.cuT>0){G.fx.push({k:'curse',x:e.x,y:e.y-8,r:50,t:0,T:.4});const x=e.x,y=e.y;G.late.push([.07,()=>blast(x,y-6,50,jp()*1.1,'curse',60)]);}
   if(e.buX&&e.buT>0){const x=e.x,y=e.y,bd=Math.max(e.buD,jp()*.4);G.fx.push({k:'boom',x,y:y-6,r:58,t:0,T:.32});G.late.push([.08,()=>near(x,y-6,58,o=>{o.buT=2;o.buX=1;o.buD=Math.max(o.buD||0,bd);hurtE(o,jp()*.9,'burn',0,0,{raw:1});})]);}G.kills++;const id=e.d.dex||e.id;SV.dex[id]=(SV.dex[id]||0)+1;
   se(e.d.spr==='robot'?'off':'die');puff(e.x,e.y-e.m.h*.4,e.d.g>=2?10:6,e.d.spr==='robot'?['#ffd060','#98a4b0','#fff']:['#fff6e0','#e0d0b8','#c8b090']);G.fx.push({k:'die',m:e.m,f:e.f<0?1:0,x:e.x,y:e.y,vx:e.kx*.4,t:0,T:.26});
   if(e.thief){cnt('thief');for(let i=0;i<7;i++)addGem(e.x+(R01()*54-27),e.y+(R01()*40-20),i?2:3);for(let i=0;i<4;i++)G.items.push(Object.assign(mkItem('won',e.x+(R01()*50-25),e.y+(R01()*40-20)),{v:4,big:1}));se('get');UI.banner('作物を とりかえした','ok');return;}
@@ -102,6 +102,12 @@ const mkItem=(k,x,y)=>({k,x,y:G.S.bound?clamp(y,-G.S.bound+8,G.S.bound-8):y,t:0}
 const dropChest=(x,y)=>{G.items.push(mkItem('chest',x,y));};
 function puff(x,y,n,cols,sp){if(G.pt.length>260)return;for(let i=0;i<n;i++){const a=R01()*TAU,v=(sp||46)*(.4+R01());G.pt.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-14,t:0,T:.28+R01()*.25,c:cols[i%cols.length],s:1+(R01()*3|0)});}}
 function shake(v){if(!SET.calm)G.shake=Math.max(G.shake,v);}
+// 後半の ぬしは 体力が 2本・3本。1本 なくなる たびに ほえて 立てなおし、怒って すぐ わざを 出す。
+// 体力を 増やす だけだと、育って いない ときに 長く つらく なる。強い ときも 見せ場が のこるよう、1回で けずれるのは 1本ぶん まで に する
+const BAR_HP=[1,1.15,1.5,1.85];
+function setBars(e){const n=G.last?3:G.S.endless?1+Math.min(2,G.bossN/2|0):G.bossN?2:1;e.bars=e.barN=n;e.hp=e.mx=e.mx*BAR_HP[n]/n;}
+function barBreak(e){e.bars--;e.hp=e.mx;e.roar=1.5;e.st=2;e.tm=1.5;e.jz=0;e.poT=e.buT=e.cuT=0;G.tele=[];G.eb=[];G.stop=.1;shake(9);se('stomp');se('warn');puff(e.x,e.y-e.m.h*.5,30,['#fff6c0','#ffd34d','#ff6a4a'],150);G.fx.push({k:'ring',x:e.x,y:e.y-e.m.h*.4,r:150,t:0,T:.5,c:'#ff8a5a'});near(e.x,e.y,110,(o,dx,dy)=>{if(o===e||o.boss)return;const q=Math.hypot(dx,dy)||1;o.kx+=dx/q*300;o.ky+=dy/q*300;});
+  for(let i=0;i<8;i++)addGem(e.x+(R01()-.5)*110,e.y+(R01()-.5)*80,i%4?2:3);UI.banner(e.bars===1?'ぬしが 本気に なった！':'ぬしが 怒った！','warn');}
 // ぬしを 倒した：止まる → 白く 光って ふるえる → はじける → 宝箱（最後の ぬしは 夜明けへ）
 function bossDead(e){const id=e.d.dex||e.id;SV.dex[id]=(SV.dex[id]||0)+1;G.kills++;G.bossN++;e.hp=0;G.boss=null;G.eb=[];G.tele=[];G.stop=.35;stopMusic(.2);se(e.d.rob?'off':'stomp');G.dying={e,t:0};
   for(const o of G.en)if(o!==e&&!o.gold&&!o.dead){o.stun=9;}}
@@ -252,7 +258,8 @@ function enemies(dt){const p=G.p,hid=p.digT>0,px=hid?p.hx:p.x,py=hid?p.hy:p.y;  
     if(!hid&&!e.hide&&e.dmg>0&&e.stun<=0&&e.born<=0){const q=e.r*.82+8,ax=e.x-p.x,ay=(e.y-p.y)*1.15;if(ax*ax+ay*ay<q*q){hurtP(e.dmg,d.n);if(G.st!=='play')return;}for(const a of al){const ux=e.x-a.x,uy=(e.y-a.y)*1.15;if(!a.down&&ux*ux+uy*uy<q*q)hurtA(a,e.dmg);}}}
   for(let i=G.en.length;i--;)if(G.en[i].dead||G.en[i].gone){if(G.dying&&G.dying.e===G.en[i])continue;G.en.splice(i,1);}}
 // ぬし：歩く → 赤い しるしで 予告 → わざ → すこし 休む
-function bossAI(e,dt,dx,dy,D){const M=e.d.moves,hard=e.hp<e.mx*.4;e.tm-=dt;e.vx*=0;e.vy*=0;
+function bossAI(e,dt,dx,dy,D){const M=e.d.moves,hard=e.barN>1?e.bars<e.barN:e.hp<e.mx*.4;e.tm-=dt;e.vx*=0;e.vy*=0;
+  if(e.roar>0){e.roar-=dt;if(e.roar<=0){e.st=0;e.tm=0;}return;}
   if(e.st===0){const s=e.spd*(hard?1.2:1);if(D>e.r*.5){e.vx=dx/D*s;e.vy=dy/D*s;}
     if(e.tm<0){if(!seen(e,10)){e.tm=.3;e.vx*=2;e.vy*=2;return;}const m=e.mv=M[e.cb++%M.length];e.st=1;se('aim');e.tx=G.p.x;e.ty=G.p.y;
       if(m==='charge'){e.tm=.85;const L=Math.min(330,D+120);e.ax=dx/D;e.ay=dy/D;e.L=L;G.tele.push({k:'line',x:e.x,y:e.y-e.r*.3,a:Math.atan2(dy,dx),L,w:e.r*1.5,t:0,T:.85,e});}
