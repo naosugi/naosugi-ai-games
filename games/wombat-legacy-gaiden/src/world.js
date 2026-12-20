@@ -28,7 +28,7 @@ Object.assign(PASSIVES,{
 });
 // ---- どうぶつ・ロボット ----
 Object.assign(MOBS,{
-  honey:K('ミツツボアリ','ant','honey',.62,11,38,7,0),echidna:K('ハリモグラ','echidna','echidna',.72,46,28,12,1),lyre:K('コトドリ','eagle','lyre',.58,30,50,10,1,'shoot'),
+  honey:K('ミツツボアリ','ant','honey',.62,11,38,7,0),lyre:K('コトドリ','eagle','lyre',.58,30,50,10,1,'shoot'),
   octo:K('タコ','octo','octo',.62,52,34,12,1,'shoot'),ssnake:K('ウミヘビ','snake','sea',.72,30,56,12,0,'fast'),ray:K('エイ','ray','ray',.7,42,66,12,1,'charge'),rakali:K('ラカリ','rat','rakali',.62,24,64,9,0,'fast'),cod:K('マーレーコッド','fish','cod',.72,74,42,13,1),
   glow:K('ツチボタル','glow','glow',.5,16,44,9,0,'fly'),bilby:K('ミミナガバンディクート','bilby','bilby',.6,22,66,9,0,'hop'),shingle:K('マツカサトカゲ','croc','shingle',.56,84,28,13,1),
   kPriest:K('そうりょコアラ','koala','kPriest',.68,56,34,11,1,'chase',{heal:1}),kSinger:K('歌い手コアラ','koala','kSinger',.68,50,36,11,1,'chase',{cheer:1}),kKarate:K('空手家コアラ','koala','kKarate',.7,56,54,12,1,'charge'),kPoison:K('毒使いコアラ','koala','kPoison',.68,54,34,12,1,'shoot'),
@@ -47,7 +47,8 @@ Object.assign(BOSSES,{
   kIdlB:K('コアラの アイドル','koala','kIdl',1.9,4300,46,21,3,'boss',{...MV('call','spiral','ring'),call:'kSinger',dex:'kIdlB'}),
   kingB:K('コアラの 大けんじゃ','koala','koalaG',2.3,13500,48,27,3,'boss',{...MV('spiral','rain','call','ring','stomp'),call:'kWarrior',dex:'kingB'}),
   platyB:K('カモノハシの ぬし','platy','platyB',1.9,1400,54,17,3,'boss',{...MV('dive','charge','dive'),dex:'boss25'}),
-  echB:K('オパールハリモグラ','echidna','opalE',2,4400,44,21,3,'boss',{...MV('ring','dive','spiral'),dex:'opalEchidna'}),
+  // ハリモグラは「おうごんハリモグラ」だけの 特別な 相手に する（ふつうの むれや ぬしには 出さない）
+  shadowB:K('かげディンゴの ぬし','dingo','shadow',2,4400,58,21,3,'boss',{...MV('dive','charge','spiral'),dex:'shadowB'}),
   devilB:K('タスマニアデビルの ぬし','devil','devil',2.3,13500,62,27,3,'boss',{...MV('charge','stomp','call','charge','spiral'),call:'devil',dex:'devilB'}),
   emuB:K('エミューの 大しょう','emu','emu',1.8,1500,74,18,3,'boss',{...MV('charge','charge','call'),call:'emu',dex:'emuB'}),
   redB:K('アカカンガルーの チャンピオン','roo','redrooB',1.8,4800,58,22,3,'boss',{...MV('stomp','stomp','charge'),dex:'boss35'}),
@@ -67,7 +68,7 @@ BASE_ST.field.last='drop';BASE_ST.hole.last='mega';BASE_ST.vault.last='minori';B
 Object.assign(STAGES,{
   field:BASE_ST.field,
   forest:{n:'ユーカリの 深い 森',sub:'木の 上から コアラが 落ちてくる',gx:'落ちてくる コアラ・はじける キノコ',lv:'ふつう',hp:1.35,dmg:1.35,xp:.9,bgm:'gForest',won:1.2,need:'field',gim:'forest',col:[8,26,24],la:.7,lm:.14,last:'tigerB',
-    w:[[0,[['honey',4],['ant',2]],10,2],[40,[['rakali',3],['honey',3]],18,3],[80,[['tiger',2],['rakali',3]],24,3],[130,[['lyre',1],['tiger',2],['echidna',2]],30,4],[180,[['glow',4],['echidna',2],['spider',3]],40,5],[240,[['koala',3],['glow',4],['lyre',1]],48,5],[310,[['frill',3],['koala',3],['kooka',1]],58,6],[370,[['goanna',3],['frill',3],['glow',3]],66,6],[425,[['perentie',2],['devil',3],['glow',4]],78,8]],
+    w:[[0,[['honey',4],['ant',2]],10,2],[40,[['rakali',3],['honey',3]],18,3],[80,[['tiger',2],['rakali',3]],24,3],[130,[['lyre',1],['tiger',2],['shingle',1]],30,4],[180,[['glow',4],['shingle',1],['spider',3]],40,5],[240,[['koala',3],['glow',4],['lyre',1]],48,5],[310,[['frill',3],['koala',3],['kooka',1]],58,6],[370,[['goanna',3],['frill',3],['glow',3]],66,6],[425,[['perentie',2],['devil',3],['glow',4]],78,8]],
     ev:EVS('toadB','lyreB','tigerB','ffox','koala','frill',['オオコウモリの 群れが 来る','エリマキトカゲの 群れが 来る'])},
   coast:{n:'しおだまりの 海岸',sub:'大波が なにもかも おしながす',gx:'大波。作物や ウォンも うちあげる',lv:'ふつう',hp:1.35,dmg:1.4,xp:.9,bgm:'gCoast',won:1.2,need:'field',gim:'coast',col:[10,24,70],la:.5,lm:.1,last:'octoB',
     w:[[0,[['rakali',4]],10,2],[40,[['ssnake',3],['rakali',3]],18,3],[85,[['crab',1],['ssnake',3]],24,3],[130,[['crab',2],['ray',2],['ssnake',2]],30,4],[185,[['octo',1],['crab',2],['ray',3]],40,5],[245,[['archer',1],['ray',3],['cod',3]],48,5],[310,[['turtle',1],['octo',1],['ssnake',5]],58,6],[370,[['cod',3],['ray',4],['turtle',1]],66,6],[425,[['croc',1],['ray',4],['octo',1],['cod',3]],76,8]],
@@ -77,8 +78,8 @@ Object.assign(STAGES,{
     w:[[0,[['bilby',3],['koala',1]],9,2],[40,[['koala',4],['bilby',3]],16,3],[90,[['koala',4],['kPriest',1],['bilby',2]],23,3],[135,[['kMage',1],['koala',5],['kKarate',1]],30,4],[185,[['kSinger',1],['kWarrior',1],['koala',3]],40,5],[245,[['kPoison',1],['kKarate',2],['koala',3],['kPriest',1]],46,5],[310,[['kWarrior',2],['kSinger',1],['kKarate',3]],56,6],[370,[['kMage',1],['kWarrior',2],['kPriest',1],['kKarate',3]],64,6],[425,[['kWarrior',3],['kKarate',4],['kPoison',1],['kSinger',1]],76,8]],
     ev:EVS('kKarB','kIdlB','kingB','koala','koala','kKarate',['コアラの とつげき','空手家コアラの とつげき'])},
   snow:{n:'雪の 山',sub:'足が すべる。大きな 雪玉が ころがる',gx:'すべる 足・ころがる 雪玉',lv:'ふつう',hp:1.5,dmg:1.28,xp:.92,bgm:'gSnow',won:1.5,need:'coast',gim:'snow',col:[30,46,100],la:.5,lm:.1,last:'devilB',
-    w:[[0,[['bilby',4]],10,2],[40,[['fox',3],['bilby',3]],18,3],[85,[['echidna',2],['fox',4]],24,3],[130,[['platy',2],['echidna',2],['fox',4]],30,4],[185,[['dingo',2],['platy',2],['fox',3]],38,5],[245,[['kooka',1],['dingo',3],['lyre',1],['fox',2]],44,5],[310,[['devil',2],['echidna',2],['dingo',2]],54,6],[370,[['eagle',2],['devil',3],['dingo',2]],64,6],[425,[['devil',4],['redroo',1],['eagle',2]],76,8]],
-    ev:EVS('platyB','echB','devilB','fox','echidna','dingo',['アカギツネの 群れが 来る','ディンゴの 群れが 来る'])},
+    w:[[0,[['bilby',4]],10,2],[40,[['fox',3],['bilby',3]],18,3],[85,[['platy',1],['fox',4]],24,3],[130,[['platy',3],['fox',4]],30,4],[185,[['dingo',2],['platy',2],['fox',3]],38,5],[245,[['kooka',1],['dingo',3],['lyre',1],['fox',2]],44,5],[310,[['devil',2],['platy',2],['dingo',2]],54,6],[370,[['eagle',2],['devil',3],['dingo',2]],64,6],[425,[['devil',4],['redroo',1],['eagle',2]],76,8]],
+    ev:EVS('platyB','shadowB','devilB','fox','fox','dingo',['アカギツネの 群れが 来る','ディンゴの 群れが 来る'])},
   desert:{n:'まっかな 砂漠',sub:'砂あらしに 流され、流砂に 足を とられる',gx:'砂あらし・流砂',lv:'むずかしい',hp:1.8,dmg:1.62,xp:.8,bgm:'gDesert',won:1.8,need:'hole',gim:'desert',col:[70,20,20],la:.46,lm:.06,last:'taipanB',
     w:[[0,[['bilby',4]],12,3],[40,[['galah',3],['bilby',3]],20,3],[85,[['thorny',2],['galah',3]],28,4],[130,[['scorp',2],['thorny',2],['bilby',3]],36,4],[185,[['emu',2],['shingle',2],['scorp',2]],44,5],[245,[['taipan',2],['emu',2],['galah',4]],52,5],[310,[['redroo',2],['scorp',3],['shingle',2]],60,6],[370,[['perentie',2],['redroo',2],['taipan',3]],68,6],[425,[['redroo',3],['emu',3],['perentie',2],['taipan',3]],80,8]],
     ev:EVS('emuB','redB','taipanB','galah','scorp','emu',['モモイロインコの 群れが 来る','エミューの 群れが 来る'])},
@@ -97,7 +98,7 @@ const stLen=S=>S.endless?1e9:S.len||RUN_LEN;
 // おわらない 夜の 予定：いままでの 場所の むれと ぬしを、種（seed）から 並べる（保存して つづきから でも 同じに なる）
 // 320（本当は 2分半）ごとに 景色と しかけが かわる
 const BIO_T=320,BIO=['field','forest','coast','koala','snow','desert','valley'];
-function endlessPlan(seed){const r=rng(seed|0),w=[],ev=[],bio=['field'],B=['dingoB','toadB','tideB','kKarB','platyB','emuB','crocB','lyreB','rayB','kIdlB','echB','redB','leoB','kingB','octoB','tigerB','devilB','taipanB','procB','mega','drop'];
+function endlessPlan(seed){const r=rng(seed|0),w=[],ev=[],bio=['field'],B=['dingoB','toadB','tideB','kKarB','platyB','emuB','crocB','lyreB','rayB','kIdlB','shadowB','redB','leoB','kingB','octoB','tigerB','devilB','taipanB','procB','mega','drop'];
   while(bio.length<24){const L=BIO.slice(1).sort((a,b)=>h2(a.length*7+bio.length,a.charCodeAt(0),seed|0)-h2(b.length*7+bio.length,b.charCodeAt(0),seed|0));for(const k of L)if(k!==bio[bio.length-1])bio.push(k);}
   for(let i=0;i<96;i++){const S=STAGES[bio[Math.min(23,i*80/BIO_T|0)]],k=Math.min(S.w.length-1,Math.floor(i*.9+r()*2)),W=S.w[k],m=W[1][r()*W[1].length|0][0],t=i*80;w.push([t,W[1],Math.min(95,10+i*12),Math.min(8,2+i)]);
     if(i%2)ev.push([t+20,'boss',B[Math.min(B.length-1,(i/2|0)+(r()*8|0))]]);else if(i){ev.push([t+22,'gold']);ev.push([t+48,r()<.5?'ring':'swarm',MOBS[m].spd?m:W[1][0][0],18,'むれが 来る']);}}
@@ -109,11 +110,11 @@ function makeStage(id,hard,seed){const S=Object.assign({},STAGES[id]);if(id!=='g
 
 // ---- 図鑑 ----
 const FIC='（ゲームの 空想）';
-Object.assign(DEX_ROBOT,{rWind:'風を おくる 古い ロボット。空気の たまを とばす。',rKeep:'草に 水を やりつづける 古い ロボット。',rGate:'とびらを まもる かたい ロボット。',gateB:'研究所の 入口を ふさぐ 大きな ロボット。',windB:'大きな 風で なんでも ふきとばす ロボット。',voltB:'研究所に 電気を おくりつづける 大きな ロボット。',tower:'コアラたちが 上で おうえんする やぐら。近くの 相手が はやくなり、元気に なる。',kKarB:'空手を きわめた コアラ。',kIdlB:'王国で いちばん 人気の コアラ。歌で 仲間を よぶ。',kingB:'コアラの 王国を おさめる 大けんじゃ。'});
+Object.assign(DEX_ROBOT,{rWind:'風を おくる 古い ロボット。空気の たまを とばす。',rKeep:'草に 水を やりつづける 古い ロボット。',rGate:'とびらを まもる かたい ロボット。',gateB:'研究所の 入口を ふさぐ 大きな ロボット。',windB:'大きな 風で なんでも ふきとばす ロボット。',voltB:'研究所に 電気を おくりつづける 大きな ロボット。',tower:'コアラたちが 上で おうえんする やぐら。近くの 相手が はやくなり、元気に なる。',kKarB:'空手を きわめた コアラ。',kIdlB:'王国で いちばん 人気の コアラ。歌で 仲間を よぶ。',kingB:'コアラの 王国を おさめる 大けんじゃ。',shadowB:'雪の 山の かげに すむ ディンゴ。夜の かげに もぐって、うしろから あらわれる。'});
 Object.assign(DEX_FIX,{toadB:'オオヒキガエルは もともと オーストラリアに いなかった。1935年に 害虫を へらす ために 持ちこまれ、ふえすぎて 問題に なっている。',lyreB:'コトドリは、ほかの 鳥の 声や まわりの 音を まねるのが とても うまい。',tigerB:'タイガースネークは 毒ヘビ。体の しまもようが トラに にている ことから 名前が ついた。',
   tideB:'カニは、かたい からを ぬいで（脱皮）大きく なる。',rayB:'エイは サメに 近い なかま。ほねは かたい 骨ではなく、やわらかい 軟骨で できている。',octoB:'タコには 心臓が 3つ ある。腕は 8本。',devilB:'タスマニアデビルは あごの 力が とても 強く、えものを ほねまで 食べる。',emuB:'エミューは 飛べない 大きな 鳥。走るのが はやい。卵を あたためるのは オスの 役目。',
   taipanB:'ナイリクタイパンの 毒は、陸の ヘビの 中で いちばん 強いと いわれる。おとなしくて、人の 前には めったに 出てこない。',meioB:'メイオラニアは 絶滅した 大きな 陸の カメ。頭に 角が あった。',procB:'プロコプトドンは 絶滅した カンガルーの なかま。知られている 中で いちばん 大きい。'});
-ORDER.splice(ORDER.indexOf('rClean'),0,'honey','echidna','lyre','rakali','glow','octo','ssnake','ray','cod','bilby','shingle','kPriest','kSinger','kKarate','kPoison','tower','toadB','lyreB','tigerB','tideB','rayB','octoB','kKarB','kIdlB','kingB','boss25','opalEchidna','devilB','emuB','boss35','taipanB','meioB','boss45','procB');
+ORDER.splice(ORDER.indexOf('rClean'),0,'honey','lyre','rakali','glow','octo','ssnake','ray','cod','bilby','shingle','kPriest','kSinger','kKarate','kPoison','tower','toadB','lyreB','tigerB','tideB','rayB','octoB','kKarB','kIdlB','kingB','boss25','shadowB','devilB','emuB','boss35','taipanB','meioB','boss45','procB');
 ORDER.push('rKeep','rWind','rGate','gateB','windB','voltB');
 
 // ---- オババの たのみごと。g＝目標、f＝いまの 数（SV から）----
