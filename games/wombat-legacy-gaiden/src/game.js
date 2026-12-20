@@ -115,10 +115,13 @@ function dyingStep(dt){const D=G.dying,e=D.e;D.t+=dt;if((D.n||0)<D.t*9&&D.t<1.5)
   if(D.t>1.7&&!D.done){D.done=1;G.en=G.en.filter(o=>o!==e);puff(e.x,e.y-e.m.h/2,50,['#fff6c0','#ffd34d','#ff8a3a','#ffffff'],150);G.fx.push({k:'ring',x:e.x,y:e.y-20,r:150,t:0,T:.6,c:'#fff6c0'});shake(8);se('last');for(let i=0;i<(G.last?26:12);i++)addGem(e.x+(R01()-.5)*90,e.y+(R01()-.5)*70,i%3?1:2);
     if(G.last){for(const o of G.en)if(!o.dead){o.dead=1;dropGem(o);puff(o.x,o.y-8,4,['#fff6e0']);}}else{for(const o of G.en)o.stun=Math.min(o.stun,.4);dropChest(e.x,e.y);}}
   if(D.t>2.2&&D.done===1){D.done=2;if(G.last){for(const g of G.gems)g.pull=1;G.st='win';UI.win();}else{music(curBgm());for(const a of G.m)if(a.down)standUp(a);G.jobq=G.m.filter(a=>a.ch!=='obaba'&&nextJobs(a).length).map(a=>a.i);G.plan=G.bossN<4?1:0;}G.dying=null;}}
+// ユーカリの葉：時を 止めて 葉が 舞い、まわりの むれを はらう。強さは 相手の かたさに 合わせる（後半でも 立てなおせる ように）。ぬしは 少しだけ
+function leafUp(){const p=G.p;G.leaf--;p.hp=G.s.hp*.5;p.inv=3;G.flash=0;G.eb=[];G.stop=.75;G.lfx=G.rt;se('leaf');UI.banner('ユーカリの葉で おきあがった！','leaf');
+  G.late.push([.02,()=>{shake(8);for(const r of [90,150,215])G.fx.push({k:'ring',x:p.x,y:p.y-12,r,t:0,T:.4+r/500,c:'#9af0b0'});puff(p.x,p.y-12,40,['#4f9a78','#8ac8a0','#c8f0d8'],190);near(p.x,p.y,210,(e,dx,dy)=>{if(e.gold)return;const q=Math.hypot(dx,dy)||1;hurtE(e,e.boss?e.mx*.06:gimD()*7,'leaf',dx/q*420,dy/q*420,{raw:1,mute:!e.boss});if(!e.boss)e.stun=Math.max(e.stun,1.2);});}]);}
 function hurtP(d,src){const p=G.p;if(p.inv>0||p.digT>0||G.st!=='play'||G.dying)return;
   if(G.f.dan&&R01()<Math.min(.6,.35*ks('dan'))){p.inv=.6;G.fx.push({k:'ring',x:p.x,y:p.y-10,r:84,t:0,T:.35,c:'#ff9ad0'});puff(p.x,p.y-10,16,['#ff9ad0','#ffe0f0','#fff'],130);blast(p.x,p.y-6,84,jp()*3*ks('dan'),'dance',150);G.word=[p.x,p.y-34,'ひらり',0];return;}if(G.f.pal&&G.shT<=0){G.shT=8*GS/ks('pal');p.inv=.6;se('rump');G.fx.push({k:'ring',x:p.x,y:p.y-10,r:40,t:0,T:.35,c:'#fff6c0'});G.word=[p.x,p.y-34,'かばった',0];return;}
   d=Math.max(1,d-G.s.armor)*(G.buf.hard>0?.5:1)*(G.f.hwar?Math.max(.5,1-.25*ks('hwar')):1);p.hp-=d;if(G.f.hwar){G.word=[p.x,p.y-34,'はんげき！',0];G.fx.push({k:'rump',x:p.x,y:p.y-8,a:0,r:92,t:0,T:.35,ev:1});se('rump');blast(p.x,p.y-6,92,jp()*4*ks('hwar'),'counter',330);}p.inv=.6;p.hurt=.22;se('hurt');shake(3);G.hitBy=src;if(!SET.calm)G.flash=.16;
-  if(p.hp<=0){if(G.leaf>0){G.leaf--;p.hp=G.s.hp*.5;p.inv=2.5;se('heal');UI.banner('ユーカリの葉で おきあがった','gold');blast(p.x,p.y,130,60,'leaf',300);G.fx.push({k:'ring',x:p.x,y:p.y-12,r:140,t:0,T:.5,c:'#9af0b0'});}
+  if(p.hp<=0){if(G.leaf>0)leafUp();
     else{p.hp=0;G.st='lose';stopMusic(.3);UI.lose();}}}
 // 仲間：やられると ころぶ。先頭が そばに いると 起きる。先頭が たおれたら 冒険は おわり
 function hurtA(a,d){if(a.inv>0||a.down||G.p.digT>0||G.dying)return;a.hp-=Math.max(1,d-G.s.armor)*.75*(G.buf.hard>0?.5:1);a.inv=.8;a.hurt=.2;if(a.hp<=0){a.hp=0;a.down=1;a.res=0;G.falls++;se('hurt');UI.banner(CHARS[a.ch].n+'が ころんだ','warn');}}

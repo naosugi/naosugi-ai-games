@@ -108,7 +108,7 @@ const SHOP={
   mag:{g:'かせぎ',n:'きく はな',t:'作物を ひきよせる 広さ',v:.15,max:4,b:50,f:pct(.15)},
   wonup:{g:'かせぎ',n:'大きな さいふ',t:'ひろう ウォン',v:.1,max:5,b:120,f:pct(.1)},
   reroll:{g:'おまもり',n:'えらびなおし',t:'カードを えらびなおせる',v:2,max:3,b:120,f:l=>l*2+'回'},
-  leaf:{g:'おまもり',n:'ユーカリの葉',t:'たおれても おきる',v:1,max:2,b:500,f:l=>l+'回'},
+  leaf:{g:'おまもり',n:'ユーカリの葉',t:'たおれても おきあがり、まわりを ふきとばす',v:1,max:2,b:500,f:l=>l+'回'},
 };
 const cost=(k,l)=>Math.round(SHOP[k].b*Math.pow(1.55,l)/10)*10;
 const canBuy=()=>Object.keys(SHOP).filter(k=>(SV.up[k]||0)<SHOP[k].max&&cost(k,SV.up[k]||0)<=SV.won).length;

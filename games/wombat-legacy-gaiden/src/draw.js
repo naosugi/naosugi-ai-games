@@ -60,7 +60,7 @@ function render(){const g=G,p=g.p,x=ctx;let sx=0,sy=0;if(g.shake>0){sx=(R01()-.5
   for(const b of g.eb){if(b.t<0)continue;const c=[['#7a2a10','#ff9a4a','#fff0c0'],['#143a6a','#5ab8ff','#e8f8ff'],['#3a1458','#c86aff','#ffe8ff']][b.c||0];x.fillStyle=c[0];x.beginPath();x.arc(b.x,b.y,b.r+1,0,TAU);x.fill();x.fillStyle=c[1];x.beginPath();x.arc(b.x,b.y,b.r-1,0,TAU);x.fill();x.fillStyle=c[2];x.fillRect(b.x-2,b.y-2,3,3);}
   for(const q of g.pt){x.fillStyle=q.c;x.globalAlpha=1-q.t/q.T*.7;x.fillRect(Math.round(q.x),Math.round(q.y),q.s,q.s);}x.globalAlpha=1;
   x.restore();
-  light();drawStorm(x);
+  light();drawStorm(x);if(g.lfx!=null)drawLeafUp(x,g.rt-g.lfx);
   x.save();x.translate(-ox,-oy);
   for(const n of g.num){const s=String(n.v),k=n.t/.6,w=s.length*7,y=n.y-14*Math.min(1,k*2.5);x.globalAlpha=k>.65?(1-k)/.35:1;for(let i=0;i<s.length;i++)x.drawImage(digitCv(+s[i],n.h?'#7af09a':n.c?'#ffd34d':'#ffffff'),Math.round(n.x-w/2+i*7),Math.round(y));}x.globalAlpha=1;
   for(const a of g.m)if(a.i&&g.st!=='win'&&p.digT<=0){const X=Math.round(a.x-11),Y=Math.round(a.y+3);if(a.down){x.fillStyle='#140c10';x.fillRect(X-5,Y-1,34,6);x.fillStyle='#8ad8ff';x.fillRect(X-4,Y,Math.round(32*a.res),4);}else if(a.hp<allyMax()*.98){x.fillStyle='#140c10';x.fillRect(X-1,Y-1,24,4);x.fillStyle='#7ab8e8';x.fillRect(X,Y,Math.round(22*a.hp/allyMax()),2);}}
@@ -140,3 +140,9 @@ function star(a,b,r){ctx.fillStyle='#fff6b0';a=Math.round(a);b=Math.round(b);ctx
 // 画面の 外の 宝箱・ぬし・金の ハリモグラの 方向
 function arrows(){const L=G.items.filter(i=>i.k==='chest').map(i=>[i,'#ffd34d']);for(const e of G.en)if(e.boss)L.push([e,'#ff5a4a']);else if(e.gold||e.thief)L.push([e,'#fff2a0']);for(const o of G.rk)L.push([o,'#ffc02a']);for(const a of G.m)if(a.down)L.push([a,'#8ad8ff']);
   for(const [o,c] of L){const X=o.x-CAM.x,Y=o.y-12-CAM.y;if(X>8&&X<VW-8&&Y>70&&Y<VH-8)continue;const a=Math.atan2(Y-VH/2,X-VW/2),k=Math.min((VW/2-20)/Math.abs(Math.cos(a)||.01),(VH/2-(Math.sin(a)<0?84:24))/Math.abs(Math.sin(a)||.01));ctx.save();ctx.translate(VW/2+Math.cos(a)*k,VH/2+Math.sin(a)*k);ctx.rotate(a);for(const [f,s] of [['#1a0f0a',11],[c,8]]){ctx.fillStyle=f;ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*.7,-s*.8);ctx.lineTo(-s*.3,0);ctx.lineTo(-s*.7,s*.8);ctx.fill();}ctx.restore();}}
+
+// ユーカリの葉で 起きあがる：まわりが 暗く なり、葉が うずを まいて 集まり、はじける
+function drawLeafUp(x,t){if(t<0||t>1.7)return;const X=G.p.x-CAM.x,Y=G.p.y-14-CAM.y,a=t<.15?t/.15:t<.8?1:Math.max(0,1-(t-.8)/.5),R=Math.max(VW,VH);
+  const q=x.createRadialGradient(X,Y,34,X,Y,R*.6);q.addColorStop(0,'rgba(120,220,160,'+.12*a+')');q.addColorStop(.25,'rgba(10,50,34,'+.5*a+')');q.addColorStop(1,'rgba(4,20,16,'+.86*a+')');x.fillStyle=q;x.fillRect(0,0,VW,VH);
+  const n=SET.calm?10:22,o=t<.75,u=o?t/.75:(t-.75)/.95;for(let i=0;i<n;i++){const b=i/n*TAU+(o?u*u*5:5+u*.8),r=o?(1-u*u)*(130+i%4*26)+20:20+(1-(1-u)**3)*(190+i%5*34),s=rot('lfu',icon('leaf'),b*2+i);x.globalAlpha=o?Math.min(1,t*6):1-u;x.drawImage(s,Math.round(X+Math.cos(b)*r-s.width/2),Math.round(Y+Math.sin(b)*r*.8-s.height/2));}
+  if(t<1.1){const k=Math.min(1,t*5),z=40*k;x.globalAlpha=t>.9?1-(t-.9)/.2:1;x.drawImage(icon('leaf'),Math.round(X-z/2),Math.round(Y-40-z/2-k*8),z,z);}x.globalAlpha=1;}

@@ -56,6 +56,7 @@ function se(k,p){if(!SET.se||!AU.a||AU.a.state!=='running'||document.hidden)retu
     case 'won':osc('square',988,0,.05,.03);osc('square',1319,0,.12,.03,.05);break;
     case 'coin':osc('square',1175,0,.05,.04);osc('square',1568,0,.14,.04,.05);break;
     case 'jack':mel('C6 E6 G6 C6 E6 G6 C7',.06,'square',.05);mel('C5 . E5 . G5 . C6',.06,'triangle',.07);break;
+    case 'leaf':nz(.9,.1,700,3600,.8,'bandpass');mel('E4 G4 B4 E5 G5 B5 E6',.085,'triangle',.11);osc('sine',90,330,.7,.12);break;   // ユーカリの葉で 起きあがる
     case 'heal':mel('C5 E5 G5 C6',.05,'sine',.07);break;
     case 'hurt':nz(.14,.14,900,200);osc('sawtooth',220,90,.16,.06);break;
     case 'claw':nz(.09,.06,3800,900,0,'bandpass');break;
