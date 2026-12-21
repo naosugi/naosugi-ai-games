@@ -43,6 +43,7 @@ function drawAnimalAnim(ctx,id,x,y,scale,t,mode,flip,opt){
   if(mode==='walk'){
     // 体が はずみ、下の 4分の1(足)は 左右に 交互に ずれる
     const k=Math.floor(T/160)%4, bob=(k%2)?-1:0, leg=[0,1,0,-1][k], cut=Math.round(n*.74);
+    D(0,cut,n,n-cut,0,cut+bob);   // 足を ずらしたときの すきまを うめる
     D(0,cut,n/2,n-cut,leg,cut+bob); D(n/2,cut,n/2,n-cut,n/2-leg,cut+bob);
     D(0,0,n,cut,0,bob);
   } else if(mode==='swim'){
