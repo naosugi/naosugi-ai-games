@@ -60,7 +60,7 @@ function render(){const g=G,p=g.p,x=ctx;let sx=0,sy=0;if(g.shake>0){sx=(R01()-.5
   for(const b of g.eb){if(b.t<0)continue;const c=[['#7a2a10','#ff9a4a','#fff0c0'],['#143a6a','#5ab8ff','#e8f8ff'],['#3a1458','#c86aff','#ffe8ff']][b.c||0];x.fillStyle=c[0];x.beginPath();x.arc(b.x,b.y,b.r+1,0,TAU);x.fill();x.fillStyle=c[1];x.beginPath();x.arc(b.x,b.y,b.r-1,0,TAU);x.fill();x.fillStyle=c[2];x.fillRect(b.x-2,b.y-2,3,3);}
   for(const q of g.pt){x.fillStyle=q.c;x.globalAlpha=1-q.t/q.T*.7;x.fillRect(Math.round(q.x),Math.round(q.y),q.s,q.s);}x.globalAlpha=1;
   x.restore();
-  light();drawStorm(x);if(g.lfx!=null)drawLeafUp(x,g.rt-g.lfx);
+  light();drawStorm(x);if(g.lfx!=null)drawLeafUp(x,g.rt-g.lfx);if(g.lvAt!=null)drawLvUp(x,g.rt-g.lvAt);
   x.save();x.translate(-ox,-oy);
   for(const n of g.num){const s=String(n.v),k=n.t/.6,w=s.length*7,y=n.y-14*Math.min(1,k*2.5);x.globalAlpha=k>.65?(1-k)/.35:1;for(let i=0;i<s.length;i++)x.drawImage(digitCv(+s[i],n.h?'#7af09a':n.c?'#ffd34d':'#ffffff'),Math.round(n.x-w/2+i*7),Math.round(y));}x.globalAlpha=1;
   for(const a of g.m)if(a.i&&g.st!=='win'&&p.digT<=0){const X=Math.round(a.x-11),Y=Math.round(a.y+3);if(a.down){x.fillStyle='#140c10';x.fillRect(X-5,Y-1,34,6);x.fillStyle='#8ad8ff';x.fillRect(X-4,Y,Math.round(32*a.res),4);}else if(a.hp<allyMax()*.98){x.fillStyle='#140c10';x.fillRect(X-1,Y-1,24,4);x.fillStyle='#7ab8e8';x.fillRect(X,Y,Math.round(22*a.hp/allyMax()),2);}}
@@ -125,6 +125,8 @@ function drawP(sh,T){const p=G.p,x=ctx;if(p.digT>0){x.fillStyle='#5a3a1e';x.begi
   const o=cached('o|'+G.ch+jb+p.face+JSON.stringify(pose),()=>silhouette(s,'#fff6dc')),X=Math.round(p.x-24+bx+(p.face<0?-4:4)),Y=Math.round(p.y-s.height+4-z+by);
   if(p.inv>0&&G.st==='play'&&(T*16|0)%2)x.globalAlpha=.45;for(const [a,b] of [[-1,0],[1,0],[0,-1]])x.drawImage(o,X+a,Y+b);x.drawImage(s,X,Y);x.globalAlpha=1;}
 function drawFx(f){const x=ctx,k=f.t/f.T,GA=f.al?.5:1;switch(f.k){
+  case 'star':{const e=1-(1-k)**2,X=f.x+f.vx*e*.5,Y=f.y+f.vy*e*.5+k*k*30,s=k<.7?3:2;x.globalAlpha=1-k*k;x.fillStyle=f.c;x.fillRect(Math.round(X-s/2),Math.round(Y-s*1.5),s,s*3);x.fillRect(Math.round(X-s*1.5),Math.round(Y-s/2),s*3,s);x.globalAlpha=1;break;}
+  case 'gain':{const e=Math.min(1,k*6),s=e<1?24*(1.6-e*.6):24,Y=f.y-18*Math.min(1,k*3)-(k>.75?(k-.75)*40:0);x.globalAlpha=k>.75?1-(k-.75)/.25:1;x.fillStyle='rgba(255,240,170,.35)';x.beginPath();x.arc(f.x,Y,16+Math.sin(f.t*12)*2,0,TAU);x.fill();x.drawImage(icon(f.ic),Math.round(f.x-s/2),Math.round(Y-s/2),s,s);x.globalAlpha=1;break;}
   case 'die':x.globalAlpha=GA*1-GA*k;x.drawImage(f.m.f[f.f],Math.round(f.x-f.m.w/2+f.vx*k*.3),Math.round(f.y-f.m.h*(1-k*.6)-k*6),f.m.w,Math.max(1,f.m.h*(1-k*.6)));x.globalAlpha=1;break;
   case 'ring':ring(f.x,f.y,f.r*(1-(1-k)**3),f.c,5*(1-k)+1,1-k);ring(f.x,f.y,f.r*.8*(1-(1-k)**3),'#fff',2,(1-k)*.7);break;
   case 'boom':{const r=f.r*(.4+.6*Math.sqrt(k));x.globalAlpha=GA*(1-k)*.72;x.fillStyle=f.c===2?'#7a3ac8':f.c?'#a07a4e':'#ff7a2a';x.beginPath();x.arc(f.x,f.y,r,0,TAU);x.fill();x.fillStyle=f.c===2?'#d8a0ff':f.c?'#d8b07a':'#ffd050';x.beginPath();x.arc(f.x,f.y,r*.68*(1-k*.4),0,TAU);x.fill();x.fillStyle='#fffbe0';x.beginPath();x.arc(f.x,f.y,r*.36*(1-k),0,TAU);x.fill();x.globalAlpha=1;break;}
@@ -146,3 +148,18 @@ function drawLeafUp(x,t){if(t<0||t>1.7)return;const X=G.p.x-CAM.x,Y=G.p.y-14-CAM
   const q=x.createRadialGradient(X,Y,34,X,Y,R*.6);q.addColorStop(0,'rgba(120,220,160,'+.12*a+')');q.addColorStop(.25,'rgba(10,50,34,'+.5*a+')');q.addColorStop(1,'rgba(4,20,16,'+.86*a+')');x.fillStyle=q;x.fillRect(0,0,VW,VH);
   const n=SET.calm?10:22,o=t<.75,u=o?t/.75:(t-.75)/.95;for(let i=0;i<n;i++){const b=i/n*TAU+(o?u*u*5:5+u*.8),r=o?(1-u*u)*(130+i%4*26)+20:20+(1-(1-u)**3)*(190+i%5*34),s=rot('lfu',icon('leaf'),b*2+i);x.globalAlpha=o?Math.min(1,t*6):1-u;x.drawImage(s,Math.round(X+Math.cos(b)*r-s.width/2),Math.round(Y+Math.sin(b)*r*.8-s.height/2));}
   if(t<1.1){const k=Math.min(1,t*5),z=40*k;x.globalAlpha=t>.9?1-(t-.9)/.2:1;x.drawImage(icon('leaf'),Math.round(X-z/2),Math.round(Y-40-z/2-k*8),z,z);}x.globalAlpha=1;}
+
+// 「レベル アップ！」の 文字（ロゴと 同じ 作り方：1ピクセルずつ 縁と 色を ぬる）
+let lvTxtCv=null;
+function lvTxt(){if(lvTxtCv)return lvTxtCv;const W=190,H=34,F='"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif',t=mk(W,H).getContext('2d');t.fillStyle='#fff';t.textAlign='center';t.textBaseline='middle';t.font='900 24px '+F;t.fillText('レベル アップ！',W/2,H/2+1);
+  const d=t.getImageData(0,0,W,H).data,m=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&d[(y*W+x)*4+3]>120,nr=(x,y,r)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(m(x+i,y+j))return 1;return 0;};const c=mk(W,H+2),g=c.getContext('2d'),P=(x,y,f)=>{g.fillStyle=f;g.fillRect(x,y,1,1);};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(nr(x,y,2))P(x,y+2,'#1a0c00');}for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!m(x,y)&&nr(x,y,2))P(x,y,'#6a3200');
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(m(x,y)){const k=(y-6)/22;P(x,y,!m(x,y-1)?'#ffffff':k<.3?'#fff8c8':k<.55?'#ffe060':k<.8?'#ffb020':'#e07a10');}return lvTxtCv=c;}
+function drawLvUp(x,t){if(t<0||t>1.6)return;const X=G.p.x-CAM.x,Y=G.p.y-CAM.y,cm=SET.calm;
+  // 光の 柱（下から 上へ のびて 細く なる）
+  if(t<.9){const k=Math.min(1,t/.12),f=t<.5?1:1-(t-.5)/.4,w=(30+10*Math.sin(t*30))*(t<.5?1:f);x.globalCompositeOperation='lighter';const q=x.createLinearGradient(X-w,0,X+w,0);q.addColorStop(0,'rgba(255,200,80,0)');q.addColorStop(.5,'rgba(255,240,170,'+.75*f+')');q.addColorStop(1,'rgba(255,200,80,0)');x.fillStyle=q;x.fillRect(X-w,Y-VH*k,w*2,VH*k+8);
+    if(!cm)for(let i=0;i<10;i++){const a=i/10*TAU+t*3,r=(44+i%3*14)*Math.min(1,t*5);x.fillStyle='rgba(255,230,140,'+.35*f+')';x.beginPath();x.moveTo(X,Y-12);x.lineTo(X+Math.cos(a-.08)*r*3,Y-12+Math.sin(a-.08)*r*2);x.lineTo(X+Math.cos(a+.08)*r*3,Y-12+Math.sin(a+.08)*r*2);x.fill();}
+    x.globalCompositeOperation='source-over';}
+  // 文字が ドンと おりて くる
+  const c=lvTxt(),z=Math.min(2.2,VW*.8/190),e=Math.min(1,t/.16),s=z*(e<1?1+(1-e)*1.6:1+Math.max(0,.12-(t-.16))*1.2),a=t>1.2?1-(t-1.2)/.4:1,ty=Math.max(c.height*z/2+30,Y-120-(1-e)*20);
+  x.globalAlpha=Math.max(0,a);x.drawImage(c,Math.round(VW/2-c.width*s/2),Math.round(ty-c.height*s/2),Math.round(c.width*s),Math.round(c.height*s));x.globalAlpha=1;}

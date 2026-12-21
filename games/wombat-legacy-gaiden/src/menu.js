@@ -1,5 +1,5 @@
 // ===== トップページ・えらぶ 画面・道具屋・図鑑・お話 =====
-const ver='ウォンバット☆レガシーRPG 3 外伝 v3.9';
+const ver='ウォンバット☆レガシーRPG 3 外伝 v3.10';
 function bgLoop(c,fn){const x=c.getContext('2d'),t0=performance.now();const loop=()=>{if(!c.isConnected)return;const z=Math.max(2,Math.round(Math.min(innerWidth,innerHeight*.75)/200)),W=Math.ceil(innerWidth/z),H=Math.ceil(innerHeight/z);if(c.width!==W||c.height!==H){c.width=W;c.height=H;}x.imageSmoothingEnabled=false;fn(x,W,H,(performance.now()-t0)/1000);requestAnimationFrame(loop);};loop();}
 // 夜の 畑。作物の 山を 背に 立つ 主役と、暗がりで 光る 目
 function titleArt(x,W,H,t){const y0=drawNight(x,W,H,t,0,.44),R=rect(x);drawHouse(x,W*.08,y0+15,0,t);drawHouse(x,W*.78,y0+11,0,t);const gy=Math.round(H*.69);

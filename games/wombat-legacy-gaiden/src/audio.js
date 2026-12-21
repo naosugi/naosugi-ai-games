@@ -41,7 +41,7 @@ function drum(c,t,out){const a=AU.a,g=a.createGain();g.connect(out);
   else{const s=a.createBufferSource(),f=a.createBiquadFilter(),sn=c==='s';s.buffer=AU.noise;f.type='highpass';f.frequency.value=sn?1400:6500;g.gain.setValueAtTime(sn?.045:.014,t);g.gain.exponentialRampToValueAtTime(.0001,t+(sn?.11:.035));s.connect(f);f.connect(g);s.start(t,Math.random()*.5);s.stop(t+.13);}}
 function stopMusic(fade){clearInterval(AU.timer);AU.timer=null;AU.name=null;if(AU.out&&AU.a){const g=AU.out,t=AU.a.currentTime,f=fade||.12;g.gain.setValueAtTime(1,t);g.gain.linearRampToValueAtTime(0,t+f);setTimeout(()=>{try{g.disconnect();}catch(e){}},f*1000+400);AU.out=null;}}
 // ---- 効果音。同じ 音は 短い あいだに 重ねない（大ぜいに あたる ゲームなので）----
-const SE_GAP={hit:.05,die:.045,pick:.04,fire:.09,boom:.08,thunder:.1};
+const SE_GAP={roll:.03,hit:.05,die:.045,pick:.04,fire:.09,boom:.08,thunder:.1};
 function se(k,p){if(!SET.se||!AU.a||AU.a.state!=='running'||document.hidden)return;const a=AU.a,t0=a.currentTime+.005;
   if(t0-(AU.last[k]||-9)<(SE_GAP[k]||.02))return;AU.last[k]=t0;
   const osc=(type,f0,f1,dur,v,dl)=>{const t=t0+(dl||0),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(AU.se);o.start(t);o.stop(t+dur+.02);};
@@ -78,6 +78,13 @@ function se(k,p){if(!SET.se||!AU.a||AU.a.state!=='running'||document.hidden)retu
     case 'aim':osc('square',300,500,.22,.03);break;
     case 'stomp':osc('sine',95,30,.4,.3);nz(.3,.16,600,80);break;
     case 'chest':mel('G4 A4 B4 C5 D5 E5',.07,'triangle',.07);break;
+    // このゲームの ために 作った 短い 曲（手本の 曲の 旋律は まねない）
+    case 'lvup':mel('D5 F#5 A5 . D6 . . F#6 A6',.055,'square',.05);mel('D4 . A4 . D5 . . A5',.055,'triangle',.08);osc('sine',90,360,.35,.09);nz(.3,.05,3000,9000,0,'highpass');break;
+    case 'pick2':osc('square',784,0,.05,.05);osc('square',1175,0,.06,.05,.05);osc('square',1568,0,.2,.045,.1);nz(.18,.06,6000,12000,.06,'highpass');break;
+    case 'rattle':for(let i=0;i<6;i++){osc('square',150+i*24,110,.04,.05,i*.075);nz(.03,.05,900,300,i*.075);}osc('sine',200,700,.45,.05,.05);break;
+    case 'burst':nz(.4,.16,1800,160);osc('sine',150,40,.35,.22);osc('triangle',523,1046,.3,.06);nz(.6,.06,4000,12000,.05,'highpass');break;
+    case 'treasure':mel('E5 . G5 . B5 . E6 . . . D6 E6 F#6 . G6',.07,'square',.05);mel('E4 . . . B4 . . . D5 . . . G5',.07,'triangle',.08);break;
+    case 'roll':osc('square',1320+(p||0)*40,0,.03,.022);break;
     case 'get':mel('G5 C6 E6',.08,'square',.05);break;
     case 'evo':mel('C5 E5 G5 B5 C6 E6 G6',.07,'square',.05);osc('sine',60,240,.6,.1);break;
     case 'last':osc('sine',70,28,.9,.3);nz(.7,.16,500,60);break;

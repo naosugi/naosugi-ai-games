@@ -80,3 +80,24 @@ h2{font-size:18px;margin:0 0 8px;line-height:1.3}p{margin:0;line-height:1.5}.not
 #bossbar em{font-style:normal;color:#ffd34d;letter-spacing:1px}#bossbar[data-b="3"]>i{background:#8a3a10}#bossbar[data-b="3"] i i{background:linear-gradient(#ffe08a,#e89a1a)}#bossbar[data-b="2"]>i{background:#6a1410}#bossbar[data-b="2"] i i{background:linear-gradient(#ffb06a,#e0601a)}
 .lvr{display:flex;align-items:center;gap:8px}#leafw{display:inline-flex;align-items:center;font-size:14px;background:rgba(20,60,40,.75);border:1.5px solid #8ac8a0;border-radius:10px;padding:0 6px 0 3px;line-height:20px}#leafw[hidden]{display:none}#leafw .ic{width:18px;height:18px}#leafw.no{opacity:.5;filter:grayscale(1)}#leafw.use{transform:scale(1.35);transform-origin:left center;opacity:1}.bn.leaf span{background:linear-gradient(#c8f0d8,#5ab888);color:#0c3a24;text-shadow:none;font-size:20px;border:2px solid #f0fff4}.lfp{display:flex;align-items:center;justify-content:center;gap:6px;background:#dff2e4;border-radius:10px;padding:4px 8px;margin:6px 0;font-size:14px}.lfp.no{background:#e8e0d0;color:var(--ink2)}
 @media(max-height:720px){.pz .lfp~.sbody{max-height:calc(100dvh - 374px)}}
+/* v3.10 レベルアップ：うしろで 光が まわり、カードに 光が 走る。えらんだ カードは はじけて、ほかは しずむ */
+.lvup:not(.job){background:radial-gradient(circle at 50% 30%,rgba(90,60,10,.55),rgba(10,10,30,.74) 70%)}
+.lvup:not(.job)::before{content:"";position:absolute;left:50%;top:30%;width:190vmax;height:190vmax;margin:-95vmax 0 0 -95vmax;background:repeating-conic-gradient(rgba(255,220,110,.13) 0 7.5deg,transparent 7.5deg 15deg);animation:spin 26s linear infinite;pointer-events:none}
+.lvup>.lvhead,.lvup>.cards{position:relative}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lvup:not(.job) .lvhead b{font-size:32px;animation:lst .32s cubic-bezier(.2,1.6,.4,1) both}
+.lvup .lvhead canvas{animation:hop .5s .1s both}
+@keyframes hop{30%{transform:translateY(-14px)}60%{transform:translateY(0)}80%{transform:translateY(-4px)}}
+.cd{overflow:hidden}
+.cd::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-18deg);animation:shine .7s .32s both;pointer-events:none}
+.cd:nth-child(2)::after{animation-delay:.4s}.cd:nth-child(3)::after{animation-delay:.48s}.cd:nth-child(4)::after{animation-delay:.56s}
+@keyframes shine{from{left:-60%}to{left:130%}}
+.cd:nth-child(4){animation-delay:.18s}
+.cd.sel{animation:cdpick .3s both;z-index:2;box-shadow:0 0 0 4px #ffd34d,0 0 26px 8px rgba(255,211,77,.8)}
+@keyframes cdpick{0%{transform:scale(1)}35%{transform:scale(1.08)}100%{transform:scale(1.03)}}
+.done .cd:not(.sel){animation:cdout .25s both}
+@keyframes cdout{to{opacity:0;transform:scale(.9) translateY(10px)}}
+.done .rr,.done .lvhead{transition:opacity .2s;opacity:.3}
+.crl{animation:dn .25s both}
+.crl.won{font-size:17px;display:flex;align-items:center;justify-content:center;gap:4px}.crl.won b{font-size:22px}
+.calm .lvup::before{animation:none}

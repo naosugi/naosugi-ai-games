@@ -287,6 +287,7 @@ function bossAI(e,dt,dx,dy,D){const M=e.d.moves,hard=e.barN>1?e.bars<e.barN:e.hp
 // ---- 1コマ ----
 function step(dt){const g=G,p=g.p;g.rt+=dt;
   if(g.stop>0){g.stop-=dt;return;}
+  if(g.st==='lvfx'){g.lvfx-=dt;effects(dt);if(g.lvfx<=0){g.lvLast=g.rt;g.st='lv';UI.levelUp();}return;}
   if(g.shake>0)g.shake=Math.max(0,g.shake-dt*22);if(g.flash>0)g.flash-=dt;if(g.dark>0)g.dark-=dt;
   if(g.st==='win'||g.st==='lose'){G.hz=[];effects(dt);gemsStep(dt);return;}
   if(g.st!=='play')return;
@@ -303,7 +304,7 @@ function step(dt){const g=G,p=g.p;g.rt+=dt;
   for(const b of g.eb){b.t+=dt;if(b.t<0)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;if(p.digT<=0&&Math.hypot(b.x-p.x,b.y-(p.y-9))<b.r+7){b.dead=1;hurtP(b.d,'とんできた たま');}if(b.t>b.T)b.dead=1;}g.eb=g.eb.filter(b=>!b.dead);
   for(const q of g.tele){q.t+=dt;if(q.e&&q.e.dead)q.t=9;if(q.rain&&q.t>=q.T&&!q.dn){q.dn=1;G.fx.push({k:'boom',x:q.x,y:q.y,r:q.r,t:0,T:.3});se('boom');if(Math.hypot(p.x-q.x,(p.y-q.y)*1.2)<q.r+4)hurtP(q.d,'ふってきた もの');}}g.tele=g.tele.filter(q=>q.t<q.T);
   gemsStep(dt);effects(dt);
-  if(g.st==='play'&&!g.dying){if(g.jobq.length){if(g.rt>1.8){g.st='job';UI.jobUp();}}else if(g.plan){g.plan=0;if(g.m.length>1){g.st='plan';UI.planTime();}}else if(g.chest>0){g.chest--;g.st='chest';UI.chest();}else if(g.pend>0){g.st='lv';UI.levelUp();}}}
+  if(g.st==='play'&&!g.dying){if(g.jobq.length){if(g.rt>1.8){g.st='job';UI.jobUp();}}else if(g.plan){g.plan=0;if(g.m.length>1){g.st='plan';UI.planTime();}}else if(g.chest>0){g.chest--;g.st='chest';UI.chest();}else if(g.pend>0){if(g.rt-(g.lvLast||-9)>2.5)lvBurst();else{g.st='lv';UI.levelUp();}}}}
 function gemsStep(dt){const p=G.p,mg=G.s.magnet;for(const g of G.gems){g.t+=dt;if(g.z>0||g.vz>0){g.z+=g.vz*dt;g.vz-=260*dt;if(g.z<=0){g.z=0;g.vz=0;}}const dx=p.x-g.x,dy=p.y-6-g.y,d=Math.hypot(dx,dy);if(!g.pull&&d<mg)g.pull=1;
     if(g.pull){g.sp=Math.min(420,(g.sp||-60)+dt*700);g.x+=dx/(d||1)*g.sp*dt;g.y+=dy/(d||1)*g.sp*dt;if(d<12){g.dead=1;eat(g);}}}
   G.gems=G.gems.filter(g=>!g.dead);
@@ -329,6 +330,14 @@ function choices(n){const W=Object.keys(G.wep),Pk=Object.keys(G.pas),out=[];
   for(const k in PASSIVES){const l=G.pas[k];if(l){if(l<PMAX)out.push(['p',k,1.5]);}else if(Pk.length<SLOT&&pOpen(k)){let q=.62;for(const w of W)if(WEAPONS[w].pair===k)q=1.9;out.push(['p',k,q]);}}   // 進化の 相手の 道具は 出やすく する
   const r=[];while(r.length<n&&out.length){const i=(()=>{let s=0;for(const o of out)s+=o[2];let k=R01()*s;for(let i=0;i<out.length;i++){k-=out[i][2];if(k<0)return i;}return 0;})();r.push(out.splice(i,1)[0]);}
   if(!r.length)r.push(['x','bento'],['x','won']);return r;}
+// レベルアップの 瞬間（ドラクエの 上がった 音 ＋ 光の 柱）。まわりの 相手を 少し おしかえし、カードを えらぶ 間を つくる。
+// 立てつづけに 上がる ときは 2回目から カードだけ（テンポの ため）
+const LVFX=.62;
+function lvBurst(){const g=G,p=g.p;g.st='lvfx';g.lvfx=SET.calm?.3:LVFX;g.lvAt=g.rt;se('lvup');if(!SET.calm)shake(5);
+  near(p.x,p.y,130,(e,dx,dy)=>{if(e.boss||e.gold)return;const q=Math.hypot(dx,dy)||1;e.kx+=dx/q*260;e.ky+=dy/q*260;});
+  for(let i=0;i<26;i++){const a=i/26*TAU;g.fx.push({k:'star',x:p.x,y:p.y-14,vx:Math.cos(a)*(120+i%3*50),vy:Math.sin(a)*(90+i%4*30)-40,t:0,T:.6+i%3*.1,c:['#fff6c0','#ffd34d','#8ae0ff','#ff9ad0'][i%4]});}}
+// えらんだ ものが ポテの 頭の 上に うかぶ
+function gainFx(k,txt){const p=G.p;G.fx.push({k:'gain',ic:k,txt,x:p.x,y:p.y-30,t:0,T:1.1});}
 function applyChoice([t,k]){if(t==='w'){addWeapon(k);}else if(t==='p'){G.pas[k]=(G.pas[k]||0)+1;}else if(k==='bento')heal(G.s.hp*.4);else G.won+=25;calc();}
 // 光る宝箱：進化できる わざが あれば 進化。なければ 持ちものが 1〜3つ 強くなる
 function chestLoot(){for(const k in G.wep)if(G.wep[k].lv>=WMAX&&G.pas[WEAPONS[k].pair]&&!G.evo[k]){G.evo[k]=1;SV.evo[k]=1;save();G.wep[k].t=.3;return {evo:k};}
