@@ -375,12 +375,12 @@ def _(c):
     c.E(25,30,2.6,1.4,Y)                                    # たたんだ 足
     _eye(c,36,21)
 
-# 動かし方の 指定(ゲームが 頼んだ 動きより こちらを 使う)。足の ない 体・台や 枝ごとの 絵・立っている 鳥 など
+# 動かし方の 指定(ゲームが 頼んだ 動きより こちらを 使う)。足の ない 体・かたい 殻(曲がらない)・台や 枝ごとの 絵・立っている 鳥 など
 MOTION = {
     'snake':'wave', 'anaconda':'wave', 'worm':'wave', 'leech':'wave', 'cyano':'wave',
     'snail':'crawl', 'trilobite':'crawl', 'eurypterid':'crawl', 'arthropleura':'crawl',
     'cobra':'sway', 'turritopsis':'pulse', 'earlyanimal':'pulse',
-    'nipponites':'bob', 'seaotter':'bob', 'clam':'bob', 'cell':'pulse', 'yeast':'pulse',
+    'nipponites':'bob', 'seaotter':'bob', 'clam':'bob', 'ammonite':'bob', 'nautilus':'bob', 'orthocone':'bob', 'penguin':'bob', 'cell':'pulse', 'yeast':'pulse',
     'eagle':'hover', 'sparrow':'hover', 'crow':'hover', 'pigeon':'hover',
     'chameleon':'idle', 'kingfisher':'idle', 'owl':'idle', 'falcon':'idle', 'leopard':'idle',
     'sloth':'idle', 'koala':'idle', 'moray':'idle', 'bracket':'idle', 'mycorrhiza':'idle', 'usnea':'idle',
