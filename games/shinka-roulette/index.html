@@ -86,7 +86,12 @@ button{font-family:inherit;border:none;cursor:pointer}
 .pn .pt{font-size:13px;min-height:16px}
 /* オーバーレイ */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
-.card{background:#fff;border-radius:22px;padding:16px;width:100%;max-width:440px;text-align:center;max-height:92vh;overflow-y:auto}
+.card{background:#fff;border-radius:22px;width:100%;max-width:440px;text-align:center;max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.cbody{padding:16px 16px 8px;overflow-y:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch}
+.cbody.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+.cfoot{flex:none;padding:8px 16px 16px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.cfoot .btnrow{margin:0}
+.ov.wait .cfoot .ok,.ov.wait .tchoice{filter:saturate(.6) brightness(.95)}
 .big{font-size:64px;line-height:1.2}
 .msg{font-size:22px;font-weight:bold;margin:6px 0 12px;line-height:1.5}
 .sub{font-size:13px;color:#555;margin:0 0 12px;line-height:1.65;text-align:left;background:#f4f4f4;border-radius:10px;padding:8px}
@@ -1546,9 +1551,27 @@ function whyForm(p){ const v = formInfo(p); return v.need && !p.small ? `<br><sp
 function narr(t, say = true, a = ''){ $('#narrK').innerHTML = t; $('#narrA').innerHTML = a; if(say) speak(t); }
 
 /* ============ オーバーレイ ============ */
+// 重ねて 出す カード。決める ボタン(.ok)は 下に 固定して、中身だけ スクロール させる(小さい スマホで ボタンが 画面の 外に 出ないように)
+const OV_WAIT = 600;   // 出てから この あいだは 押せない(連打で 結果を 見ないまま 閉じないように)
 function overlay(html){
   const ov = document.createElement('div'); ov.className = 'ov';
-  ov.innerHTML = `<div class="card">${html}</div>`;
+  ov.innerHTML = `<div class="card"><div class="cbody">${html}</div><div class="cfoot"></div></div>`;
+  const body = ov.querySelector('.cbody'), foot = ov.querySelector('.cfoot');
+  body.querySelectorAll('.ok').forEach(b => {
+    const row = b.parentElement;
+    if(row.classList.contains('btnrow') && [...row.children].every(x => x.classList.contains('ok'))){ if(row.parentElement !== foot) foot.appendChild(row); }
+    else foot.appendChild(b);
+  });
+  if(!foot.children.length) foot.remove();
+  // 結果を 見せる カード(決める ボタンや カードが ある もの)だけ。トップや メニューは すぐ 押せる
+  if(ov.querySelector('.ok, .tchoice')){
+    const t0 = Date.now();
+    ov.addEventListener('click', e => { if(Date.now() - t0 < OV_WAIT && e.target.closest('button')){ e.stopPropagation(); e.preventDefault(); } }, true);
+    ov.classList.add('wait'); setTimeout(() => ov.classList.remove('wait'), OV_WAIT);
+  }
+  // 中身が 下に つづくときは、下の はしを うすく して 知らせる
+  const fade = () => body.classList.toggle('more', body.scrollHeight - body.scrollTop - body.clientHeight > 4);
+  body.addEventListener('scroll', fade); requestAnimationFrame(fade);
   $('#ovs').appendChild(ov); return ov;
 }
 function popup(big, msg, opt = {}){
@@ -2272,8 +2295,11 @@ async function doSubForks0(era){
         S.cur = p.id; S.lastCur = p.id; render();
         if(humanCount() > 1) await popup(whoHtml(p), `${markOf(p)} の えだわかれ！`, {btn:'えらぶ ▶'});
         speak('えだわかれ！ ' + f.kid);
-        const i = await choose(`🔀 えだわかれ！<br>${f.kid}`, f.opts.map(o => ({hot:false, html:`<span class="ti">${icon(BRANCHES[o].pic)}</span><b>${BRANCHES[o].icon} ${BRANCHES[o].name}</b><span class="tf">${brFx(o)}</span>`})),
-          f.opts.map(o => `${BRANCHES[o].icon}${BRANCHES[o].name}：${BRANCHES[o].ad}`).join('<br>') + '<br>(➕=ふえやすい、⬆️=上限が高い、✨=その危機に強い、💨=その危機に弱い)<br>実際の枝分かれはもっと多くて複雑です。ここでは代表的な枝を選んでいます。一度選んだ枝からは戻れません。');
+        // もどれない 選択なので、とくちょうと 同じく「タップで 読み上げ → これに する」の 2だんかい
+        const i = await pickCard(`🔀 えだわかれ！<br>${f.kid}`, '', f.opts.map(o => ({hot:false, say:BRANCHES[o].name,
+            html:`<span class="ti">${icon(BRANCHES[o].pic)}</span><b>${BRANCHES[o].icon} ${BRANCHES[o].name}</b><span class="tf">${brFx(o)}</span>`,
+            detail:`<div style="font-size:13px;color:#555;text-align:left">${BRANCHES[o].ad}</div>`})),
+          '(➕=ふえやすい、⬆️=上限が高い、✨=その危機に強い、💨=その危機に弱い)<br>実際の枝分かれはもっと多くて複雑です。ここでは代表的な枝を選んでいます。一度選んだ枝からは戻れません。', 'この えだに する ✓');
         k = f.opts[i];
       } else { const fk = typeof SIM_FORCE !== 'undefined' && SIM_FORCE['b' + era + f.st]; k = fk && f.opts.includes(fk) ? fk : pick(f.opts); }
       p.br = k; p.brs = (p.brs || []).concat(k);
@@ -2781,7 +2807,7 @@ $('#bSnd').textContent = soundOn ? '🔊' : '🔇';
 $('#bSnd').onclick = () => { soundOn = !soundOn; store.set('shinka_sound', soundOn); $('#bSnd').textContent = soundOn ? '🔊' : '🔇'; };
 $('#bZk').onclick = openZukan;
 $('#bMenu').onclick = () => {
-  const ov = overlay(`<div class="msg">さいしょから やりなおす？</div><div class="btnrow"><button class="ok" id="y">はい</button><button class="ok" id="n" style="background:#999;box-shadow:0 4px 0 #666">いいえ</button></div><div><a class="back" href="../../samples/">← ゲーム一覧</a></div>`);
+  const ov = overlay(`<div class="msg">さいしょから やりなおす？</div><div class="sub">やりなおすと、いまの とちゅうの きろくは きえます。</div><div class="btnrow"><button class="ok" id="n">つづける</button><button class="ok" id="y" style="background:#999;box-shadow:0 4px 0 #666;font-size:18px">けして やりなおす</button></div><div><a class="back" href="../../samples/">← ゲーム一覧</a></div>`);
   ov.querySelector('#n').onclick = () => ov.remove();
   ov.querySelector('#y').onclick = () => { store.del('shinka_game'); location.reload(); };
 };
