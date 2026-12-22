@@ -13,7 +13,7 @@ body = s[:a] + s[b:]
 ids = sorted(set(re.findall(r"""['"`]s:([a-z0-9_]+)""", body)) | set(re.findall(r"SPR_EXTRA\s*=\s*\[([^\]]*)\]", body) and re.findall(r"'([a-z0-9_]+)'", re.findall(r"SPR_EXTRA\s*=\s*\[([^\]]*)\]", body)[0]) or []))
 missing = [k for k in ids if k not in src]
 if missing: raise SystemExit('共有のドット絵にない id: ' + ', '.join(missing))
-data = {k: {'name': src[k]['name'], 'pal': src[k]['pal'], 'rows': src[k]['rows'], 'eyes': src[k].get('eyes', [])} for k in ids}
+data = {k: {'name': src[k]['name'], 'pal': src[k]['pal'], 'rows': src[k]['rows'], 'eyes': src[k].get('eyes', []), **({'motion': src[k]['motion']} if 'motion' in src[k] else {})} for k in ids}
 s = s[:a] + 'const SPRITES = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n' + s[b:]
 open(html, 'w', encoding='utf-8').write(s)
 print(len(ids), 'sprites embedded')
