@@ -22,14 +22,16 @@ html,body{height:100%}
 body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:#fffaf0;color:#333;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 button{font-family:inherit;border:none;cursor:pointer}
 #app{max-width:520px;margin:0 auto;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
-.back{display:inline-block;margin-top:14px;font-size:15px;color:#555;text-decoration:none;background:#f2f2f2;border-radius:10px;padding:8px 14px}
+.back{display:inline-block;margin-top:14px;font-size:15px;min-height:44px;line-height:28px;color:#555;text-decoration:none;background:#f2f2f2;border-radius:10px;padding:8px 14px}
 @keyframes pulse{50%{transform:scale(1.15)}}
 #top{display:flex;align-items:center;gap:5px}
 #track{flex:1;display:flex;gap:3px;align-items:center}
-.ci{width:34px;height:34px;border-radius:50%;background:#eee;display:flex;align-items:center;justify-content:center;font-size:19px}
+#track{min-width:0;overflow:hidden}
+.ci{flex:none;width:30px;height:30px;border-radius:50%;background:#eee;display:flex;align-items:center;justify-content:center;font-size:17px}
 .ci.now{background:#ffe1b3;animation:pulse 1.2s infinite}
 .ci.done{background:#d7f0d7}
-.hb{font-size:19px;background:#f2f2f2;border-radius:10px;width:36px;height:36px}
+.hb{font-size:22px;background:#f2f2f2;border-radius:12px;width:44px;height:44px;flex:none}
+.hb:active{transform:translateY(2px)}
 #narr{margin:6px 0;background:#fff;border-radius:14px;padding:8px 10px;min-height:46px;box-shadow:0 2px 0 rgba(0,0,0,.06)}
 #narrK{font-size:19px;font-weight:bold;line-height:1.35}
 #narrA{font-size:12px;color:#666;margin-top:2px;line-height:1.5}
@@ -45,12 +47,25 @@ button{font-family:inherit;border:none;cursor:pointer}
 #me .mc{font-size:13px;font-weight:bold;border-radius:8px;padding:2px 6px;margin-left:auto}
 .mark{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;vertical-align:middle}
 /* ルーレット */
-#wheelBox{position:relative;width:min(56%,32vh);margin:10px auto 0;aspect-ratio:1/1}
-#wheel{width:100%;height:100%;display:block}
+#wheelBox{position:relative;width:var(--wheelW,min(56%,32vh));margin:10px auto 0;aspect-ratio:1/1;flex:none}
+/* スマホ: 縦に ならべる(colL・colR は 箱を 作らない)。PC: 左に 状態、右に ルーレットと ジオラマ */
+#colL,#colR{display:contents}
+@media (min-width:900px){
+  #app{max-width:1120px;display:grid;grid-template-columns:minmax(360px,440px) 1fr;grid-template-rows:auto auto 1fr;column-gap:22px;height:100dvh}
+  #top{grid-column:1/3}
+  #colL{display:flex;flex-direction:column;grid-column:1;grid-row:2;min-height:0}
+  #colR{display:flex;flex-direction:column;align-items:center;grid-column:2;grid-row:2/4;min-height:0}
+  #panels{grid-column:1;grid-row:3;align-self:start}
+}
+#wheel{width:100%;height:100%;display:block;cursor:pointer}
+#wheelBox.morph #wheel{animation:morph .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes morph{30%{transform:scale(.9) rotate(-6deg)}}
+body.calm #wheelBox.morph #wheel{animation:none}
+#wInfo{position:absolute;right:-50px;bottom:0;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid #ddd;font-size:20px;font-weight:bold;color:#777}
 #wheelG{transition:transform 2.6s cubic-bezier(.15,.8,.2,1);transform-origin:0 0}
 #wheelG.fast{transition-duration:1.2s}
 #pointer{position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #333;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));z-index:2}
-#spin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:31%;height:31%;border-radius:50%;background:#ff8c42;color:#fff;font-size:15px;font-weight:bold;box-shadow:0 5px 0 #c9621f,0 0 0 5px #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+#spin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34%;height:34%;white-space:nowrap;line-height:1.1;border-radius:50%;background:#ff8c42;color:#fff;font-size:clamp(12px,calc(var(--wheelW,200px) * .075),20px);font-weight:bold;box-shadow:0 5px 0 #c9621f,0 0 0 5px #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
 #spin:not(:disabled){animation:spinPulse 1.1s ease-in-out infinite}
 @keyframes spinPulse{50%{box-shadow:0 5px 0 #c9621f,0 0 0 5px #fff,0 0 0 12px rgba(255,140,66,.45)}}
 #bulbs .bulb{fill:#ffe9a8;transition:fill .1s}
@@ -75,15 +90,16 @@ button{font-family:inherit;border:none;cursor:pointer}
 .pn.bump{animation:bump .4s}
 @keyframes bump{40%{transform:scale(1.1)}}
 #spin:disabled{background:#ccc;box-shadow:0 5px 0 #aaa,0 0 0 5px #fff}
-#spin .sm{font-size:26px}
+#spin .sm{font-size:clamp(16px,calc(var(--wheelW,200px) * .12),32px)}
 #eraBox{text-align:center;font-size:13px;font-weight:bold;margin-top:8px}
-#eraBox small{font-size:10px;color:#888;font-weight:normal}
+#eraBox small{font-size:12px;color:#888;font-weight:normal}
 #nextC{text-align:center;font-size:12px;color:#555}
 #panels{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
 .pn{border-radius:12px;padding:4px 2px;border:3px solid #ccc;text-align:center;font-size:12px;line-height:1.3}
 .pn.cur{box-shadow:0 0 0 3px #ff8c42}
 .pn .pf{font-size:24px;display:block}
 .pn .pt{font-size:13px;min-height:16px}
+@media (max-height:700px){.pn{padding:2px}.pn .pf{font-size:20px}.pn .pt{min-height:0}#narr{min-height:0;padding:6px 10px}#me{padding:6px}}
 /* オーバーレイ */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 .card{background:#fff;border-radius:22px;width:100%;max-width:440px;text-align:center;max-height:100%;display:flex;flex-direction:column;overflow:hidden}
@@ -106,7 +122,7 @@ button{font-family:inherit;border:none;cursor:pointer}
 .row .rm{font-size:22px}
 .lost{opacity:.3}
 .chip{display:inline-flex;align-items:center;gap:1px;background:#fff;border-radius:10px;padding:1px 5px;font-size:22px;line-height:1.2;border:2px solid #eee}
-.chip small{font-size:11px}
+.chip small{font-size:12px}
 .chip.hot{border-color:#f2b134;box-shadow:0 0 0 2px #ffe39a;animation:pulse 1.2s infinite}
 .fxdone{opacity:.3}
 .why{display:inline-block;font-size:12px;background:#fff8d8;border-radius:8px;padding:0 6px;margin-top:2px;color:#7a5a00}
@@ -117,25 +133,42 @@ button{font-family:inherit;border:none;cursor:pointer}
 .tchoice.hot{border-color:#f2b134}
 .tchoice{position:relative;transition:transform .15s}
 .tchoice.sel{border-color:#ff8c42;background:#fff3e6;transform:scale(1.05);box-shadow:0 6px 14px rgba(255,140,66,.35)}
-.tchoice .ribbon{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#f2b134;color:#fff;font-size:11px;font-weight:bold;border-radius:8px;padding:1px 7px}
+.tchoice .ribbon{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#f2b134;color:#fff;font-size:12px;font-weight:bold;border-radius:8px;padding:1px 7px}
 .tchoice .tw{display:block;font-size:12px;margin-top:2px;color:#555}
 .tw{display:inline-block;font-size:13px;background:#f1f6ff;border-radius:8px;padding:1px 7px;margin:2px;color:#335}
 .tw.hot{background:#fff1c9;color:#7a5a00;font-weight:bold}
 .twrap{margin:0 0 10px}
 .tbig{font-size:80px;display:inline-block;animation:bigIn .5s cubic-bezier(.2,1.6,.4,1)}
 .pickd{min-height:8px;font-size:14px;margin:8px 0}
+.ok.gray{background:#999;box-shadow:0 4px 0 #666;font-size:18px}
+.setrow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;background:#f7f7f7;border:3px solid #eee;border-radius:14px;padding:6px 12px;margin-bottom:8px;font-size:17px;text-align:left}
+.setrow .si{font-size:24px}.setrow .sn{flex:1}.setrow .sv{font-weight:bold;color:#999}
+.setrow.on{border-color:#4caf50;background:#eef8ee}.setrow.on .sv{color:#2e7d32}
+.setrow.danger{color:#b33}
+.adult{margin:0 0 10px;text-align:left}
+.adult summary{font-size:14px;color:#666;padding:10px 4px;min-height:44px;cursor:pointer;list-style:none}
+.adult summary::before{content:'▶ ';font-size:12px}
+.adult[open] summary::before{content:'▼ '}
+.adult summary::-webkit-details-marker{display:none}
+#toasts{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(60px + env(safe-area-inset-top));z-index:40;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid #f2b134;border-radius:14px;padding:6px 12px 6px 8px;box-shadow:0 4px 12px rgba(0,0,0,.2);animation:toastIn .35s cubic-bezier(.2,1.4,.4,1);transition:opacity .4s,transform .4s}
+.toast.out{opacity:0;transform:translateX(30px)}
+.toast .ti2{position:relative;font-size:34px;line-height:1}
+.toast .newb{position:absolute;right:-8px;top:-8px;background:#ff4d6d;color:#fff;font-size:12px;font-weight:bold;border-radius:6px;padding:0 4px;line-height:1.4}
+.toast small{display:block;font-size:12px;color:#a07000}.toast b{font-size:16px}
+@keyframes toastIn{0%{transform:translateX(60px);opacity:0}}
 .ok:disabled{background:#bbb;box-shadow:0 4px 0 #999}
 .ok.ready{animation:readyGlow 1s ease-in-out infinite}
 @keyframes readyGlow{50%{box-shadow:0 4px 0 #2e7d32,0 0 0 8px rgba(76,175,80,.3)}}
 .slots{display:flex;gap:5px;justify-content:center;margin:6px 0}
 #me .slots{justify-content:flex-start;margin:3px 0 0}
 .slot{width:46px;height:46px;border-radius:12px;background:#fff;border:2px solid #e6e6e6;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;line-height:1;position:relative}
-.slot small{font-size:9px;line-height:1.1;margin-top:1px}
+.slot small{font-size:12px;line-height:1.1;margin-top:1px}
 .slot.empty{background:transparent;border:2px dashed #cfcfcf;color:#ccc;font-size:18px}
 .slot.empty .ghost{opacity:.35;font-size:22px}
 .slot.hot{border-color:#f2b134;box-shadow:0 0 0 2px #ffe39a}
 .slot.fresh{border-color:#ff8c42;animation:slotIn .7s cubic-bezier(.2,1.6,.4,1)}
-.slot.fresh::after{content:'NEW';position:absolute;top:-8px;right:-8px;background:#ff4d6d;color:#fff;font-size:9px;border-radius:6px;padding:0 4px}
+.slot.fresh::after{content:'NEW';position:absolute;top:-8px;right:-8px;background:#ff4d6d;color:#fff;font-size:12px;border-radius:6px;padding:0 4px}
 .slot.out{opacity:.35;text-decoration:line-through}
 @keyframes slotIn{0%{transform:scale(0) rotate(-90deg)}100%{transform:scale(1) rotate(0)}}
 .morph{display:flex;align-items:center;justify-content:center;gap:10px}
@@ -145,52 +178,54 @@ button{font-family:inherit;border:none;cursor:pointer}
 @keyframes morphIn{0%{transform:scale(.2);filter:brightness(3)}60%{filter:brightness(1.8)}100%{transform:scale(1);filter:none}}
 .saved{display:inline-block;border-radius:10px;padding:0 4px;background:#fff6cf;box-shadow:0 0 0 2px #f2b134,0 0 12px #ffd84a;animation:shield 1.2s ease-in-out 3}
 @keyframes shield{50%{box-shadow:0 0 0 3px #f2b134,0 0 22px #ffd84a;transform:scale(1.12)}}
-.savedw{display:block;font-size:10px;color:#b07a00;font-weight:bold}
+.savedw{display:block;font-size:12px;color:#b07a00;font-weight:bold}
 #me .slot{width:38px;height:38px;font-size:20px;border-radius:10px}
-#me .slot small{font-size:8px}
+#me .slot small{font-size:12px}
 #dio .pc{position:relative}
-#dio .pc .cnt{position:absolute;top:-6px;right:-4px;background:#ff8c42;color:#fff;font-size:11px;font-weight:bold;border-radius:9px;padding:0 5px;min-width:16px}
+#dio .pc .cnt{position:absolute;top:-6px;right:-4px;background:#ff8c42;color:#fff;font-size:12px;font-weight:bold;border-radius:9px;padding:0 5px;min-width:16px}
 #dio .pc.tap{animation:bump .3s}
 .roles .off{filter:grayscale(1);opacity:.3}
 .roles .on{filter:drop-shadow(0 0 2px #ffd84a)}
-.mc.diet{background:#fff;border:1px solid #ddd;font-size:11px;cursor:pointer}
+.mc.diet{background:#fff;border:1px solid #ddd;font-size:12px;cursor:pointer}
 .newt{display:inline-flex;align-items:center;gap:6px;font-size:16px;background:#fff3c4;border-radius:12px;padding:4px 10px;margin-bottom:6px}
 /* ジオラマ */
-#ecoBox{position:relative;margin-top:8px;border-radius:14px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+#ecoBox{position:relative;margin:8px auto 0;border-radius:14px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.15)}
 #eco{display:block;width:100%;aspect-ratio:192/108;image-rendering:pixelated;image-rendering:crisp-edges;background:#bde}
-#ecoLabel{position:absolute;left:6px;top:4px;font-size:11px;font-weight:bold;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#ecoLabel{position:absolute;left:6px;top:4px;font-size:12px;font-weight:bold;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#ecoBox:not(.big){width:var(--ecoW,100%)}
 #ecoBox.big{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc(88vh * 192 / 108));margin:0;z-index:30;box-shadow:0 0 0 100vmax rgba(0,0,0,.65)}
 #ecoBox.big #ecoLabel{font-size:18px;left:12px;top:8px}
 #ecoBox.big #ecoSkip{font-size:13px;right:8px;bottom:8px}
 .cd{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;font-size:120px;font-weight:bold;text-shadow:0 4px 12px rgba(0,0,0,.5)}
-.replay{display:block;margin:10px auto 0;padding:8px 18px;border:none;border-radius:20px;background:#e8f1ff;color:#2a5aa8;font-size:16px;font-weight:bold}
+.replay{display:block;margin:10px auto 0;padding:8px 18px;border:none;border-radius:20px;background:#e8f1ff;color:#2a5aa8;font-size:16px;font-weight:bold;min-height:44px}
 .home{display:flex;flex-direction:column;gap:12px;margin:14px 0}
 .hbig{display:flex;align-items:center;gap:14px;font-size:24px;font-weight:bold;background:#fff3c4;border:none;border-radius:20px;padding:14px 20px;box-shadow:0 4px 0 #e0c97a;color:#333}
 .hbig span{font-size:40px}.hbig small{font-size:14px;color:#888;margin-left:auto}
 #dio{position:fixed;inset:0;z-index:20;background:#fffaf0;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));max-width:640px;margin:0 auto}
 #dio .dtop{display:flex;align-items:center;gap:6px;margin-bottom:6px}
-#dio .dtop button{border:none;border-radius:12px;background:#eee;font-size:15px;padding:6px 10px}
+#dio .dtop button{border:none;border-radius:12px;background:#eee;font-size:15px;padding:6px 10px;min-width:44px;min-height:44px}
 #dio .dtop .slot{background:#fff3c4;font-weight:bold}#dio .dtop .slot.on{background:#ff8c42;color:#fff}
 #dio .eras{display:flex;gap:4px;overflow-x:auto;margin-bottom:6px}
-#dio .eras button{flex:0 0 auto;border:3px solid transparent;border-radius:12px;background:#fff;font-size:22px;padding:2px 6px}
+#dio .eras button{flex:0 0 auto;border:3px solid transparent;border-radius:12px;background:#fff;font-size:24px;padding:2px 6px;min-width:48px;min-height:48px}
 #dio .eras button.on{border-color:#ff8c42;background:#fff3c4}
 #dioCv{width:100%;aspect-ratio:192/108;image-rendering:pixelated;image-rendering:crisp-edges;border-radius:12px;display:block;touch-action:manipulation}
 #dio .dname{font-size:14px;font-weight:bold;margin:4px 0}
 #dio .dream{font-size:13px;background:#fde7ff;border-radius:10px;padding:3px 8px;margin:4px 0;display:none}
 #dio .pal{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;align-content:start;padding-top:4px}
-#dio .pc{border:none;border-radius:12px;background:#fff;box-shadow:0 2px 0 #ddd;padding:4px 2px;font-size:10px;line-height:1.2;color:#555}
+#dio .pc{border:none;border-radius:12px;background:#fff;box-shadow:0 2px 0 #ddd;padding:4px 2px;font-size:12px;line-height:1.2;color:#555}
 #dio .pc .spr{width:44px;height:44px}
 #dio .pc.lock{background:#eee;color:#aaa}#dio .pc.lock .spr{filter:brightness(0) opacity(.25)}
 #dio .bgms{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px;margin-top:6px}
-#dio .bgms button{border:2px solid transparent;border-radius:10px;background:#fff;font-size:12px;padding:2px 6px}
+#dio .bgms button{border:2px solid transparent;border-radius:10px;background:#fff;font-size:14px;padding:4px 10px;min-height:44px}
 #dio .bgms button.on{border-color:#ff8c42;background:#fff3c4}
 #dio .hint{font-size:12px;color:#888;margin:2px 0}
 #ecoCap{position:absolute;left:3%;bottom:4%;max-width:72%;text-align:left;font-size:12px;font-weight:bold;color:#fff;background:rgba(0,0,0,.5);border-radius:10px;padding:2px 10px;display:none;white-space:nowrap}
 #ecoBox.big #ecoCap{font-size:17px;padding:4px 14px;white-space:normal}
 #ecoCap.in{animation:capIn .4s ease-out}
 @keyframes capIn{from{opacity:0;transform:translateY(8px)}}
-#ecoSkip{position:absolute;right:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.35);border-radius:8px;padding:1px 6px;display:none}
+#ecoSkip{position:absolute;right:6px;bottom:4px;font-size:12px;color:#fff;background:rgba(0,0,0,.35);border-radius:8px;padding:1px 6px;display:none}
 .shake{animation:shake .4s 3}
+body.calm .shake,body.calm #winW.flash,body.calm .card,body.calm .card > .big,body.calm .tbig,body.calm .ci.now,body.calm #spin:not(:disabled),body.calm .chip.hot{animation:none!important}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 /* 動き */
 @keyframes bob{50%{transform:translateY(-3px)}}
@@ -236,13 +271,13 @@ button{font-family:inherit;border:none;cursor:pointer}
 .path i{font-style:normal;font-size:14px;color:#aaa}
 .sil{filter:brightness(0);opacity:.25}
 .stamps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
-.stamp{width:31%;box-sizing:border-box;border:3px solid #e0672b;border-radius:14px;padding:4px 4px;font-size:11px;color:#e0672b;background:#fff;line-height:1.3;position:relative}
+.stamp{width:31%;box-sizing:border-box;border:3px solid #e0672b;border-radius:14px;padding:4px 4px;font-size:12px;color:#e0672b;background:#fff;line-height:1.3;position:relative}
 .stamp b{display:block;font-size:24px}
-.stamp .nw{position:absolute;top:-8px;right:-6px;background:#e74c3c;color:#fff;border-radius:8px;font-size:10px;padding:0 4px}
+.stamp .nw{position:absolute;top:-8px;right:-6px;background:#e74c3c;color:#fff;border-radius:8px;font-size:12px;padding:0 4px}
 .spr{width:1.15em;height:1.15em;image-rendering:pixelated;image-rendering:crisp-edges;vertical-align:-0.22em}
 .sec{font-size:15px;font-weight:bold;text-align:left;margin:8px 0 4px}
 .pies{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px;font-size:22px}
-.pies div{font-size:11px;color:#666}
+.pies div{font-size:12px;color:#666}
 .zg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .zc{background:#f7f7f7;border-radius:14px;padding:8px 2px;font-size:12px}
 .zc .ze{font-size:44px;display:block}
@@ -258,22 +293,21 @@ button{font-family:inherit;border:none;cursor:pointer}
 <div id="app">
   <div id="top">
     <div id="track"></div>
-    <button class="hb" id="bHelp">❓</button>
-    <button class="hb" id="bSnd">🔊</button>
-    <button class="hb" id="bBgm">🎵</button>
-    <button class="hb" id="bZk">📖</button>
-    <button class="hb" id="bMenu">⟲</button>
+    <button class="hb" id="bHelp" aria-label="あそびかた">❓</button>
+    <button class="hb" id="bZk" aria-label="ずかん">📖</button>
+    <button class="hb" id="bSet" aria-label="せってい">⚙️</button>
   </div>
-  <div id="narr"><div id="narrK">　</div><div id="narrA"></div></div>
-  <div id="me"></div>
-  <div id="wheelBox">
+  <div id="colL"><div id="narr"><div id="narrK">　</div><div id="narrA"></div></div>
+  <div id="me"></div></div>
+  <div id="colR"><div id="wheelBox">
     <div id="pointer"></div>
     <svg id="wheel" viewBox="-116 -116 232 232"><circle r="112" fill="#7a4a2a"/><circle r="104" fill="#5a341c"/><g id="wheelG"></g><path id="winW" d="M0 0" fill="#fff" opacity="0"/><g id="bulbs"><circle class="bulb" cx="0.0" cy="-108.0" r="3.6"/><circle class="bulb" cx="41.3" cy="-99.8" r="3.6"/><circle class="bulb" cx="76.4" cy="-76.4" r="3.6"/><circle class="bulb" cx="99.8" cy="-41.3" r="3.6"/><circle class="bulb" cx="108.0" cy="-0.0" r="3.6"/><circle class="bulb" cx="99.8" cy="41.3" r="3.6"/><circle class="bulb" cx="76.4" cy="76.4" r="3.6"/><circle class="bulb" cx="41.3" cy="99.8" r="3.6"/><circle class="bulb" cx="0.0" cy="108.0" r="3.6"/><circle class="bulb" cx="-41.3" cy="99.8" r="3.6"/><circle class="bulb" cx="-76.4" cy="76.4" r="3.6"/><circle class="bulb" cx="-99.8" cy="41.3" r="3.6"/><circle class="bulb" cx="-108.0" cy="0.0" r="3.6"/><circle class="bulb" cx="-99.8" cy="-41.3" r="3.6"/><circle class="bulb" cx="-76.4" cy="-76.4" r="3.6"/><circle class="bulb" cx="-41.3" cy="-99.8" r="3.6"/></g><circle r="100.5" fill="none" stroke="rgba(0,0,0,.15)" stroke-width="1.5"/></svg>
     <button id="spin" disabled><span class="sm">🎡</span>まわす</button>
+    <button id="wInfo" aria-label="ルーレットの なかみ">？</button>
   </div>
   <div id="eraBox"></div>
   <div id="nextC"></div>
-  <div id="ecoBox"><canvas id="eco" width="384" height="216"></canvas><div id="ecoLabel"></div><div id="ecoCap"></div><div id="ecoSkip">タップで とばす</div></div>
+  <div id="ecoBox"><canvas id="eco" width="384" height="216"></canvas><div id="ecoLabel"></div><div id="ecoCap"></div><div id="ecoSkip">タップで とばす</div></div></div>
   <div id="panels"></div>
 </div>
 <div id="ovs"></div>
@@ -828,6 +862,8 @@ const store = {
   del(k){ try{ localStorage.removeItem(k); }catch(e){} },
 };
 let soundOn = store.get('shinka_sound', true);
+let calm = store.get('shinka_calm', false);   // うごきや ひかりを へらす
+document.body.classList.toggle('calm', calm);
 // 読み上げでは、絵文字を ことばに おきかえ、のこりの 絵文字や記号は 読まない
 const SAY_WORDS = {'🦠':'ちいさな いきもの','🌿':'しょくぶつ','🍽️':'たべる なかま','🍄':'きのこ','🐾':'どうぶつ','🦐':'せぼねの ない なかま','🪴':'こけ','🍁':'き','🌾':'くさ','🐚':'かい','🦑':'いか','🐌':'まきがい','🐝':'はち','🐜':'あり','🐟':'せぼねの なかま',
   '⭐':'ほし','🌙':'つき','☀️':'たいよう','💎':'ダイヤ','❤️':'ハート','🔶':'オレンジ','🤖':'コンピューター',
@@ -949,16 +985,19 @@ document.addEventListener('pointerdown', () => {
 }, {passive:true, capture:true});
 document.addEventListener('visibilitychange', () => { try{ if(!actx) return; document.hidden ? actx.suspend() : actx.resume(); }catch(e){} });
 
-const fanfare = () => { [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f, 0.15, 'triangle'), i * 110)); confetti(); };
+const fanfare = (n = 26) => { [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f, 0.15, 'triangle'), i * 110)); if(n) confetti(n); };
 // かみふぶき
+// 量は いいことの 大きさで かえる(fanfare の 引数)。つぎの カードが 出たら 消す。動きを へらす 設定では 出さない
+function clearConfetti(){ document.querySelectorAll('.confetti').forEach(d => d.remove()); }
 function confetti(n = 26){
+  if(calm) return;
   try{
     const items = ['✨','⭐','🎉','🟡','🟢','🔵','🟣','🟠'];
     for(let i = 0; i < n; i++){
       const d = document.createElement('div'); d.className = 'confetti'; d.textContent = items[i % items.length];
       d.style.left = (Math.random() * 100) + 'vw'; d.style.fontSize = (14 + Math.random() * 14) + 'px';
-      d.style.animationDuration = (1.3 + Math.random() * 1.2) + 's'; d.style.animationDelay = (Math.random() * .3) + 's';
-      document.body.appendChild(d); setTimeout(() => d.remove(), 3000);
+      d.style.animationDuration = (1.1 + Math.random() * .7) + 's'; d.style.animationDelay = (Math.random() * .2) + 's';
+      document.body.appendChild(d); setTimeout(() => d.remove(), 2000);
     }
   }catch(e){}
 }
@@ -1328,7 +1367,7 @@ function ecoDraw(t){
   g.setTransform(2, 0, 0, 2, 0, 0);   // 48×48 の 絵を くっきり 出すため、2倍の 細かさで 描く(座標は 192×108 の まま)
   const era = eraNow(), dt = Math.min(64, t - (ECO.last || t)); ECO.last = t;
   g.save();
-  if(ECO.shakeT > t){ g.translate(Math.round(Math.sin(t / 30) * 2), 0); }
+  if(ECO.shakeT > t && !calm){ g.translate(Math.round(Math.sin(t / 30) * 2), 0); }
   ecoBg(g, era, t);
   const water = era === 0;
   ECO.ents = ECO.ents.filter(e => !(e.dying && t > e.dying + 600));
@@ -1497,6 +1536,7 @@ function ecoFxDraw(g, t){
 /* ============ 描画 ============ */
 function render(){
   if(!S) return;
+  fitLayout();
   ecoSync();
   bgmSet(themeOfEra(eraNow()));
   $('#track').innerHTML = CRISES.map((c, i) => i < S.crisis ? '<div class="ci done">✅</div>' : i === S.crisis ? `<div class="ci now">${c.icon}</div>` : '<div class="ci">❔</div>').join('') + `<div class="ci${S.crisis >= 5 ? ' now' : ''}">🌳</div>`;
@@ -1548,7 +1588,34 @@ function floatDiffs(prevN){
   });
 }
 function whyForm(p){ const v = formInfo(p); return v.need && !p.small ? `<br><span class="why">${TRAITS[v.need].icon} ${TRAITS[v.need].name} から この すがた</span>` : ''; }
-function narr(t, say = true, a = ''){ $('#narrK').innerHTML = t; $('#narrA').innerHTML = a; if(say) speak(t); }
+// 大人向けの 説明(narrA)は、同じ 文は 2回目から 出さない(小さい スマホで ルーレットや ジオラマを 押しやらないように)
+const NARR_SEEN = new Set();
+function narr(t, say = true, a = ''){
+  $('#narrK').innerHTML = t;
+  const ak = String(a).replace(/<[^>]+>/g, ''); $('#narrA').innerHTML = a && !NARR_SEEN.has(ak) ? a : ''; if(a) NARR_SEEN.add(ak);
+  if(say) speak(t); fitLayout();
+}
+// ルーレットと ジオラマの 大きさを、画面の 高さに あわせて きめる(スクロール しないで 遊べるように)
+let _fitRaf = 0;
+function fitLayout(){ cancelAnimationFrame(_fitRaf); _fitRaf = requestAnimationFrame(fitNow); }
+function fitNow(){
+  const root = document.documentElement, app = $('#app'); if(!app || !S) return;
+  const pc = innerWidth >= 900, gap = 10;
+  root.style.setProperty('--wheelW', '0px'); root.style.setProperty('--ecoW', '0px');
+  let w, ew;
+  if(pc){
+    const colR = $('#colR'), top = colR.getBoundingClientRect().top, cw = colR.clientWidth;
+    const used = [...colR.children].reduce((h, el) => { const cs = getComputedStyle(el); return h + el.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); }, 0);
+    const avail = innerHeight - top - used - 24;
+    w = Math.max(160, Math.min(cw * .55, avail * .5, 400)); ew = Math.min(cw, Math.max(120, avail - w - gap) * 192 / 108);
+  } else {
+    const fixed = app.getBoundingClientRect().height, aw = app.clientWidth - 16;   // body は 画面の 高さ いっぱいなので app で はかる
+    const avail = innerHeight - fixed - gap;
+    w = Math.max(120, Math.min(avail * .5, aw * .62, 300)); ew = Math.min(aw, Math.max(120, (avail - w) * 192 / 108));
+  }
+  root.style.setProperty('--wheelW', Math.round(w) + 'px'); root.style.setProperty('--ecoW', Math.round(ew) + 'px');
+}
+addEventListener('resize', fitLayout);
 
 /* ============ オーバーレイ ============ */
 // 重ねて 出す カード。決める ボタン(.ok)は 下に 固定して、中身だけ スクロール させる(小さい スマホで ボタンが 画面の 外に 出ないように)
@@ -1563,6 +1630,14 @@ function overlay(html){
     else foot.appendChild(b);
   });
   if(!foot.children.length) foot.remove();
+  // 大人向けの 説明(.sub)は「おとなの方へ」に たたむ。一度 ひらいた 人には ひらいた まま 出す
+  body.querySelectorAll('.sub:not(.keep)').forEach(el => {
+    if(el.textContent.trim().length < 30 || el.closest('details')) return;
+    const d = document.createElement('details'); d.className = 'adult'; d.open = store.get('shinka_adult', false);
+    d.innerHTML = '<summary>おとなの方へ</summary>'; el.replaceWith(d); d.appendChild(el);
+    d.addEventListener('toggle', () => store.set('shinka_adult', d.open));
+  });
+  clearConfetti();
   // 結果を 見せる カード(決める ボタンや カードが ある もの)だけ。トップや メニューは すぐ 押せる
   if(ov.querySelector('.ok, .tchoice')){
     const t0 = Date.now();
@@ -1850,6 +1925,18 @@ const WHY_AD = {
   ver:'植物がふえると、それを食べる動物の食べものもふえます(このゲームでは植物を動物の食べものの土台としています)。',
   fun:'生き物がふえると、落ち葉や死がいなど、分解者の食べものもふえます。',
 };
+async function wheelChangeFx(keys, before, after, ad){
+  narr('🔄 ルーレットが かわった！', true, ad);
+  const box = $('#wheelBox'); box.scrollIntoView({block:'nearest', behavior:'smooth'});
+  $('#wheelG').innerHTML = pieSVG(after, 0, true); box.classList.remove('morph'); void box.offsetWidth; box.classList.add('morph');
+  beep(520, .08, 'triangle'); setTimeout(() => beep(780, .1, 'triangle'), 120);
+  keys.filter(k => k !== 'none').forEach((k, i) => {
+    const up = (after[k] || 0) > (before[k] || 0);
+    setTimeout(() => { const d = document.createElement('div'); d.className = 'floatN'; d.style.top = (20 + i * 26) + '%';
+      d.style.color = up ? '#2e7d32' : '#b33'; d.innerHTML = `${keyIcon(k)}${up ? '⬆' : '⬇'}`; box.appendChild(d); setTimeout(() => d.remove(), 1300); }, 200 + i * 250);
+  });
+  await sleep(1900);
+}
 async function roundChanges(){
   S.dead = Math.floor((S.dead || 0) / 2);   // 死がいは分解されて へっていく
   const trims = [];
@@ -1873,6 +1960,8 @@ async function roundChanges(){
   }
   const ad = (keys.length ? 'ルーレットの➕の広さは、食べもののつながり(植物→動物、生き物→分解者→土の栄養→植物)で決まります。' + keys.filter(k => k !== 'none' && (after[k] || 0) > (before[k] || 0)).map(k => WHY_AD[k]).join('') : '')
            + (trims.length ? `食べものが足りない生き物は、ふえられる上限(○)までへりました。${[...new Set(trims.map(t => t.p.st))].map(k => CAP_AD[k]).join('')}` : '');
+  // へった ものが ない ときは 止めずに、ルーレットの 上で 見せる(止まる 回数を へらす)
+  if(!trims.length){ await wheelChangeFx(keys, before, after, ad); return; }
   await popup('🔄', keys.length ? 'ルーレットが かわった！' : 'たべものが たりない…', {html, sub:ad, say: keys.length ? 'ルーレットが かわった！' : 'たべものが たりない'});
 }
 
@@ -2427,6 +2516,11 @@ function swapRow(p, old){
   return `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="swap">${was}<span class="pop">${form(p)}</span></span><span class="rn"><small>${old && old.n !== formName(p) ? old.n + ' → ' : ''}</small>${formName(p)}${whyForm(p)}</span></div>`;
 }
 /* ============ 図鑑 ============ */
+function toast(ic, head, name){
+  let box = $('#toasts'); if(!box){ box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+  const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = `<span class="ti2">${ic}<span class="newb">NEW</span></span><span><small>${head}</small><b>${name}</b></span>`;
+  box.appendChild(d); setTimeout(() => d.classList.add('out'), 2600); setTimeout(() => d.remove(), 3000);
+}
 async function checkZukan(p, era = eraNow()){
   const fe = formInfo(p).e;
   for(const z of ZUKAN){
@@ -2436,8 +2530,9 @@ async function checkZukan(p, era = eraNow()){
     if(!z.form && z.st && z.st !== p.st) continue;
     if(z.tr && !p.traits.includes(z.tr)) continue;
     if(z.br && z.br !== p.br) continue;
-    zukan.add(z.id); saveZukan(); (S.found = S.found || []).push(z.id); fanfare();
-    await popup(`<span class="shine">${icon(z.e)}<span class="newb">NEW</span></span>`, `📖 ずかんに<br>${z.name}`, {say:'ずかんに あたらしい いきものが のった！ ' + z.name, sub:z.t});
+    // 止めずに 右上に 知らせる(止まる 回数を へらす)。中身は ずかんと 結果の 画面で 見られる
+    zukan.add(z.id); saveZukan(); (S.found = S.found || []).push(z.id); fanfare(0);
+    toast(icon(z.e), 'ずかんに のった', z.name); sayQ('ずかんに のった。' + z.name);
   }
 }
 function openZukan(){
@@ -2670,7 +2765,7 @@ function gameStart(){
     newGame(nh, marks); render();
     await popup('🦠🦠🦠🦠', 'みんな ちいさな いきもの<br>から スタート！', {
       html:`<div style="margin-bottom:10px">${S.pieces.map(p => markHtml(p, 50)).join(' ')}</div>`,
-      sub:'ルーレットを回して、止まったところで生き物がふえたり、とくちょうが現れたりします。<br>➕：その系統のなかまがふえる。ほかの人の系統なら、その人へのプレゼント。<br>✨：とくちょうが現れる。<br>上の❄️🫧🌋🔥☄️は5回の大量絶滅。とくちょうがあると生き残りやすい。<br>みんなで協力して、5回をのりこえよう。',
+      sub:'ルーレットを回して、止まったところで生き物がふえたり、とくちょうが現れたりします。<br>➕：その系統のなかまがふえる。ほかの人の系統なら、その人へのプレゼント。<br>✨：とくちょうが現れる。<br>上の❄️🫧🌋🌡️☄️は5回の大量絶滅。とくちょうがあると生き残りやすい。<br>みんなで協力して、5回をのりこえよう。',
       say:'みんな ちいさな いきもの から スタート！ ルーレットを まわして、みんなで 5かいの ききを のりこえよう'});
     loop();
   });
@@ -2800,19 +2895,35 @@ function openDiorama(){
 }
 
 /* ============ 起動 ============ */
-const bgmBtn = () => { $('#bBgm').style.opacity = BGM.on ? 1 : .35; };
-bgmBtn();
-$('#bBgm').onclick = () => { BGM.on = !BGM.on; store.set('shinka_bgm', BGM.on); bgmBtn(); };
-$('#bSnd').textContent = soundOn ? '🔊' : '🔇';
-$('#bSnd').onclick = () => { soundOn = !soundOn; store.set('shinka_sound', soundOn); $('#bSnd').textContent = soundOn ? '🔊' : '🔇'; };
-$('#bZk').onclick = openZukan;
-$('#bMenu').onclick = () => {
-  const ov = overlay(`<div class="msg">さいしょから やりなおす？</div><div class="sub">やりなおすと、いまの とちゅうの きろくは きえます。</div><div class="btnrow"><button class="ok" id="n">つづける</button><button class="ok" id="y" style="background:#999;box-shadow:0 4px 0 #666;font-size:18px">けして やりなおす</button></div><div><a class="back" href="../../samples/">← ゲーム一覧</a></div>`);
+// 設定: 音・曲・動きを へらす・やりなおし。上の ボタンを 3つに へらすため、ここに まとめる
+function openSettings(){
+  const row = (id, ic, name, on) => `<button class="setrow${on ? ' on' : ''}" id="${id}"><span class="si">${ic}</span><span class="sn">${name}</span><span class="sv">${on ? 'オン' : 'オフ'}</span></button>`;
+  const draw = () => `<div class="msg">せってい</div>
+    ${row('sSnd', '🔊', 'おと・よみあげ', soundOn)}${row('sBgm', '🎵', 'おんがく', BGM.on)}${row('sCalm', '🌙', 'うごきや ひかりを へらす', calm)}
+    ${S ? '<button class="setrow danger" id="sRe"><span class="si">⟲</span><span class="sn">さいしょから やりなおす</span></button>' : ''}
+    <a class="back" href="../../samples/">← ゲーム一覧</a><button class="ok" id="sOk">とじる</button>`;
+  const ov = overlay(draw());
+  const bind = () => {
+    ov.querySelector('#sSnd').onclick = () => { soundOn = !soundOn; store.set('shinka_sound', soundOn); beep(700); redraw(); };
+    ov.querySelector('#sBgm').onclick = () => { BGM.on = !BGM.on; store.set('shinka_bgm', BGM.on); beep(700); redraw(); };
+    ov.querySelector('#sCalm').onclick = () => { calm = !calm; store.set('shinka_calm', calm); document.body.classList.toggle('calm', calm); beep(700); redraw(); };
+    const re = ov.querySelector('#sRe'); if(re) re.onclick = () => { ov.remove(); confirmRestart(); };
+    ov.querySelector('#sOk').onclick = () => { beep(600); ov.remove(); };
+  };
+  const redraw = () => { const card = overlay(draw()); ov.replaceChildren(...card.childNodes); card.remove(); bind(); };
+  bind();
+}
+function confirmRestart(){
+  const ov = overlay(`<div class="msg">さいしょから やりなおす？</div><div class="sub keep">やりなおすと、いまの とちゅうの きろくは きえます。</div><div class="btnrow"><button class="ok" id="n">つづける</button><button class="ok gray" id="y">けして やりなおす</button></div>`);
   ov.querySelector('#n').onclick = () => ov.remove();
   ov.querySelector('#y').onclick = () => { store.del('shinka_game'); location.reload(); };
-};
-$('#wheel').addEventListener('click', () => {
-  if(!S) return;
+}
+$('#bSet').onclick = () => { beep(600); openSettings(); };
+$('#bZk').onclick = openZukan;
+// ルーレットの どこを 押しても まわせる(まんなかの ボタンは 小さいので)。なかみの 説明は 横の ボタン
+$('#wheel').addEventListener('click', () => { const b = $('#spin'); if(S && !b.disabled) b.click(); });
+$('#wInfo').addEventListener('click', () => {
+  if(!S) return; beep(600);
   const rows = Object.keys(S.alloc).map(k => `<div class="row"><span class="rf" style="font-size:20px;min-width:56px">${k === 'none' ? '・' : keyIcon(k) + '➕'}</span><span class="rn">${k === 'none' ? 'なにもない' : keyName(k) + 'が ふえる'}：${S.alloc[k]}めもり</span></div>`).join('')
     + `<div class="row"><span class="rf" style="font-size:20px;min-width:56px">✨</span><span class="rn">とくちょうが あらわれる：${SHINKA_UNITS}めもり</span></div>`;
   popup('🎡', 'ルーレットの なかみ', {btn:'とじる', html:rows, sub:'➕の広さは、食べもののつながりで変わります。ほかの人の➕に止まると、その人へのプレゼントになります。✨では、止まった生き物の系統に合ったとくちょうが現れます(植物に目は現れません)。'});
@@ -2831,14 +2942,14 @@ $('#bHelp').onclick = () => {
     ${L('🐟➕', 'その系統のなかまがふえます。ほかの人の系統なら、その人へのプレゼント。')}
     ${L('✨', 'とくちょうを2つから1つ選びます。とくちょうは4つまで。横の小さな絵は効きめ(❄️など=その危機に強い、➕=ふえやすい、🦷🚫=食べられにくい)。光っているのは、つぎの危機に強いとくちょう。')}
     ${L('🫁▶🐊', 'とくちょうによって、すがた(進化先)が変わります。カードに「〇〇 から この すがた」と出ます。')}
-    ${L('🔀🦖🐦', '時代のはじめに、系統の中でもう一度えだが分かれます(魚か陸か、ほにゅうるいか、恐竜か鳥か、など)。えだごとに、ふえやすさや、危機への強さがちがいます。一度選んだえだからは戻れません。')}
+    ${L('🔀🦖🐦', '時代のはじめに、系統の中でもう一度えだが分かれます(海にのこるか陸へ上がるか、ほにゅうるいか はちゅうるいか、など)。えだごとに、ふえやすさや、危機への強さがちがいます。一度選んだえだからは戻れません。')}
     ${L('🔗', 'たべものの つながり。🌿つくる(植物)・🍄もどす(菌類)・🌱植物を食べる動物・🦷動物を食べる動物の4つがそろうと、さいごに⭐がもらえます。系統が同じでも、食べるものがちがえば役わりはちがいます。')}
     ${L('○', 'ふえられる上限。つくる(植物)・もどす(菌類)・植物を食べる動物・動物を食べる動物がそろうと、食べものがつながって、みんなの上限が上がります。')}
     ${L('🔄', 'ラウンドの終わりに、生き物の数に合わせてルーレットの広さが変わります。')}
     ${L('🔀', '1〜3ラウンドの終わりに、系統が枝分かれします。')}
     ${L('❄️🫧🌋🌡️☄️', '5回の大量絶滅(4・6・8・10・12ラウンドの終わり)。')}
     ${L('🌳', '5回をのりこえたら、さいごに新生代を2ラウンド。生き物が広がりやすい時代です。')}
-    ${L('⭐', 'ほしは3つ。のりこえた・4つの系統がそろった・なかまがたくさんふえた、で1つずつ。')}
+    ${L('⭐', 'ほしは3つ。のりこえた・たべものの つながりの 4つの役わりがそろった・なかまがたくさんふえた、で1つずつ。')}
     ${L('🤒🏜️🦷', 'そのあいだのラウンドの終わりには、病気・ひでり・食べられるなどの「できごと」が起こります。形質や、系統のバランスで防げるものもあります。')}
     ${L('👆', 'パネルをタップすると説明が出ます。')}
     <button class="ok">とじる</button>`);
