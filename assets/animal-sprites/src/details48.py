@@ -357,3 +357,32 @@ def _(c):
         c.L(37, 21.5 + k * 1.2, ex, ey, P if k % 2 else Pd, 1.6)
     c.E(37,24,3.6,5,P); c.E(36.5,20.5,3,1.6,Pd)
     _eye(c,37,22)
+
+@det('eagle')
+def _(c):
+    # 空を すべるように とぶ ワシ(ゴールデンイーグル)。大きく ひろげた つばさの 先は 指のように わかれる。首の うしろは 金色
+    _clear(c)
+    A='#5A3A22'; D='#3E2716'; L='#7A5434'; Gd='#C89A4A'; Y='#F2B632'
+    _poly(c, [(22,24),(32,22),(24,10),(14,4),(6,3),(10,8)], D)   # おくの つばさ
+    for (x,y) in ((5,2),(8,1),(11,2)): c.L(x,y,x+3,y+4,D,1.4)
+    c.E(12,27,6,2.6,L); c.R(5,26,7,28,L)                    # しっぽ
+    c.E(24,26,10,4.6,A)                                     # 体
+    _poly(c, [(19,26),(31,25),(30,14),(22,7),(13,5),(15,10)], L)   # 手前の つばさ
+    for (x,y) in ((12,4),(15,3),(18,4)): c.L(x,y,x+3,y+5,L,1.6)   # 風切り羽の 指
+    c.L(18,12,29,16,Gd,1)                                   # つばさの 明るい すじ
+    c.E(35,23,4.6,4,A); c.E(33,21,3,2,Gd)                  # 頭と 金色の 首
+    _poly(c, [(38,22),(43,23),(41,26),(38,25)], Y); c.P(42,25,D)   # かぎの くちばし
+    c.E(25,30,2.6,1.4,Y)                                    # たたんだ 足
+    _eye(c,36,21)
+
+# 動かし方の 指定(ゲームが 頼んだ 動きより こちらを 使う)。足の ない 体・台や 枝ごとの 絵・立っている 鳥 など
+MOTION = {
+    'snake':'wave', 'anaconda':'wave', 'worm':'wave', 'leech':'wave', 'cyano':'wave',
+    'snail':'crawl', 'trilobite':'crawl', 'eurypterid':'crawl', 'arthropleura':'crawl',
+    'cobra':'sway', 'turritopsis':'pulse', 'earlyanimal':'pulse',
+    'nipponites':'bob', 'seaotter':'bob', 'clam':'bob', 'cell':'pulse', 'yeast':'pulse',
+    'eagle':'hover', 'sparrow':'hover', 'crow':'hover', 'pigeon':'hover',
+    'chameleon':'idle', 'kingfisher':'idle', 'owl':'idle', 'falcon':'idle', 'leopard':'idle',
+    'sloth':'idle', 'koala':'idle', 'moray':'idle', 'bracket':'idle', 'mycorrhiza':'idle', 'usnea':'idle',
+    'lichen':'idle', 'sprout':'sway',
+}

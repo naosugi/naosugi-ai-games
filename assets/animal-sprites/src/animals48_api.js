@@ -37,16 +37,19 @@ function drawAnimalAnim(ctx,id,x,y,scale,t,mode,flip,opt){
   const s=ANIMAL_SPRITES.sprites[id]; if(!s) return false; opt=opt||{}; scale=scale||1;
   const src=_baseCanvas(id); if(!src) return drawAnimal(ctx,id,x,y,scale,flip);
   const n=ANIMAL_SPRITES.size, ph=(opt.phase||0), T=t+ph*1000;
+  // 絵ごとに 動かし方の 指定(motion)が あれば そちらを 使う(足の ない 体・枝や 岩ごとの 絵 など)。opt.raw で 無視
+  if(s.motion && !opt.raw) mode=s.motion;
+  let bob=0;
   ctx.save(); ctx.imageSmoothingEnabled=false;
   if(flip){ ctx.translate(x+n*scale,y); ctx.scale(-1,1); x=0; y=0; }
   const D=(sx,sy,sw,sh,dx,dy,dw,dh)=>ctx.drawImage(src,sx,sy,sw,sh,x+dx*scale,y+dy*scale,(dw==null?sw:dw)*scale,(dh==null?sh:dh)*scale);
   if(mode==='walk'){
     // 体が はずみ、下の 4分の1(足)は 左右に 交互に ずれる
-    const k=Math.floor(T/160)%4, bob=(k%2)?-1:0, leg=[0,1,0,-1][k], cut=Math.round(n*.74);
+    const k=Math.floor(T/160)%4, leg=[0,1,0,-1][k], cut=Math.round(n*.74); bob=(k%2)?-1:0;
     D(0,cut,n,n-cut,0,cut+bob);   // 足を ずらしたときの すきまを うめる
     D(0,cut,n/2,n-cut,leg,cut+bob); D(n/2,cut,n/2,n-cut,n/2-leg,cut+bob);
     D(0,0,n,cut,0,bob);
-  } else if(mode==='swim'){
+  } else if(mode==='swim'||mode==='wave'){
     // 縦の 帯ごとに 上下に くねらせる(しっぽの ほうが 大きく)
     for(let q=0;q<n;q+=2){ const amp=1.5*(1-q/n)+.3, dy=Math.round(Math.sin(T/260-q*.18)*amp); D(q,0,2,n,q,dy); }
   } else if(mode==='fly'){
@@ -60,12 +63,18 @@ function drawAnimalAnim(ctx,id,x,y,scale,t,mode,flip,opt){
     // 足もとを 中心に ふくらむ
     const k=1+Math.sin(T/500)*.05, w=n*k, h=n*(2-k);
     D(0,0,n,n,(n-w)/2,n-h,w,h);
+  } else if(mode==='crawl'){
+    // 体を 前後に のばしたり ちぢめたり(はうように)
+    const k=Math.sin(T/300)*.04, w=n*(1+k); D(0,0,n,n,(n-w)/2,0,w,n);
+  } else if(mode==='bob'||mode==='hover'){
+    // ふわふわ 上下(hover は 大きく ゆっくり)
+    bob=Math.round(Math.sin(T/(mode==='hover'?420:700))*(mode==='hover'?2:1)); D(0,0,n,n,0,bob);
   } else D(0,0,n,n,0,0);
   // まばたき(4〜6秒に 1回、0.15秒)
-  if(opt.blink!==false && s.eyes && s.eyes.length && mode!=='sway' && mode!=='pulse'){
+  if(opt.blink!==false && s.eyes && s.eyes.length && mode!=='sway' && mode!=='pulse' && mode!=='crawl'){
     const cyc=4200+((id.length*977)%1800), tt=(T%cyc);
     if(tt<150){ s.eyes.forEach(([ex,ey])=>{ const r=s.rows[ey-1]||s.rows[ey]; const ch=r[ex]; const col=ch&&ch!=='.'?s.pal[KEYS.indexOf(ch)]:'#2B2220';
-      ctx.fillStyle=col; ctx.fillRect(x+ex*scale,y+(ey+(mode==='walk'&&Math.floor(T/160)%2?-1:0))*scale,2*scale,2*scale); }); }
+      ctx.fillStyle=col; ctx.fillRect(x+ex*scale,y+(ey+bob)*scale,2*scale,2*scale); }); }
   }
   ctx.restore(); return true;
 }

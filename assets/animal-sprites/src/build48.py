@@ -7,20 +7,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from raster import encode
 from raster48 import Cv48, eye48, shade, outline
 import animals_src
-from details48 import DET
+from details48 import DET, MOTION
 
 out = sys.argv[1]; meta = json.load(open(sys.argv[2]))
 animals_src.eye = lambda c, x, y, hl=False: eye48(c, x, y)   # 目を 48 用に
 order = sorted(animals_src.D, key=lambda k: (meta.get(k, {}).get('special', False), meta.get(k, {}).get('rank', 9), k))
 os.makedirs(f'{out}/png48', exist_ok=True); os.makedirs(f'{out}/png48@2x', exist_ok=True)
-data = {'size': 48, 'note': '右向き・全身。rows の1文字が pal の番号（0-9,a-z,A-Z…）、"." は透明。eyes は目の位置(まばたき用)', 'sprites': {}}
+data = {'size': 48, 'note': '右向き・全身。rows の1文字が pal の番号（0-9,a-z,A-Z…）、"." は透明。eyes は目の位置(まばたき用)、motion は動かし方の指定(あれば drawAnimalAnim が使う)', 'sprites': {}}
 imgs = {}
 for k in order:
     c = Cv48(); animals_src.D[k](c)
     if k in DET: DET[k](c)
     shade(c); outline(c)
     pal, rows = encode(c)
-    data['sprites'][k] = {'name': meta.get(k, {}).get('name', k), 'pal': pal, 'rows': rows, 'eyes': c.eyes}
+    data['sprites'][k] = {'name': meta.get(k, {}).get('name', k), 'pal': pal, 'rows': rows, 'eyes': c.eyes, **({'motion': MOTION[k]} if k in MOTION else {})}
     im = Image.new('RGBA', (48, 48), (0, 0, 0, 0))
     for y, row in enumerate(c.p):
         for x, col in enumerate(row):

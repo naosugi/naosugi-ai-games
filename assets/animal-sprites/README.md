@@ -42,6 +42,8 @@
 
 `drawAnimalAnim` の動き：`walk`（はずんで足が交互に動く）・`swim`（体がくねる）・`fly`（はばたく）・`sway`（風でゆれる）・`pulse`（ふくらむ）・`idle`（まばたきだけ）。歩く・泳ぐ・飛ぶ・`idle` では、4〜6秒に1回まばたきします（`opt.blink=false` で止める）。
 
+足のない体（ヘビ・ミミズ）・枝や岩ごと描いた絵（コアラ・フクロウ）・立っている鳥などは、頼んだ動きのままだと不自然なので、`animals48.json` の `motion` に動かし方を決めてあり、`drawAnimalAnim` はそちらを使います（`wave` くねる・`crawl` はう・`bob` `hover` ふわふわ上下・`idle` など）。頼んだ動きのまま使うときは `opt.raw=true`。指定は `src/details48.py` の `MOTION`。
+
 24×24 版（`animals.js` など）はそのまま残しています。いま使っているゲームの見た目は変わりません。
 
 作り直し：`cd src && python3 build48.py .. meta.json`
