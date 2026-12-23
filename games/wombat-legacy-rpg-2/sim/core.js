@@ -658,6 +658,12 @@ function guardianFor(f){const D=GUARDIANS[f];if(!D)return null;
   const B=bossFor(big)[0];e.hp=e.max=Math.round(B.max*D.hp);e.atk=Math.round(B.atk*D.atk);e.def=B.def;e.spd=B.spd;
   e.mag=Math.round((D.mag?curve('atk',f)*.55*D.mag:B.mag||curve('atk',f)*.55*1.2));e.acts=D.acts;e.moves=D.moves;e.guardian=true;e.look=D.look;e.id='guard'+f;e.weak=[];
   e.exp=Math.round(B.exp*1.2);e.gold=Math.round(B.gold*1.2);return [e];}
+// ぬしの 記憶（クリア後の ボスラッシュ）：B5〜B50 の ぬし 10体と つづけて 戦う。あいだの 回復なし。
+// どの ぬしも B50 相当の 強さに そろえる（わざ・予告・弱点は そのまま）。RUSH の hp・atk で 全体を 調整
+const RUSH_ORDER=[5,10,15,20,25,30,35,40,45,50],RUSH={hp:.6,atk:.8};
+function rushBoss(f){const e=bossFor(f)[0];
+  if(f<50)for(const [k,c] of [['hp','hp'],['atk','atk'],['def','def'],['spd','spd'],['mag','atk']])e[k]=Math.round(e[k]*curve(c,50)/curve(c,f));
+  e.hp=e.max=Math.round(e.hp*RUSH.hp);e.atk=Math.round(e.atk*RUSH.atk);e.mag=Math.round(e.mag*RUSH.atk);e.f=50;e.exp=0;e.gold=0;e.rush=true;return [e];}
 function bossFor(f){
   const D=BOSS_DEF[f];
   if(D){const e=mkEnemy(f,'normal',{boss:f%10===0?'big':'mid',weak:D.weak||[],name:D.name});e.moves=D.moves;e.look=D.look;e.id='boss'+f;if(D.mag)e.mag=Math.round(curve('atk',f)*.55*D.mag);if(D.debuffRes)e.debuffRes=D.debuffRes;if(D.counter)e.counter=D.counter;if(D.evade)e.evade=D.evade;if(D.hpMul){e.hp=e.max=Math.round(e.hp*D.hpMul);}if(D.atkMul){e.atk=Math.round(e.atk*D.atkMul);e.mag=Math.round(e.mag*D.atkMul);}return [e];}const look=[{spr:'crab',pal:'tide',s:1.4},{spr:'croc',pal:'perentie',s:1.3},{spr:'devil',pal:'devil',s:1.5},{spr:'eagle',pal:'eagle',s:1.4},{spr:'dingo',pal:'ancient',s:1.45}][Math.floor((f-1)/10)];
@@ -1114,7 +1120,7 @@ function newGame(){
     gold:100,inv:{herb:3,antidote:1},shopTier:1,reached:0,checkpoints:[0],bossDown:{},flags:{},battles:0};
 }
 
-const CORE={SECRET_FINAL,SECRET_CALLS,SECRET_KOALA,secretKoala,raidKoala,STREAK,streakMul,streakOn,streakReady,KAMAE,METAL,METAL_RATE,LURE_MUL,expFloorMul,vetBonus,VET_MUL,RAIDS,RAID_SCALE,raidUnlocked,raidEnemies,raidReward,CHARMS,charmMul,SECRET_BOSS,secretBoss,ANIMALS,POOL20,mkMob,SHOP_TOP,AREA_COLOR,GUARDIANS,guardianFor,BOSS_DEF,DMG_STATS,CONFIG,floorScale,curve,rng,JOBS,BASIC_JOBS,SKILLS,SLOT_MAX,ITEMS,WEAPONS,WEAPON_POW,WEAPON_PRICE,WEAPON_LINES,weaponName,bestLine,ARMORS,ARCH,expNext,jobSkills,slotCandidates,skillsOf,setSlots,passives,derived,
+const CORE={RUSH_ORDER,RUSH,rushBoss,SECRET_FINAL,SECRET_CALLS,SECRET_KOALA,secretKoala,raidKoala,STREAK,streakMul,streakOn,streakReady,KAMAE,METAL,METAL_RATE,LURE_MUL,expFloorMul,vetBonus,VET_MUL,RAIDS,RAID_SCALE,raidUnlocked,raidEnemies,raidReward,CHARMS,charmMul,SECRET_BOSS,secretBoss,ANIMALS,POOL20,mkMob,SHOP_TOP,AREA_COLOR,GUARDIANS,guardianFor,BOSS_DEF,DMG_STATS,CONFIG,floorScale,curve,rng,JOBS,BASIC_JOBS,SKILLS,SLOT_MAX,ITEMS,WEAPONS,WEAPON_POW,WEAPON_PRICE,WEAPON_LINES,weaponName,bestLine,ARMORS,ARCH,expNext,jobSkills,slotCandidates,skillsOf,setSlots,passives,derived,
   newMember,learnUpTo,jobUnlocked,canChangeJob,changeJob,jobStartLv,gainExp,mkEnemy,floorGroups,rollGroup,bossFor,newBattle,battleTurn,visState,autoCmd,battleRewards,giveRewards,
   aliveParty,aliveEnemies,statusChance,enemyAtk,enemyDef,newGame,ST_NAME,EL_NAME};
 if(typeof module!=='undefined')module.exports=CORE;

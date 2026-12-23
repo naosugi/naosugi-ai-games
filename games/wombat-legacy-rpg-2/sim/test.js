@@ -376,3 +376,9 @@ test('ドロップベア：コアラを 1体ずつ 決まった順に よび、6
   const ev=C.battleTurn(B,G.party.map(()=>({k:'defend'})),C.rng(3));
   assert.ok(bear.final&&bear.acts===3);assert.ok(ev.some(x=>x.dbFinal));assert.ok(bear.hp>=1+Math.round(bear.max*.2)-5);
 });
+test('ぬしの 記憶：10体、どの ぬしも B50 相当の 強さに そろう',()=>{
+  assert.strictEqual(C.RUSH_ORDER.length,10);
+  const a=C.rushBoss(5)[0],b=C.bossFor(5)[0],z=C.rushBoss(50)[0];
+  assert.ok(a.hp>b.hp*10,'B5の ぬしも 強くなる');assert.strictEqual(a.name,b.name);assert.deepStrictEqual(a.moves,b.moves);
+  assert.strictEqual(a.exp,0);assert.ok(z.hp>0&&a.rush&&z.rush);
+});

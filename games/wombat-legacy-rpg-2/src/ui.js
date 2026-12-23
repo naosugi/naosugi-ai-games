@@ -409,6 +409,7 @@ function townMenu(){
     {label:'👴 長老の巣穴',sub:'お話・クエスト',fn:elder},
     G.flags.jobChange?{label:'🎓 転職所',sub:'転職・引き継ぎ枠',fn:jobHall}:{label:`🏠 ${G.parents[0]}たちの 家`,sub:'ヒントを 聞く',fn:parentsHome},
     ...(RAIDS.some(R=>raidUnlocked(G,R))?[{label:'🐨 コアラ討伐',sub:'村の近くの コアラを 追いかえす',fn:raidMenu}]:[]),
+    ...(G.cleared?[{label:'👑 ぬしの 記憶',sub:G.rushRec&&G.rushRec.wins?`ぬし10体 連戦（${G.rushRec.wins}回 突破）`:'ぬし10体と 回復なしで 連戦',fn:rushMenu}]:[]),
     {label:'📊 つよさ・どうぐ',fn:()=>partyMenu(townMenu)},
     {label:'📖 ずかん',fn:dex},
   ];
@@ -975,6 +976,7 @@ async function endBattle(){
     if(B.enemies.some(e=>e.id==='devil'&&e.hp<=0&&!e.fled&&e.st.poison>0))G.qflag.devilPoison=true;
     if(B.enemies.some(e=>e.id==='archer'&&e.hp<=0&&!e.fled&&e.st.sleep>0))G.qflag.archerSleep=true;
     if(B.opt.raid){await raidWin(B.opt.raid);return;}
+    if(B.opt.rush){await rushNext();return;}
     const rw=battleRewards(B);
     if(B.over==='fled'&&!rw.exp){await talk('敵は みんな にげてしまった…');backToField();return;}
     const sOn=streakOn(G),sMul=sOn?streakMul(G.streak):1;rw.exp=Math.round(rw.exp*sMul);if(sOn)G.streak=(G.streak||0)+1;const sMax=sOn&&sMul<STREAK.max&&streakMul(G.streak)>=STREAK.max;
@@ -1002,6 +1004,10 @@ async function endBattle(){
   if(B.over==='run'){backToField();return;}
   stopMusic();snd('die');
   await talk('ウォンバットたちは ちからつきて しまった…');
+  if(B.opt.rush){const n=B.opt.rush.i;G=JSON.parse(RUSH_ST.snap);B=null;BA=null;
+    await talk(`ぬしの 記憶は ${n}体目（${BOSS_DEF[RUSH_ORDER[n-1]].name}）で とぎれた。`+(G.rushRec&&G.rushRec.most?`\n（これまでの いちばん：${G.rushRec.most>=RUSH_ORDER.length?'突破':G.rushRec.most+'体目まで'}）`:''));
+    G.rushRec=G.rushRec||{wins:0,best:0,most:0,sets:{}};G.rushRec.most=Math.max(G.rushRec.most||0,n-1);
+    G.party.forEach(m=>{const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;});save();fadeT=now;enterTown();return;}
   const c=await ask('どうする？\n（どちらを えらんでも、なにも 失わないよ）',[{label:'↻ たたかいの 前から やりなおす',cls:'wide hi'},'🏠 村に もどる（HPは 全回復）']);
   const init=JSON.parse(B.init),opt=B.opt,ret=B.ret;G=JSON.parse(B.snap);
   if(c===0){if(ret){F.f=ret.f;F.fl=buildFloor(ret.f);F.px=ret.px;F.py=ret.py;}startBattle(init,opt);return;}
@@ -1037,6 +1043,30 @@ async function raidDetail(R){
   if(p===0)G.party.forEach(m=>{const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;});
   F=null;showPad(false);$('overlay').innerHTML='';
   startBattle(raidEnemies(R),{raid:{id:R.id,name:R.name},ts:Math.min(4,Math.floor((R.f-1)/10))});
+}
+// ---------- ぬしの 記憶（クリア後の ボスラッシュ。2026-12-24）----------
+// ぬし 10体と つづけて 戦う。あいだの 回復なし（とくぎ・どうぐは 使える）。負けたら 村へ（何も 失わない）。記録は G.rushRec
+let RUSH_ST=null;
+function rushRecText(){const R=G.rushRec;if(!R)return '';const a=[];if(R.wins)a.push(`${R.wins}回 突破・いちばん早くて ${R.best}ターン・職業の 組み合わせ ${Object.keys(R.sets).length}とおり`);else if(R.most)a.push(`いちばん 進んだのは ${R.most}体目まで`);return a.length?'これまでの 記録：'+a.join(''):'';}
+async function rushMenu(){
+  const c=await ask(`長老「この 穴の ぬしたちの 記憶を よびおこしてみるか？ 10体 つづけて 戦うのじゃ。あいだで 休むことは できんぞ」\n${rushRecText()}`,[{label:'👑 いどむ',sub:'HP・MPは 全回復してから はじまる',cls:'wide hi'},{label:'← もどる',cls:'wide sub'}]);
+  if(c!==0){townMenu();return;}
+  G.party.forEach(m=>{const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;});
+  RUSH_ST={snap:JSON.stringify(G),turns:0};F=null;showPad(false);$('overlay').innerHTML='';
+  await talk('長老が 目を とじると、あたりが うすぐらく なった…');rushStart(0);
+}
+function rushStart(i){const f=RUSH_ORDER[i];banner(`ぬしの 記憶 ${i+1}/${RUSH_ORDER.length}`,BOSS_DEF[f].name,'#d8a8ff',1800);
+  startBattle(rushBoss(f),{boss:true,rush:{i:i+1},f,ts:Math.min(4,Math.floor((f-1)/10))});}
+async function rushNext(){const i=B.opt.rush.i;RUSH_ST.turns+=B.turn;B=null;BA=null;
+  if(i<RUSH_ORDER.length){const dead=G.party.filter(m=>m.hp<=0).length;
+    await talk(`${BOSS_DEF[RUSH_ORDER[i-1]].name}の 記憶が きえていった。（${i}/${RUSH_ORDER.length}）`+(dead?`\n（たおれている 仲間：${dead}匹）`:''));rushStart(i);return;}
+  const R=G.rushRec=G.rushRec||{wins:0,best:0,most:0,sets:{}},t=RUSH_ST.turns,first=!R.wins;R.wins++;R.most=RUSH_ORDER.length;
+  const fast=!R.best||t<R.best;if(fast)R.best=t;const k=jobSetKey(G.party),isNew=!R.sets[k];if(isNew||t<R.sets[k])R.sets[k]=t;
+  const gold=first?30000:10000;G.gold+=gold;
+  banner(first?'★ ぬしの 記憶を こえた ★':isNew?'★ 新しい 組み合わせ ★':fast?'★ 新記録 ★':'★ 突破 ★',`ぬし 10体 ・ ${t}ターン`,'#ffd36b',2600);jingle('C5 E5 G5 C6 E6 G6 C7 - G6 C7',.1);sparkle(96,60,40,'#ffd36b',60);
+  await talk(`ぬし 10体の 記憶を すべて こえた！（${t}ターン）`+(fast&&!first?'（いちばん 早い！）':'')+(isNew&&!first?`\nこの 職業の 組み合わせで はじめて 突破した！（${Object.keys(R.sets).length}とおり目）`:'')+`\n${gold}ウォンを 見つけた。`);
+  if(first)await talk('長老「みごとじゃ。ぬしたちも きっと よろこんでおるじゃろう」');
+  RUSH_ST=null;G.party.forEach(m=>{const d=derived(m);m.hp=d.maxhp;m.mp=d.maxmp;m.poison=false;});save();fadeT=now;enterTown();
 }
 async function raidWin(r){
   const R=RAIDS.find(x=>x.id===r.id),first=!G.raids[R.id],rw=raidReward(R,first);
