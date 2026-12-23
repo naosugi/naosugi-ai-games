@@ -321,7 +321,7 @@ body.calm .shake,body.calm #winW.flash,body.calm .card,body.calm .card > .big,bo
 @media (max-resolution:1.4dppx){.fuda .px,.fuda .spr,.pn .px,.mn .spr,.rn .spr,.pn .spr,.slot small .px,.mc .px,.why .px,.nx .px,.nx .spr,.nt .px{image-rendering:auto}}
 .pxw{white-space:inherit}
 /* こども向けの 文は 分かち書き なので、ことばの とちゅうでは 折り返さない */
-.msg,.fw,.tchoice b,.tw,#narrK,.srow,.nt,.newt,.setrow .sn,.hbig,.evn,.dname,.dream,.stamp,.pbtn small{word-break:keep-all;overflow-wrap:anywhere}
+.msg,#ecoCap,.fw,.tchoice b,.tw,#narrK,.srow,.nt,.newt,.setrow .sn,.hbig,.evn,.dname,.dream,.stamp,.pbtn small{word-break:keep-all;overflow-wrap:anywhere}
 .slot small{display:flex;justify-content:center}
 .slot small .px,.slot small .spr{width:13px;height:13px;vertical-align:0}
 .tri{display:inline-block;width:.62em;height:.78em;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);vertical-align:-0.04em;margin:0 .12em}
@@ -742,7 +742,9 @@ const CRISES = [
    why:'寒さに強いもの(さむさに つよい)や、休眠・胞子などでじっと待てるもの(じっと まつ)が、生き残りやすかったと考えられます。'},
   {icon:'🫧', name:'うみの さんそが へった', era:'デボン紀の後期', save:['lung','small'],
    t:'海の酸素不足などが原因の候補とされていますが、はっきりとは分かっていません。',
-   why:'海の酸素が少なくなっても、空気を吸えるもの(くうきを すう)や、体が小さく少しの酸素ですむもの(ちいさい からだ)は、生き残りやすかったと考えられます。'},
+   why:'海の酸素が少なくなっても、空気を吸えるもの(くうきを すう)や、体が小さく少しの酸素ですむもの(ちいさい からだ)は、生き残りやすかったと考えられます。<br>陸の生き物は、海の酸素とは別の理由でへりました。デボン紀の終わりには気候が大きく変わり、陸でも森の植物などがへったことが、胞子の化石などから分かっています。気温が上がってオゾン層が弱まり、強い紫外線がとどいたためという説もありますが、確かではありません。海と陸の変化は、時期が少しずれていたと考えられています。このゲームでは1つの危機にまとめ、陸の生き物も同じとくちょうで守られることにしています。',
+   // 海の 酸素だけでは 陸の 生き物が へる 理由に ならないので、すむ 場所ごとに 理由を 出す
+   how:{sea:'🫧 うみの さんそが へった', land:'🌡️ りくの きおんが かわった'}},
   {icon:'🌋', name:'おおきな ふんか',        era:'ペルム紀の終わり', save:['sleep','small'],
    t:'史上最大の大量絶滅。シベリアでの巨大な火山活動が引き金になり、地球が暑くなり、海の酸素も減ったと考えられています。',
    why:'穴にもぐって休むことができ、体が小さめだったリストロサウルスのなかまなどが生き残りました。リストロサウルスが冬眠に近い状態をとれた証拠を示す研究もあります(じっと まつ・ちいさい からだ)。'},
@@ -1515,7 +1517,7 @@ function ecoDraw(t){
   const lab = document.getElementById('ecoLabel'); if(lab && lab.dataset.era !== String(era)){ lab.dataset.era = era; const er = ERAS[era]; lab.textContent = er ? er.name : ''; }
 }
 // 危機や できごとの 演出(1.8秒。タップで とばせる)
-const FX_OF_CRISIS = ['ice', 'bubbles', 'volcano', 'volcano', 'meteor'];
+const FX_OF_CRISIS = ['ice', 'anoxia', 'volcano', 'volcano', 'meteor'];
 const FX_OF_EVENT = {drought:'heat', fire:'fire', cold:'ice', iceage:'ice', disease:'sick', plantdisease:'sick', grassland:'sun', calm:'sun', oxygen:'sun', myco:'sun'};
 function ecoFx(type, dur = 1800, caps = null){
   if(!type) return Promise.resolve();
@@ -1546,6 +1548,7 @@ function fxCaps(type, water){
                : [[0, 'さむく なってきた…'], [.3, 'りくに ゆきが つもり、こおりが ひろがる'], [.65, 'うみの みずが へった']],
     bubbles: water ? [[0, 'うみの さんそが へってきた…'], [.35, 'いきの できない くらい みずが ひろがる']]
                    : [[0, 'うみの さんそが へってきた…'], [.35, 'うみの そこから、いきの できない みずが ひろがる'], [.75, 'りくの いきものは だいじょうぶ']],
+    anoxia: [[0, 'うみの さんそが へってきた…'], [.28, 'うみの そこから、いきの できない みずが ひろがる'], [.6, 'りくでは きおんが おおきく かわって、もりが へった']],
     volcano: water ? [[0, 'うみの そこで ふんか！'], [.4, 'あつい ガスが ひろがる']]
                    : [[0, 'じめんが ゆれる…'], [.2, 'おおきな ふんか！'], [.5, 'はいと ガスが そらを おおう'], [.75, 'うみも あつく、すっぱく なった']],
     meteor: water ? [[0, 'そらから なにか くる…'], [.4, 'いんせきが おちた！'], [.6, 'おおきな なみ']]
@@ -1583,16 +1586,21 @@ function ecoFxDraw(g, t){
     const drop = (water ? 18 : 6) * ramp(.6, .95);
     if(drop > 0){ R(0, seaTop + th, ECO_W, drop, water ? '#9fb6c8' : '#e6d6a0', .9); }
   }
-  if(f.type === 'bubbles'){
+  if(f.type === 'bubbles' || f.type === 'anoxia'){
     // うみの そこから くらい みずが のぼる
-    const lv = ramp(0, .8), h = seaH * lv;
+    const lv = ramp(0, f.type === 'anoxia' ? .55 : .8), h = seaH * lv;
     const gr = g.createLinearGradient(0, seaTop + seaH - h, 0, seaTop + seaH);
     gr.addColorStop(0, 'rgba(40,20,60,0)'); gr.addColorStop(.35, 'rgba(40,20,60,.55)'); gr.addColorStop(1, 'rgba(25,10,40,.8)');
     g.fillStyle = gr; g.fillRect(0, seaTop + seaH - h, ECO_W, h);
     // さいしょは あわが のぼるが、だんだん 止まる
     g.fillStyle = 'rgba(220,240,255,.8)';
     for(let i = 0; i < 24 * (1 - lv); i++){ const x = (i * 53) % ECO_W, y = seaTop + seaH - ((t * .04 + i * 13) % seaH); g.fillRect(x, y, 2, 2); }
-    if(!water && k > .75){ g.globalAlpha = .5 * Math.sin((k - .75) / .25 * Math.PI); g.fillStyle = '#fff6c0'; g.fillRect(0, 0, ECO_W, GROUND + 4); g.globalAlpha = 1; }
+    if(f.type === 'bubbles' && !water && k > .75){ g.globalAlpha = .5 * Math.sin((k - .75) / .25 * Math.PI); g.fillStyle = '#fff6c0'; g.fillRect(0, 0, ECO_W, GROUND + 4); g.globalAlpha = 1; }
+    if(f.type === 'anoxia' && !water){
+      // りく: 空の 色が かわり、かれた はが ちる
+      const w = ramp(.55, .75); R(0, 0, ECO_W, WATER_TOP, '#c9742e', .42 * w);
+      for(let i = 0; i < 26 * w; i++){ const x = (i * 43 + t * .018 * (1 + i % 3) + Math.sin(t / 300 + i) * 4) % ECO_W, y = (i * 17 + t * .014 * (1 + i % 2)) % (GROUND + 4); R(Math.round(x), Math.round(y), 2, 1 + i % 2, i % 2 ? '#8a4a1e' : '#c98a3a'); }
+    }
   }
   if(f.type === 'volcano'){
     const shake = k < .25 ? Math.sin(t / 30) * 1.5 * ramp(0, .2) : 0;
@@ -2607,18 +2615,19 @@ async function doCrisis(){
   await gather('ききが くるよ', c.icon);
   narr(`${c.name}！`, true, c.era + '。', c.icon);
   const fx = FX_OF_CRISIS[S.crisis] || 'meteor';
-  await ecoFx(fx, 6500);
+  const fxDur = fx === 'anoxia' ? 8500 : 6500;   // 海と 陸の 2つを 見せるので 長め
+  await ecoFx(fx, fxDur);
   const rows = [], revived = [], brNotes = [];
   S.pieces.forEach(p => {
     const B = brOf(p), safe = (B.safe || []).includes(S.crisis), weak = (B.weak || []).includes(S.crisis);
-    const prot = p.traits.filter(t => c.save.includes(t)), f = form(p);
+    const prot = p.traits.filter(t => c.save.includes(t)), f = form(p), how = c.how && c.how[zoneOf(p)];
     if(safe) prot.push('br');
     let lost = 0;
     if(!prot.length){ lost = subN(p, weak ? Math.ceil(p.n * 2 / 3) : Math.floor(p.n / 2), false); if(weak) brNotes.push(`「${B.name}」は、この危機に弱く、3分の2がへりました。`); }
     else if(weak && !safe){ lost = subN(p, Math.ceil(p.n / 3), false); prot.length = 0; brNotes.push(`「${B.name}」は、この危機に弱く、とくちょうがあっても3分の1がへりました。`); }
     if(safe) brNotes.push(`「${B.name}」は、この危機に強く、生き残りました。`);
     if(p.n === 0){ p.n = 1; p.small = true; revived.push(p); (S.log = S.log || {}).revived = 1; }
-    rows.push(`<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(f, p.small ? 0 : p.n, lost)}</span><span class="rm">${prot.length ? `<span class="saved">${prot.map(t => t === 'br' ? brOf(p).icon : TRAITS[t].icon).join('')}</span><small class="savedw">まもった！</small>` : '💔'}</span></div>`);
+    rows.push(`<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(f, p.small ? 0 : p.n, lost)}${how && lost ? `<br><small>${note(how)}</small>` : ''}</span><span class="rm">${prot.length ? `<span class="saved">${prot.map(t => t === 'br' ? brOf(p).icon : TRAITS[t].icon).join('')}</span><small class="savedw">まもった！</small>` : '💔'}</span></div>`);
   });
   // 死がいがふえて、菌類がふえる
   const funs = S.pieces.filter(p => p.st === 'fun'), funRows = [];
@@ -2629,7 +2638,7 @@ async function doCrisis(){
   render(); await sleep(900);
   await popup(c.icon, `${c.name}！`, {html:rows.join('') + funRows.join('') + revived.map(p => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span><span class="rn">ちいさな なかまが いきのこっていた</span></div>`).join(''),
     sub:`${c.era}。${c.t}<br>${c.why}<br>${c.save.map(t => `「${TRAITS[t].name}」`).join('か')}をもつ生き物は生き残りました。${brNotes.join('')}もたない生き物は、なかまが半分にへりました。${funRows.length ? '<br>たくさんの死がいは、分解者である菌類の食べものになります。白亜紀の終わりなどの地層からは、菌類の胞子が一時的にふえたあとが報告されていますが、どこまで一般的なことかは議論があります。' : ''}${revived.length ? '<br>全部いなくなったように見えても、小さななかまが少しだけ生き残っていました。実際の大量絶滅のあとも、生き残った小さな生き物が、空いた場所に広がっていったことが知られています。' : ''}`,
-    say:`${c.save.map(t => TRAITS[t].name).join(' か、')} を もつ なかまは いきのこった`, replay:[fx, 6500]});   // 名前は アニメーションの前に 読んだので、ここでは 結果を 読む
+    say:`${c.save.map(t => TRAITS[t].name).join(' か、')} を もつ なかまは いきのこった`, replay:[fx, fxDur]});   // 名前は アニメーションの前に 読んだので、ここでは 結果を 読む
   S.crisis++;
   // 白亜紀末:恐竜の枝は、鳥として生き残る
   const dinos = S.pieces.filter(p => p.br === 'dino');
