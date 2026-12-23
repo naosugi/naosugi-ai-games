@@ -547,6 +547,88 @@ dialog.lore{width:min(720px,calc(100% - 24px));max-height:calc(100vh - 40px);ove
 }
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ===== 名を呼ぶ ===== */
+.stage-wrap{position:relative;overflow:hidden;border-radius:12px}
+.callbar{margin-top:10px;display:grid;gap:8px}
+.cb-top{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.cb-top b{color:var(--green-deep);font-size:14px}
+.cb-dots{display:inline-flex;gap:4px;margin-left:auto;align-items:center}
+.cb-dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--gold)}
+.cb-dots i.on{background:var(--gold)}
+.cb-row{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:6px;justify-content:start}
+.cb-u{position:relative;display:grid;justify-items:center;gap:2px;padding:4px 2px 5px;min-height:64px;border-radius:10px;border:2px solid var(--line-soft);min-width:0}
+.cb-u[aria-pressed=true]{border-color:var(--gold);background:#fff8e6}
+.cb-u .fc{width:34px;height:34px}
+.cb-u .nm{font-size:12px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.cb-u .hp{width:80%;height:4px;border-radius:2px;background:var(--surface2);overflow:hidden}
+.cb-u .hp i,.cb-go .hp i{display:block;height:100%;background:#3fae72}
+.cb-u.low .hp i,.cb-go.low .hp i{background:#ef5c51}
+.fc{display:block;border-radius:50%;overflow:hidden;background:#cfe3d5;flex:none}
+.fc svg{display:block;width:100%;height:100%}
+.cb-u.down .fc,.cb-go.down .fc{filter:grayscale(1) brightness(.75)}
+.cb-u.used{opacity:.5}
+.cb-u .st{position:absolute;right:3px;top:3px;font-size:12px;line-height:1.3;padding:0 4px;border-radius:4px;color:#fff;background:#b23a30}
+.cb-u.used .st{background:#6d7f75}
+.cb-go{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:8px 14px 8px 10px;border-radius:14px;border:2px solid #e0b040;background:linear-gradient(180deg,#2b7a50,#1b5a39);color:#fff;text-align:left;box-shadow:0 3px 0 #123f28,0 6px 14px rgba(20,60,40,.25);transition:transform .06s,box-shadow .06s}
+.cb-go:hover:not(:disabled){background:linear-gradient(180deg,#2f8658,#1f6641);border-color:#f2c85a}
+.cb-go:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 #123f28}
+.cb-go .fc{width:52px;height:52px;border:2px solid rgba(255,255,255,.75)}
+.cb-go .tx{display:grid;gap:1px;min-width:0;flex:1}
+.cb-go .big{font-size:19px;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-go .sub{font-size:13px;line-height:1.4;color:#dff3e6}
+.cb-go .sub b{color:#ffe08a}
+.cb-go .hp{height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:3px}
+.cb-go.down{background:linear-gradient(180deg,#8a2f27,#64201a);box-shadow:0 3px 0 #43130f,0 6px 14px rgba(80,20,15,.3)}
+.cb-go.down .sub{color:#ffe1dc}
+.cb-go:disabled{opacity:1;background:var(--surface2);border-color:var(--line);color:var(--muted);box-shadow:none}
+.cb-go:disabled .sub{color:var(--muted)}.cb-go:disabled .sub b{color:inherit}
+.cb-go.hint:not(:disabled){animation:cbp 1.1s ease-in-out infinite}
+@keyframes cbp{50%{box-shadow:0 3px 0 #123f28,0 0 0 7px rgba(242,181,29,.38)}}
+.cb-none{font-size:13px;color:var(--muted);padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+/* 見せ場の帯 */
+.cutin{position:absolute;inset:0;z-index:3;display:grid;align-items:center;background:rgba(10,24,17,.5);cursor:pointer}
+.cutin .band{position:relative;height:148px;background:linear-gradient(100deg,#0f2419 0%,#1d5a3a 60%,#2e8b57 100%);border-block:3px solid #f2b51d;display:flex;align-items:stretch;overflow:hidden;color:#fff;animation:ciB .16s ease-out}
+.cutin.red .band{background:linear-gradient(100deg,#2a0f0c 0%,#7a2a22 60%,#b8463b 100%)}
+.cutin .band::before{content:"";position:absolute;inset:-20px 0;background:repeating-linear-gradient(100deg,transparent 0 34px,rgba(255,255,255,.07) 34px 40px)}
+.cutin .pt{position:relative;width:132px;flex:none;align-self:flex-end;height:148px;animation:ciP .28s cubic-bezier(.2,.9,.3,1.1)}
+.cutin .pt svg{position:absolute;bottom:0;left:0;width:100%;height:100%}
+.cutin .wd{position:relative;flex:1;min-width:0;display:grid;align-content:center;gap:2px;padding:0 12px 0 6px}
+.cutin .shout{font-family:var(--display);font-size:var(--fs,34px);line-height:1.15;white-space:nowrap;animation:ciS .3s cubic-bezier(.2,1.4,.4,1)}
+.cutin .tt{font-size:12px;color:#cfe9d9;opacity:0;animation:ciF .2s .42s forwards}
+.cutin .sk{font-size:19px;font-weight:700;line-height:1.3;color:#ffd968;opacity:0;animation:ciF .2s .42s forwards}
+.cutin .sy{font-size:13px;line-height:1.4;opacity:0;animation:ciF .2s .6s forwards}
+@keyframes ciB{from{transform:scaleY(.05)}}
+@keyframes ciP{from{transform:translateX(-120%)}}
+@keyframes ciS{from{transform:scale(1.9);opacity:0}}
+@keyframes ciF{to{opacity:1}}
+/* 全員倒れても、呼べる名が残っている */
+.lastcall{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px;background:rgba(12,16,20,.72);color:#fff;text-align:center;padding:16px;animation:ciL .5s}
+.lastcall p{margin:0;font-family:var(--display);font-size:24px;line-height:1.5}
+.lastcall small{font-size:14px;color:#d5dde0}
+.lastcall button{min-height:44px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.5);color:#fff}
+@keyframes ciL{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.cutin *,.cb-go.hint,.lastcall{animation-duration:.01s!important;animation-iteration-count:1!important}}
+.calledrow{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.calledrow span{font-size:13px;background:#fff6dd;border:1px solid #ecd08a;border-radius:14px;padding:3px 10px}
+@media (max-width:900px){
+  .bt{padding:8px 10px 20px;gap:10px}
+  .bt-head{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-bottom:8px}
+  .bt-score{gap:10px}.bt-score .side{flex:1;min-width:0;display:flex;align-items:center;gap:8px}.bt-score .side.r{flex-direction:row-reverse}
+  .bt-score .hpbar{flex:1;height:8px;border-radius:4px}.bt-score .cnt{min-width:28px}
+  .bt-meta{display:flex;gap:8px}.bt-meta #bt-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bt-ctl{margin:0;flex-wrap:nowrap}.bt-ctl button{flex:1;min-height:44px;padding:0 2px;white-space:nowrap}
+  .bt-ctl #bt-zoom{display:none}
+}
+/* 結果：成績が長くても、次へ進むボタンはいつも見える */
+.res-btns{position:sticky;bottom:-22px;background:var(--surface);padding:12px 0 20px;margin-bottom:-22px;border-top:1px solid var(--line-soft)}
+.res-btns button{min-height:44px}
+#res-table td:last-child,#res-table th{white-space:nowrap}.mvp{display:inline-block;white-space:nowrap}
+/* 名前を決める・昔話の導入 */
+.nm-row{display:flex;gap:8px;margin:12px 0 4px}.nm-row input{flex:1;min-width:0;font-size:18px;min-height:48px}.nm-row button{min-height:48px;white-space:nowrap}
+.dlg-act{display:grid;gap:8px;margin-top:16px}.dlg-act button{min-height:48px}
+.tale-h{display:flex;gap:14px;align-items:center}.tale-h .fc{width:84px;height:84px}
+.tale-h b{display:block;color:#b8780a}.tale-h p{margin:2px 0 0;line-height:1.8}
+.mode-tale{border-color:#e0c06a;background:linear-gradient(120deg,#fffdf6,#fdf1cf)}
 </style>
 </head>
 <body>
@@ -584,6 +666,7 @@ dialog.lore{width:min(720px,calc(100% - 24px));max-height:calc(100vh - 40px);ove
         <button class="mode mode-roster" id="st-roster"><span class="t">ユニット一覧</span><span class="d">育成ユニット・自分のユニット・標準ユニットを総合力の高い順に。自分のユニットの作成・書き換えもここで。</span><span class="s">ユニット<b id="st-roster-n">0</b></span></button>
         </div>
         <div class="mgroup"><h3 class="mg-h">戦う</h3>
+        <button class="mode mode-tale" id="m-tale"><span class="t">ガルドの昔話</span><span class="d">村を守った、名を持つ三人の戦い。名を呼ぶと何が起きるかを、1戦で味わえます。</span><span class="s">聞く<b>▶</b></span></button>
         <button class="mode mode-true hidden" id="m-true"><span class="t">真シナリオ</span><span class="d">育てたユニット12体（すべて別々）で、異界の本隊に挑む。編成コストの上限はない。</span><span class="s">突破<b id="m-true-v">0/5</b></span></button>
         <button class="mode mode-lock" id="m-true-lock" disabled><span class="t">？？？</span><span class="d">この世界には、まだ明かされていない謎がある。</span><span class="s">条件<b>？</b></span></button>
         <button class="mode" id="m-scenario"><span class="t">シナリオ</span><span class="d">稀に空が裂けて現れる、異界の軍勢。12の軍勢を弱い順に退けます。突破すると、予算160%のハードが解放。</span><span class="s">突破<b id="m-scn-v">0/12</b></span></button>
@@ -775,7 +858,7 @@ dialog.lore{width:min(720px,calc(100% - 24px));max-height:calc(100vh - 40px);ove
           <div class="side b"><span class="cnt num" id="bt-nb">12</span><div class="hpbar"><i id="bt-hb"></i></div></div>
           <div class="side r"><span class="cnt num" id="bt-nr">12</span><div class="hpbar"><i id="bt-hr"></i></div></div>
         </div>
-        <div>
+        <div class="bt-meta">
           <div class="bt-label" id="bt-label"></div>
           <div class="bt-label num" id="bt-time">0.0秒</div>
         </div>
@@ -789,7 +872,8 @@ dialog.lore{width:min(720px,calc(100% - 24px));max-height:calc(100vh - 40px);ove
           <button id="bt-quit" class="btn-danger">撤退</button>
         </div>
       </div>
-      <div class="stage-wrap"><canvas id="cv" aria-label="戦場"></canvas></div>
+      <div class="stage-wrap"><canvas id="cv" aria-label="戦場"></canvas><div class="lastcall hidden" id="lastcall"></div><div class="cutin hidden" id="cutin" aria-live="assertive"></div></div>
+      <div class="callbar" id="callbar"></div>
     </div>
     <div class="log">
       <div class="log-head">
@@ -836,6 +920,17 @@ dialog.lore{width:min(720px,calc(100% - 24px));max-height:calc(100vh - 40px);ove
   <div class="dlg-h"><b>手がかりの記録</b><button id="lore-close">閉じる</button></div>
   <p class="help-line" style="margin:0 0 8px">見つけた手がかりは、ゲームオーバーになっても残ります。あるシナリオの手がかりが、別のシナリオの手がかりへの扉を開きます。<br><b>真相（トゥルーエンド）には、そのシナリオの手がかりを1回の育成ですべて見つける必要があります。</b>前の育成で見つけた手がかりは、扉を開く役には立ちますが、数には入りません。</p>
   <div id="lore-list"></div>
+</dialog>
+<dialog id="dlg-name" class="ask" aria-labelledby="nm-h">
+  <h3 id="nm-h" style="margin:0">この戦士の名前</h3>
+  <p class="help-line" style="margin:6px 0 0">危ないとき、あなたはこの名を呼ぶことになります。あとから変えられます。</p>
+  <div class="nm-row"><input type="text" id="nm-in" maxlength="12" aria-label="名前（12文字まで）" autocomplete="off"><button id="nm-roll">ほかの名</button></div>
+  <div class="dlg-act"><button class="btn-primary" id="nm-ok">この名で始める</button><button id="nm-no">やめる</button></div>
+</dialog>
+<dialog id="dlg-tale" class="ask" aria-label="ガルドの昔話">
+  <div class="tale-h"><span class="fc" id="tl-face"></span><div><b>先輩冒険者ガルド</b><p>昔、村をひとつ守った三人がいてな。<br>俺は今でも、名前を全部言える。</p></div></div>
+  <p style="margin:12px 0 0;line-height:1.8">危なくなったら、そいつの名を呼んでみな。<br>呼ばれた奴は、強いぞ。</p>
+  <div class="dlg-act"><button class="btn-primary" id="tl-ok">昔話を聞く（約1分）</button><button id="tl-no">またあとで</button></div>
 </dialog>
 <dialog id="dlg-ask" class="ask">
   <p id="ask-msg" style="margin:0 0 16px;white-space:pre-line"></p>
@@ -940,19 +1035,24 @@ function formationOrder(army){return army.map((u,i)=>({u,i})).sort((a,b)=>a.u.lv
 function createBattle(A,B,seed){
   const rng=mulberry32(seed);let id=0;
   const spawn=(army,side)=>formationOrder(army).map(({u},k)=>{
-    const d=derive(u),line=Math.floor(k/6),col=k%6;
+    const line=Math.floor(k/6),col=k%6;
     const x=side===0?150-line*40:CFG.FW-150+line*40, y=CFG.FH/6*(col+0.5)+(rng()-0.5)*20;
-    return{id:id++,name:u.name||'',side,type:u.type,x,y,px:x,py:y,hp:d.hp,d,cd:rng()*d.iv,sta:d.staMax||0,stun:0,mag:u.type==='mag',ab:new Set(u.ab||[]),moved:0,dead:false,deadT:0,flash:0,kills:0,dmg:0,uniq:!!u.uniq,hero:!!u.hero};
+    return makeFighter(u,id++,side,x,y,rng());
   });
-  return{rng,us:[...spawn(A,0),...spawn(B,1)],t:0,events:[],done:false,result:null};
+  return{rng,us:[...spawn(A,0),...spawn(B,1)],t:0,events:[],done:false,result:null,callsLeft:[CALL_MAX,CALL_MAX],dl:0};
 }
-function stepBattle(st){
-  if(st.done)return;
-  const us=st.us,rng=st.rng,dt=CFG.dt,R=CFG.R;
-  const meleeMax=CFG.rngBase+CFG.rngPer+1e-9;
-  const emit=o=>{o.t=st.t;st.events.push(o);};
+function makeFighter(u,id,side,x,y,cd){const d=derive(u);
+  return{id,name:u.name||'',side,type:u.type,x,y,px:x,py:y,hp:d.hp,d,lv:u.lv,cd:cd*d.iv,sta:d.staMax||0,stun:0,mag:u.type==='mag',ab:new Set(u.ab||[]),moved:0,dead:false,deadT:0,flash:0,kills:0,dmg:0,uniq:!!u.uniq,hero:!!u.hero,
+    call:u.call&&CALLS[u.call]?u.call:null,called:false,rose:false,hold:0,ward:0,rally:0,endure:0};}
+// 傷を与える・倒す。通常の攻撃と、名を呼んだ時の見せ場の両方で使う
+function battleTools(st){
+  if(st.tools)return st.tools;
+  const us=st.us;
+  const emit=o=>{o.t=st.t;if(st.dl)o.dl=st.dl;st.events.push(o);};
   function hurt(v,dmg,magic,src,splash,credit,tag){
     if(magic&&v.ab.has('magres')){dmg*=AB.magres.mult;emit({k:'magres',b:v.id});}
+    if(v.ward>0)dmg*=CALL_WARD;
+    if(v.endure>0&&v.hp-dmg<1)dmg=Math.max(0,v.hp-1);
     const before=v.hp;v.hp-=dmg;v.flash=0.12;
     const c=src||credit;if(c)c.dmg+=Math.min(dmg,Math.max(0,before));
     emit({k:'dmg',a:c?c.id:-1,b:v.id,v:dmg,m:magic,sp:!!splash,tag:tag||''});
@@ -974,17 +1074,29 @@ function stepBattle(st){
       emit({k:'bombhit',a:v.id,n,v:dmg});
     }
   }
+  return st.tools={emit,hurt,kill};
+}
+function stepBattle(st){
+  if(st.done)return;
+  const us=st.us,rng=st.rng,dt=CFG.dt,R=CFG.R;
+  const meleeMax=CFG.rngBase+CFG.rngPer+1e-9;
+  const {emit,hurt}=battleTools(st);
   for(const u of us){u.px=u.x;u.py=u.y;if(u.flash>0)u.flash-=dt;}
   let a0=0,a1=0;for(const u of us)if(u.hp>0){if(u.side===0)a0++;else a1++;}
+  // 全員倒れても、まだ呼べる名があれば決着の前に1度だけ待つ（画面で戦っているときだけ。st.live）
+  if(st.live&&!st.lastDone&&!a0&&a1&&st.t<CFG.TMAX&&us.some(u=>u.side===0&&callable(st,u))){st.last=true;return;}
   if(!a0||!a1||st.t>=CFG.TMAX){finish(st);return;}
   for(const u of us){
     if(u.hp<=0)continue;
+    if(u.ward>0)u.ward-=dt;if(u.rally>0)u.rally-=dt;if(u.endure>0)u.endure-=dt;
+    if(u.hired&&(u.leave-=dt)<=0){u.hp=0;u.dead=true;u.deadT=st.t;emit({k:'leave',a:u.id});continue;}
+    if(u.hold>0){u.hold-=dt;continue;}
     if(u.stun>0){u.stun-=dt;if(u.stun<=0){u.sta=u.d.staMax;emit({k:'recover',a:u.id});}continue;}
     let best=null,bd=1e9;
-    for(const v of us){if(v.hp>0&&v.side!==u.side){const dx=v.x-u.x,dy=v.y-u.y,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best=v;}}}
+    for(const v of us){if(v.hp>0&&v.side!==u.side){const dx=v.x-u.x,dy=v.y-u.y;let dd=dx*dx+dy*dy;if(v.endure>0&&dd<3600)dd*=0.04;if(dd<bd){bd=dd;best=v;}}}
     if(!best)break;
-    const dist=Math.sqrt(bd);
-    u.cd-=dt;
+    const dist=Math.sqrt(best.endure>0?(best.x-u.x)**2+(best.y-u.y)**2:bd);
+    u.cd-=u.rally>0?dt*CALL_RALLY:dt;
     if(dist<=u.d.rng+2*R){
       if(u.cd<=0){
         let dmg=(u.d.atk+(u.ab.has('staatk')?Math.max(0,u.sta)*AB.staatk.k:0))*(1+CFG.dmgVar*(2*rng()-1));let charged=false;
@@ -1021,6 +1133,97 @@ function finish(st){
   st.done=true;st.result=(h0>0&&h1===0)?'win':(h1>0&&h0===0)?'lose':'draw';
 }
 function runHeadless(A,B,seed){const st=createBattle(A,B,seed);let g=0;while(!st.done&&g++<5000){stepBattle(st);st.events.length=0;}return st.result;}
+
+// ===== 名を呼ぶ：名を持つ兵の「見せ場」。誰も呼ばなければ、戦いは呼ぶ仕組みがない時と1手も変わらない =====
+const CALL_MAX=3;        // 1戦に呼べる回数。人数では増やさない（12人そろっても「誰を呼ぶか」を選ばせるため）
+const CALL_RISE=0.25;    // 倒れた兵の名を呼ぶと、最大HPのこの割合で立ち上がる
+const CALL_RALLY=1.25;    // 「速」の間の攻撃の速さ
+const CALL_HIRE=4;       // 日雇いの兵が帰るまでの秒数
+const CALL_WARD=0.85;    // 「守」の間に受ける傷
+// 二つ名（＝どう生きたか）が見せ場になる。k:種類 n:技の名 say:呼ばれた兵の返事
+const CALLS={
+  '流れの剣士':{k:'flurry',hit:3,m:0.5,n:'流し斬り',say:'呼んだか。'},
+  '腕利きの剣士':{k:'flurry',hit:4,m:0.5,n:'手慣れた連撃',say:'いつもの仕事だ。'},
+  '依頼の鬼':{k:'flurry',hit:5,m:0.4,n:'掛け持ち',say:'もう一件、いけます。'},
+  '鍛錬の鬼':{k:'flurry',hit:6,m:0.4,n:'素振り千回の成果',say:'千と一回目だ。'},
+  '国境の傭兵':{k:'rally',sec:4,n:'戦列を組め',say:'全員、俺に続け！'},
+  '伝説の剣':{k:'nova',R:80,m:1,n:'一閃',say:'……終わったぞ。'},
+  'ブラック案件の生き証人':{k:'endure',sec:2.5,n:'まだ帰れない',say:'定時？ 聞いたことがない。'},
+  '夜明けの剣':{k:'heal',p:0.18,n:'夜明け',say:'朝だ。立て。'},
+  '竜殺しの剣士':{k:'strike',m:2,p:0.12,n:'竜殺し',say:'竜よりは、小さいな。'},
+  '真実を知る剣':{k:'rally',sec:4,p:0.06,n:'剣を握る理由',say:'知った上で、剣を握る。'},
+  '看板手書きの社長':{k:'volley',R:60,m:0.6,n:'ビラまき射ち',say:'本日開店です！'},
+  '商会の弓':{k:'volley',R:75,m:0.8,n:'在庫一掃',say:'全部、持っていけ。'},
+  '堅実経営の弓':{k:'pierce',m:1,n:'堅実な一矢',say:'無駄な矢は、経費です。'},
+  '研究狂いの社長':{k:'volley',R:50,m:1.2,n:'爆発する試作品',say:'理論上は、安全だ。'},
+  '発明家の弓':{k:'pierce',m:1.3,n:'特許出願中',say:'真似はご遠慮ください。'},
+  '王国一の豪商':{k:'summon',c:2,n:'即日払い',say:'金なら、いま出す。'},
+  '竜鱗の豪商':{k:'ward',sec:3,n:'竜鱗の大盤振る舞い',say:'一人一枚、配れ。'},
+  '真実を買った商人':{k:'summon',c:3,n:'基金を動かす',say:'この金の使い道は、知っている。'},
+  '名もなき協会員':{k:'hold',R:60,sec:1,n:'確認中',say:'担当に確認します。お待ちを。'},
+  '有望な協会員':{k:'rally',sec:2.5,n:'特急の決裁',say:'判子は、もう押してあります。'},
+  '総務の生き字引':{k:'hold',R:80,sec:1.5,n:'書類不備',say:'三行目、書き直しです。'},
+  '竜を討った協会員':{k:'strike',m:2.2,p:0.12,n:'討伐報告書',say:'事後報告で失礼します。'},
+  '渡り鳥の協会員':{k:'heal',p:0.13,n:'引き継ぎ',say:'前の部署で覚えました。'},
+  '禁書庫の魔導士':{k:'volley',R:90,m:0.55,n:'貸出禁止の一節',say:'この頁は、読まないでください。'},
+  '協会の部長':{k:'hold',R:9999,sec:0.8,n:'部長命令',say:'全員、その場で待機。'},
+  '真実を継ぐ魔導士':{k:'ward',sec:3.5,n:'次の裂け目のために',say:'ここは、私が引き受ける。'},
+};
+const CALL_BASE={freelance:'流れの剣士',entrepreneur:'看板手書きの社長',bureau:'名もなき協会員'};
+const callKeyOf=(title,scn)=>Object.prototype.hasOwnProperty.call(CALLS,title)?title:(CALL_BASE[scn]||CALL_BASE.freelance);
+const callDesc=C=>({flurry:`近くの敵に${C.hit}連撃`,strike:'いちばん大きな敵に、重い一撃',nova:'まわりの敵をまとめて斬る',volley:'敵が集まった所に、まとめて攻撃',pierce:'一直線の敵を、すべて貫く',
+  heal:'味方全員のHPを回復',ward:`味方全員の受ける傷を${C.sec}秒間 減らす`,rally:`味方全員の攻撃を${C.sec}秒間 速く${C.p?'し、HPも回復':''}`,hold:C.R>999?`敵全員を${C.sec}秒間 止める`:`敵が集まった所を${C.sec}秒間 止める`,
+  summon:`日雇いの兵を${C.c}人 呼ぶ（${CALL_HIRE}秒で帰る）`,endure:`${C.sec}秒間 敵を引きつけ、倒れない`})[C.k];
+function callable(st,u){return !!(u&&u.call&&!u.called&&!st.done&&st.callsLeft[u.side]>0);}
+// 敵がいちばん集まっている所
+function densest(foes,R){let best=foes[0],n0=-1;for(const v of foes){let n=0;for(const w of foes)if((w.x-v.x)**2+(w.y-v.y)**2<=R*R)n++;if(n>n0){n0=n;best=v;}}return best;}
+function callUnit(st,id){
+  const u=st.us[id];if(!callable(st,u))return false;
+  const {hurt,emit}=battleTools(st),C=CALLS[u.call],R=CFG.R;
+  u.called=true;st.callsLeft[u.side]--;st.last=false;
+  // 倒れた兵は、見せ場のかわりに立ち上がる（いま技を使うか、倒れた時のために残すかを選ばせる）
+  if(u.hp<=0){u.hp=u.d.hp*CALL_RISE;u.dead=false;u.rose=true;u.px=u.x;u.py=u.y;u.stun=0;u.hold=0;u.sta=u.d.staMax||0;u.cd=0;u.ward=1.5;emit({k:'rise',a:id});return true;}
+  emit({k:'call',a:id,kind:C.k});
+  const foes=()=>st.us.filter(v=>v.hp>0&&v.side!==u.side),mates=()=>st.us.filter(v=>v.hp>0&&v.side===u.side);
+  const pow=u.d.atk+(u.ab.has('staatk')?Math.max(0,u.sta)*AB.staatk.k:0),F=foes();if(!F.length)return true;
+  const near=a=>a.reduce((b,v)=>!b||(v.x-u.x)**2+(v.y-u.y)**2<(b.x-u.x)**2+(b.y-u.y)**2?v:b,null);
+  const heal=(v,p)=>{const h=v.hp;v.hp=Math.min(v.d.hp,v.hp+v.d.hp*p);emit({k:'mend',a:v.id,v:v.hp-h});};
+  // 近接の兵は相手の目の前まで跳ぶ
+  const leap=v=>{const dx=v.x-u.x,dy=v.y-u.y,d=Math.hypot(dx,dy)||1;if(u.mag||u.d.rng>CFG.rngBase+CFG.rngPer+1e-9||d<=u.d.rng+2*R)return;
+    emit({k:'leap',a:id,x1:u.x,y1:u.y});u.x=v.x-dx/d*(2*R+4);u.y=v.y-dy/d*(2*R+4);u.px=u.x;u.py=u.y;emit({k:'landed',a:id,x:u.x,y:u.y});};
+  const area=(x,y,r,m)=>{for(const v of foes())if((v.x-x)**2+(v.y-y)**2<=r*r)hurt(v,pow*m,u.mag,u,false,null,'call');};
+  switch(C.k){
+    case'flurry':{let t=null;for(let i=0;i<C.hit;i++){if(!t||t.hp<=0)t=near(foes());if(!t)break;leap(t);st.dl=i*0.09;emit({k:'cut',a:id,b:t.id,x1:u.x,y1:u.y,x2:t.x,y2:t.y});hurt(t,pow*C.m,u.mag,u,false,null,'call');}st.dl=0;break;}
+    case'strike':{const t=F.reduce((b,v)=>v.d.hp>b.d.hp?v:b);leap(t);emit({k:'smash',a:id,b:t.id,x1:u.x,y1:u.y,x2:t.x,y2:t.y});st.dl=0.12;hurt(t,pow*C.m+t.d.hp*C.p,u.mag,u,false,null,'call');st.dl=0;break;}
+    case'nova':{leap(near(F));emit({k:'nova',a:id,x:u.x,y:u.y,R:C.R});area(u.x,u.y,C.R,C.m);break;}
+    case'volley':{const c=densest(F,C.R);emit({k:'rain',a:id,x:c.x,y:c.y,R:C.R,mag:u.mag});st.dl=0.3;area(c.x,c.y,C.R,C.m);st.dl=0;break;}
+    case'pierce':{ // いちばん多く貫ける向きに射る
+      const w=26,line=t=>{const dx=t.x-u.x,dy=t.y-u.y,d=Math.hypot(dx,dy)||1,ex=dx/d,ey=dy/d;return{ex,ey,hit:F.filter(v=>{const px=v.x-u.x,py=v.y-u.y;return px*ex+py*ey>0&&Math.abs(px*ey-py*ex)<=w;})};};
+      const L=F.map(line).reduce((b,l)=>l.hit.length>b.hit.length?l:b);emit({k:'pierce',a:id,x:u.x,y:u.y,ex:L.ex,ey:L.ey});L.hit.forEach(v=>hurt(v,pow*C.m,u.mag,u,false,null,'call'));break;}
+    case'heal':mates().forEach(v=>heal(v,C.p));break;
+    case'ward':mates().forEach(v=>v.ward=C.sec);break;
+    case'rally':mates().forEach(v=>{v.rally=C.sec;if(C.p)heal(v,C.p);});break;
+    case'hold':{const c=densest(F,C.R);emit({k:'holdat',x:c.x,y:c.y,R:Math.min(C.R,400)});F.forEach(v=>{if((v.x-c.x)**2+(v.y-c.y)**2<=C.R*C.R)v.hold=C.sec;});break;}
+    case'endure':u.endure=C.sec;u.stun=0;break;
+    case'summon':{ // 日雇いの強さは、呼んだ本人の総合力に合わせる
+      const cost=unitCost({type:u.type,lv:u.lv,ab:[...u.ab]}),L=Math.max(1,Math.min(7,Math.round(Math.sqrt(cost)/3.5))),dir=u.side===0?1:-1;
+      for(let i=0;i<C.c;i++){const lv={hp:L,atk:L,spd:4,rng:0,as:Math.ceil(L/2),sta:0};
+        const x=Math.max(R,Math.min(CFG.FW-R,u.x+dir*18)),y=Math.max(R,Math.min(CFG.FH-R,u.y+(i-(C.c-1)/2)*26));
+        const v=makeFighter({type:'phy',lv,ab:[],name:'日雇いの兵'},st.us.length,u.side,x,y,0.2);v.hp*=0.25;v.hired=true;v.leave=CALL_HIRE;st.us.push(v);emit({k:'hire',a:v.id});}break;}
+  }
+  return true;
+}
+// 相手側の兵や、試し計算のための「ほどほどに上手な」呼び方。呼ぶべき兵の id、なければ -1
+function autoCall(st,side){
+  if(st.done||st.callsLeft[side]<=0)return -1;
+  const mine=st.us.filter(u=>u.side===side&&!u.hired),c=mine.filter(u=>callable(st,u));if(!c.length)return -1;
+  const live=mine.filter(u=>u.hp>0),down=c.filter(u=>u.hp<=0);
+  if(down.length&&live.length<=mine.length*0.6)return down[0].id;
+  if(!live.length||st.t-(st.autoT??-9)<2||!st.us.some(u=>u.hp<u.d.hp*0.8))return -1;
+  const hp=live.reduce((a,u)=>a+u.hp/u.d.hp,0)/live.length;
+  const u=c.find(u=>{if(u.hp<=0)return false;const k=CALLS[u.call].k;return k==='heal'?hp<0.6:k==='endure'?u.hp<u.d.hp*0.4:true;});
+  if(!u)return -1;st.autoT=st.t;return u.id;
+}
 
 // ===== ランダム軍団：同じ構成の隊ごとに少しずつ崩す =====
 function randomizeArmy(base,rng,moves=8){
@@ -1373,7 +1576,11 @@ function storyAct(st,id){
 }
 // 戦闘を予約する（結果はここで決まる。観戦しても同じ）
 function storyBattle(st,pending){st.pending=pending;st.pending.result=runHeadless(pending.b.blue,pending.b.red,pending.b.seed);st.stage='battle';}
-function heroOf(st){return{...cloneArmy([st.unit])[0],name:st.name||'あなた',hero:true};}
+// 主人公の見せ場は、いまの二つ名で決まる。生き方が変われば、呼んだ時に出る技も変わる
+function heroOf(st){return{...cloneArmy([st.unit])[0],name:st.name||'あなた',hero:true,call:st.flags.ttl||callKeyOf(storyTitle(st),st.scn)};}
+function titleCheck(st){const t=callKeyOf(storyTitle(st),st.scn),C=CALLS[t],first=!st.flags.ttl;if(st.flags.ttl===t)return;st.flags.ttl=t;
+  if(first)sys(st,`いまの二つ名は「${t}」。戦いで名を呼べば、見せ場「${C.n}」が出る。`);
+  else st.log.push({k:'gain',t:`二つ名が「${t}」に変わった。名を呼んだ時の見せ場は「${C.n}」になった。`});}
 function afterBattle(st){
   const p=st.pending,win=p.result==='win';st.pending=null;
   if(!win){st.stage='over';scene(st,'敗北');narr(st,p.result==='draw'?'日が暮れても決着はつかず、任務は失敗に終わった。':'視界が暗くなっていく。武器が手から滑り落ちた。');
@@ -1382,7 +1589,7 @@ function afterBattle(st){
   return impl(st).afterBattle(st,p);
 }
 // ----- ターンの流れ -----
-function turnStart(st){st.powT=storyPower(st);scene(st,`第${st.turn}ターン　${dateStr(st.turn)}`);if(impl(st).turnStart)impl(st).turnStart(st);}
+function turnStart(st){st.powT=storyPower(st);scene(st,`第${st.turn}ターン　${dateStr(st.turn)}`);if(impl(st).turnStart)impl(st).turnStart(st);titleCheck(st);}
 function eventPool(st){return(impl(st).events||[]);}
 function turnEnd(st){
   if(st.flags.finale==='run'){st.flags.finale='done';return toAlloc(st);}   // 最後の場面の後は、イベントや買い物を挟まずに結末へ
@@ -1420,7 +1627,7 @@ const TRUE_AB={freelance:'spdhp',entrepreneur:'paoe',bureau:'staatk'};
 function clueIdsOf(scn){return Object.keys(CLUES).filter(k=>CLUES[k].scn===scn);}
 function isTrueEnd(st){return clueIdsOf(st.scn).every(k=>st.found[k]);}
 function storyTitle(st){return impl(st).title(st);}
-function storyBio(st){return impl(st).bio(st);}
+function storyBio(st){const h=st.hist;return impl(st).bio(st)+(h.called?`戦場で${h.called}度、名を呼ばれた。`:'')+(h.rose?`倒れてなお、${h.rose}度立ち上がった。`:'');}
 function endingText(st){
   const I=impl(st);
   if(isTrueEnd(st)){st.trueEnd=true;
@@ -1657,7 +1864,7 @@ function evBattle(st,tag,specs,allies,mul,label){
   const enemies=solveEnemies(st.scn,T,allies,specs,tag+st.turn,st.seed);
   const seed=hashSeed(st.seed,'evb',tag,st.turn);
   const win=winRate(st.unit,allies,enemies,120,hashSeed(st.seed,'evest',tag,st.turn));
-  return{battle:{blue:[{...cloneArmy([st.unit])[0],name:st.name||'あなた',hero:true},...cloneArmy(allies)],red:enemies,seed,label},win};
+  return{battle:{blue:[heroOf(st),...cloneArmy(allies)],red:enemies,seed,label,win},win};
 }
 const pct=x=>Math.round(x*100)+'%';
 const EVENTS=[
@@ -2362,7 +2569,7 @@ function resolve(slot){
   for(const s of STATS)u.lv[s]=Math.min(CFG.MAXL,b.lv[s]+(slot.add[s]||0));
   if(u.type!=='mag')u.lv.sta=0;
   u.ab=[...b.ab];
-  if(b.story)u.story=true; // 育成ユニットは上乗せできない
+  if(b.story){u.story=true;u.call=callKeyOf(b.story.title,b.story.scn);} // 育成ユニットは上乗せできない
   else for(const k of slot.addAb)if(!u.ab.includes(k)&&abEligible(u,k))u.ab.push(k);
   if(b.story)for(const s of STATS)u.lv[s]=b.lv[s];
   return u;
@@ -2470,6 +2677,7 @@ $('m-story').onclick=()=>openStoryHub();
 $('m-scenario').onclick=()=>openPick('scenario');
 $('m-true').onclick=()=>openTrue();
 $('m-free').onclick=()=>openFree();
+$('m-tale').onclick=()=>openTale();
 $('m-random').onclick=()=>{runState={mode:'random',streak:0};nextRandom();};
 $('rules-ab').innerHTML='<tr><th>特殊能力</th><th>属性</th><th>効果</th></tr>'+AB_KEYS.map(k=>`<tr><td>${AB[k].name}</td><td>${{phy:'物理',mag:'魔法',any:'共通'}[AB[k].type]}</td><td>${AB[k].desc}</td></tr>`).join('');
 
@@ -2849,6 +3057,9 @@ const SND=(()=>{
     clue:t=>[[81,0],[88,0.1],[93,0.2]].forEach(([n,d])=>tone(sfxBus,t+d,N(n),0.8,{type:'sine',vol:0.09})),
     up:t=>[[67,0],[72,0.09],[76,0.18],[79,0.27]].forEach(([n,d])=>tone(sfxBus,t+d,N(n),0.3,{type:'square',vol:0.05,lp:2500})),
     gain:t=>tone(sfxBus,t,N(84),0.15,{type:'triangle',vol:0.07}),
+    call:t=>{noise(sfxBus,t,0.3,{f:500,to:3200,q:1.2,vol:0.2});[67,74,79].forEach((n,i)=>tone(sfxBus,t+0.05+i*0.05,N(n),0.5,{type:'square',vol:0.06,lp:2600}));tone(sfxBus,t+0.42,N(55),0.7,{to:N(43),type:'triangle',vol:0.3});},
+    rise:t=>[57,64,69,76,81].forEach((n,i)=>tone(sfxBus,t+i*0.11,N(n),0.9,{type:'triangle',vol:0.12})),
+    last:t=>[0,0.28].forEach(d=>tone(sfxBus,t+d,70,0.22,{to:42,type:'sine',vol:0.5})),
   };
   const GAP={slash:0.05,arrow:0.05,orb:0.06,kill:0.06,counter:0.08,knock:0.1,pct:0.1,click:0.03,page:0.03};
   function sfx(k){if(!cfg.sfx||!cfg.vol||!FX[k])return;const a=ctx();if(!a||a.state!=='running')return;const t=a.currentTime;
@@ -3174,7 +3385,8 @@ function renderHub(){
   renderLoreBtn();
   $('sh-scns').querySelectorAll('.scn').forEach(b=>b.onclick=async()=>{
     if(SY&&!['over','done'].includes(SY.stage)&&!await ask('進行中の育成があります。新しく始めると、今の育成は失われます。','新しく始める','やめる',true))return;
-    SY=storyNew(b.dataset.k,(Math.random()*2**32)>>>0,{lore:{...LORE},npcs:storyNpcs()});saveStory();openStory();});
+    const nm=await askName();if(nm==null)return;GUIDE.story=true;saveGuide();
+    SY=storyNew(b.dataset.k,(Math.random()*2**32)>>>0,{lore:{...LORE},npcs:storyNpcs()});SY.name=nm;saveStory();openStory();});
   guideHub();
 }
 // ----- 本編（ノベル形式の表示）-----
@@ -3328,7 +3540,7 @@ function renderSyPanel(){
         <button class="btn-primary" data-id="take${i}">この依頼を受ける</button></div>`).join('')}</div>
         <div style="margin-top:10px"><button data-id="back">やっぱりやめる</button></div>`;bind();
       estimateOffers();break;}
-    case'battle':P.innerHTML=`<h3>戦闘</h3>${btns([{id:'watch',label:'観戦する',sub:'戦いを見届ける'},{id:'skip',label:'結果だけ見る',sub:'すぐに結果へ'}])}`;bind();break;
+    case'battle':{const C=CALLS[heroOf(st).call];P.innerHTML=`<h3>戦闘<span class="qyou">勝率およそ <b class="num">${Math.round(pendingWin(st)*100)}%</b></span></h3>${btns([{id:'watch',label:'戦いに出る',sub:`ここぞで「${st.name||'あなた'}」を呼べる（${C.n}：${callDesc(C)}）`},{id:'skip',label:'結果だけ見る',sub:'名を呼ばずに任せる。勝率は上の数字のまま'}])}`;bind();break;}
     case'event':P.innerHTML=`<h3>どうする？</h3>${btns(ch)}`;bind();break;
     case'budget':P.innerHTML=`<h3>予算を決める（所持金 ${st.gold}）</h3>${btns(ch)}`;bind();break;
     case'transfer':P.innerHTML=`<h3>異動の希望先（通るかは五分五分）</h3>${btns(ch)}`;bind();break;
@@ -3350,7 +3562,7 @@ function renderSyPanel(){
       bind();break;}
     case'ending':{const ttl=storyTitle(st),bio=storyBio(st);
       P.innerHTML=`<div class="endcard"><span class="muted">あなたの二つ名</span><span class="ttl">${esc(ttl)}</span>
-        <label class="label" for="en-name">名前（12文字まで）</label><input type="text" id="en-name" maxlength="12" placeholder="例：ゆうしゃ">
+        <label class="label" for="en-name">名前（12文字まで）</label><input type="text" id="en-name" maxlength="12" placeholder="例：ゆうしゃ" value="${esc(st.name||'')}">
         <label class="label" for="en-bio">経歴（書き換えてもかまいません）</label><textarea id="en-bio">${esc(bio)}</textarea>
         <div class="muted" style="font-size:13px">総合力 ${fmt(storyPower(st))}。保存すると「ユニット一覧」に育成ユニットとして加わります。ステータスは変えられませんが、編成のコストは${Math.round((1-STORY_RATE)*100)}%オフです。常にユニーク（編成に1体まで）です。</div>
         <button class="btn-primary" id="en-save">この名前で保存する</button></div>`;
@@ -3367,6 +3579,8 @@ function renderSyPanel(){
       $('ov-hub').onclick=()=>{SY=null;saveStory();openStoryHub();};break;
   }
 }
+// 名を呼ばない時の勝率。依頼を選ぶ時に見せた数字があれば、同じものを出す
+function pendingWin(st){const p=st.pending;if(p.wr==null){const w=p.b.win!=null?p.b.win:(p.q&&!p.budget?(p.q.win!=null?p.q.win:p.q.winEst):null);p.wr=w!=null?w:winRate(p.b.blue[0],p.b.blue.slice(1),p.b.red,80,hashSeed(st.seed,'pendwin',st.turn));}return p.wr;}
 // 勝率の見積もりは少しずつ計算して、画面を止めない
 function estimateOffers(){
   const st=SY;const todo=st.offers.map((q,i)=>i).filter(i=>st.offers[i].win==null);
@@ -3393,7 +3607,11 @@ function syDo(id){
   }
   renderStory();
 }
-function storyBattleBack(){storyAct(SY,'done');saveStory();go('story');}
+// 自分で戦った時は、その場の結果で話を進める（名を呼んだ分、見積もりの結果と変わるため）
+function storyBattleDone(){if(!SY||!SY.pending)return;const h=battle.us.find(u=>u.side===0&&u.hero);
+  if(h&&h.called){SY.hist.called=(SY.hist.called||0)+1;if(h.rose)SY.hist.rose=(SY.hist.rose||0)+1;}
+  SY.pending.result=battle.result;storyAct(SY,'done');saveStory();}
+function storyBattleBack(){go('story');}
 $('sy-back').onclick=()=>go('shub');
 $('sy-togglestat').onclick=()=>{renderSySide();$('nv-statbox').classList.remove('hidden');$('sy-togglestat').setAttribute('aria-expanded','true');$('nv-statclose').focus();};
 
@@ -3443,7 +3661,7 @@ function renderTrue(){
   $('tr-stages').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>startTrue(+b.dataset.i));
   $('tr-finale').classList.toggle('hidden',cleared<TRUE_STAGES.length);
 }
-function trueArmy(){const us=storyUnits().filter(u=>TRUE_SEL.includes(u.id));return markUniq(us.map(u=>({type:u.type,lv:{...u.lv},ab:[...u.ab],name:u.name,uniq:true})));}
+function trueArmy(){const us=storyUnits().filter(u=>TRUE_SEL.includes(u.id));return markUniq(us.map(u=>({type:u.type,lv:{...u.lv},ab:[...u.ab],name:u.name,uniq:true,call:callKeyOf(u.story.title,u.story.scn)})));}
 function startTrue(i){runState={mode:'true',stage:i};startTeams(trueArmy(),markUniq(trueEnemy(i)),`真シナリオ ${i+1}/${TRUE_STAGES.length}：${TRUE_STAGES[i].name}`);}
 $('tr-back').onclick=()=>go('start');
 // ===== 本当のトゥルーエンド：魔王を倒した後のエピローグとスタッフロール =====
@@ -3493,8 +3711,8 @@ function importArmy(txt){const o=parseJSON(txt);
 // 一覧に加えずに、戦闘に出る姿だけを作る（対戦相手の編成など）
 function armyUnitsFrom(txt){const o=parseJSON(txt);
   if(!o||!Array.isArray(o.units)||!Array.isArray(o.slots))throw new Error('編成の形式ではありません');
-  const us=o.units.map(x=>{const st=cleanStory(x&&x.story);const c=cleanUnit(x,{hidden:!!st});if(st)c.story=true;return c;});
-  const out=o.slots.slice(0,CFG.MAXU).map(s=>{const b=us[s&&s.u];if(!b)return null;const u={type:b.type,lv:{...b.lv},ab:[...b.ab],name:b.name,story:b.story};
+  const us=o.units.map(x=>{const st=cleanStory(x&&x.story);const c=cleanUnit(x,{hidden:!!st});if(st){c.story=true;c.call=callKeyOf(st.title,st.scn);}return c;});
+  const out=o.slots.slice(0,CFG.MAXU).map(s=>{const b=us[s&&s.u];if(!b)return null;const u={type:b.type,lv:{...b.lv},ab:[...b.ab],name:b.name,story:b.story,...(b.call?{call:b.call}:{})};
     if(!b.story){for(const k of STATS)u.lv[k]=Math.min(CFG.MAXL,u.lv[k]+clampLv(s.add&&s.add[k]));if(u.type!=='mag')u.lv.sta=0;for(const k of (s.addAb||[]))if(AB[k]&&!AB[k].hidden&&!u.ab.includes(k)&&abEligible(u,k))u.ab.push(k);}
     return u;}).filter(Boolean);
   if(!out.length)throw new Error('ユニットがありません');return{name:String(o.name||'読み込んだ編成').slice(0,30),units:out};}
@@ -3549,7 +3767,7 @@ function freeProblems(units,mode){const p=[];
   {const d=Object.values(by).filter(g=>g.filter(u=>isUnique(u)).length>1).map(g=>g[0].name);if(d.length)p.push(`ユニークが2体以上います（${d.join('、')}）`);}   // どちらのバランスでも、1体までなのはユニークだけ
   return p;}
 // 一覧に入っていない軍（読み込んだ編成）も書き出せるように
-function unitsArmyJSON(units,name){return JSON.stringify({format:'rb-army',v:1,name:name||'',units:units.map(u=>({name:u.name,type:u.type,lv:{...u.lv},ab:[...u.ab],...(u.story?{story:{scn:'freelance',title:'',bio:'',power:0,at:'',clues:[],trueEnd:false}}:{})})),slots:units.map((u,i)=>({u:i,add:{},addAb:[]}))});}
+function unitsArmyJSON(units,name){return JSON.stringify({format:'rb-army',v:1,name:name||'',units:units.map(u=>({name:u.name,type:u.type,lv:{...u.lv},ab:[...u.ab],...(u.story?{story:{scn:'freelance',title:u.call||'',bio:'',power:0,at:'',clues:[],trueEnd:false}}:{})})),slots:units.map((u,i)=>({u:i,add:{},addAb:[]}))});}
 function openFree(){go('free');renderFree();}
 function renderFree(){
   const m=FREE.mode;
@@ -3594,31 +3812,32 @@ function startFree(){const b0=freeUnits('blue'),r0=freeUnits('red');
 $('fr-start').onclick=startFree;
 // ===== 初めての人への案内：スタート画面の「はじめての方へ」、おすすめの印、初回だけの一言ヒント =====
 // rb3_guide = {closed, random, story, tips:{battle,story,edit}}。random・story はそれぞれ1回遊んだら true
-const GUIDE=(()=>{let g={};try{g=JSON.parse(localStorage.getItem('rb3_guide')||'{}');}catch(e){}return Object.assign({closed:false,random:false,story:false,tips:{}},g);})();
+const GUIDE=(()=>{let g={};try{g=JSON.parse(localStorage.getItem('rb3_guide')||'{}');}catch(e){}return Object.assign({closed:false,random:false,story:false,tale:false,called:false,tips:{}},g);})();
 function saveGuide(){try{localStorage.setItem('rb3_guide',JSON.stringify(GUIDE));}catch(e){}}
 // すでに遊んだ形跡があれば、最初から遊んだことにする（前の版から続けている人に案内を出しすぎない）
 (()=>{try{if(!GUIDE.story&&(JSON.parse(localStorage.getItem('rb3_story')||'null')||(typeof roster!=='undefined'&&roster.some(r=>r.story))))GUIDE.story=true;
   if(!GUIDE.random&&+(localStorage.getItem('rb2_best')||0)>0)GUIDE.random=true;}catch(e){}})();
 const RECO='<span class="reco">おすすめ</span>';
-function startFreelance(){
+async function startFreelance(){
   if(SY&&!['over','done'].includes(SY.stage)){openStoryHub();return;}
-  GUIDE.story=true;saveGuide();SY=storyNew('freelance',(Math.random()*2**32)>>>0,{lore:{...LORE},npcs:storyNpcs()});saveStory();openStory();}
+  const nm=await askName();if(nm==null)return;
+  GUIDE.story=true;saveGuide();SY=storyNew('freelance',(Math.random()*2**32)>>>0,{lore:{...LORE},npcs:storyNpcs()});SY.name=nm;saveStory();openStory();}
 function renderGuide(){
-  const G=$('st-guide'),both=GUIDE.random&&GUIDE.story;
+  const G=$('st-guide'),both=GUIDE.tale&&GUIDE.story;
   // おすすめの印（1回遊ぶと消える）
   const t=$('m-random').querySelector('.t');t.querySelector('.reco')?.remove();if(!GUIDE.random)t.insertAdjacentHTML('beforeend',RECO);
   if(GUIDE.closed||both){G.classList.add('hidden');G.innerHTML='';return;}
   G.classList.remove('hidden');
   const card=(id,done,ttl,sub,btn)=>`<div class="gd-c${done?' done':''}"><b>${ttl}${done?'<span class="gd-done">遊んだ</span>':''}</b><p>${sub}</p><button class="${done?'':'btn-primary'}" id="${id}">${btn}</button></div>`;
-  const a=card('gd-random',GUIDE.random,'戦闘を見てみる','<b>ランダム連勝</b>で1戦（1〜2分）。あなたの軍団12体が、自動で戦うのを見守ります。','ランダム連勝で1戦する');
+  const a=card('gd-tale',GUIDE.tale,'名を呼んでみる','酒場のガルドが語る、村を守った三人の戦い（約1分）。危なくなったら、名を呼びます。','昔話を聞く');
   const s=card('gd-story',GUIDE.story,'1人を育ててみる','<b>ストーリーモード</b>の「剣のフリーランス」から。依頼を選んで稼ぎ、鍛える、いちばん素直な流れです。','剣のフリーランスで始める');
-  const one=GUIDE.random||GUIDE.story;
+  const one=GUIDE.tale||GUIDE.story;
   G.className='guide panel'+(one?' compact':'');
-  G.innerHTML=one?`<span class="gd-h">次はこちらもどうぞ</span>${GUIDE.random?s:a}<button class="gd-x" id="gd-close" aria-label="案内を閉じる">閉じる</button>`
+  G.innerHTML=one?`<span class="gd-h">次はこちらもどうぞ</span>${GUIDE.tale?s:a}<button class="gd-x" id="gd-close" aria-label="案内を閉じる">閉じる</button>`
     :`<div class="gd-top"><h3>はじめての方へ</h3><button class="gd-x" id="gd-close">閉じる</button></div>
-      <p class="muted" style="margin:0 0 10px;font-size:13px">このゲームは、育てた兵で軍団を組み、自動で進む戦闘を見守るゲームです。まずはどちらかから。</p><div class="gd-cards">${a}${s}</div>`;
+      <p class="muted" style="margin:0 0 10px;font-size:13px">一人ずつ育てて名を与え、軍団に加え、ここぞの時にその名を呼ぶゲームです。まずはどちらかから。</p><div class="gd-cards">${a}${s}</div>`;
   $('gd-close').onclick=()=>{GUIDE.closed=true;saveGuide();renderGuide();};
-  const r=$('gd-random');if(r)r.onclick=()=>$('m-random').click();
+  const r=$('gd-tale');if(r)r.onclick=()=>openTale();
   const st=$('gd-story');if(st)st.onclick=startFreelance;
 }
 // ストーリーモードの入口：フリーランスにおすすめの印、ほかの道にひとこと
@@ -3628,10 +3847,9 @@ function guideHub(){if(GUIDE.story)return;
     else b.querySelector('p').insertAdjacentHTML('beforeend','<span class="gd-hint">初めてなら、剣のフリーランスを1回遊んでからがおすすめ。</span>');});}
 // 1回遊んだことを覚える
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#m-random,#sh-scns .scn');if(!t)return;
-  if(t.id==='m-random')GUIDE.random=true;else GUIDE.story=true;saveGuide();},true);
+  if(t.id==='m-random'){GUIDE.random=true;saveGuide();}},true);
 // 初回だけの一言ヒント（「わかった」で二度と出ない）
 const TIPS={
-  battle:{pos:'bottom',t:'戦闘は自動で進みます。あなたは見守るだけ。上の「2倍」「4倍」で速さを変えられます。'},
   story:{pos:'top',t:'画面をタップすると文章が進みます。選択肢は画面の中央に出ます。戦闘に負けると、この育成はそこで終わりです。'},
   edit:{pos:'bottom',t:'12体までを予算の中で並べ、残りのポイントで上乗せ（強化）します。決まったら右下の「決定」。'},
 };
@@ -3641,8 +3859,117 @@ function tipOnce(k){if(GUIDE.tips[k]||!TIPS[k])return;$('tip')?.remove();
   d.addEventListener('click',e=>e.stopPropagation());
   $('tip-ok').onclick=()=>{GUIDE.tips[k]=true;saveGuide();d.remove();};}
 function tipClear(){$('tip')?.remove();}
-$('st-guide-open').onclick=()=>{GUIDE.closed=false;GUIDE.random=false;GUIDE.story=false;saveGuide();renderGuide();window.scrollTo({top:0,behavior:'smooth'});};
+$('st-guide-open').onclick=()=>{GUIDE.closed=false;GUIDE.random=false;GUIDE.story=false;GUIDE.tale=false;GUIDE.called=false;saveGuide();renderGuide();window.scrollTo({top:0,behavior:'smooth'});};
 /*__STORY_UI_END__*/
+// ===== 名を呼ぶ：札・帯・効き目の見せ方 =====
+// 戦いの中でプレイヤーがする操作はこれだけ。選ぶ（何度でも変えられる）→ 呼ぶ（1戦に1人1度）の2段にして、効き目を見てから呼べるようにする
+const faceSVG=(name,box='70 150 260 260')=>NVA.chara(name).replace('viewBox="0 0 400 640"',`viewBox="${box}" aria-hidden="true"`);
+let CB={sel:-1,sig:''};
+const namedOf=side=>battle.us.filter(u=>u.side===side&&u.call);
+// 同行している育成ユニットは、名前から二つ名を引く
+function giveCalls(list){return list.map(u=>{if(u.call)return u;
+  if(u.hero&&SY)return{...u,call:callKeyOf(storyTitle(SY),SY.scn)};
+  const r=roster.find(r=>r.story&&r.name===u.name&&r.type===u.type);return r?{...u,call:callKeyOf(r.story.title,r.story.scn)}:u;});}
+function initCallbar(){
+  CB={sel:-1,sig:''};const n=namedOf(0);
+  $('callbar').classList.remove('hidden');$('cutin').classList.add('hidden');$('lastcall').classList.add('hidden');
+  if(!n.length){$('callbar').innerHTML='<div class="cb-none">戦いは自動で進みます。この軍団には、名を持つ兵がまだいません。育てた兵が入ると、ここから名を呼べます。</div>';return;}
+  CB.sel=n.slice().sort((a,b)=>unitCost({type:b.type,lv:b.lv,ab:[...b.ab]})-unitCost({type:a.type,lv:a.lv,ab:[...a.ab]}))[0].id;renderCallbar();}
+function selectCall(id){if(!battle||CB.sel===id)return;CB.sel=id;SND.sfx('click');renderCallbar();}
+function renderCallbar(){
+  if(!battle)return;const n=namedOf(0),B=$('callbar');if(!n.length)return;
+  let u=U(CB.sel);
+  if(u&&!callable(battle,u)&&!battle.cut){const nx=battle.last?n.find(x=>callable(battle,x)):n.find(x=>callable(battle,x)&&x.hp>0)||n.find(x=>callable(battle,x));if(nx){CB.sel=nx.id;u=nx;}}
+  const left=battle.callsLeft[0],C=CALLS[u.call],down=u.hp<=0,ok=callable(battle,u)&&!battle.cut,many=n.length>1;
+  const state=x=>x.called?'<span class="st">済</span>':x.hp<=0?'<span class="st">倒</span>':'';
+  B.innerHTML=(many?`<div class="cb-top"><b>名を呼ぶ</b><span>ひとりの名は、1戦に1度</span><span class="cb-dots" role="img" aria-label="あと${left}回">${Array.from({length:CALL_MAX},(_,i)=>`<i class="${i<left?'on':''}"></i>`).join('')}</span></div>
+    <div class="cb-row" style="--n:${n.length>6?6:Math.max(n.length,3)}">${n.map(x=>`<button class="cb-u${x.called?' used':''}${x.hp<=0?' down':''}" data-c="${x.id}" aria-pressed="${x.id===u.id}"><span class="fc">${faceSVG(x.name)}</span><span class="nm">${esc(x.name)}</span><span class="hp"><i></i></span>${state(x)}</button>`).join('')}</div>`:'')
+    +`<button class="cb-go${down&&ok?' down':''}${ok&&(battle.last||!GUIDE.called)?' hint':''}" id="cb-go" ${ok?'':'disabled'}><span class="fc">${faceSVG(u.name)}</span><span class="tx"><span class="big">「${esc(u.name)}」を呼ぶ</span>
+      <span class="sub">${u.called&&!(battle.cut&&battle.cut.id===u.id)?'もう呼んだ。ひとりの名は、1戦に1度':battle.cut&&battle.cut.id===u.id?'声が届いた':left<=0?'この戦いで呼べる回数を使いきった':down?`倒れている。呼べば <b>1度だけ立ち上がる</b>`:`<b>${C.n}</b>　${callDesc(C)}`}</span><span class="hp"><i></i></span></span></button>`;
+  B.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>selectCall(+b.dataset.c));
+  $('cb-go').onclick=()=>playCall(CB.sel);CB.sig='';tickCallbar();}
+// 毎フレーム：HPの棒だけ動かす。倒れた・使ったなど形が変わる時だけ作り直す
+function tickCallbar(){
+  if(!battle)return;const n=namedOf(0);if(!n.length)return;
+  const sig=n.map(u=>(u.hp>0?1:0)+''+(u.called?1:0)).join('')+battle.callsLeft[0]+(battle.done?'d':'')+(battle.last?'l':'')+(battle.cut?'c':'');
+  if(CB.sig&&CB.sig!==sig){CB.sig=sig;renderCallbar();return;}CB.sig=sig;
+  const set=(el,u)=>{const p=Math.max(0,u.hp/u.d.hp);el.querySelector('.hp i').style.width=p*100+'%';el.classList.toggle('low',p<0.35&&p>0);};
+  $('callbar').querySelectorAll('.cb-u').forEach(b=>set(b,U(+b.dataset.c)));const g=$('cb-go');if(g&&U(CB.sel))set(g,U(CB.sel));}
+// 名を呼ぶ：戦いを止めて帯を出し、帯が消えると同時に効き目が出る
+function playCall(id){
+  const u=U(id);if(!battle||battle.cut||!callable(battle,u))return;
+  const C=CALLS[u.call],rise=u.hp<=0,quick=REDUCED||speed>=4;
+  battle.cut={id,end:performance.now()+(quick?800:1450)};battle.last=false;$('lastcall').classList.add('hidden');
+  if(paused){paused=false;$('bt-pause').textContent='一時停止';}
+  if(u.side===0&&!GUIDE.called){GUIDE.called=true;saveGuide();}
+  SND.sfx(rise?'rise':'call');
+  const c=$('cutin');c.className='cutin'+(u.side?' red':'');const len=[...u.name].length+1,w=$('cv').clientWidth-150;
+  c.innerHTML=`<div class="band"><div class="pt">${faceSVG(u.name,'50 150 300 330')}</div><div class="wd"><div class="shout" style="--fs:${Math.max(18,Math.min(42,Math.floor(w/len)))}px">${esc(u.name)}！</div><div class="tt">${esc(u.call)}</div><div class="sk">${rise?'立ち上がる':esc(C.n)}</div><div class="sy">「${rise?'……まだ、呼ばれている。':esc(C.say)}」</div></div></div>`;
+  c.onclick=()=>{if(battle&&battle.cut)battle.cut.end=0;};
+  addLog(`${u.side===0?'あなた':'相手'}が ${nm(u)} の名を呼んだ：<span class="ab">${rise?'立ち上がる':C.n}</span>`,'big');
+  renderCallbar();}
+function endCut(){const id=battle.cut.id;battle.cut=null;battle.dimT=battle.vt;$('cutin').classList.add('hidden');callUnit(battle,id);handleEvents();if(U(id).side===0)renderCallbar();}
+function showLast(){const L=$('lastcall');if(!L.classList.contains('hidden'))return;SND.sfx('last');
+  L.innerHTML='<p>まだ、呼べる名がある。</p><small>下のボタンで名を呼ぶと、1度だけ立ち上がる</small><button id="lc-end">このまま見送る</button>';L.classList.remove('hidden');
+  $('lc-end').onclick=()=>{if(battle&&battle.last){battle.lastDone=true;battle.last=false;L.classList.add('hidden');}};renderCallbar();}
+// 見せ場の絵。種類ごとに形を変え、名を呼ばない時の攻撃と見分けられるようにする
+const CALL_SFX={flurry:'charge',strike:'bomb',nova:'aoe',volley:'aoe',pierce:'charge',heal:'gain',ward:'up',rally:'up',hold:'drainstun',endure:'counter',summon:'gain'};
+function callEvent(e){const a=e.a!=null?U(e.a):null;
+  switch(e.k){
+    case'call':SND.sfx(CALL_SFX[e.kind]);if(['strike','nova','volley','pierce'].includes(e.kind))shake(9);fx({k:'halo',a:e.a,col:'#f2b51d'});
+      if(['heal','ward','rally'].includes(e.kind))for(const v of battle.us)if(v.side===a.side&&v.hp>0)fx({k:'halo',a:v.id,col:e.kind==='heal'?'#2f9a63':e.kind==='ward'?'#2f6fdb':'#e08a12'});break;
+    case'rise':fx({k:'pillar',a:e.a});burst(a.x,a.y,26,'#ffd968',40,1.1,3.4,{rise:90});shake(5);addLog(`${nm(a)} が立ち上がった！`,'big');break;
+    case'mend':if(e.v>0.5)battle.pops.push({u:a,txt:'+'+Math.round(e.v),col:'#1f8a52',size:15,t:battle.t,off:0});burst(a.x,a.y,8,'#2f9a63',20,0.9,2.8,{rise:50});break;
+    case'leap':fx({k:'streak',x1:e.x1,y1:e.y1,a:e.a});break;
+    case'landed':burst(e.x,e.y,10,'#d98c0a',110,0.4,2.6);break;
+    case'cut':fxLater({k:'slash',x1:e.x1,y1:e.y1,x2:e.x2,y2:e.y2,big:true,b:e.b},e.dl);break;
+    case'smash':if(a.mag||a.d.rng>MELEE_MAX)fx({k:a.mag?'orb':'arrow',x1:e.x1,y1:e.y1,x2:e.x2,y2:e.y2,side:a.side,dur:0.12});fxLater({k:'smash',x:e.x2,y:e.y2},0.1);burst(e.x2,e.y2,34,'#f2b51d',200,0.8,3.8,{delay:0.1});break;
+    case'nova':fx({k:'nova',x:e.x,y:e.y,R:e.R});burst(e.x,e.y,26,'#ffffff',220,0.5,3);break;
+    case'rain':fx({k:'rain',x:e.x,y:e.y,R:e.R,mag:e.mag});burst(e.x,e.y,28,e.mag?'#9a78f0':'#d98c0a',130,0.7,3,{delay:0.3});break;
+    case'pierce':fx({k:'pierce',x:e.x,y:e.y,ex:e.ex,ey:e.ey});break;
+    case'holdat':fx({k:'nova',x:e.x,y:e.y,R:e.R,col:'#c0392b'});break;
+    case'hire':burst(a.x,a.y,14,'#e0b040',90,0.6,3);if(logGate('hire',1))battle.pops.push({u:a,txt:'出勤',col:'#8a5d00',size:14,t:battle.t,off:0});break;
+    case'leave':if(logGate('leave',1)){battle.pops.push({u:a,txt:'定時です',col:'#5f6f68',size:14,t:battle.t,off:0});addLog('日雇いの兵は、定時で帰った','minor');}break;
+  }}
+function fxLater(o,d){fx(o);o.t+=d||0;}
+function drawCallFx(e,age,P,s,r){
+  const fade=(d)=>Math.max(0,1-age/d);
+  if(e.k==='halo'){if(age>0.7)return;const u=U(e.a);const [x,y]=P(u.x,u.y);ctx.globalAlpha=fade(0.7);ctx.strokeStyle=e.col;ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,r*(1+age*3),0,7);ctx.stroke();}
+  else if(e.k==='pillar'){if(age>0.95)return;const u=U(e.a);const [x,y]=P(u.x,u.y),w=r*(2.4-age*1.2);const g=ctx.createLinearGradient(x-w,0,x+w,0);g.addColorStop(0,'rgba(255,217,104,0)');g.addColorStop(0.5,'rgba(255,240,190,.95)');g.addColorStop(1,'rgba(255,217,104,0)');ctx.globalAlpha=fade(0.95);ctx.fillStyle=g;ctx.fillRect(x-w,0,w*2,y+r);}
+  else if(e.k==='streak'){if(age>0.35)return;const u=U(e.a);const [x1,y1]=P(e.x1,e.y1),[x2,y2]=P(u.x,u.y);ctx.globalAlpha=fade(0.35);ctx.strokeStyle='#f2b51d';ctx.lineWidth=r*0.9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.lineCap='butt';}
+  else if(e.k==='smash'){if(age>0.5)return;const [x,y]=P(e.x,e.y);ctx.globalAlpha=fade(0.5);ctx.strokeStyle='#ffffff';ctx.lineWidth=9;ctx.lineCap='round';const L=r*(2.2+age*3);for(const q of [0.75,2.35]){ctx.beginPath();ctx.moveTo(x-Math.cos(q)*L,y-Math.sin(q)*L);ctx.lineTo(x+Math.cos(q)*L,y+Math.sin(q)*L);ctx.stroke();}ctx.strokeStyle='#e0661a';ctx.lineWidth=4;for(const q of [0.75,2.35]){ctx.beginPath();ctx.moveTo(x-Math.cos(q)*L,y-Math.sin(q)*L);ctx.lineTo(x+Math.cos(q)*L,y+Math.sin(q)*L);ctx.stroke();}ctx.lineCap='butt';}
+  else if(e.k==='nova'){if(age>0.5)return;const [x,y]=P(e.x,e.y),R=e.R*s*Math.min(1,0.25+age*2.4);ctx.globalAlpha=0.25*fade(0.5);ctx.fillStyle=e.col||'#ffffff';ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill();ctx.globalAlpha=fade(0.5);ctx.strokeStyle=e.col||'#33423b';ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.stroke();}
+  else if(e.k==='rain'){const [x,y]=P(e.x,e.y),R=e.R*s;ctx.globalAlpha=0.8*fade(0.8);ctx.strokeStyle=e.mag?'#7b56e0':'#c7700a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.stroke();
+    if(age<0.42){ctx.globalAlpha=1;ctx.lineWidth=2.6;ctx.strokeStyle=e.mag?'#9a78f0':'#3a4842';for(let i=0;i<16;i++){const an=i*2.4,q=Math.sqrt((i+0.5)/16)*R,h=Math.max(0,1-(age-i%4*0.03)/0.3)*150,tx=x+Math.cos(an)*q,ty=y+Math.sin(an)*q-h;ctx.beginPath();ctx.moveTo(tx+4,ty-20);ctx.lineTo(tx,ty);ctx.stroke();}}}
+  else if(e.k==='pierce'){if(age>0.5)return;const [x,y]=P(e.x,e.y),[x2,y2]=P(e.x+e.ex*900,e.y+e.ey*900);ctx.globalAlpha=fade(0.5);ctx.strokeStyle='#ffe9a8';ctx.lineWidth=r*1.5*fade(0.5);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();ctx.strokeStyle='#e08a12';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();}
+  ctx.globalAlpha=1;}
+// 効いている間の印。守・速・待・耐
+function drawCallMarks(u,x,y,r){
+  const m=u.endure>0?['耐','#b8860b']:u.hold>0?['待','#c0392b']:u.ward>0&&!u.rose?['守','#2f6fdb']:u.rally>0?['速','#d9780a']:null;if(!m)return;
+  ctx.strokeStyle=m[1];ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r+4,0,7);ctx.stroke();
+  const q=9;ctx.fillStyle=m[1];ctx.fillRect(x-r-q*1.4,y-q,q*2,q*2);ctx.fillStyle='#fff';ctx.font='bold 13px "BIZ UDPGothic",system-ui,sans-serif';ctx.textBaseline='middle';ctx.fillText(m[0],x-r-q*0.4,y+1);ctx.textBaseline='alphabetic';}
+// 盤面の兵を押しても選べる
+$('cv').addEventListener('pointerdown',e=>{if(!battle||battle.done||!battle.scr)return;const b=$('cv').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+  let best=null,bd=34*34;for(const u of namedOf(0)){const q=battle.scr[u.id];if(!q||u.called)continue;const d=(q[0]-x)**2+(q[1]-y)**2;if(d<bd){bd=d;best=u;}}if(best)selectCall(best.id);});
+
+// ----- 名前を決める：呼ぶための名を、育て始める前に付ける -----
+function askName(){return new Promise(res=>{const d=$('dlg-name'),i=$('nm-in');
+  const used=()=>new Set([...roster.map(r=>r.name),i.value]);const roll=()=>{const f=NAME_POOL.filter(n=>!used().has(n));return f[Math.floor(Math.random()*f.length)]||'アオイ';};
+  i.value='';i.value=roll();const done=v=>{d.close();d.oncancel=null;res(v);};
+  $('nm-roll').onclick=()=>{i.value=roll();};$('nm-no').onclick=()=>done(null);d.oncancel=e=>{e.preventDefault();done(null);};
+  $('nm-ok').onclick=()=>{const v=i.value.trim().slice(0,12);if(!v){i.focus();return;}done(v);};i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('nm-ok').click();}};
+  d.showModal();$('nm-ok').focus();});}
+
+// ----- ガルドの昔話：名を呼ぶとどうなるかを、先に味わう1戦 -----
+// 強さは、呼ばないと勝率2割ほど・呼べば9割ほど（自動で80戦ずつ測った）。呼ぶ意味が1戦で分かるように、わざと差を大きくしている
+function taleArmies(){const mk=(type,lv,ab,name,call)=>({type,lv:{hp:0,atk:0,spd:0,rng:0,as:0,sta:0,...lv},ab,name,...(call?{call,uniq:true}:{})});
+  const blue=[mk('phy',{hp:9,atk:5,spd:2,as:4},[],'アサギ','竜殺しの剣士'),mk('phy',{hp:3,atk:5,rng:5,as:5},[],'トキワ','王国一の豪商'),mk('mag',{hp:3,atk:4,rng:4,as:3,sta:5},[],'ハナダ','総務の生き字引'),
+    ...Array.from({length:5},(_,i)=>mk('phy',{hp:2,atk:2,spd:1,rng:i>2?3:0,as:1},[],'村の若者'))];
+  const red=[['minotaur',1,270],['orc',3,63],['wolf',3,40.5],['goblinArcher',3,36]].flatMap(([f,n,p],k)=>Array.from({length:n},(_,i)=>({...famUnit(f,p,mulberry32(77+k*10+i),FAM[f].names[0]),...(f==='minotaur'?{uniq:true}:{})})));return[blue,red];}
+async function openTale(again){
+  if(!again&&!await new Promise(res=>{const d=$('dlg-tale');$('tl-face').innerHTML=faceSVG(CAST.senior,'50 130 300 300');const done=v=>{d.close();d.oncancel=null;res(v);};
+    $('tl-ok').onclick=()=>done(true);$('tl-no').onclick=()=>done(false);d.oncancel=e=>{e.preventDefault();done(false);};d.showModal();$('tl-ok').focus();}))return;
+  GUIDE.tale=true;saveGuide();runState={mode:'tale'};const [b,r]=taleArmies();startTeams(b,r,'ガルドの昔話：村を守った三人');}
 // ===== 戦闘画面 =====
 let runState=null,battle=null,raf=0,speed=1,paused=false,acc=0,lastTs=0,autoZoom=true,logMode='main';
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -3654,7 +3981,9 @@ function resizeCanvas(){
   const r=cv.getBoundingClientRect();if(!r.width)return;
   const wide=window.innerWidth>900;
   view.dpr=Math.min(2,window.devicePixelRatio||1);view.w=r.width;
-  view.h=wide?Math.max(420,window.innerHeight-r.top-window.scrollY-24):Math.min(window.innerHeight*0.66,r.width*1.6);
+  // 「名を呼ぶ」の札まで1画面に入るよう、残りの高さを戦場に使う
+  const top=r.top+window.scrollY,cb=$('callbar').offsetHeight+10;
+  view.h=wide?Math.max(320,window.innerHeight-top-cb-24):Math.max(230,Math.min(r.width*1.6,window.innerHeight-top-cb-12));
   cv.style.height=view.h+'px';
   cv.width=Math.round(view.w*view.dpr);cv.height=Math.round(view.h*view.dpr);
 }
@@ -3663,14 +3992,16 @@ function fullCam(){const A=view.w/view.h;let w=CFG.FH+40,h=CFG.FW+40;if(w/h>A)h=
 window.addEventListener('resize',()=>{if(battle){resizeCanvas();draw();}});
 function startBattle(enemy,label){startTeams(myArmy(),markUniq(cloneArmy(enemy)),label);}
 function startTeams(mine,enemy,label,seed){
-  battle=createBattle(mine,enemy,seed==null?(Math.random()*2**31)|0:seed);
+  battle=createBattle(giveCalls(mine),enemy,seed==null?(Math.random()*2**31)|0:seed);
+  battle.live=true;battle.redCalls=runState.mode==='free2';   // 対人戦では、相手の名を持つ兵も（自動で）見せ場を使う
   battle.fx=[];battle.pops=[];battle.parts=[];battle.nums=[];battle.popGate={};battle.logGate={};battle.tally=[{},{}];battle.shake=0;battle.vt=0;battle.banner={txt:'開戦！',col:'#1f6e44',t:0};
-  $('bt-label').textContent=label;SND.bgm('battle');SND.sfx('start');tipClear();tipOnce('battle');
+  $('bt-label').textContent=label;SND.bgm('battle');SND.sfx('start');tipClear();
   paused=false;$('bt-pause').textContent='一時停止';acc=0;lastTs=0;
   $('log').innerHTML='';
   addLog(`<span class="nb">青 ${mine.length}体</span> 対 <span class="nr">赤 ${enemy.length}体</span>、戦闘開始`,'sys big');
   $('result').classList.add('hidden');
   go('battle');
+  initCallbar();
   resizeCanvas();
   Object.assign(cam,fullCam());
   cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
@@ -3687,10 +4018,13 @@ function loop(ts){
   if(!battle)return;
   if(!lastTs)lastTs=ts;
   const el=Math.min(0.1,(ts-lastTs)/1000);lastTs=ts;
+  if(battle.cut){if(ts>=battle.cut.end)endCut();draw();raf=requestAnimationFrame(loop);return;}
   if(!paused){
     if(!battle.done){
       acc+=el*speed;
-      while(acc>=CFG.dt&&!battle.done){stepBattle(battle);acc-=CFG.dt;handleEvents();}
+      while(acc>=CFG.dt&&!battle.done){stepBattle(battle);acc-=CFG.dt;handleEvents();
+        if(battle.last){acc=0;showLast();break;}
+        if(battle.redCalls){const id=autoCall(battle,1);if(id>=0){playCall(id);acc=0;break;}}}
       if(battle.done){handleEvents();battle.vt=battle.t;battle.endAt=ts;const r=battle.result;
         battle.banner={txt:r==='win'?'勝利！':r==='lose'?'敗北':'引き分け',col:r==='win'?'#2f6fdb':r==='lose'?'#d4473c':'#1f6e44',t:battle.t};}
       else battle.vt=battle.t+acc;
@@ -3748,9 +4082,9 @@ function handleEvents(){
     switch(e.k){
       case'shot':{const kind=a.mag?'orb':a.d.rng<=MELEE_MAX?'slash':'arrow';SND.sfx(kind);fx({k:kind,x1:e.x1,y1:e.y1,x2:e.x2,y2:e.y2,side:a.side,big:e.charged,dur:travel(a),b:e.b});break;}
       case'dmg':{if(!b)break;const delay=(e.sp||e.tag)?0:(a?travel(a):0);
-        battle.nums.push({x:b.x,y:b.y,v:e.v,m:e.m,big:e.tag==='bomb'||e.v>=40,t:battle.t+delay,j:(b.id*37%11)-5});
+        battle.nums.push({x:b.x,y:b.y,v:e.v,m:e.m,big:e.tag==='bomb'||e.tag==='call'||e.v>=40,t:battle.t+delay+(e.dl||0),j:(b.id*37%11)-5});
         if(battle.nums.length>140)battle.nums.splice(0,battle.nums.length-140);
-        burst(b.x,b.y,e.m?5:4,e.m?'#9a78f0':'#6b7a73',e.m?55:85,0.32,2.2,{delay});break;}
+        burst(b.x,b.y,e.m?5:4,e.m?'#9a78f0':'#6b7a73',e.m?55:85,0.32,2.2,{delay:delay+(e.dl||0)});break;}
       case'kill':SND.sfx(b&&b.uniq?'uniq':'kill');
         if(e.bomb)addLog(`${nm(b)} が ${nm(a)} の爆発に巻き込まれて倒れた`,'big');
         else if(a)addLog(`${nm(a)} が ${nm(b)} を倒した`,'big');else addLog(`${nm(b)} が倒れた`,'big');
@@ -3780,6 +4114,7 @@ function handleEvents(){
       case'killhp':pop(a,'killhp',true);tally(a,'killhp');burst(a.x,a.y,12,'#2f9a63',25,1.0,3,{rise:55});
         addLog(`${nm(a)} が<span class="ab">HPを回復</span>（+${fmt(e.v,0)}）`,'minor');break;
       case'killsta':pop(a,'killsta',true);tally(a,'killsta');burst(a.x,a.y,12,'#1b9ad6',25,0.9,2.6,{rise:50});break;
+      default:callEvent(e);
     }
   }
   battle.events.length=0;
@@ -3821,7 +4156,7 @@ function draw(){
   st.fx=st.fx.filter(e=>vt-e.t<1.0);
   // 地面の演出（範囲・爆発）
   for(const e of st.fx){
-    const age=vt-e.t;
+    const age=vt-e.t;if(age<0)continue;
     if(e.k==='aoe'){const a2=age-e.dur;if(a2<0||a2>0.45)continue;const [x,y]=P(e.x,e.y);const p=a2/0.45,R=AB.aoe.radius*s*(0.35+0.75*p);
       ctx.globalAlpha=0.22*(1-p);ctx.fillStyle='#9d7bff';ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill();
       ctx.globalAlpha=0.9*(1-p);ctx.strokeStyle='#7b56e0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.stroke();}
@@ -3836,8 +4171,10 @@ function draw(){
   const VR=15,r=Math.max(11,Math.min(26,VR*s));
   const list=st.us.filter(u=>u.hp>0||vt-u.deadT<0.6).sort((a,b)=>(a.hp>0)-(b.hp>0)||b.hp/b.d.hp-a.hp/a.d.hp);
   ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  st.scr={};const few=st.us.length<=14;
   for(const u of list){
-    const [x,y]=posOf(u);const dead=u.hp<=0;
+    const [x,y]=posOf(u);const dead=u.hp<=0;if(u.call)st.scr[u.id]=[x,y];
+    if(!dead&&u.id===CB.sel&&!u.called&&!st.done){ctx.globalAlpha=0.55+0.35*Math.sin(performance.now()/180);ctx.fillStyle='rgba(242,181,29,.55)';ctx.beginPath();ctx.arc(x,y,r*1.75,0,7);ctx.fill();}
     const col=u.side===0?'#2f6fdb':'#d4473c',edge='#ffffff';
     // 速い突撃役の残像
     if(!dead&&(u.ab.has('charge')||u.ab.has('spdatk'))){const mx=u.x-u.px,my=u.y-u.py,ml=Math.hypot(mx,my);
@@ -3863,11 +4200,12 @@ function draw(){
       ctx.fillStyle='rgba(27,42,34,.28)';ctx.fillRect(bx-1,by-1,bw+2,u.mag?9:6);
       ctx.fillStyle=hpR>0.5?'#6fd39a':hpR>0.25?'#f0954a':'#ef5c51';ctx.fillRect(bx,by,bw*hpR,4);
       if(u.mag){const sR=u.stun>0?Math.min(1,1-u.stun/CFG.stunTime):Math.max(0,u.sta/u.d.staMax);ctx.fillStyle=u.stun>0?'#7f8f8d':'#62c6f2';ctx.fillRect(bx,by+5,bw*sR,3);}
-      // 名前
-      ctx.font=`${r>16?13:11}px "BIZ UDPGothic",system-ui,sans-serif`;
+      drawCallMarks(u,x,y,r);
+      // 名前：大きな戦いでは、名を持つ兵だけに名札を出す
+      if(few||u.call||u.hero||u.uniq){ctx.font=`${r>16?13:11}px "BIZ UDPGothic",system-ui,sans-serif`;
       const fh2=r>16?16:14,tw=ctx.measureText(u.name).width;
       ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(x-tw/2-3,y+r+3,tw+6,fh2);
-      ctx.fillStyle=u.hero?'#1f6e44':u.uniq?'#8a5d00':u.side===0?'#1d4fa8':'#a8322a';ctx.fillText(u.name,x,y+r+fh2);
+      ctx.fillStyle=u.hero?'#1f6e44':u.uniq?'#8a5d00':u.side===0?'#1d4fa8':'#a8322a';ctx.fillText(u.name,x,y+r+fh2);}
       if(u.hero){const ty=by-(u.uniq?18:6);ctx.fillStyle='#2e8b57';ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-6,ty-8);ctx.lineTo(x+6,ty-8);ctx.lineTo(x,ty);ctx.closePath();ctx.fill();ctx.stroke();}
       if(u.uniq){const cy=by-9,cw=Math.max(9,r*0.62);ctx.fillStyle='#f2b51d';ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.beginPath();
         ctx.moveTo(x-cw,cy+5);ctx.lineTo(x-cw,cy-3);ctx.lineTo(x-cw*0.5,cy+1);ctx.lineTo(x,cy-6);ctx.lineTo(x+cw*0.5,cy+1);ctx.lineTo(x+cw,cy-3);ctx.lineTo(x+cw,cy+5);ctx.closePath();ctx.fill();ctx.stroke();
@@ -3875,10 +4213,12 @@ function draw(){
       if(u.stun>0){ctx.fillStyle='#44544c';ctx.font='bold 12px sans-serif';const zb=Math.sin(vt*6)*2;ctx.fillText('z',x+r+3,y-r+4+zb);ctx.fillText('z',x+r+9,y-r-4-zb);}
     }
   }
+  // 見せ場の瞬間だけ盤面を暗くして、光を目立たせる
+  if(st.dimT!=null&&vt-st.dimT<0.7){ctx.globalAlpha=0.55*(1-(vt-st.dimT)/0.7);ctx.fillStyle='#0a1811';ctx.fillRect(0,0,view.w,view.h);}
   ctx.globalAlpha=1;
   // 攻撃の演出
   for(const e of st.fx){
-    const age=vt-e.t;
+    const age=vt-e.t;if(age<0)continue;
     if(e.k==='arrow'){const p=age/e.dur;if(p<0||p>1)continue;const [x1,y1]=P(e.x1,e.y1),[x2,y2]=P(e.x2,e.y2);
       const x=x1+(x2-x1)*p,y=y1+(y2-y1)*p,ang=Math.atan2(y2-y1,x2-x1),L=Math.max(16,r*1.3);
       ctx.strokeStyle='#3a4842';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(x-Math.cos(ang)*L,y-Math.sin(ang)*L);ctx.lineTo(x,y);ctx.stroke();
@@ -3904,6 +4244,7 @@ function draw(){
       for(let i=0;i<4;i++){const an=i*Math.PI/2+0.4;ctx.beginPath();ctx.moveTo(x+Math.cos(an)*r*0.3,y+Math.sin(an)*r*0.3);ctx.lineTo(x+Math.cos(an)*r*1.35,y+Math.sin(an)*r*1.35);ctx.stroke();}}
     else if(e.k==='shield'){if(age>0.3)continue;const u=U(e.b);if(u.hp<=0)continue;const [x,y]=posOf(u);ctx.globalAlpha=0.9*(1-age/0.3);ctx.strokeStyle='#2f9a63';ctx.lineWidth=2.5;
       ctx.beginPath();ctx.arc(x,y,r+5,0,7);ctx.stroke();}
+    else drawCallFx(e,age,P,s,r);
   }
   ctx.globalAlpha=1;
   // 粒子
@@ -3935,6 +4276,7 @@ function draw(){
   $('bt-nb').textContent=nb;$('bt-nr').textContent=nr;
   $('bt-hb').style.width=(hb/mb*100)+'%';$('bt-hr').style.width=(hr/mr*100)+'%';
   $('bt-time').textContent=fmt(st.t)+'秒';
+  tickCallbar();
 }
 function endBattle(){
   if(!battle||battle.ended)return;battle.ended=true;
@@ -3944,15 +4286,22 @@ function endBattle(){
   const T=$('res-title');T.className='res-title '+(r==='win'?'win':r==='lose'?'lose':'');
   T.textContent=battle.quit?'撤退':r==='win'?'勝利':r==='lose'?'敗北':'引き分け';
   // 自軍の成績
-  const mine=battle.us.filter(u=>u.side===0).sort((a,b)=>b.dmg-a.dmg);
+  $('cutin').classList.add('hidden');$('lastcall').classList.add('hidden');
+  if(runState.mode==='story')storyBattleDone();
+  const mine=battle.us.filter(u=>u.side===0&&!u.hired).sort((a,b)=>b.dmg-a.dmg);
   const mvp=mine[0];
   $('res-table').innerHTML='<tr><th>ユニット</th><th class="num">与ダメージ</th><th class="num">撃破</th><th>状態</th></tr>'+mine.map(u=>`<tr><td>${esc(u.name)}${u===mvp&&u.dmg>0?'<span class="mvp">最多ダメージ</span>':''}</td><td class="num">${fmt(u.dmg,0)}</td><td class="num">${u.kills}</td><td>${u.hp>0?'健在':'戦闘不能'}</td></tr>`).join('');
   const tl=battle.tally[0],ks=Object.keys(tl).sort((a,b)=>tl[b]-tl[a]);
-  $('res-ab').innerHTML=ks.length?'<div class="label" style="margin:12px 0 6px">青の特殊能力の発動</div><div class="abtally">'+ks.map(k=>`<span>${AB[k].name}<b>×${tl[k]}</b></span>`).join('')+'</div>':'';
+  const cl=mine.filter(u=>u.called);
+  $('res-ab').innerHTML=(cl.length?'<div class="label" style="margin:12px 0 0">名を呼んだ兵</div><div class="calledrow">'+cl.map(u=>`<span><b>${esc(u.name)}</b>　${u.rose?'立ち上がった':CALLS[u.call].n}</span>`).join('')+'</div>':'')+(ks.length?'<div class="label" style="margin:12px 0 6px">青の特殊能力の発動</div><div class="abtally">'+ks.map(k=>`<span>${AB[k].name}<b>×${tl[k]}</b></span>`).join('')+'</div>':'');
   let text=r==='draw'?`${CFG.TMAX}秒で決着がつきませんでした。`:`${fmt(battle.t)}秒で決着しました。`;
   const B=$('res-btns');B.innerHTML='';
   const btn=(label,fn,primary)=>{const b=document.createElement('button');b.textContent=label;if(primary)b.className='btn-primary';b.onclick=()=>{$('result').classList.add('hidden');fn();};B.appendChild(b);};
-  if(runState.mode==='story'){
+  if(runState.mode==='tale'){
+    text=r==='win'?'ガルド「三人とも、今でも名前を覚えてる。……お前も一人、育ててみな」':'ガルド「……おっと、違うな。本当は勝ったんだ。もう一度話そう」';
+    if(r==='win'){btn('1人を育ててみる',()=>{go('start');startFreelance();},true);btn('もう一度聞く',()=>openTale(true));}else btn('もう一度聞く',()=>openTale(true),true);
+    btn('スタートへ',()=>go('start'));
+  }else if(runState.mode==='story'){
     $('bt-quit').disabled=false;
     text=r==='win'?'ストーリーに戻って続きへ。':'ストーリーに戻ると、結末が待っています。';
     btn('ストーリーに戻る',storyBattleBack,true);
