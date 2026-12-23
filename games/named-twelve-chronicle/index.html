@@ -225,7 +225,7 @@ body{background:#eef4ee}
 .res-title{font-size:30px;line-height:1.35}
 @media (min-width:901px){.bt{grid-template-columns:minmax(0,1fr) 300px}}
 /* 予定 */
-.pst{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr) minmax(0,1.05fr) minmax(0,.95fr);gap:6px;margin:8px 0 6px}
+.pst{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.95fr) minmax(0,1.35fr);gap:6px;margin:8px 0 6px}
 .pst>div,.pst>button{background:#fff;border:1px solid var(--line-soft);border-radius:10px;padding:5px 7px;min-width:0}
 .pst .hpb{background:var(--surface2)}
 .pst .cn{display:grid;justify-items:center;align-content:center;gap:0;padding:3px 0;border-color:var(--line)}.pst .cn span{font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap}.fcn{display:block}.sc-st .cf{display:inline-flex;align-items:center}
@@ -341,6 +341,16 @@ body{background:#eef4ee}
 .bgl{list-style:none;margin:0;padding:0;display:grid;gap:6px}.bgl li{display:flex;gap:10px;align-items:flex-start;background:#fffaea;border-radius:8px;padding:7px 10px}.bgl b{flex:none;width:62px;text-align:center;font-size:12px;background:#6e4e00;color:#fff;border-radius:6px;padding:3px 0;margin-top:2px}.bgl span{font-weight:700;font-size:15px;line-height:1.45}.bgl small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
 .rgr li{display:flex;gap:10px;align-items:flex-start}.rgr li>b{flex:none;width:62px;text-align:center;font-size:12px;border-radius:6px;padding:2px 0;color:#fff;background:var(--bad)}.rgr li.ok>b{background:var(--green)}.rgr li>span{font-weight:700}.rgr small{display:block;font-weight:400;font-size:13px;color:#6b5a33}.rgr .nt{margin:10px 0 0;font-size:14px;color:#6e4e00}
 .wv .ch{display:grid;gap:0;justify-items:start}.wv .ch small{text-align:left}
+.pst .pol{display:grid;align-content:center;justify-items:center;gap:1px;border-color:var(--line);padding:3px 2px}.pst .pol b{font-size:16px;white-space:nowrap}.pst .pol i{font-style:normal;font-size:12px;font-weight:400;color:var(--muted);margin-right:1px}.pst .pol span{font-size:12px;color:var(--muted);line-height:1.3;white-space:nowrap}
+.dl span.up{background:linear-gradient(90deg,#e0a51e,#f7d25c);color:#3d2a00;font-size:15px}.gdone span small{display:block;font-weight:400;font-size:12px;white-space:normal;line-height:1.4}
+.pols{display:grid;grid-template-columns:1fr 1fr;gap:8px}.po{display:grid;gap:4px;text-align:left;border:2px solid var(--green-mid);background:#fff;border-radius:12px;padding:8px 9px;min-height:74px;align-content:center}.po b{font-size:15px;line-height:1.3}.po small{font-size:12px;color:var(--muted);line-height:1.35}.po.on{border-color:#e0a51e;background:#fff6d8}
+.po:active{transform:translateY(2px)}.pr{display:flex;gap:2px;height:18px}.pr i{font-style:normal;font-size:12px;line-height:18px;text-align:center;border-radius:4px;color:#fff;white-space:nowrap;overflow:hidden;min-width:32px}.pr i:nth-child(1){background:#2f7f55}.pr i:nth-child(2){background:#b23a30}.pr i:nth-child(3){background:#3a5fb5}
+.vs{display:flex;gap:10px;align-items:baseline;background:#fbe9e6;border-radius:8px;padding:6px 10px}.vs span{font-size:12px;color:#a5342b;font-weight:700;flex:none}.vs b{font-size:15px;line-height:1.4}
+.pf-h{font-size:14px;font-weight:700;display:flex;gap:8px;align-items:baseline}.pf-h small{font-weight:400;font-size:12px;color:var(--muted)}
+.pf{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.pp{min-height:50px;border-radius:10px;border:2px solid var(--line);background:#fff;padding:3px 4px;display:grid;align-content:center;justify-items:center}.pp b{font-size:14px;line-height:1.3}.pp small{font-size:12px;color:var(--muted)}.pp.on{border-color:#e0a51e;background:#fff1cc;box-shadow:inset 0 0 0 1px #e0a51e}.pp:disabled{opacity:.45}.pp.on:disabled{opacity:1}
+.od{display:flex;align-items:baseline;gap:8px;border-radius:10px;padding:7px 12px;background:#eef0f2}.od span{font-size:13px}.od b{font-size:19px}.od small{font-size:12px;color:var(--muted);margin-left:auto}.od.g{background:#def1e5;color:#1c6b42}.od.b{background:#fbe5e2;color:#a5342b}
+.pf-b{display:grid;grid-template-columns:1fr auto;gap:8px}.pf-b #pf-no{min-height:56px;border-radius:12px;font-size:14px}
+.sc-b h2.gh small{font-weight:400;font-size:13px;color:var(--muted);margin-left:4px}
 
 </style>
 </head>
@@ -777,6 +787,92 @@ const FAM={ // 敵や味方の種類。w はレベルの積み方、ab は付き
 };
 
 function famUnit(fam,power,r,name){const f=FAM[fam];return genUnit(f,power,r,name,f.ab||[]);}
+/*__BODY_START__*/
+// ===== 育成：体・攻撃・手数 =====
+// 「力」という1つの数字は、何に効くのか分からなかった（持ち主の指摘 2026-12-23）。元の戦闘エンジンの能力をそのまま使い、戦いで見えるようにする
+// 伸ばす能力は自分で振り分けず、方針に応じた確率で決まる。周回を速くするためと、同じ方針でも毎回ちがう人になるようにするため
+const LV=['hp','atk','as'],LVN={hp:'体',atk:'攻撃',as:'手数'},GROW=4;
+const POLICY={
+  body:{n:'打たれ強く',w:{hp:6,atk:2,as:2},ab:'counter'},
+  heavy:{n:'一撃を重く',w:{hp:2,atk:6,as:2},ab:'charge'},
+  quick:{n:'手数で押す',w:{hp:2,atk:2,as:6},ab:'killhp'},
+  even:{n:'まんべんなく',w:{hp:1,atk:1,as:1},ab:'magres'},
+};
+const pctOf=(p,s)=>{const w=POLICY[p].w,T_=LV.reduce((a,k)=>a+w[k],0);return Math.round(w[s]/T_*100);};
+const BODY={K:{hp:3,atk:2,as:2},Y:{hp:2,atk:2,as:2}};
+const strOf=x=>LV.reduce((a,s)=>a+x.lv[s],0)+(x.ab||[]).length;
+// 経験が4たまるたびに、方針の割合でどれか1つが伸びる。たまに、方針ごとの特殊能力をおぼえる
+function grow(r,n){if(!r.lv||!n)return;r.xp=(r.xp||0)+n;r.ups=r.ups||[];
+  while(r.xp>=GROW){r.xp-=GROW;r.gn=(r.gn||0)+1;const R=srng(r.seed,'grow',r.gn),P=POLICY[r.policy||'even'],ok=LV.filter(s=>r.lv[s]<CFG.MAXL);if(!ok.length)return;
+    let x=R()*ok.reduce((a,s)=>a+P.w[s],0),s=ok[0];for(const k of ok){x-=P.w[k];if(x<=0){s=k;break;}}
+    r.ups.push({s,a:r.lv[s],b:++r.lv[s]});if(!r.ab.includes(P.ab)&&r.ab.length<2&&r.gn>=2&&R()<0.2){r.ab.push(P.ab);r.ups.push({ab:P.ab});}}}
+const takeUps=r=>{const u=r.ups||[];r.ups=[];return u;};
+// 前の版の年表には「力」しかないので、そこから作る
+function lvFrom(job,pow){const n=Math.max(0,Math.round((pow-(job==='K'?10:7))*0.3)),o={...BODY[job]};for(let i=0;i<n;i++)o[LV[i%3]]++;return o;}
+// ===== 実戦：元のゲームの戦闘エンジンで戦う =====
+// 名を持つ人は、名を呼べる。金で雇った用心棒は強いが、名を呼べない
+const bodyUnit=(job,lv,ab)=>({type:'phy',lv:{hp:lv.hp,atk:lv.atk,as:lv.as,spd:job==='K'?2:1,rng:job==='K'?0:5,sta:0},ab:[...(ab||[])]});
+const selfUnit=r=>({...bodyUnit(r.job,r.lv,r.ab),name:r.name,call:titleOf(r),uniq:true,hero:true,hp0:0.6+0.4*r.hp/100,con:r.con});
+const rowUnit=(x,t)=>({...bodyUnit(x.job,(t&&x.lvAt&&x.lvAt[t])||x.lv,x.ab),name:x.name,call:x.title||titleOf(x),uniq:true,friend:true,con:x.con,hp0:0.8});
+const famNamed=(f,p,name,x)=>({...famUnit(f,p,mulberry32(hashSeed('foe',f,name)),name),name,...x});
+// 連れて行ける人数。剣は2人、弓は3人（自分が弱いかわりに、人を動かすのが仕事）
+const partyOf=r=>r.job==='Y'?3:2;
+const FPOW={boss:40,ban:10,n:2,arc:2,dp:230,dx:2.4,gald:95,rob:26}; // 自動プレイで合わせた：ひとりではまず勝てず、連れが2人いて稽古2〜4回で五分をこえる
+const galdUnit=(G,p=44)=>({...famUnit('merc',p,mulberry32(hashSeed('gald','body')),'ガルド'),name:'ガルド',call:'腕利きの剣士',uniq:true});
+const hirePrice=r=>r.job==='Y'?20:32;
+// 連れて行ける人：縁のある前の人（ただ）、一緒に飲んだガルド（ただ）、用心棒（金）
+function palsOf(G,k,t){const r=G.run,o=[],d=deed(G,k==='mine'?'dragon':'road');
+  for(const x of G.rows){const same=d&&d.t===t&&d.by.includes(x);if(x.taken||(x.end&&x.end.type==='dead'&&x.end.t<=t&&!same))continue;if(same||r.friends.includes(x.name))o.push({id:x.name,n:x.name,job:x.job,tag:same?'先に来ていた':'縁',must:same,u:rowUnit(x,t)});}
+  if((r.met.gald||0)>0&&!fact(G,'galdHurt',t))o.push({id:'gald',n:'ガルド',tag:'飲み仲間',u:galdUnit(G)});
+  o.sort((a,b)=>(b.must?1:0)-(a.must?1:0)||unitCost(b.u)-unitCost(a.u)); // 強い人から先に
+  for(let i=0;i<partyOf(r);i++)o.push({id:'h'+i,n:'用心棒',tag:`金${hirePrice(r)}`,gold:hirePrice(r),u:famNamed('merc',31,'用心棒'+i,{name:'用心棒'})});
+  return o;}
+function foesOf(G,k,t){const r=G.run;
+  if(k==='road'||k==='hire'){const m=modsOf(G,'road',t).need;return[famNamed('merc',FPOW.boss,'山賊の頭',{uniq:true}),...Array.from({length:FPOW.n},(_,i)=>famNamed('bandit',FPOW.ban,'山賊'+i,{name:'山賊'})),...Array.from({length:FPOW.arc},(_,i)=>famNamed('banditArcher',FPOW.ban,'山賊の弓手'+i,{name:'山賊の弓手'})),...(m>0?[famNamed('bandit',14,'腕の立つ若者',{uniq:true})]:[])];}
+  if(k==='mine'){const f=G.rows.filter(x=>x.end&&x.end.type==='dead'&&x.end.t<=t).length;return[famNamed('dragon',FPOW.dp,'鉱山の竜',{uniq:true,hpx:FPOW.dx,hp0:1-(done(G,'arrow',t)?0.4:0)-Math.min(0.2,f*0.1)})];}
+  if(k==='duel'){if(r.wish.id==='rival'){const x=G.rows.find(q=>q.name===r.wish.x);return[{...rowUnit(x,t),hp0:1}];}return[galdUnit(G,FPOW.gald)];}
+  if(k==='hunt'){const q=huntOf(G,t);if(!q)return[];const o=[];for(const [f,n] of q.f)for(let i=0;i<n;i++)o.push(famNamed(f,q.p,q.id+f+i,{name:FAM[f].names[0],...(FAM[f].boss||q.f.length===1&&n===1?{uniq:true}:{})}));return o;}
+  if(k==='robber')return[famNamed('bandit',FPOW.rob+t*1.5,'山賊1',{name:'山賊',uniq:true})];
+  return[];}
+// 討伐：季節ごとに3件。だれかが片付けた件は、後の人の年にはもうない。次の、手ごわい件が回ってくる（した事は残る）
+// p は、その季節なりに鍛えた人で合わせた強さ。1件目はひとりでも挑める、2件目は連れが1人、3件目は2人ほしい
+const HUNTS=[
+  {id:'slime',s:0,n:'畑のスライム',f:[['slime',2]],p:1,a:'「叩くと増える」という噂で、だれも叩いていない。',b:'叩いても、増えなかった。噂は、畑の持ち主が流したらしい。'},
+  {id:'mill',s:0,n:'粉屋のゴブリン',f:[['goblin',2],['goblinArcher',1]],p:21,a:'粉屋の二階に、ゴブリンが三匹住みついた。家賃は払っていない。',b:'二階の床に、三匹ぶんの寝床が並んでいた。きちんと、掃除してあった。'},
+  {id:'well',s:0,n:'井戸の亡霊',f:[['ghost',2]],p:122,a:'夜になると、古井戸から自分の名を呼ばれるという。',b:'消える前に、亡霊がこちらに名を聞いた。教えると、満足そうだった。'},
+  {id:'bridge',s:1,n:'橋の下のオーク',f:[['orc',1]],p:32,a:'橋を渡ると、下から大きな手が出る。通行料は、弁当だそうだ。',b:'倒れたオークの首に、番号の札が下がっていた。だれかの、持ち物だったらしい。'},
+  {id:'grave',s:1,n:'墓地の骸骨',f:[['skeleton',3]],p:11,a:'墓守が辞めた。理由は「同僚が増えたから」。',b:'骨を、もとの場所に戻した。一人ぶん、足りなかった。数え直すのはやめた。'},
+  {id:'camp',s:1,n:'森のゴブリン砦',f:[['goblin',3],['goblinArcher',2]],p:20,a:'森の奥に、小さな砦ができている。旗まで立っている。',b:'旗には、下手な字で何か書いてあった。店の看板に、少し似ていた。'},
+  {id:'light',s:2,n:'灯台の亡霊',f:[['ghost',2]],p:13,a:'だれもいない灯台に、毎晩あかりがつく。船は、助かっている。',b:'その夜から、灯台は暗くなった。漁師に、少しだけ恨まれた。'},
+  {id:'mage',s:2,n:'はぐれ魔導士',f:[['mage',2]],p:49,a:'協会を辞めた魔導士が二人、街道の小屋で火の玉を練習している。',b:'小屋の壁に、退職願の下書きが何枚も貼ってあった。'},
+  {id:'orcs',s:2,n:'ふもとのオーク兄弟',f:[['orc',2]],p:170,a:'鉱山のふもとに、オークが二頭。似ているので、兄弟と呼ばれている。',b:'札の番号は、続きの数字だった。本当に、兄弟だったのかもしれない。'},
+  {id:'snow',s:3,n:'雪道の行列',f:[['skeleton',2]],p:14,a:'雪の夜、足音のない行列が街道を歩く。先頭だけが、明かりを持っている。',b:'明かりは、消えずに残った。宿の軒先に、つるしておいた。'},
+  {id:'mino',s:3,n:'闘技場のミノタウロス',f:[['minotaur',1]],p:255,a:'興行主が逃げて、牛だけが残った。まだ、次の試合を待っている。',b:'最後に、客席のほうへ頭を下げた。だれもいない客席に。'},
+  {id:'count',s:3,n:'古城の伯爵',f:[['vampire',1]],p:399,a:'招待状が届いた。差出人は、二百年前に死んだ伯爵。',b:'灰の中に、招待状の束があった。どれも、返事が来ないままだった。'},
+];
+const TIER=q=>HUNTS.filter(x=>x.s===q.s).indexOf(q);
+const huntOf=(G,t)=>HUNTS.find(q=>q.s===Math.floor((t-1)/3)&&!deed(G0(G),'h_'+q.id)&&G.run.deeds['h_'+q.id]==null)||null;
+const huntPay=(G,q)=>G.run.job==='K'?[26,36,50][TIER(q)]:[40,62,86][TIER(q)];
+const FIGHT={hunt:'討伐',road:'街道の山賊退治',hire:'街道の山賊退治',mine:'鉱山の竜退治',duel:'手合わせ',robber:'帰り道の襲撃'};
+// sel は連れて行く人の id
+function mkFight(G,k,t,sel){const r=G.run,ps=k==='duel'||k==='robber'?[]:palsOf(G,k,t).filter(p=>p.must||sel.includes(p.id)).slice(0,partyOf(r));
+  return{k,label:k==='hunt'?huntOf(G,t).n:FIGHT[k],blue:[selfUnit(r),...ps.map(p=>p.u)],red:foesOf(G,k,t),pals:ps,gold:ps.reduce((a,p)=>a+(p.gold||0),0),seed:hashSeed(r.seed,'fight',k,t),calls:ps.some(p=>p.u.call)?2:1};}
+// ただで来る人だけ／金の許すだけ雇った時（弓の人は、店賃を残す）
+const freeSel=(G,k,t)=>palsOf(G,k,t).filter(p=>!p.gold).slice(0,partyOf(G.run)).map(p=>p.id);
+function autoSel(G,k,t){const r=G.run,ps=palsOf(G,k,t),s=freeSel(G,k,t);let g=r.gold-rentOf(r);for(const p of ps)if(p.gold&&s.length<partyOf(r)&&g>=p.gold){s.push(p.id);g-=p.gold;}return s;}
+// 体力と調子を、戦いの始まりのHPと攻撃に映す
+function prepFight(st,f){const all=[[0,f.blue],[1,f.red]];st.callsLeft[0]=f.calls;st.callMax=f.calls;
+  for(const [side,a] of all)for(const e of a)if(e.hp0!=null||e.con!=null||e.hpx){const u=st.us.find(u=>u.side===side&&u.name===e.name&&!u.set);if(!u)continue;u.set=1;if(e.con!=null)u.d.atk*=1+(e.con-2)*0.06;if(e.hpx){u.d.hp*=e.hpx;u.hp=u.d.hp;}if(e.hp0!=null)u.hp=u.d.hp*e.hp0;}
+  if(f.supply)st.us.forEach(u=>{if(u.side===0){u.d.hp*=1.15;u.hp*=1.15;}});return st;}
+function simFight(f,seed,use=true){const st=prepFight(createBattle(f.blue,f.red,seed),f);st.live=use;let g=0;
+  while(!st.done&&g++<4000){stepBattle(st);if(use){let id=autoCall(st,0);if(id<0&&st.last){const u=st.us.find(u=>u.side===0&&callable(st,u));id=u?u.id:-1;if(!u)break;}if(id>=0)callUnit(st,id);}st.events.length=0;}return st.result==='win';}
+const EST={};
+function estFight(f,n=24){const key=JSON.stringify([f.blue.map(u=>[u.name,u.lv,u.ab,u.hp0,u.con,u.call]),f.red.map(u=>[u.name,u.lv,u.hp0]),f.calls,f.supply,n]);if(EST[key]==null){let w=0;for(let i=0;i<n;i++)w+=simFight(f,i*97+3);EST[key]=w/n;}return EST[key];}
+const chance=(G,k,t,sel)=>estFight(mkFight(G,k,t,sel||autoSel(G,k,t)));
+// 見込みは、数字ではなく言葉で出す
+const odds=p=>p>=0.9?['まず勝てる','g']:p>=0.6?['勝てそう','g']:p>=0.3?['五分五分',' ']:p>=0.08?['分が悪い','b']:['まず負ける','b'];
+/*__BODY_END__*/
+
 /*__CORE_START__*/
 // ===== 年表の世界（画面に依存しない） =====
 // 決まり：「した事は残る。起きた事は変わる。」
@@ -786,24 +882,26 @@ function famUnit(fam,power,r,name){const f=FAM[fam];return genUnit(f,power,r,nam
 const MON=['','4月','5月','6月','7月','8月','9月','10月','11月','12月','1月','2月','3月'];
 const SEASON=[['春',[1,2,3]],['夏',[4,5,6]],['秋',[7,8,9]],['冬',[10,11,12]]];
 const JOBS={
-  K:{name:'剣のフリーランス',who:'剣士',scn:'freelance',hp:80,gold:30,pow:10,desc:'予定は全部、自分で決められる。倒れたら、無収入。'},
-  Y:{name:'弓の起業家',who:'商人',scn:'entrepreneur',hp:80,gold:50,pow:7,desc:'毎月の店賃に追われる。金を出せば、人が動いてくれる。'},
+  K:{name:'剣のフリーランス',who:'剣士',scn:'freelance',hp:80,gold:30,desc:'予定は全部、自分で決められる。倒れたら、無収入。'},
+  Y:{name:'弓の起業家',who:'商人',scn:'entrepreneur',hp:80,gold:50,desc:'毎月の店賃に追われる。金を出せば、人が動いてくれる。'},
 };
 const RENT=7;
-const PLACE={guild:'ギルド',yard:'稽古場',inn:'宿',tavern:'酒場',market:'市場',road:'街道',fort:'廃砦',mine:'鉱山',shop:'工房',office:'協会の裏口'};
+const PLACE={guild:'ギルド',yard:'稽古場',inn:'宿',tavern:'酒場',market:'市場',road:'街道',fort:'廃砦',mine:'鉱山',shop:'工房',office:'協会の裏口',field:'町の外'};
 // 行動。働く・鍛えるは体力が減り、くつろぐ（酒場・市場・休む）は戻る。酒場と市場は「休む」より戻りが小さいかわりに、人に会える
 // win は選べる月。need は戦いの手ごわさ
 const ACTS={
   job:{j:'K',m:'依',n:'日銭の依頼',p:'guild',hp:-20,gold:18,pow:1},
   train:{j:'K',m:'鍛',n:'稽古',p:'yard',hp:-25,gold:-8,pow:4},
-  road:{j:'K',m:'賊',n:'街道の山賊退治',p:'road',hp:-35,gold:35,pow:4,need:15,win:[2,6],sp:1},
+  road:{j:'K',m:'賊',n:'街道の山賊退治',p:'road',hp:-30,gold:35,pow:4,need:1,win:[2,6],sp:1},
   fort:{j:'K',m:'砦',n:'廃砦の見回り',p:'fort',hp:-20,gold:40,win:[4,5],sp:1},
-  mine:{j:'K',m:'竜',n:'鉱山の竜退治',p:'mine',hp:-40,gold:80,pow:8,need:40,win:[8,10],sp:1,death:1},
+  mine:{j:'K',m:'竜',n:'鉱山の竜退治',p:'mine',hp:-40,gold:80,pow:8,need:1,win:[8,10],sp:1,death:1},
   market:{j:'K',m:'市',n:'市場を歩く',p:'market',hp:6},
   sell:{j:'Y',m:'店',n:'店番',p:'market',hp:-12,gold:17},
   buy:{j:'Y',m:'荷',n:'仕入れの旅',p:'road',hp:-18,gold:-15,stock:1},
   shoot:{j:'Y',m:'弓',n:'弓の稽古',p:'yard',hp:-22,pow:4},
-  hire:{j:'Y',m:'雇',n:'用心棒を雇う',p:'road',hp:-8,gold:-62,win:[2,6],sp:1},
+  hire:{j:'Y',m:'賊',n:'街道の山賊退治',p:'road',hp:-25,pow:4,need:1,win:[2,6],sp:1},
+  hunt:{m:'討',n:'討伐の依頼',p:'field',hp:-24,pow:4,need:1},
+  duel:{m:'試',n:'手合わせ',p:'yard',hp:-15,pow:2,need:1,sp:1},
   deliver:{j:'Y',m:'納',n:'協会に納品',p:'office',hp:-15,gold:55,win:[4,6],sp:1,use:1},
   arrow:{j:'Y',m:'矢',n:'竜撃ちの矢を作る',p:'shop',hp:-20,gold:-60,pow:3,win:[8,10],sp:1},
   tavern:{m:'酒',n:'酒場へ行く',p:'tavern',hp:12,gold:-4},
@@ -813,7 +911,7 @@ const ACTS={
 };
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 function newWorld(){return{v:1,rows:[],run:null,know:{},won:0};}
-function newRun(G,job,name,seed){const J=JOBS[job];G.run={name,job,seed:seed>>>0,t:1,hp:J.hp,gold:J.gold,pow:J.pow,stock:0,acts:{},ok:{},deeds:{},st:{},friends:[],met:{},marks:{},reach:[],con:2,streak:0,end:null};firstWish(G);return G.run;}
+function newRun(G,job,name,seed){const J=JOBS[job];G.run={name,job,seed:seed>>>0,t:1,hp:J.hp,gold:J.gold,lv:{...BODY[job]},ab:[],xp:0,policy:'even',lvAt:{},won:{},stock:0,acts:{},ok:{},deeds:{},st:{},friends:[],met:{},marks:{},reach:[],con:2,streak:0,end:null};firstWish(G);return G.run;}
 // ---- した事 ----
 const everyone=G=>G.run?[...G.rows,G.run]:G.rows;
 function deed(G,k){let d=null;for(const r of everyone(G)){const t=r.deeds[k];if(t==null)continue;if(!d||t<d.t)d={t,by:[r]};else if(t===d.t)d.by.push(r);}return d;}
@@ -837,7 +935,7 @@ function worldAt(G,t){switch(t){
 // ---- 選べる行動 ----
 // 6月の依頼は街道の荷運び。剣の人が、無理な山賊退治をしなくても六月の街道を通れるように
 function placeOfAct(k,t){return k==='job'&&t===3?'road':ACTS[k].p;}
-const nameOfAct=(k,t)=>k==='job'&&t===3?'荷運びの依頼':ACTS[k].n;
+const nameOfAct=(k,t,r)=>k==='job'&&t===3?'荷運びの依頼':k==='hunt'&&r&&r.job==='Y'?'危ない荷運び':k==='duel'&&r&&r.wish?(r.wish.id==='rival'?`${r.wish.x}に挑む`:'ガルドに挑む'):ACTS[k].n;
 // ---- 調子：5段階。働きづめ・無理・後ろめたい事で下がり、遊びと良い事で上がる。毎月少しだけ、運でも動く ----
 const CON=['絶不調','不調','普通','好調','絶好調'];
 const LEIS=['tavern','market','rest'];
@@ -845,17 +943,16 @@ function conAfter(k,con,streak,raw){let c=con,s=streak;if(k==='tavern')c++;else 
   if(LEIS.includes(k)||k==='sick')s=0;else if(++s>=3){c--;s=0;}
   if(raw<25&&ACTS[k].hp<=-18)c--;return{con:clampN(c,0,4),streak:s};}
 function actsFor(G,t,con){const r=G.run,out=[];
-  for(const [k,A] of Object.entries(ACTS)){if(A.hidden||(A.j&&A.j!==r.job))continue;if(A.win&&(t<A.win[0]||t>A.win[1]))continue;
+  for(const [k,A] of Object.entries(ACTS)){if(A.hidden||(A.j&&A.j!==r.job))continue;if(k==='hunt'&&!huntOf(G,t))continue;if(k==='duel'&&WISH[r.wish.id].kind!=='duel')continue;if(A.win&&(t<A.win[0]||t>A.win[1]))continue;
     const o={k,...eff(G,k,t,con),lock:null,tag:null};
     const dk=k==='road'||k==='hire'?'road':k==='mine'?'dragon':k==='arrow'?'arrow':null;
     if(dk){const d=deed(G,dk);
       if(d&&d.t<t)continue;                                                        // もう片付いている
       if(d&&d.t===t&&!d.by.includes(r)){if(k==='hire'||k==='arrow'){o.lock=`この月は${byName(d)}がやっている`;}else o.tag=`${byName(d)}に加勢`;}
       if(d&&d.t>t)o.lock=dk==='road'?`根城がまだ見つからない（${MON[d.t]}に${byName(d)}が見つける）`:dk==='dragon'?`竜はまだ深くにいる（${MON[d.t]}に${byName(d)}が討つ）`:`材料がまだない（${MON[d.t]}に${byName(d)}が集める）`;}
+    if(k==='duel'&&r.wish.id==='gald'&&fact(G,'galdHurt',t))o.lock='ガルドは、寝台の上にいる';
     out.push(o);}
   return out;}
-const needOf=(G,k,t)=>{let n=eff(G,k,t).need||0;if(k==='mine'){if(done(G,'arrow',t))n-=14;const fallen=G.rows.filter(r=>r.end&&r.end.type==='dead'&&r.end.t<=t).length;n-=Math.min(12,fallen*6);}return n;};
-function chance(G,k,t,hp,pow,con=G.run.con){const n=needOf(G,k,t);if(!n)return 1;const e=pow*(0.6+0.4*hp/100);let p=0.5+(e-n)/(n*0.8)+(con-2)*0.06;const d=deed(G,k==='mine'?'dragon':'road');if(d&&d.t===t&&!d.by.includes(G.run))p+=0.35;return clampN(p,0.05,0.97);}
 // 無理をした分だけケガをしやすい。体力の残りで決まり、運だけでは起きない
 const hurtRisk=(k,after)=>ACTS[k].hidden?0:(ACTS[k].hp<=-18&&after<25)?clampN((25-after)*0.025+0.05,0,0.9):(ACTS[k].hp<=-8&&after<=0)?0.35:0;
 // 街道が静かなら、一度に2つ運べる（だれが静かにしたかは問わない）
@@ -864,11 +961,11 @@ function incomeOf(G,k,t,stock,con){let g=eff(G,k,t,con).gold||0;
   if(k==='sell'){if(stock>0)g+=36;if(fact(G,'elzaShop',t))g+=8;if(t===9&&!fact(G,'fire',9))g+=20;if(fact(G,'fire',t))g=Math.round(g*0.4);}
   return g;}
 // 予定を置いた時の見込み（乱数なし）。画面に出す数字は、すべてここから
-function forecast(G,plan){const r=G.run;let hp=r.hp,gold=r.gold,pow=r.pow,stock=r.stock,t=r.t,con=r.con,streak=r.streak;const out=[];
-  for(const k of plan){if(!k){out.push(null);t++;continue;}const A=eff(G,k,t,con);const o={k,p:chance(G,k,t,hp,pow,con),poor:false,nostock:false,hired:0};
+function forecast(G,plan){const r=G.run;let hp=r.hp,gold=r.gold,stock=r.stock,t=r.t,con=r.con,streak=r.streak;const out=[];
+  for(const k of plan){if(!k){out.push(null);t++;continue;}const A=eff(G,k,t,con);const o={k,poor:false,nostock:false,hired:0};
     let g=incomeOf(G,k,t,stock,con);if(A.use&&stock<1)o.nostock=true;if(g<0&&gold+g<0)o.poor=true;
-    const raw=hp+A.hp;o.risk=hurtRisk(k,raw);hp=clampN(raw,0,100);if(!o.poor&&!o.nostock){gold+=g;pow+=A.pow||0;if(k==='sell'&&stock>0)stock--;if(A.use)stock--;if(A.stock)stock+=loadOf(G,t);}
-    if(r.job==='Y'){gold-=rentOf(r);if(gold<0){o.broke=true;gold=0;}}{const c=conAfter(k,con,streak,raw);con=c.con;streak=c.streak;}o.hp=hp;o.gold=gold;o.pow=pow;o.con=con;o.stock=stock;out.push(o);t++;}
+    const raw=hp+A.hp;o.risk=hurtRisk(k,raw);hp=clampN(raw,0,100);if(!o.poor&&!o.nostock){gold+=g;if(k==='sell'&&stock>0)stock--;if(A.use)stock--;if(A.stock)stock+=loadOf(G,t);}
+    if(r.job==='Y'){gold-=rentOf(r);if(gold<0){o.broke=true;gold=0;}}{const c=conAfter(k,con,streak,raw);con=c.con;streak=c.streak;}o.hp=hp;o.gold=gold;o.con=con;o.stock=stock;out.push(o);t++;}
   return out;}
 // ---- 1か月を進める ----
 const T=(r,a)=>a[Math.floor(r()*a.length)];
@@ -891,26 +988,31 @@ function news(G){const r=G.run,t=r.t,out=[],prev=t-1;
       gald:w.good?null:'ガルドがひとりで街道へ行き、大けがをして戻った。',fire:w.good?'市場は、いつもどおりの朝だ。':'夜のうちに、山賊が市場を焼いた。',fest:w.good?'新年祭の月だ。街に灯りがつく。':'新年祭は中止。市場は、まだ黒いままだ。',village:w.good?'水車村から、粉が届いた。竜はもういない。':'鉱山の竜が下りてきた。水車村が焼けた。'}[w.k];
     const old=G.know[w.k];if(L)out.push({s:L,bad:!w.good,w:w.k,changed:old!=null&&old!==!!w.good});G.know[w.k]=!!w.good;}
   return out;}
-function add(r,d){if(d.hp)r.hp=clampN(r.hp+d.hp,0,100);if(d.gold)r.gold=Math.max(0,r.gold+d.gold);if(d.pow)r.pow+=d.pow;if(d.stock)r.stock=Math.max(0,r.stock+d.stock);if(d.con)r.con=clampN(r.con+d.con,0,4);return d;}
+function add(r,d){if(d.hp)r.hp=clampN(r.hp+d.hp,0,100);if(d.gold)r.gold=Math.max(0,r.gold+d.gold);if(d.pow)grow(r,d.pow);if(d.stock)r.stock=Math.max(0,r.stock+d.stock);if(d.con)r.con=clampN(r.con+d.con,0,4);return d;}
 // 予定の1か月を実行。{place,title,text,delta,ok} を返す
-function doMonth(G,k){const r=G.run,t=r.t,c0=r.con,raw0=r.hp+eff(G,k,t).hp,res=doMonth1(G,k);
+// op：実戦の結果（win）と連れて行った人（f）。ない時は、まかせた編成で計算する
+function doMonth(G,k,op){const r=G.run,t=r.t,c0=r.con,raw0=r.hp+eff(G,k,t).hp;if(ACTS[k].need&&!op){const f=mkFight(G,k,t,autoSel(G,k,t));op={f,win:simFight(f,f.seed)};}const res=doMonth1(G,k,op);r.lvAt[t]={...r.lv};
   const c=conAfter(k,r.con,r.streak,raw0),x=srng(r.seed,'con',t)();r.con=c.con;r.streak=c.streak;
   const up=n=>{r.con=clampN(r.con+n,0,4);};if(ACTS[k].need)up(res.ok?1:-1);if(res.hurt||k==='scrape')up(-1);if(x<0.1){up(1);res.mood='朝から、体が軽かった。';}else if(x>0.9){up(-1);res.mood='なんとなく、寝覚めの悪い月だった。';}
   res.con=r.con-c0;{const q=clueKey(G,k,t,res.ok);if(q){r.clues[q]=t;res.clue=CLUE[q];}}return res;}
-function doMonth1(G,k){const r=G.run,t=r.t,A=eff(G,k,t),R=srng(r.seed,'m',t);r.acts[t]=k;r.st[k]=(r.st[k]||0)+1;
+function doMonth1(G,k,op){const r=G.run,t=r.t,A=eff(G,k,t),R=srng(r.seed,'m',t);r.acts[t]=k;r.st[k]=(r.st[k]||0)+1;
   const mark=(key,label)=>setMark(r,key,t,label,placeOfAct(k,t));if(k==='scrape')mark('debt','金を借りる');
-  const res={k,mods:A.mods,place:placeOfAct(k,t),title:nameOfAct(k,t),text:'',delta:{},ok:true,t};const g=incomeOf(G,k,t,r.stock);
+  const res={k,mods:A.mods,place:placeOfAct(k,t),title:nameOfAct(k,t,r),text:'',delta:{},ok:true,t};const g=incomeOf(G,k,t,r.stock);
   if(g<0&&r.gold+g<0){res.ok=false;res.text=k==='tavern'?'財布が空だった。店の明かりだけ見て、帰った。':'金が足りず、門の前で引き返した。';res.delta=add(r,{hp:k==='tavern'?0:-5});r.ok[t]=false;}
   else if(A.use&&r.stock<1){res.ok=false;res.text='納める荷がない。頭だけ下げて帰った。';res.delta=add(r,{hp:-5});r.ok[t]=false;}
-  else if(A.need){const p=chance(G,k,t,r.hp,r.pow),dk=k==='mine'?'dragon':'road',d=deed(G,dk),with_=d&&d.t===t?byName(d):null;res.p=p;
-    if(R()<p){r.deeds[dk]=t;mark(k==='road'?'roadK':'slay',k==='road'?'山賊を討つ':'竜を討つ');r.ok[t]=true;res.big=1;res.delta=add(r,{hp:A.hp,gold:A.gold,pow:A.pow});
-      res.text=k==='road'?(with_?`${with_}と背中を合わせて、山賊の頭を捕らえた。息が合いすぎて、気味が悪い。`:'根城に踏みこみ、頭を捕らえた。元ギルド員だった。ギルドは否定している。'):(with_?`${with_}が注意を引き、逆鱗をついた。竜は、ため息のように倒れた。`:done(G,'arrow',t)?`${byName(deed(G,'arrow'))}の矢が翼を射抜いた。落ちてきた竜の、喉をついた。`:'三日かけて追い、一太刀で終わった。鱗は、思ったより温かかった。');}
+  else if(k==='duel'){const w=r.wish,x=w.id==='rival'?w.x:'ガルド';r.ok[t]=op.win;res.ok=op.win;res.fight=1;res.delta=add(r,{hp:A.hp,pow:A.pow});if(op.win){r.won[w.id]=t;res.big=1;res.text=`${x}の膝が、先についた。`;}else res.text=`${x}の足もとまで、あと一歩。その一歩で、空を見ていた。`;}
+  else if(k==='hunt'){const q=huntOf(G,t),f=op.f;res.fight=1;res.title=q.n;if(f.gold)add(r,{gold:-f.gold});r.ok[t]=op.win;res.ok=op.win;(r.hunts=r.hunts||{})[t]=q.id;
+    if(op.win){r.deeds['h_'+q.id]=t;res.big=1;res.text=q.b;res.delta=add(r,{hp:A.hp,gold:huntPay(G,q),pow:A.pow});}else{res.text='背中を向けて、走った。後ろで、勝ちどきのような声がした。';res.delta=add(r,{hp:-38,pow:1});}
+    if(f.gold)res.delta={...res.delta,gold:(res.delta.gold||0)-f.gold};}
+  else if(A.need){const dk=k==='mine'?'dragon':'road',d=deed(G,dk),f=op.f,with_=f.pals.filter(p=>p.u.call).map(p=>p.n).join('と'),hd=f.pals.filter(p=>p.gold).length;res.fight=1;if(f.gold)add(r,{gold:-f.gold});
+    if(op.win){r.deeds[dk]=t;if(k==='mine')mark('slay','竜を討つ');else if(r.job==='K')mark('roadK','山賊を討つ');else if(hd)mark('union','用心棒を雇う');r.ok[t]=true;res.big=1;res.delta=add(r,{hp:A.hp,gold:A.gold,pow:A.pow});
+      res.text=k==='mine'?(with_?`${with_}が注意を引き、逆鱗をついた。竜は、ため息のように倒れた。`:'逆鱗をついた。竜は、ため息のように倒れた。鱗は、思ったより温かかった。'):with_?`${with_}と背中を合わせて、頭を捕らえた。元ギルド員だった。ギルドは否定している。`:hd?'頭を捕らえた。金で買えるものは、買ったほうが早い。用心棒たちは、名乗らずに帰った。':'根城に踏みこみ、頭を捕らえた。元ギルド員だった。ギルドは否定している。';}
     else if(A.death&&!(d&&d.t===t)){res.ok=false;res.dead=1;r.ok[t]=false;r.end={type:'dead',t};mark('fell','竜に挑む');res.text='竜は、こちらを見てもいなかった。最後に見えたのは、誰かの折れた剣だった。';res.delta=add(r,{hp:-100});}
-    else{res.ok=false;r.ok[t]=false;r.sick=1;if(k==='road')mark('roadFail','山賊に負ける');res.text=k==='road'?'数が多すぎた。気がつくと、街道脇の溝の中だった。':'竜の尾で飛ばされた。生きているのが、不思議だった。';res.delta=add(r,{hp:-60});}}
+    else{res.ok=false;r.ok[t]=false;r.sick=1;if(k==='road')mark('roadFail','山賊に負ける');else if(k==='hire')r.met.lostRoad=1;res.text=k==='mine'?'竜の尾で飛ばされた。生きているのが、不思議だった。':'数が多すぎた。気がつくと、街道脇の溝の中だった。';res.delta=add(r,{hp:-60});}
+    if(f.gold)res.delta={...res.delta,gold:(res.delta.gold||0)-f.gold};}
   else{r.ok[t]=true;const d={hp:A.hp,gold:g,pow:A.pow||0,stock:A.stock?loadOf(G,t):0};
     if(k==='sell'){res.text=fact(G,'fire',t)?'焼け跡に板を渡して、店を開けた。客は、水ばかり買っていく。':t===9?'祭りの客で、棚が空になった。':T(R,LINES.sell);if(r.stock>0){d.stock=-1;res.text+=' 仕入れた荷も売れた。';}}
-    else if(k==='buy'){if(!done(G,'road',t)&&t>=2&&t<=6&&R()<0.4){d.stock=0;res.ok=false;mark('robbed','荷を奪われる');res.text='帰り道で山賊に出くわした。命と荷車の、荷車を渡した。';}else res.text=loadOf(G,t)>1?'街道に、山賊がいない。それだけで、荷車は二倍積める。':T(R,LINES.buy);}
-    else if(k==='hire'){r.deeds.road=t;mark('union','用心棒を雇う');res.big=1;res.text='元冒険者を五人雇った。三日後、街道は静かになった。金で買えるものは、買ったほうが早い。';}
+    else if(k==='buy'){if(!done(G,'road',t)&&t>=2&&t<=6&&R()<0.4)r.robT=t;res.text=loadOf(G,t)>1?'街道に、山賊がいない。それだけで、荷車は二倍積める。':T(R,LINES.buy);}
     else if(k==='fort')res.text='協会からの仕事だ。砦のまわりを歩くだけで、この額。中には入るな、と三度言われた。';
     else if(k==='deliver'){d.stock=-1;res.text='協会は値切らない。領収書の枚数だけが、異様に多い。';}
     else if(k==='arrow'){r.deeds.arrow=t;mark('arrowMade','竜撃ちの矢を作る');res.big=1;res.text='腕ほどの太さの矢を三本。一本はギルドに、二本は「使う人」に預けた。';}
@@ -918,6 +1020,7 @@ function doMonth1(G,k){const r=G.run,t=r.t,A=eff(G,k,t),R=srng(r.seed,'m',t);r.a
     else if(k==='market')res.text=fact(G,'fire',t)?'焼けた柱の間を歩いた。看板だけが、きれいに残っていた。':t===9?'新年祭。灯りの下を、行くあてもなく歩いた。':T(R,LINES.market);
     else if(k==='job'&&t===3)res.text='街道の荷運びを手伝った。荷車は重く、空は広く、報酬はいつも通り。';
     else res.text=T(R,LINES[k]);
+    if(k==='job'&&t>=3&&t<=9&&!done(G,'road',t)&&!r.met.robber&&srng(r.seed,'rob',t)()<0.35)r.robT=t;
     const raw=r.hp+A.hp,risk=hurtRisk(k,raw);res.delta=add(r,d);
     if(risk&&R()<risk){r.sick=1;res.hurt=1;res.text+=' 帰り道で、膝が笑った。無理をしすぎた。';}}
   if(rentOf(r)&&!r.end){if(r.gold<RENT){add(r,{gold:-r.gold});r.broke=1;res.rent='店賃が払えなかった。来月は、金策で終わる。';}else{add(r,{gold:-RENT});res.delta.gold=(res.delta.gold||0)-RENT;}}
@@ -1119,7 +1222,7 @@ const setMark=(r,key,t,label,place,q)=>{if(!r.marks[key])r.marks[key]={t,label,p
 // 回想に添える、その時の言葉（せりふを優先。長ければ最初の一文だけ）
 const quoteOf=ev=>{const l=ev.lines.find(l=>l[0])||ev.lines[0];const s=l[1].split('。')[0];return l[0]?`${l[0]}「${s}」`:s+'。';};
 // 前の版の年表には跡がないので、した事から作る
-function upgrade(r){if(r.con==null){r.con=2;r.streak=0;}if(r.marks)return;r.marks={};r.reach=r.reach||[];const D=r.deeds||{},m=(k,t,l,p)=>{if(t!=null)r.marks[k]={t,label:l,place:p,q:''};};
+function upgrade(r){if(r.con==null){r.con=2;r.streak=0;}if(!r.lv){r.lv=lvFrom(r.job,r.pow||10);r.ab=[];r.xp=0;r.lvAt={};r.won={};r.policy='even';}if(r.marks)return;r.marks={};r.reach=r.reach||[];const D=r.deeds||{},m=(k,t,l,p)=>{if(t!=null)r.marks[k]={t,label:l,place:p,q:''};};
   m(r.job==='K'?'roadK':'union',D.road,r.job==='K'?'山賊を討つ':'用心棒を雇う','road');m('elzaHelp',D.elza,'荷車を押す','field');m('nikoHelp',D.niko,'親を探す','market');m('cageTake',D.cage,'札を持ち帰る','ruin');m('arrowMade',D.arrow,'竜撃ちの矢を作る','shop');m('slay',D.dragon,'竜を討つ','mine');if(r.end&&r.end.type==='dead')m('fell',r.end.t,'竜に挑む','mine');}
 /*__MARKS_END__*/
 
@@ -1129,6 +1232,10 @@ const GALD='先輩冒険者ガルド',ELZA='商人エルザ',MIRA='受付のミ�
 const others=(G,k,t)=>{const d=deed(G,k);return d&&d.t===t&&!d.by.includes(G.run)?byName(d):null;};
 const once=(r,id)=>{if(r.met[id])return false;return true;};
 const SCRIPT=[
+  // 街道に山賊がいる間、帰り道で襲われる。戦うか、渡すか
+  {id:'robber',when:(G,r,t)=>r.robT===t,make:(G,r,t)=>{const K=r.job==='K',n=K?0:Math.min(r.stock,loadOf(G,t)),g=K?Math.floor(r.gold*0.4):0;return{place:'field',lines:[['','帰り道、茂みが揺れた。山賊がひとり、道をふさいでいる。'],['山賊',K?'その財布、置いてってもらおうか。':'いい荷車だ。重そうだから、代わりに引いてやるよ。']],choices:[
+      {label:'戦う',sub:'一対一',fight:'robber',win:()=>({lines:[['','山賊は、来た道を転がるように逃げていった。'],['','手が、まだ震えている。勝ったのに。']],delta:add(r,{hp:-10,gold:18,pow:3})}),lose:()=>{setMark(r,'robbed',t,K?'財布を奪われる':'荷を奪われる','road');return{lines:[['','気がつくと、道の端に寝かされていた。靴だけは、残っていた。']],delta:add(r,{hp:-25,...(K?{gold:-g}:{stock:-n})})};}},
+      {label:K?'財布を投げて逃げる':'荷車を渡す',sub:K?`金-${g}`:`荷-${n}`,go:()=>{if(!K)setMark(r,'robbed',t,'荷を奪われる','road');return{lines:[['',K?'財布を放り投げ、全力で走った。命あっての物種だ。':'命と荷車の、荷車を渡した。']],delta:add(r,K?{gold:-g}:{stock:-n})};}}]};}},
   // 5月・市場：迷子
   {id:'niko',when:(G,r,t,p)=>t===2&&p==='market',make:(G,r,t)=>{const o=others(G,'niko',t);
     if(o)return{place:'market',lines:[['','市場の隅で、小さな子が泣きやんだところだった。'],['',`手を引いているのは、${o}だ。迷子の親を探しているらしい。`]],choices:[
@@ -1193,11 +1300,11 @@ function memory(G,x,t){const D=x.deeds,g=k=>D[k]!=null&&D[k]<=t;
   if(g('dragon'))return'竜の鱗は、まだ温かかったよ。誰も信じないけどな。';if(g('road')&&x.job==='Y')return'金で人を動かしたら、街道が静かになった。……胸を張っていいのか、迷ってる。';if(g('road'))return'山賊を片付けたら、肩が上がらなくなった。割に合わん。';
   if(g('cage'))return'……砦で見たものの話は、まだ誰にもしていない。';if(g('feed'))return'なあ、羊三百頭ぶんの餌を食べるのは、何だと思う？';if(g('arrow'))return'矢を作りすぎた。うちの店、いま武器屋みたいになってる。';if(g('elza'))return'この前、荷車を半日押した。腰が、まだ痛い。';if(g('niko'))return'迷子を送ったら、名前を覚えろって言われた。覚えたよ。';
   if(t===1)return'この町に来たばかりだ。……あんたもか。';
-  const k=x.acts[t-1];return({train:'稽古ばかりで、手の皮がない。',shoot:'的に当てるのは簡単だ。当てたいものが、ない。',job:'日銭、日銭だ。来月のことは、来月考える。',sick:'先月、寝込んでた。誰にも気づかれなかったよ。',rest:'休んだ。罪悪感は、宿に置いてきた。',sell:'店番は、待つのが仕事だ。',buy:'街道は長い。考えごとをするには、ちょうどいい。'})[k]||'忙しいのに、何をしていたか思い出せない。';}
+  const k=x.acts[t-1];return({train:'稽古ばかりで、手の皮がない。',shoot:'的に当てるのは簡単だ。当てたいものが、ない。',job:'日銭、日銭だ。来月のことは、来月考える。',sick:'先月、寝込んでた。誰にも気づかれなかったよ。',hunt:'先月の相手は、強かった。……あれを、怖いと言っていいのか分からない。',duel:'先月、負かされた。悔しいのに、飯がうまかった。',rest:'休んだ。罪悪感は、宿に置いてきた。',sell:'店番は、待つのが仕事だ。',buy:'街道は長い。考えごとをするには、ちょうどいい。'})[k]||'忙しいのに、何をしていたか思い出せない。';}
 function cameo(G,k,t,p){const r=G.run;const c=G.rows.filter(x=>x.acts[t]&&!(x.taken&&t>=x.taken)&&placeOfAct(x.acts[t],t)===p&&!(x.end&&x.end.type==='dead'&&x.end.t<t));if(!c.length)return null;
   const x=c.find(x=>!r.met['c_'+x.name])||null;if(!x)return null;r.met['c_'+x.name]=1;const again=r.friends.includes(x.name),tired=(x.hpAt&&x.hpAt[t]<35);
-  const bgp={guild:'guild',yard:'yard',inn:'inn',tavern:'tavern',market:'market',road:'field',fort:'ruin',mine:'cave',shop:'workshop',office:'office'}[p];
-  const open={guild:'依頼の貼り紙の前に、先客がいる。',yard:'稽古場の端で、誰かが素振りをしている。',inn:'宿の食堂で、相席になった。',tavern:'酒場の隅で、ひとりで飲んでいる人がいる。',market:'市場の人ごみに、見覚えのある背中があった。',road:'街道の茶屋で、同じ方向へ行く人がいた。',fort:'見回りの相棒は、無口な人だった。',mine:'坑道の入口に、もう一人いた。',shop:'工房の炉を、先に使っている人がいた。',office:'裏口の列に、同じ目をした人が並んでいる。'}[p];
+  const bgp={guild:'guild',yard:'yard',inn:'inn',tavern:'tavern',market:'market',road:'field',fort:'ruin',mine:'cave',shop:'workshop',office:'office',field:'field'}[p];
+  const open={guild:'依頼の貼り紙の前に、先客がいる。',yard:'稽古場の端で、誰かが素振りをしている。',inn:'宿の食堂で、相席になった。',tavern:'酒場の隅で、ひとりで飲んでいる人がいる。',market:'市場の人ごみに、見覚えのある背中があった。',road:'街道の茶屋で、同じ方向へ行く人がいた。',fort:'見回りの相棒は、無口な人だった。',mine:'坑道の入口に、もう一人いた。',shop:'工房の炉を、先に使っている人がいた。',office:'裏口の列に、同じ目をした人が並んでいる。',field:'帰りの丘で、同じ方向へ歩く人がいた。'}[p];
   return{id:'cameo',place:bgp,person:x.name,lines:[['',open+(tired?'顔色が悪い。':'')],[x.name,again?'……またあんたか。いや、嫌じゃない。':r.met['a_'+x.name]?'……4月の、あんたか。':`${JOBS[x.job].who}の${x.name}だ。……どこかで会ったか？`],[x.name,memory(G,x,t)]],choices:[
     {label:'飯をおごる',sub:'金-8・縁がつながる',off:r.gold<8,go:()=>{if(!r.friends.includes(x.name))r.friends.push(x.name);return{lines:[[x.name,'借りは返す。いつか、いちばん困った日に呼んでくれ。'],['',`${x.name}。その名を、忘れないことにした。`]],delta:add(r,{gold:-8}),bond:x.name};}},
     {label:'手合わせを頼む',sub:'体力-10・力+3',go:()=>({lines:[['','次に来る手が、全部分かった。向こうも、同じ顔をしていた。']],delta:add(r,{hp:-10,pow:3})})},
@@ -1225,8 +1332,8 @@ function noteOf(G,r,t){const k=r.acts[t];if(!k)return'';if(r.taken&&t>r.taken)re
     case'tavern':return r.deeds.val===t?'協会の女と話した':r.deeds.care===t?'ガルドを見舞った':fact(G,'galdHurt',t)?'空いた席の隣で飲んだ':'ガルドと飲んだ';
     case'market':return f?(t===7?'焼け跡を片付けた':'焼け跡を歩いた'):t===9?'新年祭を歩いた':'市場を歩いた';
     case'sell':return f?'焼け跡で店を開けた':t===9?'祭りの店番':'店番';
-    case'buy':return ok?(done(G,'road',t)?'静かな街道で仕入れ':'仕入れの旅'):'山賊に荷を奪われた';
-    case'road':return ok?'街道の山賊を討った':'山賊に返り討ち';case'hire':return ok?'用心棒を雇い、街道を静めた':'用心棒を雇えなかった';
+    case'buy':return done(G,'road',t)?'静かな街道で仕入れ':'仕入れの旅';
+    case'road':return ok?'街道の山賊を討った':'山賊に返り討ち';case'hire':return ok?'街道の山賊を退治した':'山賊に返り討ち';case'hunt':{const q=HUNTS.find(q=>q.id===(r.hunts||{})[t]);return(ok?'討伐：':'討伐に失敗：')+(q?q.n:'');}case'duel':return ok?'手合わせに勝った':'手合わせに負けた';
     case'fort':return r.deeds.cage===t?'砦で檻を見た':'廃砦を見回った';case'deliver':return!ok?'納める荷がなかった':r.deeds.feed===t?'餌の納品書を写した':'協会に納品した';
     case'mine':return ok?'鉱山の竜を討った':r.end&&r.end.type==='dead'?'竜に挑み、帰らなかった':'竜に敗れた';case'arrow':return ok?'竜撃ちの矢を作った':'材料が買えなかった';}return ACTS[k].n;}
 // いまの年表の写し（だれの何月が何だったか）。周の前後で比べて「変わったこと」を出す
@@ -1235,12 +1342,12 @@ const CAUSE={4:'elza',6:'road',7:'road',9:'road',11:'dragon'};
 function diffOf(G,a,b){const out=[];for(let t=1;t<=12;t++){if(a.w[t]&&b.w[t]&&a.w[t].good!==b.w[t].good)out.push({t,from:a.w[t].s,to:b.w[t].s,by:deed(G,CAUSE[t])?byName(deed(G,CAUSE[t])):''});}
   for(const k in a.n)if(b.n[k]!=null&&a.n[k]!==b.n[k]){const [nm,t]=k.split('|');out.push({t:+t,who:nm,from:a.n[k],to:b.n[k]});}return out.sort((x,y)=>x.t-y.t);}
 // ---- 最後の日 ----
-const SKY_FOE=1.25; // 敵の強さの倍率（自動プレイで合わせた）
+const SKY_FOE=2; // 敵の強さの倍率（自動プレイで合わせた）
 const unitOf=(job,p,seed)=>genUnit(job==='K'?FAM.merc:FAM.mercArcher,Math.max(4,p*2.6),mulberry32(hashSeed(seed,'body')),'',[]);
 // 最後の日に来る人・来ない人。why は「どうすれば来たか」。目標とゲージは、これを元に出す
-function skyParts(G){const r=G.run,late=by=>r&&r.t>by,o=[],U=(job,p,name,call,x)=>({...unitOf(job,p,name),name,call,uniq:true,...x});const cf=x=>(0.75+0.25*x.hp/100)*(1+((x.con??2)-2)*0.05);
-  if(r)o.push({ok:1,n:r.name,us:[U(r.job,r.pow*cf(r),r.name,titleOf(r),{hero:true})]});
-  for(const x of G.rows){const fr=everyone(G).some(q=>q!==x&&q.friends&&q.friends.includes(x.name)),dead=x.end&&x.end.type==='dead';o.push({ok:!dead&&!x.taken,n:x.name,row:1,why:dead?'竜に敗れ、もういない':'協会の牢にいる',us:[U(x.job,x.pow*cf(x)*(fr?1.2:1),x.name,x.title,{friend:fr})]});}
+function skyParts(G){const r=G.run,late=by=>r&&r.t>by,o=[];
+  if(r)o.push({ok:1,n:r.name,us:[selfUnit(r)]});
+  for(const x of G.rows){const fr=everyone(G).some(q=>q!==x&&q.friends&&q.friends.includes(x.name)),dead=x.end&&x.end.type==='dead';o.push({ok:!dead&&!x.taken,n:x.name,row:1,why:dead?'竜に敗れ、もういない':'協会の牢にいる',us:[{...rowUnit({...x,lv:fr?Object.fromEntries(LV.map(s=>[s,Math.min(10,x.lv[s]+1)])):x.lv}),friend:fr,hp0:0.75+0.25*x.hp/100}]});}
   const hurt=fact(G,'galdHurt',12),care=!!deed(G,'care');o.push({ok:!hurt||care,n:'ガルド',why:late(6)?'9月までに、街道の山賊を止めていれば来た':'9月までに、街道の山賊を止めれば来る',us:[{...unitOf('K',hurt?18:32,'gald'),name:'ガルド',call:'腕利きの剣士',uniq:true}]});
   const mob=(ok,n,job,p,name,why)=>o.push({ok,n:name,why,us:Array.from({length:n},(_,i)=>({...unitOf(job,p,name+i),name}))});
   mob(!fact(G,'fire',12),2,'Y',9,'市場の若者',late(6)?'9月までに、街道の山賊を止めていれば来た':'9月までに、街道の山賊を止めれば来る');mob(fact(G,'village',12),2,'K',9,'水車村の若者',late(10)?'1月までに、鉱山の竜を討っていれば来た':'1月までに、鉱山の竜を討てば来る');mob(done(G,'val',12),2,'Y',16,'協会の魔導士','協会の秘密（檻の札と、餌の納品書）をそろえれば来る');
@@ -1250,6 +1357,7 @@ function skyArmy(G){const blue=skyParts(G).filter(p=>p.ok).flatMap(p=>p.us).slic
   const red=[];const foe=(f,n,p)=>{for(let i=0;i<n;i++)red.push({...famUnit(f,p*SKY_FOE,mulberry32(hashSeed('sky',f,i)),FAM[f].names[0]),...(f==='riftColossus'?{uniq:true}:{})});};
   foe('riftHound',5,52);foe('riftCaster',3,60);foe('riftColossus',2,125);
   return[blue,red];}
+const skyFight=G=>{const [blue,red]=skyArmy(G);return{k:'sky',blue,red,supply:!!blue[0].supply,calls:3+(everyone(G).some(x=>x.deeds.niko!=null||x.marks.nikoCall)?1:0),seed:hashSeed(G.run?G.run.seed:0,'sky')};};
 // 味方になった理由を、戦いの前に並べて見せる
 function skyReasons(G){const o=[],b=skyArmy(G)[0],full=b.length>=12,has=n=>b.some(u=>u.name===n);const f=(ok,a,x)=>o.push({ok,s:ok?a:x});
   const hurt=fact(G,'galdHurt',12);if(has('ガルド'))f(true,hurt?'ガルドが、包帯のまま立っている':'ガルドが来た');else if(hurt)f(false,'','ガルドは、まだ起き上がれない');
@@ -1280,7 +1388,7 @@ const CLUE={
 function clueKey(G,k,t,ok){const r=G.run,c=r.clues||{};if(!ok||r.wish.id!=='brother')return null;const f=k==='tavern'?(!c.tav1?'tav1':!c.tav2?'tav2':t>=8&&!c.tav3?'tav3':null):k==='market'&&!c.mkt?'mkt':k==='fort'&&!c.fort?'fort':k==='road'&&!c.road?'road':null;return f;}
 const clueMax=r=>{const c=r.clues||{},t=r.t;return clueN(r)+(c.tav1?0:1)+(c.tav2?0:1)+(c.tav3?0:1)+(c.mkt?0:1)+(!c.fort&&t<5?1:0)+(!c.road&&t<6?1:0)-Math.max(0,((c.tav1?0:1)+(c.tav2?0:1)+(c.tav3?0:1)+(c.mkt?0:1)+(!c.fort&&t<5?1:0)+(!c.road&&t<6?1:0))-(12-t));};
 const clueLeft=r=>{const c=r.clues||{},t=r.t;return[!c.tav2?'酒場':t>=8&&!c.tav3?'酒場':'',!c.mkt?'市場':'',!c.fort&&t<=5?'廃砦（7月と8月）':'',!c.road&&t<=6?'街道の山賊（9月まで）':'',c.tav2&&t<8?'11月からの酒場':''].filter(Boolean).join('、');};
-const HK={pow:'pow',clue:'clue',sell:'sell',gold:'gold'};
+const HK={atk:'pow',as:'pow',duel:'pow',clue:'clue',sell:'sell',gold:'gold'};
 const helpActs=r=>({pow:['train','shoot'],clue:['tavern','market'],sell:['sell','job']}[r.wish.hk]||[]);
 const WISH={
   // ---- 始まりの願い ----
@@ -1288,12 +1396,12 @@ const WISH={
     ok:['金を包んで、故郷へ送った。包み紙に、短く「足りると思う」と書いた。','十日後、返事が来た。中身は、干し芋と、下手な字の「多い」。'],ng:['金は、足りなかった。','故郷から手紙が来た。「畑のことは気にするな」。そう書く人が、気にしていないはずがない。']},
   brother:{kind:'clue',need:5,unit:'手がかり',pl:'office',s:()=>'消えた兄を探す',why:['兄は二年前、協会の仕事を受けて、この町に来た。','それきり、手紙が来ない。最後の一行は「変な仕事だ」だった。'],how:(G,r)=>`手がかりを5つ集める。まだ聞いていない所：${clueLeft(r)}`,gain:{con:2,pow:3},next:'room',
     ok:['協会の荷運びの列に、兄に似た人がいた。胸の札は、名前ではなく番号だった。','名前を呼んだ。二度、通りすぎた。三度目で、足が止まった。'],ng:['兄は、見つからなかった。','町を出る朝、協会の列とすれ違った。ひとりだけ、歩き方が兄に似ていた。声は、出なかった。']},
-  sword:{kind:'pow',need:30,pl:'yard',s:()=>'師匠の剣を、振れるようになる（力30）',why:['「1年で、これを振れるようになれ」。師匠は重すぎる剣を渡して、寝てしまった。','持ち上げるだけで、腕が震える。'],how:()=>'力を30にする。稽古がいちばん伸びる。調子がいいほど、よく伸びる',gain:{con:2},next:'gald',
+  sword:{kind:'atk',need:6,pl:'yard',s:()=>'師匠の剣を、振れるようになる（攻撃6）',why:['「1年で、これを振れるようになれ」。師匠は重すぎる剣を渡して、寝てしまった。','持ち上げるだけで、腕が震える。'],how:()=>'攻撃を6にする。稽古のたびに、方針の割合でどれか1つが伸びる',gain:{con:2},next:'gald',
     ok:['師匠の前で、剣を振った。風の音が、一度だけした。','師匠は目を開けずに言った。「軽くなっただろう」。剣は、同じ重さのはずだった。'],ng:['剣は、まだ重かった。','師匠は何も言わず、剣を壁に戻した。「来年もある」。来年が来るとは、思えなかった。']},
-  shop:{kind:'gold',need:95,pl:'shop',s:()=>'借りた店を、買い取る（金95）',why:['貸店舗の契約は、1年だけ。','春までに買い取れなければ、看板ごと消える。看板の字は、三晩かけて自分で書いた。'],how:()=>'金が95たまった月に、買い取る。仕入れて、店番で売る。買えば、店賃はもういらない',gain:{con:2},own:1,next:'guest',
+  shop:{kind:'gold',need:105,pl:'shop',s:()=>'借りた店を、買い取る（金105）',why:['貸店舗の契約は、1年だけ。','春までに買い取れなければ、看板ごと消える。看板の字は、三晩かけて自分で書いた。'],how:()=>'金が105たまった月に、買い取る。仕入れて、店番で売る。買えば、店賃はもういらない',gain:{con:2},own:1,next:'guest',
     ok:['権利書に、名前を書いた。手が震えて、看板より下手な字になった。','その日の売上は、いつもと同じだった。いつもと同じ事が、来年も続く。'],ng:['契約は、切れた。','看板を外すと、壁に四角い跡が残った。そこだけ、去年の色をしていた。']},
-  bow:{kind:'pow',need:26,pl:'yard',s:()=>'弓の会の試験に受かる（力26）',why:['商売は、口実だ。','本当は、弓で食べていきたかった。親に言ったら笑われたので、商人だと言って家を出た。'],how:()=>'力を26にする。「弓の稽古」がいちばん伸びる。店を空ける分、店賃に気をつける',gain:{con:2,gold:25},next:'teach',
-    ok:['最後の一射が、的の真ん中を割った。祝い金と、紙が一枚。','職業の欄に、少し迷って「商人」と書いた。それから線を引いて、書き直した。'],ng:['春の試験は、一本目で外れた。','帰り道、店の客に会った。「弓、やってたんですね」。「昔、少し」と答えた。昔は、昨日だった。']},
+  bow:{kind:'as',need:6,pl:'yard',s:()=>'弓の会の試験に受かる（手数6）',why:['商売は、口実だ。','本当は、弓で食べていきたかった。親に言ったら笑われたので、商人だと言って家を出た。'],how:()=>'手数を6にする。「弓の稽古」のたびに、方針の割合でどれか1つが伸びる',gain:{con:2,gold:25},next:'teach',
+    ok:['砂時計が落ちるまでに、六本。全部、的に立っていた。祝い金と、紙が一枚。','職業の欄に、少し迷って「商人」と書いた。それから線を引いて、書き直した。'],ng:['春の試験は、一本目で外れた。','帰り道、店の客に会った。「弓、やってたんですね」。「昔、少し」と答えた。昔は、昨日だった。']},
   sign:{kind:'sell',need:6,unit:'店番',pl:'market',s:()=>'父の店の名を、町に残す（店番6回）',why:['父の店は、去年なくなった。名前だけを、もらってきた。','「忘れられるのは、二回死ぬのと同じだ」と、父はよく言っていた。'],how:()=>'店番を6回する。店に立つほど、名をおぼえてもらえる',gain:{con:2,gold:15},next:'self',
     ok:['子供が、店の名を大声で言いながら走っていった。','お使いの行き先を、忘れないように唱えているらしい。父の店の名だった。'],ng:['名は、広まらなかった。','店じまいの日、客がひとり来た。「ここ、何てお店でしたっけ」。教えた。その人は、帰り道で忘れると思う。']},
   // ---- かなった後に生まれる願い ----
@@ -1301,8 +1409,8 @@ const WISH={
     ok:['靴を買った。三年ぶりの、新しい靴だ。','帰り道、水たまりを全部よけて歩いた。'],ng:['値札の数字は、まだおぼえている。','来年も、同じ値段だといい。']},
   room:{kind:'gold',need:60,pl:'inn',s:()=>'兄と暮らす部屋を借りる（金60）',why:['兄は、自分の名前を書けなくなっていた。毎日、書いて見せる事にした。','そのためには、机がいる。机を置く、部屋がいる。'],how:()=>'金が60たまった月に、部屋を借りる',gain:{con:2},next:'rest',
     ok:['机の上に、紙が一枚あった。兄の字で、兄の名前。','その下に、こちらの名前も書いてあった。字は、まだ下手だった。'],ng:['部屋は、借りられなかった。','兄は宿の食堂の隅で、今日も字を書いている。名前の、半分まで書けた。']},
-  gald:{kind:'pow',pl:'yard',s:(G,r)=>`ガルドから、一本取る（力${r.wish.n}）`,why:['振れるようになると、試したくなる。','町でいちばん強いのは、酒場でいちばん長く寝ている男だった。'],how:(G,r)=>`力を${r.wish.n}にする。稽古がいちばん伸びる`,gain:{con:2},next:'rest',
-    ok:(x,G)=>fact(G,'galdHurt',G.run.t)?['ガルドは寝台の上で、木の匙を構えた。その匙を、一度で落とした。','「匙でなきゃ、俺の勝ちだ」。そう言って、うれしそうに笑った。']:['木剣が、ガルドの肩に触れた。酒場が、静かになった。','「……もう一回だ」。その夜は、朝まで帰してもらえなかった。'],ng:['一本も、取れなかった。ガルドは毎回、あくびをしながら勝った。','最後の一回だけ、あくびが途中で止まった。']},
+  gald:{kind:'duel',pl:'yard',s:()=>'ガルドから、一本取る',why:['振れるようになると、試したくなる。','町でいちばん強いのは、酒場でいちばん長く寝ている男だった。'],how:()=>'「ガルドに挑む」で、一対一で勝つ。負けても、何度でも挑める',lost:(G,r)=>fact(G,'galdHurt',r.t),gain:{con:2},next:'rest',
+    ok:['木剣が、ガルドの肩に触れた。酒場が、静かになった。','「……もう一回だ」。その夜は、朝まで帰してもらえなかった。'],ng:(x,G)=>fact(G,'galdHurt',Math.min(12,G.run.t))?['ガルドは、街道から担架で戻ってきた。勝負は、おあずけになった。','「逃げたんじゃねえぞ」と、寝台の上で言われた。知っている。']:['一本も、取れなかった。ガルドは毎回、あくびをしながら勝った。','最後の一回だけ、あくびが途中で止まった。']},
   guest:{kind:'sell',need:3,unit:'店番',pl:'market',from:1,s:()=>'常連の好みを、全部おぼえる（店番3回）',why:['「変わらないね」と、いつもの客が言った。','変わらない事を、もっとうまくやりたくなった。'],how:()=>'店番を3回する。客の顔と、好みを結びつける',gain:{con:2,gold:15},next:'rest',
     ok:['客が口を開く前に、品物を出した。','「……なんで分かるの」。答えずに、釣り銭を渡した。'],ng:['おぼえたのは、半分だった。','残りの半分は、名前も聞けないまま、春に町を出ていった。']},
   teach:{kind:'shoot',need:2,unit:'稽古',pl:'yard',s:()=>'子供に、弓を教える（弓の稽古2回）',why:['試験場の柵の外に、子供がいた。毎日、同じ所から見ていたらしい。','「どうやったら、まがらないの」。聞かれて、うれしかった。'],how:()=>'「弓の稽古」を2回する。子供も、隣で引く',gain:{con:2},next:'self',
@@ -1312,20 +1420,21 @@ const WISH={
   // ---- 転機で変わる願い ----
   free:{kind:'gold',need:30,pl:'office',s:(G,r)=>`${r.wish.x}を、牢から出す（金30）`,how:()=>'金が30たまった月に、保釈金を払いに行く',gain:{con:2},next:'self',done:(G,r)=>{const y=G.rows.find(q=>q.name===r.wish.x);if(y)y.taken=0;r.freed=r.wish.x;if(!r.friends.includes(r.wish.x))r.friends.push(r.wish.x);},gone:(G,r)=>r.freed===r.wish.x&&'ok',
     ok:x=>[`${x}は、門の外で大きく伸びをした。`,'「名前で呼ばれるのは、いいものだな」。それから、朝飯を三人前食べた。'],ng:x=>[`${x}は、牢の中で春を迎えた。`,'差し入れの本が、返ってきた。「字の読める明るさではない」と、添え書きがあった。']},
-  dragon:{kind:'dragon',need:1,by:10,pl:'tavern',s:(G,r)=>r.job==='K'?`${r.wish.x}の仇を討つ（1月まで）`:`${r.wish.x}のために、竜撃ちの矢を作る（1月まで）`,how:(G,r)=>r.job==='K'?`11月から1月に、鉱山の竜を討つ。力${needOf(G,'mine',10)}がめやす。負ければ帰れない`:'11月から1月に、金60で矢を作る',gain:{con:2},next:'rest',
+  dragon:{kind:'dragon',need:1,by:10,pl:'tavern',s:(G,r)=>r.job==='K'?`${r.wish.x}の仇を討つ（1月まで）`:`${r.wish.x}のために、竜撃ちの矢を作る（1月まで）`,how:(G,r)=>r.job==='K'?`11月から1月に、鉱山の竜を討つ。ひとりでは、まず勝てない。負ければ帰れない`:'11月から1月に、金60で矢を作る',gain:{con:2},next:'rest',
     ok:x=>[`酒場の隅の席に、杯を二つ並べた。${x}の席だ。`,'片方だけが、いつのまにか空になっていた。猫のせいだという事にした。'],ng:x=>[`${x}の席は、まだ空いている。`,'冬の間、鉱山のほうを見ないようにして歩いた。町の人も、同じように歩いていた。']},
   help:{kind:'help',pl:'tavern',s:(G,r)=>`${r.wish.x}の「${r.wish.hs}」を、手伝う`,how:(G,r)=>({gold:'金が60たまった月に、渡す。残りは、本人が稼いでいる',pow:'一緒に鍛える。稽古を3回する',clue:r.job==='K'?'代わりに聞いて回る。酒場か市場へ、3回行く':'代わりに聞いて回る。酒場へ、3回行く',sell:r.job==='K'?'依頼先で、店の名を広める。依頼を3回受ける':'こちらの客にも、店の名を広める。店番を3回する'}[r.wish.hk]),gain:{con:2},next:'self',done:(G,r)=>{const y=G.rows.find(q=>q.name===r.wish.x),e=y&&y.wlog[r.wish.wi];if(e){e.ok=true;e.by=r.name;}if(!r.friends.includes(r.wish.x))r.friends.push(r.wish.x);},
     ok:x=>[`${x}は、しばらく何も言わなかった。`,'「なんで、ここまでしてくれるんだ」。答えられなかった。あなたの1年を知っているから、とは。'],ng:x=>[`${x}の願いは、今度もかなわなかった。`,'「気持ちだけで」と、笑って言われた。そう言う時、少しも平気ではない事を知っている。']},
-  revenge:{kind:'road',need:1,by:6,pl:'road',s:()=>'奪われた剣を、取り返す（9月まで）',how:()=>'「街道の山賊退治」に勝つ。稽古と休みで、成功率を上げてから',gain:{con:2,pow:2},next:'gald',
-    ok:['剣は、泥だらけで返ってきた。','研いでみると、刃こぼれが三つ増えていた。山賊なりに、使いこんだらしい。'],ng:['剣は、返ってこなかった。','新しい剣を買った。前より良い剣だ。それなのに、腰が軽すぎる。']},
+  revenge:{kind:'road',need:1,by:6,pl:'road',s:(G,r)=>`奪われた${r.job==='K'?'剣':'弓'}を、取り返す（9月まで）`,how:()=>'「街道の山賊退治」に勝つ。稽古と休みで備えて、だれかと行く',gain:{con:2,pow:2},next:'gald',
+    ok:(x,G)=>G.run.job==='K'?['剣は、泥だらけで返ってきた。','研いでみると、刃こぼれが三つ増えていた。山賊なりに、使いこんだらしい。']:['弓は、泥だらけで返ってきた。','弦が、下手な結び方で張り直してあった。山賊なりに、直そうとしたらしい。'],
+    ng:(x,G)=>G.run.job==='K'?['剣は、返ってこなかった。','新しい剣を買った。前より良い剣だ。それなのに、腰が軽すぎる。']:['弓は、返ってこなかった。','新しい弓を買った。前より良い弓だ。それなのに、引くたびに、腕が前の重さを探す。']},
   niko:{kind:'gold',need:60,pl:'inn',s:()=>'ニコの帰る家を借りる（金60）',how:()=>'金が60たまった月に、部屋を借りる',gain:{con:2},next:'self',
     ok:['部屋を借りた。窓が一つ、椅子が二つ。','ニコは玄関で靴をそろえて、こちらを見上げた。「ただいま、って、いっていいの？」'],ng:['部屋は、借りられなかった。','ニコは「へいき」と言って、手を振った。もう片方の手は、服の裾を握っていた。']},
   elza:{kind:'gold',need:80,pl:'shop',s:()=>'エルザと、隣町に店を出す（金80）',how:()=>'金が80たまった月に、店を借りる',gain:{con:2},next:'self',
     ok:['看板には、二人の名前を書いた。順番で、三日もめた。','「帳簿の一番上は、あんたにしといた」。エルザは、こちらを見ずに言った。'],ng:['隣町の店は、別の人が借りた。','エルザは帳簿を閉じた。「いいんだ。私は、待つのが得意だから」。嘘だ。期日には、誰よりうるさい人だ。']},
   tags:{kind:'gold',need:60,pl:'market',s:()=>'養成所の子供たちに、名札を贈る（金60）',how:()=>'金が60たまった月に、子供の数だけ名札を頼む',gain:{con:2},next:'self',
     ok:['子供の数だけ、木の名札を彫ってもらった。名前は、自分で決めていいと言った。','翌日、先頭の子が、全員の名前を大声で呼びながら歩いていた。'],ng:['名札は、間に合わなかった。','列は今日も、番号の順に歩いていく。十四番の子だけが、小さく手を振った。']},
-  rival:{kind:'pow',pl:'yard',s:(G,r)=>`${r.wish.x}に、追いつく（力${r.wish.n}）`,how:(G,r)=>`力を${r.wish.n}にする。${r.wish.x}は、もっと先を歩いている`,gain:{con:2},next:'gald',
-    ok:x=>[`${x}と、日が暮れるまで打ち合った。決着は、つかなかった。`,'「お前、誰に習った」。答えられなかった。相手も、答えを知っている顔をしていた。'],ng:x=>[`${x}の背中は、遠いままだった。`,'追いかけているうちに、1年が終わった。悪くない1年だった、と思う事にした。']},
+  rival:{kind:'duel',pl:'yard',s:(G,r)=>`${r.wish.x}に、手合わせで勝つ`,how:(G,r)=>`「${r.wish.x}に挑む」で、一対一で勝つ。負けても、何度でも挑める`,gain:{con:2},next:'gald',
+    ok:x=>[`${x}は、しばらく自分の木剣を見ていた。`,'「お前、誰に習った」。答えられなかった。相手も、答えを知っている顔をしていた。'],ng:x=>[`${x}の背中は、遠いままだった。`,'追いかけているうちに、1年が終わった。悪くない1年だった、と思う事にした。']},
   rebuild:{kind:'mk',need:3,unit:'市場',pl:'market',s:()=>'焼けた市場を、建て直す（市場に3回）',how:(G,r)=>r.job==='K'?'「市場を歩く」を3回。行くたびに、片付けを手伝う':'焼け跡での「店番」を3回。店が開いていると、人が戻る',gain:{con:2,gold:20},next:'self',
     ok:['市場に、屋根が戻った。柱の色が、一本ずつ違う。','柱の裏に、手伝った人の名前が彫ってある。自分の名前は、いちばん下にあった。'],ng:['市場は、半分だけ戻った。','焦げた看板が一枚、まだ壁に立てかけてある。誰も、捨てようとは言わない。']},
   truth:{kind:'val',need:1,pl:'office',s:()=>'協会の秘密を、最後まで追う',how:()=>'11月から、酒場へ行く。向こうから会いに来る',gain:{con:1},next:'rest',
@@ -1334,51 +1443,51 @@ const WISH={
 const START={K:['debt','brother','sword'],Y:['shop','bow','sign']};
 const needW=r=>r.wish.id==='help'?(r.wish.hk==='gold'?60:3):r.wish.n||WISH[r.wish.id].need;
 function wishProg(G,r){const w=r.wish,W=WISH[w.id],n=needW(r),K=W.kind==='help'?'h'+w.hk:W.kind;
-  switch(K){case'gold':case'hgold':return[r.gold,n];case'pow':return[r.pow,n];case'clue':return[clueN(r),n];case'sell':return[W.from?since(r,'sell'):cnt(r,'sell'),n];case'shoot':return[since(r,'shoot'),n];
+  switch(K){case'gold':case'hgold':return[r.gold,n];case'atk':case'as':return[r.lv[W.kind],n];case'duel':return[r.won[w.id]?1:0,1];case'clue':return[clueN(r),n];case'sell':return[W.from?since(r,'sell'):cnt(r,'sell'),n];case'shoot':return[since(r,'shoot'),n];
     case'mk':return[since(r,'market','sell'),n];case'road':return[r.deeds.road!=null?1:0,1];case'dragon':return[(r.job==='K'?r.deeds.dragon:r.deeds.arrow)!=null?1:0,1];case'val':return[r.deeds.val!=null?1:0,1];case'hp':return[Math.round(r.hp),n];
     default:return[since(r,...helpActs(r)),n];}}
-const wishUnit=r=>{const W=WISH[r.wish.id];return{gold:'金',hgold:'金',pow:'力',hp:'体力'}[W.kind==='help'?'h'+r.wish.hk:W.kind]||W.unit||(W.kind==='help'?'手伝い':'');};
-function setWish(G,id,x){const r=G.run;r.wish={id,t:r.t>1||r.wish?r.t:0,...x};if(id==='gald'&&!r.wish.n)r.wish.n=r.pow+8;r.wish.s=WISH[id].s(G,r);return r.wish;}
+const wishUnit=r=>{const W=WISH[r.wish.id];return{gold:'金',hgold:'金',atk:'攻撃',as:'手数',duel:'勝負',hp:'体力'}[W.kind==='help'?'h'+r.wish.hk:W.kind]||W.unit||(W.kind==='help'?'手伝い':'');};
+function setWish(G,id,x){const r=G.run;r.wish={id,t:r.t>1||r.wish?r.t:0,...x};r.wish.s=WISH[id].s(G,r);return r.wish;}
 const nextStart=(G,job)=>START[job][G.rows.filter(x=>x.job===job).length%3];
 function firstWish(G){const r=G.run;r.wlog=[];r.clues={};r.wish=null;setWish(G,nextStart(G,r.job));}
 const logWish=(r,ok,t)=>r.wlog.push({id:r.wish.id,s:r.wish.s,x:r.wish.x,ok,t}); // ok: true かなった / false かなわなかった / null 手放した
 const wText=(L,x,G)=>typeof L==='function'?L(x,G):L;
 // 月の終わりに願いを確かめる。かなえば金を払い、続きの願いへ。期限を過ぎたら、そこで終わる
 function wishStep(G){const r=G.run;if(r.end||!r.wish)return null;const W=WISH[r.wish.id],x=r.wish.x;if(W.kind==='hp')return null;const [a,b]=wishProg(G,r);
-  const already=W.gone&&W.gone(G,r)==='ok',ok=already||a>=b;const lost=(W.by&&r.t>=W.by)||(W.kind==='clue'&&clueMax(r)<b);if(!ok&&!lost)return null;
+  const already=W.gone&&W.gone(G,r)==='ok',ok=already||a>=b;const lost=(W.by&&r.t>=W.by)||(W.lost&&W.lost(G,r))||(W.kind==='clue'&&clueMax(r)<b);if(!ok&&!lost)return null;
   const o={ok,s:r.wish.s,pl:W.pl,lines:wText(ok?W.ok:W.ng,x,G),delta:{}};
   if(ok){if(!already&&(W.kind==='gold'||(W.kind==='help'&&r.wish.hk==='gold')))o.delta.gold=-b;if(W.gain)for(const k in W.gain)o.delta[k]=(o.delta[k]||0)+W.gain[k];const c0=r.con;add(r,o.delta);o.delta.con=r.con-c0;if(W.own){r.owner=1;o.own=1;}if(W.done)W.done(G,r);}
-  logWish(r,ok,r.t);const used=r.wlog.map(w=>w.id);let n=ok?W.next:'self';if(used.includes(n))n='self';if(used.includes(n)||r.t>=11)n='rest';setWish(G,n);o.next={s:r.wish.s,why:WISH[n].why,how:WISH[n].how(G,r)};return o;}
+  logWish(r,ok,r.t);const used=r.wlog.map(w=>w.id);let n=ok?W.next:'self';if(n==='gald'&&(fact(G,'galdHurt',Math.max(6,r.t))||r.job!=='K'))n='self';if(used.includes(n))n='self';if(used.includes(n)||r.t>=11)n='rest';setWish(G,n);o.next={s:r.wish.s,why:WISH[n].why,how:WISH[n].how(G,r)};return o;}
 // 転機：この1年でした事が、次の願いを連れてくる。上ほど強い。1年に2回まで、3か月以上あける
 const alive=x=>!(x.end&&x.end.type==='dead');
 const TURN=[
   {id:'free',when:(G,r,t)=>{const x=G.rows.find(x=>x.taken&&r.soldName!==x.name);return x&&t<=10&&r.met.visit&&!r.freed&&{x:x.name};},place:'office',lines:w=>[['',`面会の帰り、${w.x}の声が耳に残っていた。「いや、来てくれ」。`],['','4月の朝、同じ町で、隣に立っていた人だ。']]},
   {id:'dragon',when:(G,r,t)=>{const x=G.rows.filter(x=>!alive(x)).pop();return x&&!deed(G,'dragon')&&t>=x.end.t&&t<=9&&!(r.job==='Y'&&deed(G,'arrow'))&&{x:x.name};},place:'guild',lines:w=>[['',`鉱山から、${w.x}の荷物だけが戻ってきた。`],['','中に、予定表が入っていた。来月の欄まで、びっしり埋まっていた。']]},
-  {id:'revenge',when:(G,r,t)=>r.marks.roadFail&&!deed(G,'road')&&t<=5&&{},place:'inn',lines:()=>[['','目を覚ますと、宿の天井だった。腰の剣が、ない。'],['','山賊の頭が、それを差して歩いているという。いちばん腹が立つのは、自分にだ。']]},
+  {id:'revenge',when:(G,r,t)=>(r.marks.roadFail||r.met.lostRoad)&&!deed(G,'road')&&t<=5&&{it:r.job==='K'?'腰の剣':'背中の弓',vb:r.job==='K'?'差して':'背負って'},place:'inn',lines:w=>[['',`目を覚ますと、宿の天井だった。${w.it}が、ない。`],['',`山賊の頭が、それを${w.vb}歩いているという。いちばん腹が立つのは、自分にだ。`]]},
   {id:'niko',when:(G,r,t)=>r.deeds.niko!=null&&t>=4&&t<=9&&{},place:'market',who:'ニコ',lines:()=>[['ニコ','おかあさん、びょうきで、いなかに、かえるんだって。わたしは、ようせいじょに、いくの。'],['','養成所の子供は、番号で呼ばれる。ニコは、まだそれを知らない。']]},
   {id:'help',when:(G,r,t)=>{if(t<4||t>9)return null;for(const x of [...G.rows].reverse()){if(x.taken||!alive(x)||!x.wlog||!r.friends.includes(x.name))continue;const wi=x.wlog.findIndex(w=>!w.ok&&!w.x&&HK[WISH[w.id].kind]);if(wi>=0)return{x:x.name,wi,hs:x.wlog[wi].s.replace(/（.*?）/,''),hk:HK[WISH[x.wlog[wi].id].kind]};}return null;},place:'tavern',person:1,lines:w=>[[w.x,`……春までに、しなきゃいけない事があってな。いや、こっちの話だ。`],['',`「${w.hs}」。${w.x}がそれを果たせない事を、あなたは知っている。`]]},
   {id:'elza',when:(G,r,t)=>r.deeds.elza!=null&&t>=5&&t<=9&&{},place:'shop',who:'商人エルザ',lines:()=>[['商人エルザ','隣町に、空き店舗が出た。二人で借りれば、払えない額じゃない。'],['商人エルザ','……返事は、いつでもいい。期日を延ばすのは、あんたが初めてだよ。']]},
   {id:'rebuild',when:(G,r,t)=>t<=9&&r.met.ashHelp&&fact(G,'fire',t)&&{},place:'ash',lines:()=>[['','焼けた市場で、店主たちが黙って座っている。誰も、次の一枚を拾おうとしない。'],['','足もとに、焦げた看板があった。気づくと、拾っていた。']]},
   {id:'truth',when:(G,r,t)=>t<=10&&done(G,'cage',t)&&done(G,'feed',t)&&!deed(G,'val')&&(r.deeds.cage!=null||r.deeds.feed!=null)&&{},place:'inn',lines:()=>[['','机の上に、番号の札と、納品書の写しを並べた。'],['','別々の人が、別々の場所で見つけた物だ。並べると、一つの話になる。']]},
-  {id:'rival',when:(G,r,t)=>{const x=[...G.rows].reverse().find(x=>r.friends.includes(x.name)&&x.pow>=r.pow+6&&!x.taken&&alive(x));return x&&t>=4&&t<=8&&{x:x.name,n:Math.min(r.pow+14,x.pow)};},place:'yard',person:1,lines:w=>[['',`${w.x}と、軽く打ち合った。一本も、取れなかった。`],[w.x,'いい筋だ。……前の俺を、見てるみたいだよ。']]},
-  {id:'gald',when:(G,r,t)=>(r.met.gald||0)>=2&&t>=4&&t<=8&&!fact(G,'galdHurt',t)&&{},place:'tavern',who:'先輩冒険者ガルド',lines:()=>[['先輩冒険者ガルド','お前、筋がいいな。……まあ、俺には一生かなわんがな。'],['','そう言って、ガルドは笑った。笑われたのに、なぜか背中が熱くなった。']]},
+  {id:'rival',when:(G,r,t)=>{const x=[...G.rows].reverse().find(x=>r.friends.includes(x.name)&&strOf(x)>=strOf(r)+1&&!x.taken&&alive(x));return x&&t>=4&&t<=8&&{x:x.name};},place:'yard',person:1,lines:w=>[['',`${w.x}と、軽く打ち合った。一本も、取れなかった。`],[w.x,'いい筋だ。……前の俺を、見てるみたいだよ。']]},
+  {id:'gald',when:(G,r,t)=>(r.met.gald||0)>=2&&t>=4&&t<=9&&!fact(G,'galdHurt',Math.max(6,t))&&{},place:'tavern',who:'先輩冒険者ガルド',lines:()=>[['先輩冒険者ガルド','お前、筋がいいな。……まあ、俺には一生かなわんがな。'],['','そう言って、ガルドは笑った。笑われたのに、なぜか背中が熱くなった。']]},
   {id:'tags',when:(G,r,t,p)=>p==='market'&&t>=4&&t<=9&&r.gold>=25&&r.deeds.niko==null&&{},place:'street',who:'協会の子供',lines:()=>[['協会の子供','十四ばん、です。……それ、かえして。ないと、ごはん、もらえないの。'],['','落とし物の札を渡した。裏にも表にも、名前はなかった。']]},
   {id:'rest',when:(G,r,t)=>(cnt(r,'sick')>=2||(r.con===0&&t>=5))&&t<=11&&{},place:'inn',who:'宿の女将',lines:()=>[['宿の女将','今年、うちの天井をいちばん長く見てるの、あなたよ。'],['','笑おうとして、咳が出た。何のために急いでいたのか、すぐには思い出せなかった。']]},
 ];
 function turnFor(G){const r=G.run,t=r.t;if(r.end||!r.wish||(r.turns||0)>=2||(r.turnT&&t-r.turnT<3)||t<3||t>=12||r.wish.t===t)return null;
   const p=placeOfAct(r.acts[t]||'rest',t);
   for(const T_ of TURN){if(r.met['w_'+T_.id]||r.wish.id===T_.id||r.wlog.some(w=>w.id===T_.id&&T_.id!=='help'))continue;const w=T_.when(G,r,t,p);if(!w)continue;r.met['w_'+T_.id]=1;r.turnT=t;r.turns=(r.turns||0)+1;
-    const o=r.wish;r.wish={id:T_.id,t,...w};if(T_.id==='gald'&&!w.n)r.wish.n=w.n=r.pow+8;const s=WISH[T_.id].s(G,r),how=WISH[T_.id].how(G,r);r.wish=o;return{id:T_.id,place:T_.place,who:T_.who,person:T_.person?w.x:null,lines:T_.lines(w),w,s,how};}return null;}
+    const o=r.wish;r.wish={id:T_.id,t,...w};const s=WISH[T_.id].s(G,r),how=WISH[T_.id].how(G,r);r.wish=o;return{id:T_.id,place:T_.place,who:T_.who,person:T_.person?w.x:null,lines:T_.lines(w),w,s,how};}return null;}
 function takeTurn(G,o){const r=G.run;logWish(r,null,r.t);setWish(G,o.id,o.w);}
 // 行動が願いにどう効くか
 function wishNote(G,a,t,pre){const r=G.run,W=WISH[r.wish.id],n=needW(r),K=W.kind==='help'?'h'+r.wish.hk:W.kind,rent=rentOf(r);
   const plus='願いへ +1';
-  switch(K){case'gold':case'hgold':{if(pre.gold>=n)return'';const g=incomeOf(G,a.k,t,pre.stock??r.stock,pre.con)-rent;return g>0&&a.gold>0?(pre.gold+g>=n?'願いに届く':`願いまで 金${n-pre.gold-g}`):'';}
-    case'pow':return a.pow>0&&pre.pow<n?(pre.pow+a.pow>=n?'願いに届く':`願いまで 力${n-pre.pow-a.pow}`):'';
+  switch(K){case'gold':case'hgold':{if(pre.gold>=n)return'';const g=incomeOf(G,a.k,t,pre.stock??r.stock,pre.con)-rent;if(a.need){const w=(a.k==='hunt'?huntPay(G,huntOf(G,t)):a.gold||0)-rent;return w>0?(pre.gold+w>=n?'勝てば 願いに届く':`勝てば 願いまで 金${n-pre.gold-w}`):'';}return g>0&&a.gold>0?(pre.gold+g>=n?'願いに届く':`願いまで 金${n-pre.gold-g}`):'';}
+    case'atk':case'as':return a.pow>=3&&r.lv[K]<n?`${pctOf(r.policy,K)}%で ${LVN[K]}+1`:'';case'duel':return a.k==='duel'?'願いに挑む':a.pow>=3?'強くなる':'';
     case'clue':return clueKey(G,a.k,t,true)?'手がかりを聞ける':'';case'sell':return a.k==='sell'?plus:'';case'shoot':return a.k==='shoot'?plus:'';case'mk':return a.k==='market'||a.k==='sell'?plus:'';case'val':return a.k==='tavern'&&t>=8?'願いに届く':'';
     case'hp':return a.hp>0&&t>=10?`願いへ 体力+${a.hp}`:'';
     case'road':case'dragon':{if(K==='dragon'&&r.job==='Y'){if(a.k==='arrow')return'願いに届く';const g=incomeOf(G,a.k,t,pre.stock??r.stock,pre.con)-rent;return g>0&&a.gold>0&&pre.gold<60?`矢まで 金${Math.max(0,60-pre.gold-g)}`:'';}
-      const act=K==='road'?'road':'mine',f=K==='road'?2:8;if(a.k===act)return'願いに挑む';if(t>=W.by)return'';const T0=Math.max(t+1,f),c=pre.con??2,b=chance(G,act,T0,pre.hp,pre.pow,c),y=chance(G,act,T0,Math.min(100,pre.hp+Math.max(0,a.hp)),pre.pow+(a.pow||0),a.k==='tavern'?Math.min(4,c+1):c);return y-b>=0.03?`成功 ${Math.round(b*100)}→${Math.round(y*100)}%`:'';}
+      return a.k==='road'||a.k==='mine'||a.k==='hire'?'願いに挑む':t<W.by&&a.pow>=3?'強くなる':'';}
     default:return helpActs(r).includes(a.k)?plus:'';}}
 // 1年の終わり：最後の願いの結末
 function settle(G){const r=G.run,W=WISH[r.wish.id],[a,b]=wishProg(G,r),ok=!r.end&&a>=b,o={ok,s:r.wish.s,pl:W.pl,lines:wText(ok?W.ok:W.ng,r.wish.x,G)};logWish(r,ok,12);return o;}
@@ -1388,7 +1497,7 @@ function settle(G){const r=G.run,W=WISH[r.wish.id],[a,b]=wishProg(G,r),ok=!r.end
 // ===== 目標：何のために・何を・いつまでに =====
 // 大目標は最初から見せる（空を閉じる）。この1年の目標は、町の困りごとと、前の人たちの心残りから自動で決まる
 // 自分で見つけてほしい事（ニコ・エルザ・協会の秘密）は、1周目には出さず、心残りとして次の人に渡す
-const SKY_NEED=600; // 空を閉じる力のめやす。自動プレイで、名を呼んで戦って半分ほど勝てる所
+const SKY_NEED=700; // 空を閉じる力のめやす。自動プレイで、名を呼んで戦って半分ほど勝てる所
 // 空の話は、協会の女の話を聞いた人がいるか、6人が1年を終えるまで出さない（目標は、その人の願いにするため）
 const skyOpen=G=>!!deed(G,'val')||G.rows.length>=6;
 // 6人目までは、1年の終わりの夜に少しずつ気づかせる。[その夜の文, 年表に残る短い言葉]
@@ -1403,8 +1512,8 @@ function goalsOf(G,all){const r=G.run,t=r.t,ex=all||G.rows.length>0,K=r.job==='K
   if(ex&&open('elza'))put('elza','エルザの荷車を押す',3,K?'6月に「荷運びの依頼」を受ける':'6月に「仕入れの旅」をする','押さないと、エルザは店をたたむ',{from:3});
   if(ex&&K&&open('cage'))put('cage','廃砦の檻を調べる',5,'7月か8月に「廃砦の見回り」をして、札を持ち帰る','協会の秘密の、半分。もう半分は、弓の人が見つけられる',{from:4});
   if(ex&&!K&&open('feed'))put('feed','協会の納品書を写す',6,'荷を1つ持って、7月から9月に「協会に納品」','協会の秘密の、半分。もう半分は、剣の人が見つけられる',{from:4});
-  if(open('road'))put('road','街道の山賊を止める',6,K?'「街道の山賊退治」に勝つ。まず稽古':`「用心棒を雇う」（金${-eff(G,'hire',Math.min(6,Math.max(2,t))).gold}）`,'止めないと、ガルドが大けがをし、市場が焼ける',{from:2});
-  if((ex||t>=7)&&open('dragon')){if(K)put('dragon','鉱山の竜を討つ',10,`力${needOf(G,'mine',10)}がめやす。負けると帰れない${deed(G,'arrow')?'':'。弓の人が矢を作ると、ずっと楽になる'}`,'放っておくと、2月に水車村が焼ける',{from:8});else if(open('arrow'))put('arrow','竜撃ちの矢を作る',10,'11月から1月に、金60で作れる','矢があれば、次の剣の人が竜を討てる',{from:8});}
+  if(open('road'))put('road','街道の山賊を止める',6,'「街道の山賊退治」に勝つ。ひとりでは、きびしい。縁のある人か、用心棒と行く','止めないと、ガルドが大けがをし、市場が焼ける',{from:2});
+  if((ex||t>=7)&&open('dragon')){if(K)put('dragon','鉱山の竜を討つ',10,`ひとりでは、まず勝てない。負けると帰れない${deed(G,'arrow')?'。矢があるので、竜は弱っている':'。弓の人が矢を作ると、ずっと楽になる'}`,'放っておくと、2月に水車村が焼ける',{from:8});else if(open('arrow'))put('arrow','竜撃ちの矢を作る',10,'11月から1月に、金60で作れる','矢があれば、次の剣の人が竜を討てる',{from:8});}
   if(done(G,'cage',12)&&done(G,'feed',12)&&open('val'))put('val','協会の女の話を聞く',12,'11月から、「酒場へ行く」','協会が、何を隠しているのかが分かる',{from:8});
   o.forEach(g=>g.miss=!g.ok&&t>g.by);return o;}
 // 予定画面に出す困りごと：期限のいちばん近いもの1つだけ。願いより目立たせない
@@ -1414,10 +1523,8 @@ function goalNote(G,a,t,pre){const K=G.run.job==='K',p=placeOfAct(a.k,t);
   for(const g of goalsOf(G)){if(g.ok||g.by<t)continue;const f=(g.from||1);
     if(g.id==='niko'&&t===2&&p==='market')return'ニコに会える';if(g.id==='elza'&&t===3&&p==='road')return'エルザに会える';
     if(g.id==='cage'&&a.k==='fort')return'檻を調べる';if(g.id==='feed'&&a.k==='deliver')return'納品書を写す';if(g.id==='val'&&t>=8&&a.k==='tavern')return'協会の女に会える';
-    if(K&&(g.id==='road'||g.id==='dragon')){const act=g.id==='road'?'road':'mine';if(a.k===act)return'困りごとを止める';if(g.by<=t||f-t>3)continue;const T=Math.max(t+1,f),c=pre.con??2,b=chance(G,act,T,pre.hp,pre.pow,c);
-      const y=a.k==='train'?chance(G,act,T,pre.hp,pre.pow+a.pow,c):a.k==='rest'?chance(G,act,T,Math.min(100,pre.hp+a.hp),pre.pow,Math.max(c,Math.min(2,c+1))):a.k==='tavern'?chance(G,act,T,Math.min(100,pre.hp+a.hp),pre.pow,Math.min(4,c+1)):b;
-      if(y-b>=0.03)return`${g.id==='road'?'山賊':'竜'} ${Math.round(b*100)}→${Math.round(y*100)}%`;}
-    if(!K&&(g.id==='road'||g.id==='arrow')&&f-t<=3){const act=g.id==='road'?'hire':'arrow',cost=-eff(G,act,Math.max(t,f),pre.con).gold;if(a.k===act)return pre.gold>=cost?'困りごとを止める':`金が あと${cost-pre.gold}`;const inc=incomeOf(G,a.k,t,pre.stock??G.run.stock,pre.con)-rentOf(G.run);if(inc>0&&pre.gold<cost)return cost-pre.gold-inc>0?`${g.id==='road'?'用心棒':'矢'}まで 金${cost-pre.gold-inc}`:`${g.id==='road'?'用心棒':'矢'}に届く`;}
+    if((g.id==='road'&&(a.k==='road'||a.k==='hire'))||(g.id==='dragon'&&a.k==='mine'))return'困りごとを止める';
+    if(!K&&g.id==='arrow'&&f-t<=3){const cost=-eff(G,'arrow',Math.max(t,f),pre.con).gold;if(a.k==='arrow')return pre.gold>=cost?'困りごとを止める':`金が あと${cost-pre.gold}`;}
   }
   return'';}
 /*__GOALS_END__*/
@@ -1905,7 +2012,6 @@ function stopBattle(){cancelAnimationFrame(raf);battle=null;$('result').classLis
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{speed=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
 $('bt-pause').onclick=()=>{paused=!paused;$('bt-pause').textContent=paused?'再開':'一時停止';};
 $('bt-zoom').onclick=()=>{autoZoom=!autoZoom;$('bt-zoom').setAttribute('aria-pressed',autoZoom);};
-$('bt-quit').onclick=()=>{};
 $('log-main').onclick=()=>setLogMode('main');$('log-all').onclick=()=>setLogMode('all');
 function setLogMode(m){logMode=m;$('log-main').setAttribute('aria-pressed',m==='main');$('log-all').setAttribute('aria-pressed',m==='all');
   $('log').querySelectorAll('p.minor').forEach(p=>p.classList.toggle('hidden',m==='main'));}
@@ -2227,7 +2333,7 @@ const WL=o=>o===true?['ok','かなった']:o===null?['lv','手放した']:['no',
 const wlogHTML=r=>`<ul>${(r.wlog||[]).map(w=>{const [c,l]=WL(w.ok);return`<li class="${c}"><b>${l}</b><span>${rich(w.s)}${w.by?`<small>${rich(w.by)} が、手伝った</small>`:''}</span></li>`;}).join('')}</ul>`;
 function renderDetail(){const d=$('ch-det');if(!detail){d.textContent=G.rows.length?'印か名前を押すと、その人の1年を読めます。':'';return;}
   if(detail[0]==='w'){const t=+detail.slice(1),x=worldAt(G0(G),t);d.innerHTML=G.rows.length?`<b>${MON[t]}</b>　${esc(x.s)}${x.good&&CAUSE[t]&&deed(G0(G),CAUSE[t])?`（${rich(byName(deed(G0(G),CAUSE[t])))} がいたから）`:''}`:`<b>${MON[t]}</b>　まだ、誰も知らない。`;return;}
-  if(detail[0]==='n'){const r=G.rows[+detail.slice(1)];if(!r){detail=null;return;}d.innerHTML=`${rich(r.name)}（${esc(r.title)}）${r.wlog&&r.wlog.length?`<div class="rgr">${wlogHTML(r)}</div>`:''}`;return;}
+  if(detail[0]==='n'){const r=G.rows[+detail.slice(1)];if(!r){detail=null;return;}d.innerHTML=`${rich(r.name)}（${esc(r.title)}）　${bodyText(r)}${r.ab&&r.ab.length?`　${abText(r)}`:''}${r.wlog&&r.wlog.length?`<div class="rgr">${wlogHTML(r)}</div>`:''}`;return;}
   const [i,t]=detail.split('_').map(Number),r=G.rows[i];if(!r){detail=null;return;}d.innerHTML=`<b>${MON[t]}</b>　${rich(r.name)}（${esc(r.title)}）　${esc(noteOf(G0(G),r,t))}${Object.values(r.marks||{}).filter(m=>m.t===t).map(m=>{const to=G.rows.flatMap(q=>(q.reach||[]).filter(e=>e.from===r.name&&e.ft===t&&e.label===m.label).map(e=>`${rich(q.name)}の${MON[e.tt]}に「${esc(e.what)}」`));return`<br>・「${esc(m.label)}」${to.length?' → '+to.join('、'):Object.values(CUT).includes(Object.keys(r.marks).find(q=>r.marks[q]===m))?'（町が、少し元に戻った）':' → まだ、誰にも届いていない'}`;}).join('')}`;}
 async function startRun(job){const nm=await askName(job);if(!nm)return;lastPow=null;lastDiff=null;newRow=null;detail=null;newRun(G,job,nm,(Math.random()*2**32)>>>0);G.run.plan=[];save();await briefing();openPlan();}
 function askName(job){return new Promise(res=>{const d=$('dlg-name'),i=$('nm-in'),bad=v=>!v?'名前を入れてください':G.rows.some(r=>r.name===v)?'その名は、もう年表にあります':TAKEN.includes(v)?'その名の人は、もうこの町にいます':'';
@@ -2236,12 +2342,13 @@ function askName(job){return new Promise(res=>{const d=$('dlg-name'),i=$('nm-in'
   const done=v=>{d.close();d.oncancel=null;res(v);};$('nm-roll').onclick=()=>{i.value=roll();$('nm-er').textContent='';};$('nm-no').onclick=()=>done(null);d.oncancel=e=>{e.preventDefault();done(null);};
   $('nm-ok').onclick=()=>{const v=i.value.trim(),b=bad(v);if(b){$('nm-er').textContent=b;return;}done(v);};i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('nm-ok').click();}};d.showModal();$('nm-ok').focus();});}
 // ----- 目標の見せ方 -----
+const SPK='twelve_chronicle_speed';
 const FC=['#8a63c4','#4a8fd6','#e3b91f','#ee8a2a','#e24b7d'];
 // 調子の顔。色だけに頼らず、口と眉でも分かるようにする
 const face=(c,z=26)=>{const m=[`<path d="M8 19q5-5 10 0"/>`,`<path d="M8.5 18.5q4.5-2.5 9 0"/>`,`<path d="M8.5 17.5h9"/>`,`<path d="M8 16.5q5 4 10 0"/>`,`<path d="M7.5 15.5q5.500 8 11 0z" fill="#fff"/>`][c],b=c===0?'<path d="M6.500 8.500l4 2M19.500 8.500l-4 2"/>':c===4?'<path d="M6.500 9q2-2.500 4 0M15.500 9q2-2.500 4 0"/>':'';return`<svg class="fcn" width="${z}" height="${z}" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="${FC[c]}"/><g stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">${m}${b}</g>${c===4?'':'<circle cx="8.800" cy="11.500" r="1.500" fill="#fff"/><circle cx="17.200" cy="11.500" r="1.500" fill="#fff"/>'}</svg>`;};
 const gauge=(v,old)=>{const p=Math.min(100,v/SKY_NEED*100),q=old==null?p:Math.min(100,old/SKY_NEED*100);return`<span class="gg-t"><b>空を閉じる力</b><span><strong>${v}</strong> / ${SKY_NEED}</span></span><span class="gg"><i style="width:${p}%"></i>${old!=null&&q<p?`<u style="left:${q}%;width:${p-q}%"></u>`:''}</span>`;};
 const partsHTML=ps=>`<ul class="pts">${ps.map(p=>`<li class="${p.ok?'':'x'}"><span>${p.ok?'◆':'◇'} ${rich(p.n)}${p.us&&p.us.length>1?` ${p.us.length}人`:''}</span><b>${p.ok?'+':''}${p.ok?p.v:`(+${p.v})`}</b>${p.ok?'':`<small>${rich(p.why)}</small>`}</li>`).join('')}</ul>`;
-function skyDialog(){const sp=skyPower(G);$('sk-b').innerHTML=`<p>3月31日の夜に、空が裂けます。力が${SKY_NEED}あれば、勝ち目はおよそ半分です。</p><div class="gbox">${gauge(sp.sum)}</div>${partsHTML(sp.ps)}`;$('dlg-sky').showModal();}
+function skyDialog(){const sp=skyPower(G);$('sk-h').textContent='空を閉じる力';$('sk-b').innerHTML=`<p>3月31日の夜に、空が裂けます。力が${SKY_NEED}あれば、勝ち目はおよそ半分です。</p><div class="gbox">${gauge(sp.sum)}</div>${partsHTML(sp.ps)}`;$('dlg-sky').showModal();}
 $('sk-x').onclick=()=>$('dlg-sky').close();
 const goalState=()=>Object.fromEntries(goalsOf(G).map(g=>[g.id,g.ok]));
 // 目標がかなった瞬間：調子も上がる
@@ -2251,12 +2358,15 @@ const goalHTML=n=>n.map(g=>`<div class="gdone"><b>困りごと解決</b><span>${
 const wcard=(h,s,how)=>`<div class="wc"><small>${h}</small><b>${rich(s)}</b><span>${rich(how)}</span></div>`;
 const wbar=r=>{const [a,b]=wishProg(G,r),p=Math.max(0,Math.min(100,a/b*100));return`<span class="wb"><span>${wishUnit(r)} <strong>${a}</strong> / ${b}</span><i><u style="width:${p}%"></u></i></span>`;};
 const yes3=()=>skyOpen(G)&&!G.won;
+const polHTML=cur=>`<div class="pols">${Object.entries(POLICY).map(([k,P])=>`<button class="po${cur===k?' on':''}" data-po="${k}"><b>${P.n}</b><span class="pr">${LV.map(s=>`<i style="flex:${P.w[s]}">${LVN[s][0]}${pctOf(k,s)}</i>`).join('')}</span><small>まれに「${AB[P.ab].name}」をおぼえる</small></button>`).join('')}</div>`;
+function policyDialog(){const r=G.run,D=$('dlg-sky');$('sk-h').textContent='育成方針';$('sk-b').innerHTML=`<p>いまの能力：${bodyText(r)}${r.ab.length?`　${abText(r)}`:''}</p><p>稽古や戦いで成長するたびに、この割合（%）で、どれか1つが伸びます。いつでも変えられます。<br>体＝倒れにくさ、攻＝一撃の重さ、手＝攻撃の速さ。</p>${polHTML(r.policy)}`;
+  $('sk-b').querySelectorAll('[data-po]').forEach(b=>b.onclick=()=>{r.policy=b.dataset.po;SND.sfx('up');save();D.close();renderPlan();});D.showModal();}
 async function briefing(){const r=G.run,W=WISH[r.wish.id];
   // 6人が1年を終えたら、7人目は空の事を知って始まる
   if(yes3()&&!G.note){G.note=1;stage('inn',{mo:'4月1日'});$('sc-b').innerHTML=para([['','枕もとに、知らない手帳があった。中に、六人よりも多くの字で、同じ事が書いてある。'.replace('六人よりも多くの',`${G.rows.length}人ぶんの`)],['','「3月31日の夜、空が裂ける。ひとりで見上げるな」。']])+'<span class="nx">▼</span>';SND.sfx('clue');await wait($('s-scene'));}
   stage(plc(W.pl),{mo:'4月1日'});
-  $('sc-b').innerHTML=para(W.why.map(x=>['',x]))+wcard(`${esc(r.name)}の願い`,r.wish.s,W.how(G,r))+(G.rows.length?'':'<p class="nt">この願いを、1年でかなえる。この1年でした事によって、途中で願いが変わる事もある。</p>')+`<button class="btn-primary bigb" id="br-go">4月の予定を立てる</button>`;
-  $('s-scene').style.setProperty('--wh',$('sc-b').offsetHeight+'px');await new Promise(res=>$('br-go').onclick=()=>{SND.sfx('click');res();});}
+  $('sc-b').innerHTML=para(W.why.map(x=>['',x]))+wcard(`${esc(r.name)}の願い`,r.wish.s,W.how(G,r))+(G.rows.length?'':'<p class="nt">この願いを、1年でかなえる。この1年でした事によって、途中で願いが変わる事もある。</p>')+`<h2 class="gh">どう育てる？<small>成長した時に、どれが伸びやすいか</small></h2>${polHTML()}`;
+  $('s-scene').style.setProperty('--wh',$('sc-b').offsetHeight+'px');await new Promise(res=>$('sc-b').querySelectorAll('[data-po]').forEach(b=>b.onclick=()=>{r.policy=b.dataset.po;SND.sfx('up');save();res();}));}
 const plc=p=>p==='market'&&G.run&&G.run.t>=7&&fact(G,'fire',Math.min(12,G.run.t))?'ash':p;
 // 願いが、かなった／果たせなかった。そのあと、続きの願いが生まれる
 const wres=z=>`<div class="wok${z.ok?'':' ng'}"><b>${z.ok?'願いが、かなった':'願いは、果たせなかった'}</b><small>${rich(z.s)}</small></div>`;
@@ -2283,10 +2393,11 @@ function planList(){const r=G.run,o=off();return r.plan.map((k,i)=>i<o?null:i===
 function renderPlan(){const r=G.run,s=seasonOf(r.t),b=base0(),o=off(),pl=planList();
   document.documentElement.style.setProperty('--jc',r.job==='K'?'var(--k)':'var(--y)');
   $('pl-h').innerHTML=`${SEASON[s][0]}の予定<small>${JOBS[r.job].who}の${esc(r.name)}　${yes3()?'空が裂けるまで':'春まで'} あと${13-r.t}か月</small>`;
-  const fc=forecast(G,pl.slice(o)),last=fc.filter(Boolean).pop(),e=last||{hp:r.hp,gold:r.gold,pow:r.pow};
+  const fc=forecast(G,pl.slice(o)),last=fc.filter(Boolean).pop(),e=last||{hp:r.hp,gold:r.gold};
   const df=(a,b)=>Math.round(b)===Math.round(a)?'':`<em class="${b<a?'dn':'up'}">→${Math.round(b)}</em>`,ec=e.con??r.con;
-  $('pl-st').innerHTML=`<div><small>体力</small> <b>${Math.round(r.hp)}</b> ${df(r.hp,e.hp)}<div class="hpb${e.hp<25?' low':''}"><i style="width:${r.hp}%"></i><u style="width:${Math.min(r.hp,e.hp)}%"></u></div></div><button id="pl-con" class="cn" aria-label="調子 ${CON[r.con]}">${face(r.con,26)}<span>${CON[r.con]}${ec!==r.con?`<em class="${ec<r.con?'dn':'up'}">${ec<r.con?'↓':'↑'}</em>`:''}</span></button><div><small>金</small> <b>${r.gold}</b> ${df(r.gold,e.gold)}${r.job==='Y'?`<br><small>店賃${rentOf(r)}${r.stock?`・荷${r.stock}`:''}</small>`:''}</div><div><small>力</small> <b>${r.pow}</b> ${df(r.pow,e.pow)}</div>`;
-  $('pl-con').onclick=()=>tell('調子は5段階です。\n\nいいほど、稽古で伸びる力・依頼や店番の稼ぎ・戦いの成功率・最後の日の強さが上がります。\n\n上がる：酒場へ行く、戦いに勝つ、人のためになる事をする。普通より悪い時は、休む・市場を歩くでも戻る。\n下がる：3か月続けて働く、体力が少ないのに無理をする、後ろめたい事をする。');
+  $('pl-st').innerHTML=`<div><small>体力</small> <b>${Math.round(r.hp)}</b> ${df(r.hp,e.hp)}<div class="hpb${e.hp<25?' low':''}"><i style="width:${r.hp}%"></i><u style="width:${Math.min(r.hp,e.hp)}%"></u></div></div><button id="pl-con" class="cn" aria-label="調子 ${CON[r.con]}">${face(r.con,26)}<span>${CON[r.con]}${ec!==r.con?`<em class="${ec<r.con?'dn':'up'}">${ec<r.con?'↓':'↑'}</em>`:''}</span></button><div><small>金</small> <b>${r.gold}</b> ${df(r.gold,e.gold)}${r.job==='Y'?`<br><small>店賃${rentOf(r)}${r.stock?`・荷${r.stock}`:''}</small>`:''}</div><button id="pl-pol" class="pol" aria-label="育成方針を変える"><b>${LV.map(s=>`<i>${LVN[s][0]}</i>${r.lv[s]}`).join(' ')}</b><span>${POLICY[r.policy].n}</span></button>`;
+  $('pl-pol').onclick=()=>policyDialog();
+  $('pl-con').onclick=()=>tell('調子は5段階です。\n\nいいほど、稽古で早く成長し、依頼や店番の稼ぎが増え、戦いで一撃が重くなります。\n\n上がる：酒場へ行く、戦いに勝つ、人のためになる事をする。普通より悪い時は、休む・市場を歩くでも戻る。\n下がる：3か月続けて働く、体力が少ないのに無理をする、後ろめたい事をする。');
   // いちばん上に、この人の願い。町の困りごとは1つだけ小さく添える。押すと、理由とやり方が読める
   const W=WISH[r.wish.id],tg=topGoal(G);
   $('pl-goal').innerHTML=`<button class="gl-w" id="gl-w"><span class="wt"><small>${esc(r.name)}の願い</small><b>${rich(r.wish.s)}</b></span>${wbar(r)}<span class="wh">${rich(W.how(G,r))}</span></button>${tg?`<button class="gl" id="gl-t"><b>町のこと</b><span>${MON[tg.by]}まで　${rich(tg.s)}</span></button>`:''}${yes3()?`<button class="gl" id="gl-s"><b class="s">3月31日</b><span>空が裂ける　<i>閉じる力 ${skyPower(G).sum} / ${SKY_NEED}</i></span></button>`:''}`;
@@ -2300,19 +2411,19 @@ function renderPlan(){const r=G.run,s=seasonOf(r.t),b=base0(),o=off(),pl=planLis
     if(i<o){const k=r.acts[t];return`<span class="sl f" style="opacity:.5">${k?mk(k,r.job):''}済み</span>`;}
     const k=pl[i],f=fc[i-o];if(i===o&&r.forced)return`<span class="sl f">${mk(k,r.job)}${ACTS[k].n}</span>`;
     const warn=f&&(f.poor?'金が足りない':f.nostock?'荷がない':f.broke?'店賃が出ない':f.risk?`ケガ ${Math.round(f.risk*100)}%`:'');
-    return`<button class="sl${k?' f':''}${i===cur?' on':''}" data-s="${i}" aria-label="${MON[t]}の予定">${k?`${mk(k,r.job)}<span>${(n=>n.length>6?n.slice(0,6)+'…':n)(nameOfAct(k,t))}</span>${warn?`<span class="rk">${warn}</span>`:''}`:'<span>空き</span>'}</button>`;}).join('')}</div>`;
+    return`<button class="sl${k?' f':''}${i===cur?' on':''}" data-s="${i}" aria-label="${MON[t]}の予定">${k?`${mk(k,r.job)}<span>${(n=>n.length>6?n.slice(0,6)+'…':n)(nameOfAct(k,t,r))}</span>${warn?`<span class="rk">${warn}</span>`:''}`:'<span>空き</span>'}</button>`;}).join('')}</div>`;
   $('pl-tab').querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{const i=+x.dataset.s;if(cur===i&&r.plan[i]){r.plan[i]=null;}cur=i;SND.sfx('click');renderPlan();});
   const full=cur<0;const P=$('pl-pal'),go=$('pl-go');
   if(full){$('pl-ph').innerHTML='予定が決まった<span>マスを押すと、選び直せる</span>';
     // 進める前に、だれと会えるか・何が危ないかを言葉でも見せる
     const li=[];pl.forEach((k,i)=>{const t=b+i;if(i<o||!k||k==='sick')return;for(const x of G.rows)if(x.acts[t]&&placeOfAct(x.acts[t],t)===placeOfAct(k,t)&&!(x.end&&x.end.type==='dead'&&x.end.t<t))li.push(['m',`${MON[t]}：${PLACE[placeOfAct(k,t)]}に ${rich(x.name)} もいる`]);
-      const f=fc[i-o];if(f&&f.risk)li.push(['b',`${MON[t]}：無理をしている。ケガをすると、翌月は寝込む`]);if(f&&ACTS[k].need)li.push([f.p<0.6?'b':'g',`${MON[t]}：${ACTS[k].n}の成功は、およそ${Math.round(f.p*100)}%${ACTS[k].death?'。失敗すれば、帰れない':''}`]);if(f&&(f.poor||f.nostock||f.broke))li.push(['b',`${MON[t]}：${f.poor?'金が足りず、引き返すことになる':f.nostock?'納める荷がない':'店賃が払えない。翌月は金策になる'}`]);});
+      const f=fc[i-o];if(f&&f.risk)li.push(['b',`${MON[t]}：無理をしている。ケガをすると、翌月は寝込む`]);if(f&&ACTS[k].need)li.push([ACTS[k].death?'b':'m',`${MON[t]}：${nameOfAct(k,t,r)}。だれと行くかは、その場で選ぶ${ACTS[k].death?'。負ければ、帰れない':''}`]);if(f&&(f.poor||f.nostock||f.broke))li.push(['b',`${MON[t]}：${f.poor?'金が足りず、引き返すことになる':f.nostock?'納める荷がない':'店賃が払えない。翌月は金策になる'}`]);});
     P.innerHTML='';$('pl-memo').innerHTML=li.slice(0,4).map(([c,x])=>`<li class="${c}">${x}</li>`).join('');}
-  else{$('pl-memo').innerHTML='';const t=b+cur,pre=fc.slice(0,cur-o).filter(Boolean).pop()||{hp:r.hp,pow:r.pow,gold:r.gold,con:r.con},A=actsFor(G,t,pre.con);
+  else{$('pl-memo').innerHTML='';const t=b+cur,pre=fc.slice(0,cur-o).filter(Boolean).pop()||{hp:r.hp,gold:r.gold,con:r.con},A=actsFor(G,t,pre.con);
     $('pl-ph').innerHTML=`${MON[t]}に何をする？<span>金色の枠は、この時期だけ</span>`;
     A.sort((x,y)=>(y.sp||0)-(x.sp||0));
-    P.innerHTML=A.map(a=>{const p=a.need?chance(G,a.k,t,pre.hp,pre.pow,pre.con):null,gn=a.lock?'':wishNote(G,a,t,pre),gt=a.lock||gn?'':goalNote(G,a,t,pre);const cost=[a.hp?`体力${a.hp>0?'+':''}${a.hp}`:'',a.gold?`金${a.gold>0?'+':''}${incomeOf(G,a.k,t,0,pre.con)||a.gold}`:'',a.pow?`力+${a.pow}`:'',a.stock?`荷+${loadOf(G,t)}`:'',a.use?'荷-1':'',a.k==='tavern'||((a.k==='market'||a.k==='rest')&&pre.con<2)?'調子↑':''].filter(Boolean).join(' ');
-      return`<button class="tl${a.sp?' sp':''}${r.plan[cur]===a.k?' on':''}" data-a="${a.k}" ${a.lock?'disabled':''}>${mk(a.k,r.job)}<span class="tx"><b>${nameOfAct(a.k,t)}</b><small>${a.lock?esc(a.lock):`${cost}${p!=null?`<br><span class="pc${p<0.6?' lo':''}">成功 ${Math.round(p*100)}%${a.death&&!a.tag?'・失敗は死':''}</span>`:''}${a.tag?`<br><span class="pc">${esc(a.tag)}</span>`:a.win&&p==null?`<br>${MON[a.win[1]]}まで`:''}${a.mods.slice(0,2).map(m=>`<br><span class="md ${m.good?'g':'b'}">${m.good?'▲':'▼'}${esc(m.why)}（${rich(m.by)}）</span>`).join('')}`}</small>${gn?`<span class="gn">★ ${esc(gn)}</span>`:gt?`<span class="gn t">◆ ${esc(gt)}</span>`:''}</span></button>`;}).join('');
+    P.innerHTML=A.map(a=>{const fs_=a.need&&!a.lock?freeSel(G,a.k,t):null,p=fs_?chance(G,a.k,t,fs_):null,gn=a.lock?'':wishNote(G,a,t,pre),gt=a.lock||gn?'':goalNote(G,a,t,pre);const cost=[a.hp?`体力${a.hp>0?'+':''}${a.hp}`:'',a.gold?`金${a.gold>0?'+':''}${incomeOf(G,a.k,t,0,pre.con)||a.gold}`:'',a.k==='hunt'?`勝てば 金+${huntPay(G,huntOf(G,t))}`:'',a.pow?(a.pow>=3?'成長':'少し成長'):'',a.stock?`荷+${loadOf(G,t)}`:'',a.use?'荷-1':'',a.k==='tavern'||((a.k==='market'||a.k==='rest')&&pre.con<2)?'調子↑':''].filter(Boolean).join(' ');
+      return`<button class="tl${a.sp?' sp':''}${r.plan[cur]===a.k?' on':''}" data-a="${a.k}" ${a.lock?'disabled':''}>${mk(a.k,r.job)}<span class="tx"><b>${nameOfAct(a.k,t,r)}</b><small>${a.lock?esc(a.lock):`${cost}${a.k==='hunt'?`<br>${esc(huntOf(G,t).n)}`:''}${p!=null?`<br><span class="pc${p<0.6?' lo':''}">${fs_.length?`${fs_.length+1}人で`:'ひとりで'}：${odds(p)[0]}${a.death&&!a.tag?'・負けは死':''}</span>`:''}${a.tag?`<br><span class="pc">${esc(a.tag)}</span>`:a.win&&!a.need?`<br>${MON[a.win[1]]}まで`:''}${a.mods.slice(0,2).map(m=>`<br><span class="md ${m.good?'g':'b'}">${m.good?'▲':'▼'}${esc(m.why)}（${rich(m.by)}）</span>`).join('')}`}</small>${gn?`<span class="gn">★ ${esc(gn)}</span>`:gt?`<span class="gn t">◆ ${esc(gt)}</span>`:''}</span></button>`;}).join('');
     P.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{r.plan[cur]=x.dataset.a;SND.sfx('page');const n=firstEmpty();cur=n;save();renderPlan();if(n<0)$('pl-go').scrollIntoView({block:'nearest'});});}
   go.disabled=firstEmpty()>=0;go.textContent=go.disabled?`あと${pl.filter((k,i)=>i>=o&&!k).length}か月ぶん選ぶ`:'この予定で進める';go.classList.toggle('btn-primary',!go.disabled);go.parentElement.classList.toggle('hidden',go.disabled);}
 $('pl-go').onclick=()=>{if(firstEmpty()<0)playMonths();};
@@ -2322,18 +2433,25 @@ const BG={guild:['guild',{season:'春'}],yard:['yard',{}],inn:['inn',{}],tavern:
 const bgOf=p=>{const [k,o]=BG[p]||BG.guild;return NVA.P[k]({...o});};
 const wait=(el)=>new Promise(res=>{const f=e=>{if(e.target.closest('button'))return;el.removeEventListener('click',f);SND.sfx('page');res();};setTimeout(()=>el.addEventListener('click',f),180);});
 const CHARA={'ニコ':'子供','協会の子供':'子供','丁稚のトト':'子供','トト':'子供','協会の調査員':'元役人','借金取り':'徴税官','商人仲間':'投資家ゴルド','問屋':'投資家ゴルド','両替商':'経理係','茶屋の主人':'老人','羊飼い':'老人','師範':'老人','護衛の男':'くたびれた戦士','隣の店主':'道具屋ロッコ','用心棒組合の男':'元冒険者バルド','旅の商人':'弓職人'};
-const deltaHTML=(d,x)=>{const a=[];if(d){if(d.hp)a.push([d.hp<0?'m':'',`体力${d.hp>0?'+':''}${d.hp}`]);if(d.gold)a.push([d.gold<0?'m':'',`金${d.gold>0?'+':''}${d.gold}`]);if(d.pow)a.push(['s',`力+${d.pow}`]);if(d.stock)a.push([d.stock<0?'m':'s',`荷${d.stock>0?'+':''}${d.stock}`]);if(d.con)a.push([d.con<0?'m':'s',`調子${d.con>0?'↑':'↓'}`]);}if(x)a.push(['s',x]);return a.length?`<div class="dl">${a.map(([c,s],i)=>`<span class="${c}" style="animation-delay:${0.15+i*0.1}s">${esc(s)}</span>`).join('')}</div>`:'';};
+const deltaHTML=(d,x)=>{const a=[],ups=G.run?takeUps(G.run):[];if(d){if(d.hp)a.push([d.hp<0?'m':'',`体力${d.hp>0?'+':''}${d.hp}`]);if(d.gold)a.push([d.gold<0?'m':'',`金${d.gold>0?'+':''}${d.gold}`]);if(d.stock)a.push([d.stock<0?'m':'s',`荷${d.stock>0?'+':''}${d.stock}`]);if(d.con)a.push([d.con<0?'m':'s',`調子${d.con>0?'↑':'↓'}`]);if(d.pow>=3&&!ups.some(u=>u.s))a.push(['','少し成長']);}if(x)a.push(['s',x]);for(const u of ups)if(u.s)a.push(['up',`${LVN[u.s]} ${u.a}→${u.b}`]);
+  if(ups.length)setTimeout(()=>SND.sfx('up'),500);
+  return(a.length?`<div class="dl">${a.map(([c,s],i)=>`<span class="${c}" style="animation-delay:${0.15+i*0.1}s">${esc(s)}</span>`).join('')}</div>`:'')+ups.filter(u=>u.ab).map(u=>`<div class="gdone"><b>特殊能力</b><span>${AB[u.ab].name}をおぼえた<small>${AB[u.ab].desc}</small></span></div>`).join('');};
+// 選択肢の「力+4」は、能力がどれか伸びる事を言葉で出す
+const subText=s=>(s||'').replace(/力\+(\d+)/g,(m,n,i,all)=>all[i-1]==='体'?m:+n>=7?'2つ伸びる':+n>=4?'1つ伸びる':'少し成長');
+const bodyText=(x,sep='　')=>LV.map(s=>`${LVN[s]}${x.lv[s]}`).join(sep);
+const abText=x=>(x.ab||[]).map(k=>AB[k].name).join('・');
 function stage(place,o={}){const r=G.run||{name:'',t:1},S=$('s-scene');S.className='sc'+(o.cls?' '+o.cls:'');
   S.innerHTML=`<div class="sc-bg">${bgOf(place)}</div>${o.who?`<div class="sc-ch">${NVA.chara(CHARA[o.who]||o.who)}</div>`:''}
     <div class="sc-top"><div class="sc-mo">${o.mo||MON[r.t]}<small>${esc(o.sub??r.name)}</small></div><div class="sc-st" id="sc-st"></div></div><div class="sc-nw" id="sc-nw"></div><div class="sc-w"><div class="sc-b" id="sc-b"></div></div>`;stat();return S;}
-const stat=()=>{const r=G.run;if(!r||!$('sc-st'))return;$('sc-st').innerHTML=`<span class="cf">${face(r.con,22)}</span><span>体力 <b>${Math.round(r.hp)}</b></span><span>金 <b>${r.gold}</b></span><span>力 <b>${r.pow}</b></span>`;};
+const stat=()=>{const r=G.run;if(!r||!$('sc-st'))return;$('sc-st').innerHTML=`<span class="cf">${face(r.con,22)}</span><span>体力 <b>${Math.round(r.hp)}</b></span><span>金 <b>${r.gold}</b></span>`;};
 const para=(ls)=>ls.map(([w,s],i)=>`<p style="animation-delay:${i*0.28}s">${w?`<span class="w">${rich(w)}</span>「${rich(s)}」`:rich(s)}</p>`).join('');
 async function playMonths(){const r=G.run,end=base0()+2;
   while(r.t<=end&&!r.end){const o=off();let k=r.plan[o];
     if(r.sick){k='sick';r.sick=0;r.broke=0;}else if(r.broke){k='scrape';r.broke=0;}
     // 月の途中でほかの人が片付けた・条件が変わった行動は、休みに変える
     const a=actsFor(G,r.t).find(x=>x.k===k);if(!ACTS[k].hidden&&(!a||a.lock))k='rest';
-    const g0=goalState();const pb=passBy(G,k,r.t);const nw=news(G),burnt=()=>fact(G,'fire',r.t);const res=doMonth(G,k);(r.hpAt=r.hpAt||{})[r.t]=r.hp;
+    let op=null;if(ACTS[k].need){op=await prefight(k);if(!op)k='rest';}
+    const g0=goalState();const pb=passBy(G,k,r.t);const nw=news(G),burnt=()=>fact(G,'fire',r.t);const res=doMonth(G,k,op);(r.hpAt=r.hpAt||{})[r.t]=r.hp;
     stage(res.dead?'defeat':res.place==='market'&&burnt()?'ash':res.place);
     $('sc-nw').innerHTML=nw.map((n,i)=>`<div class="nw${n.by?' by':n.bad?' bad':n.w?' good':''}" style="animation-delay:${i*0.2}s">${n.changed?'<i>前と違う</i>':''}${rich(n.s)}</div>`).join('');
     SND.sfx(nw.some(n=>n.changed||n.by)?'clue':res.big?'win':res.dead?'lose':res.hurt||!res.ok?'drainstun':'gain');
@@ -2350,12 +2468,30 @@ async function flashback(b){const S=stage(b.place||'guild',{cls:'past',mo:MON[b.
   await new Promise(res=>{let d=0;const f=()=>{if(d)return;d=1;clearTimeout(h);S.removeEventListener('click',f);res();};const h=setTimeout(f,REDUCED?1400:2300);setTimeout(()=>S.addEventListener('click',f),250);});}
 async function playEvent(ev){const r=G.run;if(ev.back)await flashback(ev.back);const who=ev.who||(ev.lines.find(l=>l[0]&&l[0]!=='客たち')||[''])[0];
   stage(ev.place==='market'&&fact(G,'fire',r.t)?'ash':ev.place,{who:who||ev.person});if(ev.person)SND.sfx('clue');
-  const B=$('sc-b');const pick=await new Promise(res=>{B.innerHTML=(ev.back?`<h2 class="bh">${rich(ev.back.name)} の ${MON[ev.back.t]}「${esc(ev.back.label)}」が、ここに届いた</h2>`:ev.person?`<h2>${rich(ev.person)}と会った</h2>`:'')+para(ev.lines)+`<div class="chs">${ev.choices.map((c,i)=>`<button class="ch" data-i="${i}" ${c.off?'disabled':''}><span>${esc(c.label)}</span><small>${esc(c.sub||'')}</small></button>`).join('')}</div>`;
+  const B=$('sc-b');const pick=await new Promise(res=>{B.innerHTML=(ev.back?`<h2 class="bh">${rich(ev.back.name)} の ${MON[ev.back.t]}「${esc(ev.back.label)}」が、ここに届いた</h2>`:ev.person?`<h2>${rich(ev.person)}と会った</h2>`:'')+para(ev.lines)+`<div class="chs">${ev.choices.map((c,i)=>`<button class="ch" data-i="${i}" ${c.off?'disabled':''}><span>${esc(c.label)}</span><small>${esc(c.fight?`${c.sub}・${odds(estFight(mkFight(G,c.fight,r.t,[])))[0]}`:subText(c.sub))}</small></button>`).join('')}</div>`;
     $('s-scene').style.setProperty('--wh',B.offsetHeight+'px');
     setTimeout(()=>B.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{SND.sfx('click');res(+b.dataset.i);}),250);});
-  const g0=goalState(),c0=r.con,ch=ev.choices[pick],o=ch.go(r,G)||{};if(CONPICK[ch.mark])add(r,{con:CONPICK[ch.mark]});if(ev.back&&CONPAY[ev.id.slice(4)])add(r,{con:CONPAY[ev.id.slice(4)]});if(ch.mark){setMark(r,ch.mark,r.t,ch.label,ev.place,quoteOf(ev));G.remN=(G.remN||0)+1;}stat();if(o.clue||o.bond)SND.sfx('clue');else if(o.delta)SND.sfx('gain');
-  B.innerHTML=para(o.lines||[])+deltaHTML({...(o.delta||{}),con:r.con-c0},o.clue?`手がかり「${o.clue}」`:o.bond?`${o.bond}と縁がつながった`:'')+goalHTML(goalNews(g0))+(ch.mark?`<p class="rem">「${esc(ch.label)}」が、年表に残った。${G.remN<3?'次に遊ぶ人の1年に、良くも悪くも響く。':''}</p>`:'')+'<span class="nx">▼</span>';await wait($('s-scene'));}
+  const g0=goalState(),c0=r.con,ch=ev.choices[pick],o=(ch.fight?await(async()=>{const f=mkFight(G,ch.fight,r.t,[]),w=await runFight(f);show('plan');stage(ev.place,{who:who||ev.person});return w?ch.win(r,G):ch.lose(r,G);})():ch.go(r,G))||{};if(CONPICK[ch.mark])add(r,{con:CONPICK[ch.mark]});if(ev.back&&CONPAY[ev.id.slice(4)])add(r,{con:CONPAY[ev.id.slice(4)]});if(ch.mark){setMark(r,ch.mark,r.t,ch.label,ev.place,quoteOf(ev));G.remN=(G.remN||0)+1;}stat();if(o.clue||o.bond)SND.sfx('clue');else if(o.delta)SND.sfx('gain');
+  $('sc-b').innerHTML=para(o.lines||[])+deltaHTML({...(o.delta||{}),con:r.con-c0},o.clue?`手がかり「${o.clue}」`:o.bond?`${o.bond}と縁がつながった`:'')+goalHTML(goalNews(g0))+(ch.mark?`<p class="rem">「${esc(ch.label)}」が、年表に残った。${G.remN<3?'次に遊ぶ人の1年に、良くも悪くも響く。':''}</p>`:'')+'<span class="nx">▼</span>';await wait($('s-scene'));}
 async function deadScene(){const r=G.run;if(!r.fin){r.fin=settle(G);save();}stage('defeat');SND.bgm(null);$('sc-b').innerHTML=para([['',`${r.name}の1年は、${MON[r.end.t]}で途切れた。`],['',`「${r.wish.s.replace(/（.*?）/,'')}」は、果たせないまま残った。竜は、まだ生きている。`]])+'<span class="nx">▼</span>';await wait($('s-scene'));closeYear(false);}
+// ----- 実戦 -----
+let fightDone=null;
+// 戦いの画面へ。終わると勝ち負けを返す
+function runFight(f){return new Promise(res=>{fightDone=res;runState={mode:f.k};$('s-scene').classList.add('hidden');startTeams(f.blue,f.red,f.label,f.seed);prepFight(battle,f);$('bt-quit').classList.toggle('hidden',f.k==='sky');initCallbar();resizeCanvas();});}
+// 飛ばす：名を呼ぶところまで、まかせて最後まで進める
+$('bt-quit').textContent='飛ばす';$('bt-quit').onclick=()=>{if(!battle||battle.done||battle.cut)return;let g=0;$('lastcall').classList.add('hidden');while(!battle.done&&g++<4000){stepBattle(battle);let id=autoCall(battle,0);if(id<0&&battle.last){const u=battle.us.find(u=>u.side===0&&callable(battle,u));if(!u)break;id=u.id;}if(id>=0)callUnit(battle,id);battle.events.length=0;}
+  const w=battle.result==='win';battle.vt=battle.t;battle.endAt=performance.now()-700;battle.banner={txt:w?'勝利！':'敗北',col:w?'#2f6fdb':'#d4473c',t:battle.t};renderCallbar();};
+// 戦う前：相手を見て、連れて行く人を選ぶ。見込みは選ぶたびに変わる
+async function prefight(k){const r=G.run,t=r.t,K=k==='hunt',q=K?huntOf(G,t):null,ps=k==='duel'?[]:palsOf(G,k,t),max=partyOf(r);let sel=r.job==='Y'&&k==='hire'?autoSel(G,k,t):freeSel(G,k,t);const red=foesOf(G,k,t);
+  stage(k==='mine'?'mine':k==='duel'?'yard':'field',{who:k==='duel'?(r.wish.id==='rival'?r.wish.x:GALD):null});SND.sfx('last');const B=$('sc-b');
+  const cntN=red.reduce((o,u)=>(o[u.name]=(o[u.name]||0)+1,o),{}),foeT=Object.entries(cntN).map(([n,c])=>c>1?`${n} ${c}体`:n).join('、');
+  const intro=K?q.a:k==='mine'?`坑道の奥で、石が溶ける音がする。${done(G,'arrow',t)?`${byName(deed(G,'arrow'))}の矢が、翼を縫いとめている。`:''}${red[0].hp0<1&&G.rows.some(x=>x.end&&x.end.type==='dead')?'前に挑んだ人のつけた傷が、まだ残っている。':''}`:k==='duel'?'「本気でいいんだな」。そう言って、木剣を拾い上げた。':'根城は、街道わきの古い水車小屋。見張りが、あくびをしている。';
+  const draw=()=>{const f=mkFight(G,k,t,sel),p=estFight(f),o=odds(p);let left=r.gold-f.gold;
+    B.innerHTML=`<h2>${mk(k,r.job)}${esc(K?`${nameOfAct(k,t,r)}：${q.n}`:nameOfAct(k,t,r))}</h2>${intro?`<p style="animation:none">${rich(intro)}</p>`:''}<div class="vs"><span>相手</span><b>${esc(foeT)}</b></div>`
+      +(ps.length?`<div class="pf-h">連れて行く人<small>${max}人まで${f.gold?`・金 ${r.gold}→${left}`:''}</small></div><div class="pf">${ps.map(x=>{const on=sel.includes(x.id)||x.must,no=!on&&x.gold&&left<x.gold;return`<button class="pp${on?' on':''}" data-p="${x.id}" ${no||x.must?'disabled':''} aria-pressed="${on}"><b class="${x.job?'nm'+x.job:''}">${esc(x.n)}</b><small>${x.tag}</small></button>`;}).join('')}</div>${ps.some(x=>!x.gold)?'':'<p class="nt" style="animation:none">縁のある人がいれば、金を払わずに来てくれる。</p>'}`:'')
+      +`<div class="od ${o[1]}"><span>${f.blue.length>1?`${f.blue.length}人で`:'ひとりで'}</span><b>${o[0]}</b><small>${f.blue.length>1&&f.pals.some(x=>x.u.call)?'':f.blue.length>1?'用心棒は、名を呼べない':''}</small></div>${ACTS[k].death?'<p class="nt" style="animation:none;color:#b23a30">負ければ、この人の1年はここで終わる。</p>':''}<div class="pf-b"><button class="btn-primary bigb" id="pf-go">戦う</button><button id="pf-no">やめて、休む</button></div>`;
+    $('s-scene').style.setProperty('--wh',B.offsetHeight+'px');B.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const id=b.dataset.p;SND.sfx('click');if(sel.includes(id))sel=sel.filter(x=>x!==id);else{const free=sel.filter(x=>!ps.find(p=>p.id===x).must);if(sel.length>=max&&free.length)sel=sel.filter(x=>x!==free[free.length-1]);sel=[...sel,id];if(mkFight(G,k,t,sel).gold>r.gold)sel=sel.filter(x=>x===id||!ps.find(p=>p.id===x).gold);}draw();});};
+  draw();return await new Promise(res=>{B.addEventListener('click',async e=>{if(e.target.closest('#pf-go')){const f=mkFight(G,k,t,sel);SND.sfx('up');const win=await runFight(f);show('plan');res({f,win});}else if(e.target.closest('#pf-no')){SND.sfx('click');res(null);}});});}
 // ----- 1年の終わり -----
 async function yearEnd(){const r=G.run;r.t=13;if(!r.fin)r.fin=settle(G);save();show('plan');SND.bgm(null);const z=r.fin;
   stage(plc(z.pl),{mo:'3月'});SND.sfx(z.ok?'win':'last');$('sc-b').innerHTML=wres(z)+para(z.lines.map(x=>['',x]))+'<span class="nx">▼</span>';await wait($('s-scene'));
@@ -2371,10 +2507,8 @@ async function openSky(){const r=G.run;r.t=13;save();show('plan');SND.bgm(null);
   stage('sky',{cls:'sky',mo:'3月31日'});const rs=skyReasons(G),pals=G.rows.filter(x=>!(x.end&&x.end.type==='dead')&&!x.taken);
   $('sc-b').innerHTML=`<h2>空が裂けた</h2><ul>${[...pals.filter(x=>pals.length<=4||r.friends.includes(x.name)).slice(0,5).map(x=>({ok:1,s:`${x.title} ${x.name} が、隣に立っている${r.friends.includes(x.name)?'。「借りを返しに来た」':''}`})),...G.rows.filter(x=>x.taken).map(x=>({ok:0,s:`${x.name} は、協会の牢にいる`})),...(pals.length>4?[{ok:1,s:`${pals.filter(x=>!r.friends.includes(x.name)).map(x=>x.name).join('、')} が、並んでいる`}]:[]),...rs].map((x,i)=>`<li class="${x.ok?'':'x'}" style="animation-delay:${0.25+i*0.18}s">${x.ok?'◆':'◇'} ${rich(x.s)}</li>`).join('')}</ul><button class="btn-primary bigb" id="sky-go">空の下へ</button>`;
   $('sky-go').onclick=()=>startSky();}
-function startSky(){const [b,rd]=skyArmy(G),sup=b[0].supply;runState={mode:'sky'};$('s-scene').classList.add('hidden');startTeams(b,rd,'3月31日　空が裂けた日',hashSeed(G.run.seed,'sky',Date.now()));
-  if(everyone(G).some(x=>x.deeds.niko!=null||x.marks.nikoCall)){battle.callsLeft[0]++;battle.callMax=CALL_MAX+1;renderCallbar();}
-  if(sup)battle.us.forEach(u=>{if(u.side===0){u.d.hp*=1.15;u.hp=u.d.hp;}});}
-function endBattle(){if(!battle||battle.ended)return;battle.ended=true;cancelAnimationFrame(raf);const r=battle.result,win=r==='win';SND.bgm(null);SND.sfx(win?'win':'lose');$('cutin').classList.add('hidden');$('lastcall').classList.add('hidden');
+function startSky(){const f={...skyFight(G),label:'3月31日　空が裂けた日',seed:hashSeed(G.run.seed,'sky',Date.now())};runFight(f);}
+function endBattle(){if(!battle||battle.ended)return;battle.ended=true;cancelAnimationFrame(raf);const r=battle.result,win=r==='win';SND.bgm(null);SND.sfx(win?'win':'lose');$('cutin').classList.add('hidden');$('lastcall').classList.add('hidden');if(runState.mode!=='sky'){const f=fightDone;fightDone=null;stopBattle();if(f)f(win);return;}
   const T=$('res-title');T.className='res-title '+(win?'win':'lose');T.textContent=win?'裂け目が閉じた':'空は、閉じなかった';
   const mine=battle.us.filter(u=>u.side===0&&!u.hired),nm=mine.filter(u=>u.call);
   $('res-text').textContent=win?`${G.rows.length+1}人の名前が、空の下にそろった。`:'同じ4月が、また来る。今度は、別の誰かの目で。';
@@ -2382,7 +2516,10 @@ function endBattle(){if(!battle||battle.ended)return;battle.ended=true;cancelAni
   const B=$('res-btns');B.innerHTML='';const x=document.createElement('button');x.className='btn-primary';x.textContent='年表へ';x.onclick=async()=>{$('result').classList.add('hidden');if(win&&!G.won)await finale();closeYear(win);};B.appendChild(x);$('result').classList.remove('hidden');x.focus();}
 function closeYear(win){if(!G.run)return;const nm=G.run.name;lastPow=skyPower(G0(G)).sum;delete G.run.plan;delete G.run.fin;const ok=G.run.wlog.some(w=>w.ok);lastDiff=endYear(G,ok);if(win)G.won++;newRow=nm;detail=null;save();SND.sfx('up');renderChron();}
 // ----- そのほか -----
-$('ch-help').onclick=()=>tell('その人の願いを、1年（12か月）でかなえるゲームです。\n\n1か月に1つ、することを選びます。季節ごとに3か月ぶんを置いて、まとめて進めます。★は、願いに効く行動です。\n\n願いは、かなえば次の願いが生まれます。この1年でした事によって、途中で別の願いに変わる事もあります。変えるかどうかは、自分で選べます。\n\n終えた人の1年は年表に残り、小さな選択も、次の人の所へ届きます。良かれと思った事が、良く届くとは限りません。果たせなかった願いは、縁のある人が手伝えます。\n\n試作のため1年だけです。');
+// 戦いの速さは、次の戦いにも引きつぐ
+try{const v=localStorage.getItem(SPK);if(v)document.querySelector(`[data-speed="${v}"]`)?.click();}catch(e){}
+document.querySelectorAll('[data-speed]').forEach(b=>b.addEventListener('click',()=>{try{localStorage.setItem(SPK,b.dataset.speed);}catch(e){}}));
+$('ch-help').onclick=()=>tell('その人の願いを、1年（12か月）でかなえるゲームです。\n\n1か月に1つ、することを選びます。季節ごとに3か月ぶんを置いて、まとめて進めます。★は、願いに効く行動です。\n\n能力は「体・攻撃・手数」の3つ。始めに選んだ方針の割合で、成長するたびにどれか1つが伸びます。戦いは自動で進み、名を持つ人の名を呼べます。ひとりで勝てない相手には、縁のある人か、金で雇った用心棒と行きます。\n\n願いは、かなえば次の願いが生まれます。この1年でした事によって、途中で別の願いに変わる事もあります。変えるかどうかは、自分で選べます。\n\n終えた人の1年は年表に残り、小さな選択も、次の人の所へ届きます。良かれと思った事が、良く届くとは限りません。果たせなかった願いは、縁のある人が手伝えます。\n\n試作のため1年だけです。');
 $('ch-reset').onclick=async()=>{if(await ask('年表をすべて消して、最初の4月に戻します。元には戻せません。','白紙に戻す','やめる',true)){G=newWorld();lastPow=null;lastDiff=null;newRow=null;detail=null;save();renderChron();}};
 // 町の人の顔は、戦いの札でも同じ絵を使う
 NVA.CH['ガルド']=NVA.CH[GALD];
