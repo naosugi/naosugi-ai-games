@@ -138,3 +138,44 @@ def neck(A,sp,wide=0,y=76):
 def body(A,c,w=0,top=88,hi=True):
     C=CLOTH[c]
     return A.part([(14-w,105),(16-w,97),(24-w,91),(37,top-2),(47.5,top),(58,top-2),(71+w,91),(79+w,97),(81+w,105)],C,[(1,[(62,top-2),(72+w,90),(84+w,98),(84+w,106),(66,106)])]+([(3,[(16-w,98),(24-w,92),(32,89),(26,95),(20-w,103)])] if hi else []),L)
+
+# ================= 所属ごとの服の決まり（2026-12-24） =================
+# ギルド＝緑の肩かけと、丸に縦線の記章。王立協会＝黒に白いふち、金のひし形（空の裂け目と同じ形）。
+# 市の商人＝四角い穴のあいた、丸い金の鑑札。用心棒組合＝左右で朱と白に分けた陣羽織と、盾。山賊＝牙を描いた赤い布
+def badge(A,k,x,y):
+    if k=='guild':
+        A.part([(x+5.4*math.cos(t*math.pi/6),y+5.4*math.sin(t*math.pi/6)) for t in range(12)],CLOTH['green'],[],L)
+        A.bmp(int(x)-4,int(y)-4,["...www...",".wwwwwww.",".w..w..w.","w...w...w","w...w...w","w...w...w",".w..w..w.",".wwwwwww.","...www..."],dict(w='#ffffff'))
+    elif k=='soc': # 王立協会
+        A.part([(x,y-7.5),(x+5,y),(x,y+7.5),(x-5,y)],CLOTH['gold'],[(1,[(x,y-8),(x+6,y),(x,y+8)])],L,curve=False);A.bmp(int(x)-1,int(y)-4,[".k.","kk.",".k.",".kk",".k.","kk.",".k.",".k."],dict(k=L))
+    elif k=='coin': # 市の鑑札
+        A.part([(x+5.2*math.cos(t*math.pi/6),y+5.2*math.sin(t*math.pi/6)) for t in range(12)],CLOTH['gold'],[(1,[(x,y-6),(x+7,y),(x,y+7)]),(3,[(x-4,y-3),(x,y-5),(x-1,y),(x-4,y+1)])],L);A.bmp(int(x)-1,int(y)-1,["kkk","kkk","kkk"],dict(k=L))
+    elif k=='union': # 盾
+        A.part([(x-6,y-6),(x+6,y-6),(x+6,y+1),(x,y+8),(x-6,y+1)],CLOTH['gold'],[(1,[(x,y-7),(x+7,y-7),(x+7,y+4),(x,y+9)])],L,curve=False);A.bmp(int(x)-3,int(y)-3,["k.k.k.k","kkkkkkk","kkkkkkk",".kkkkk.",".kkkkk."],dict(k=L))
+def cape(A,c,trim=None,w=0,top=85,dag=True):
+    # 肩かけ。すそは、ぎざぎざに切りこむ
+    C=CLOTH[c];n=8;x0,x1=13-w,82+w
+    def shape(d):
+        b=[]
+        for i in range(n+1):
+            x=x1-(x1-x0)*i/n;y=101-abs(i-n/2)*.9-d;b.append((x,y-(3.5 if dag else 0),1) if i%1==0 else(x,y))
+            if i<n and dag:b.append((x-(x1-x0)/n/2,y+2.5,1))
+        return [(x0,97-d),(19-w,90),(30,top+1),(38,top-1),(47.5,top+5),(57,top-1),(65,top+1),(76+w,90),(x1,97-d)]+b
+    sh=[(1,[(60,top-4),(98,top),(98,106),(62,106)]),(3,[(18-w,93),(28,87),(34,87),(26,94),(20-w,98)])]
+    if trim:
+        A.part(shape(0),CLOTH[trim],[(1,[(60,top-4),(98,top),(98,106),(62,106)])],L);m=A.mask(shape(3.4));A.put(m,C[2]);[A.put(m&A.mask(q),C[t]) for t,q in sh]
+    else:A.part(shape(0),C,sh,L)
+def tabard(A,w=8):
+    # 左右で色を分けた陣羽織（朱と白）
+    R=CLOTH['red'];W=CLOTH['white'];yy,xx=np.mgrid[0:A.H,0:A.W]
+    m=A.mask([(14-w,105),(16-w,97),(24-w,91),(37,86),(47.5,90),(58,86),(71+w,91),(79+w,97),(81+w,105)])
+    A.part(m,R,[],L);A.put(m&(xx>47),W[2]);A.put(m&(xx>72),W[1]);A.put(m&A.mask([(16-w,98),(24-w,92),(32,89),(26,95),(20-w,103)]),R[3])
+    A.line([(47.5,88),(47.5,105)],L,curve=False)
+def hoodup(A,c,trim,out,inn,sx=62):
+    # かぶった頭巾。顔のまわりに、ふちどり
+    C=CLOTH[c];T=CLOTH[trim];o=A.mask(out);i=A.mask(inn);cx=sum(p[0] for p in inn)/len(inn);cy=sum(p[1] for p in inn)/len(inn)
+    g=A.mask([(cx+(p[0]-cx)*1.14,cy+(p[1]-cy)*1.12) for p in inn])&o;r=o&~i;xx=np.mgrid[0:A.H,0:A.W][1]
+    e=np.zeros_like(o);e[1:]|=o[:-1];e[:-1]|=o[1:];e[:,1:]|=o[:,:-1];e[:,:-1]|=o[:,1:];A.put(e&~o&~i,L)
+    A.put(r,C[2]);A.put(r&(xx>sx),C[1]);A.put(r&g,T[2]);A.put(r&g&(xx>sx),T[1])
+    for q in(g,i):A.put((q&~(np.roll(q,1,0)&np.roll(q,-1,0)&np.roll(q,1,1)&np.roll(q,-1,1)))&o,L)
+    return r&~g
