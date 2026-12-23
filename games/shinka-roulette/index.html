@@ -321,7 +321,7 @@ body.calm .shake,body.calm #winW.flash,body.calm .card,body.calm .card > .big,bo
 @media (max-resolution:1.4dppx){.fuda .px,.fuda .spr,.pn .px,.mn .spr,.rn .spr,.pn .spr,.slot small .px,.mc .px,.why .px,.nx .px,.nx .spr,.nt .px{image-rendering:auto}}
 .pxw{white-space:inherit}
 /* こども向けの 文は 分かち書き なので、ことばの とちゅうでは 折り返さない */
-.msg,.fw,.tchoice b,.tw,#narrK,.srow,.nt,.newt,.setrow .sn,.hbig,.evn,.dname,.dream,.stamp,.pbtn small{word-break:keep-all;overflow-wrap:anywhere}
+.msg,#ecoCap,.fw,.tchoice b,.tw,#narrK,.srow,.nt,.newt,.setrow .sn,.hbig,.evn,.dname,.dream,.stamp,.pbtn small{word-break:keep-all;overflow-wrap:anywhere}
 .slot small{display:flex;justify-content:center}
 .slot small .px,.slot small .spr{width:13px;height:13px;vertical-align:0}
 .tri{display:inline-block;width:.62em;height:.78em;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);vertical-align:-0.04em;margin:0 .12em}
@@ -618,6 +618,16 @@ const SUBFORKS = [
 ];
 const brOf = p => BRANCHES[p.br] || {};
 const isArth = p => p.st === 'art' && !['moll','ceph','gast'].includes(p.br);   // 節足動物(軟体動物でない)
+// むし = 陸の 節足動物。カニや 三葉虫など 海の ものは、花・虫につく菌・「むしの なかま」の できごとに かかわらない
+const isBug = p => isArth(p) && zoneOf(p) === 'land';
+// 落ち葉や しがいを 分解する 菌類(木の根・藻・虫と くらす 枝は ちがう)
+const isRotter = p => p.st === 'fun' && !['ecto','lich','ent'].includes(p.br);
+// ほかの 動物を おそう もの。とくちょうが あっても、カタツムリや カブトムシの 姿なら おそわない
+const isHunter = p => isAnimal(p) && p.traits.includes('fang') && dietOf(p) === 'meat';
+// 陸の 虫や クモは、せぼねの ある 動物までは おそわない
+const canHunt = (h, q) => q !== h && isAnimal(q) && sameZone(h, q) && !(isBug(h) && !isBug(q));
+// タネを もつ 植物か、ほうしの 植物か
+const seedWord = p => ['moss','vasc','fern'].includes(p.br) ? 'ほうし' : 'タネ';
 // なかま(共生):両方が得をする関係。partner は 系統('pla')か 枝('br:angio')
 const matchPartner = (spec, q) => spec && spec.split('|').some(x => x.startsWith('br:') ? q.br === x.slice(3) : q.st === x);
 const partnersOf = p => S.pieces.filter(q => q !== p && (matchPartner(brOf(p).partner, q) || matchPartner(brOf(q).partner, p)));
@@ -742,7 +752,9 @@ const CRISES = [
    why:'寒さに強いもの(さむさに つよい)や、休眠・胞子などでじっと待てるもの(じっと まつ)が、生き残りやすかったと考えられます。'},
   {icon:'🫧', name:'うみの さんそが へった', era:'デボン紀の後期', save:['lung','small'],
    t:'海の酸素不足などが原因の候補とされていますが、はっきりとは分かっていません。',
-   why:'海の酸素が少なくなっても、空気を吸えるもの(くうきを すう)や、体が小さく少しの酸素ですむもの(ちいさい からだ)は、生き残りやすかったと考えられます。'},
+   why:'海の酸素が少なくなっても、空気を吸えるもの(くうきを すう)や、体が小さく少しの酸素ですむもの(ちいさい からだ)は、生き残りやすかったと考えられます。<br>陸の生き物は、海の酸素とは別の理由でへりました。デボン紀の終わりには気候が大きく変わり、陸でも森の植物などがへったことが、胞子の化石などから分かっています。気温が上がってオゾン層が弱まり、強い紫外線がとどいたためという説もありますが、確かではありません。海と陸の変化は、時期が少しずれていたと考えられています。このゲームでは1つの危機にまとめ、陸の生き物も同じとくちょうで守られることにしています。',
+   // 海の 酸素だけでは 陸の 生き物が へる 理由に ならないので、すむ 場所ごとに 理由を 出す
+   how:{sea:'🫧 うみの さんそが へった', land:'🌡️ りくの きおんが かわった'}},
   {icon:'🌋', name:'おおきな ふんか',        era:'ペルム紀の終わり', save:['sleep','small'],
    t:'史上最大の大量絶滅。シベリアでの巨大な火山活動が引き金になり、地球が暑くなり、海の酸素も減ったと考えられています。',
    why:'穴にもぐって休むことができ、体が小さめだったリストロサウルスのなかまなどが生き残りました。リストロサウルスが冬眠に近い状態をとれた証拠を示す研究もあります(じっと まつ・ちいさい からだ)。'},
@@ -1515,7 +1527,7 @@ function ecoDraw(t){
   const lab = document.getElementById('ecoLabel'); if(lab && lab.dataset.era !== String(era)){ lab.dataset.era = era; const er = ERAS[era]; lab.textContent = er ? er.name : ''; }
 }
 // 危機や できごとの 演出(1.8秒。タップで とばせる)
-const FX_OF_CRISIS = ['ice', 'bubbles', 'volcano', 'volcano', 'meteor'];
+const FX_OF_CRISIS = ['ice', 'anoxia', 'volcano', 'volcano', 'meteor'];
 const FX_OF_EVENT = {drought:'heat', fire:'fire', cold:'ice', iceage:'ice', disease:'sick', plantdisease:'sick', grassland:'sun', calm:'sun', oxygen:'sun', myco:'sun'};
 function ecoFx(type, dur = 1800, caps = null){
   if(!type) return Promise.resolve();
@@ -1546,6 +1558,7 @@ function fxCaps(type, water){
                : [[0, 'さむく なってきた…'], [.3, 'りくに ゆきが つもり、こおりが ひろがる'], [.65, 'うみの みずが へった']],
     bubbles: water ? [[0, 'うみの さんそが へってきた…'], [.35, 'いきの できない くらい みずが ひろがる']]
                    : [[0, 'うみの さんそが へってきた…'], [.35, 'うみの そこから、いきの できない みずが ひろがる'], [.75, 'りくの いきものは だいじょうぶ']],
+    anoxia: [[0, 'うみの さんそが へってきた…'], [.28, 'うみの そこから、いきの できない みずが ひろがる'], [.6, 'りくでは きおんが おおきく かわって、もりが へった']],
     volcano: water ? [[0, 'うみの そこで ふんか！'], [.4, 'あつい ガスが ひろがる']]
                    : [[0, 'じめんが ゆれる…'], [.2, 'おおきな ふんか！'], [.5, 'はいと ガスが そらを おおう'], [.75, 'うみも あつく、すっぱく なった']],
     meteor: water ? [[0, 'そらから なにか くる…'], [.4, 'いんせきが おちた！'], [.6, 'おおきな なみ']]
@@ -1583,16 +1596,21 @@ function ecoFxDraw(g, t){
     const drop = (water ? 18 : 6) * ramp(.6, .95);
     if(drop > 0){ R(0, seaTop + th, ECO_W, drop, water ? '#9fb6c8' : '#e6d6a0', .9); }
   }
-  if(f.type === 'bubbles'){
+  if(f.type === 'bubbles' || f.type === 'anoxia'){
     // うみの そこから くらい みずが のぼる
-    const lv = ramp(0, .8), h = seaH * lv;
+    const lv = ramp(0, f.type === 'anoxia' ? .55 : .8), h = seaH * lv;
     const gr = g.createLinearGradient(0, seaTop + seaH - h, 0, seaTop + seaH);
     gr.addColorStop(0, 'rgba(40,20,60,0)'); gr.addColorStop(.35, 'rgba(40,20,60,.55)'); gr.addColorStop(1, 'rgba(25,10,40,.8)');
     g.fillStyle = gr; g.fillRect(0, seaTop + seaH - h, ECO_W, h);
     // さいしょは あわが のぼるが、だんだん 止まる
     g.fillStyle = 'rgba(220,240,255,.8)';
     for(let i = 0; i < 24 * (1 - lv); i++){ const x = (i * 53) % ECO_W, y = seaTop + seaH - ((t * .04 + i * 13) % seaH); g.fillRect(x, y, 2, 2); }
-    if(!water && k > .75){ g.globalAlpha = .5 * Math.sin((k - .75) / .25 * Math.PI); g.fillStyle = '#fff6c0'; g.fillRect(0, 0, ECO_W, GROUND + 4); g.globalAlpha = 1; }
+    if(f.type === 'bubbles' && !water && k > .75){ g.globalAlpha = .5 * Math.sin((k - .75) / .25 * Math.PI); g.fillStyle = '#fff6c0'; g.fillRect(0, 0, ECO_W, GROUND + 4); g.globalAlpha = 1; }
+    if(f.type === 'anoxia' && !water){
+      // りく: 空の 色が かわり、かれた はが ちる
+      const w = ramp(.55, .75); R(0, 0, ECO_W, WATER_TOP, '#c9742e', .42 * w);
+      for(let i = 0; i < 26 * w; i++){ const x = (i * 43 + t * .018 * (1 + i % 3) + Math.sin(t / 300 + i) * 4) % ECO_W, y = (i * 17 + t * .014 * (1 + i % 2)) % (GROUND + 4); R(Math.round(x), Math.round(y), 2, 1 + i % 2, i % 2 ? '#8a4a1e' : '#c98a3a'); }
+    }
   }
   if(f.type === 'volcano'){
     const shake = k < .25 ? Math.sin(t / 30) * 1.5 * ramp(0, .2) : 0;
@@ -1838,7 +1856,7 @@ async function spin(fast){
 /* ============ ルーレットの けっか ============ */
 function growBonus(p){
   const others = S.pieces.filter(q => q !== p);
-  if(brOf(p).bloom && others.some(isArth)) return 'bloom';   // 花の枝は 虫がいると ふえやすい
+  if(brOf(p).bloom && others.some(isBug)) return 'bloom';   // 花の枝は 虫がいると ふえやすい
   for(const t of p.traits){
     const g = TRAITS[t].grow;
     if(g === 'always') return t;
@@ -1846,7 +1864,7 @@ function growBonus(p){
     if(g === 'prey' && others.some(isAnimal)) return t;
     if(g === 'seer' && others.some(q => q.traits.includes('eye'))) return t;
     if(g === 'biter' && others.some(q => q.traits.includes('fang'))) return t;
-    if(g === 'art' && others.some(isArth)) return t;
+    if(g === 'art' && others.some(isBug)) return t;
   }
   return null;
 }
@@ -1858,7 +1876,8 @@ function subN(p, k, keepOne = true){
   if(p.st !== 'fun') S.dead = (S.dead || 0) + lost;
   return lost;
 }
-const lostRow = (p, lost, nt = '') => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(form(p), p.n, lost)}${nt ? `<br><small>${note(nt)}</small>` : ''}</span></div>`;
+// へらなかった ときは、へったように 見えないよう 一言 そえる
+const lostRow = (p, lost, nt = '') => !lost ? safeRow(p, 'なんとか のこった') : `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(form(p), p.n, lost)}${nt ? `<br><small>${note(nt)}</small>` : ''}</span></div>`;
 const safeRow = (p, nt) => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(form(p), p.n)}<br><small>${note(nt)}</small></span></div>`;
 const addN = (p, k) => { const b = p.n; p.n = Math.max(p.n, Math.min(capOf(p), p.n + k)); if(p.n > b) p.small = false; return p.n - b; };
 // 結果を {big, kid, ad, html, after} で返す(表示は呼び出し側)
@@ -1866,7 +1885,7 @@ function resultOf(p, k){
   if(k === 'none') return {kind:'none', big:'・', kid:'なにも ない ばしょ', ad:'いまは、どの生き物の食べものもない場所です。生き物がふえて食べもののつながりが広がると、ここも、ふえるところになります。'};
   if(k === 'shinka') return null;   // ✨は shinkaFlow で あつかう
   if(k === unitKey(p)){
-    const B = brOf(p), gi = B.growIf && S.pieces.some(q => q !== p && (B.growIf === 'art' ? isArth(q) : q.st === B.growIf)) ? 1 : 0;
+    const B = brOf(p), gi = B.growIf && S.pieces.some(q => q !== p && (B.growIf === 'art' ? isBug(q) : q.st === B.growIf)) ? 1 : 0;
     const bt = growBonus(p), ceno = S.crisis >= 5 ? 1 : 0, got = addN(p, Math.max(1, (p.st === 'art' ? 3 : 2) + (bt ? 1 : 0) + ceno + (B.grow || 0) + gi)), cap = capOf(p);
     // なかま(共生):こちらが ふえたら 相手も 1ぴき ふえる
     const prow = got ? partnersOf(p).map(q => { const g2 = addN(q, 1); return g2 ? pRow(q, '<span class="rm">🤝</span>') : ''; }).filter(Boolean) : [];
@@ -2234,9 +2253,9 @@ const EVENTS = [
        ad:'植物の根に菌類がすみつき、菌類は土の中の水や栄養を植物にわたし、植物は光合成でつくった栄養を菌類にわたす関係があります(菌根共生)。初期の陸上植物の化石にも、そのあとが見つかっています。'};
    }},
   {id:'oxygen', w:2, icon:'💨',
-   can:() => S.crisis === 2 && S.pieces.some(isArth),
+   can:() => S.crisis === 2 && S.pieces.some(isBug),
    run(){
-     const ps = S.pieces.filter(isArth);
+     const ps = S.pieces.filter(isBug);
      ps.forEach(p => addN(p, 2));
      return {kid:'くうきの さんそが おおい じだい！ むしの なかまが ふえた', html:ps.map(p => pRow(p)).join(''),
        ad:'石炭紀は、大気中の酸素がいまより多かったと考えられています。メガネウラのような大きな昆虫がいたのは酸素が多かったからだ、という説がありますが、ほかの理由を考える研究者もいます。'};
@@ -2246,35 +2265,36 @@ const EVENTS = [
    run(){
      const rows = S.pieces.filter(p => p.st === 'pla').map(p => {
        if(brOf(p).grass) return `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(form(p), p.n)}<br><small>${note('🌾 ねもとから また のびた')}</small></span></div>`;
-       if(p.traits.includes('sleep')) return `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(form(p), p.n)}<br><small>${note('💤 タネから また ひろがった')}</small></span></div>`;
+       if(p.traits.includes('sleep')) return `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(form(p), p.n)}<br><small>${note(`💤 ${seedWord(p)}から また ひろがった`)}</small></span></div>`;
        const lost = subN(p, Math.floor(p.n / 2));
        return lostRow(p, lost);
      });
      return {kid:'やまかじ！', html:rows.join(''),
-       ad:'山火事で植物がへりました。「じっと まつ」(タネなど)をもつ植物は、焼けたあとに残ったタネから、また広がりました。植物には、火事のあとに芽を出しやすいものもあります。'};
+       ad:'山火事で植物がへりました。「じっと まつ」をもつ植物は、焼けたあとに残ったタネや胞子から、また広がりました。植物には、火事のあとに芽を出しやすいものもあります。'};
    }},
   {id:'drought', w:3, icon:'🏜️',
    can:() => S.crisis >= 1 && S.pieces.some(p => p.st === 'pla' && p.n >= 2),
    run(){
-     const rows = S.pieces.filter(p => p.st === 'pla').map(p => brOf(p).dry ? safeRow(p, '🪴 かわいても また そだった') : p.traits.includes('sleep') ? safeRow(p, '💤 タネで のりこえた') : lostRow(p, subN(p, Math.ceil(p.n / 2))));
+     const was = S.pieces.map(p => p.n);
+     const rows = S.pieces.filter(p => p.st === 'pla').map(p => brOf(p).dry ? safeRow(p, '🪴 かわいても また そだった') : p.traits.includes('sleep') ? safeRow(p, `💤 ${seedWord(p)}で のりこえた`) : lostRow(p, subN(p, Math.ceil(p.n / 2))));
      // 植物がへると、植物を食べる動物の上限も下がる
-     const chain = S.pieces.filter(p => isAnimal(p) && p.n > capOf(p)).map(p => lostRow(p, subN(p, p.n - capOf(p)), 'しょくぶつが へって、たべものが たりなくなった'));
-     const hurt = S.pieces.some(p => p.st === 'pla' && !p.traits.includes('sleep'));
+     const chain = S.pieces.filter(p => isAnimal(p) && zoneOf(p) === 'land' && p.n > capOf(p)).map(p => lostRow(p, subN(p, p.n - capOf(p)), 'しょくぶつが へって、たべものが たりなくなった'));
+     const hurt = S.pieces.some(p => p.st === 'pla' && p.n < was[p.id]);
      return {kid: hurt ? 'ひでり！ しょくぶつが へった' : 'ひでり！ でも しょくぶつは のりこえた', html:rows.join('') + (chain.length ? '<div class="sec">そのせいで…</div>' + chain.join('') : ''),
-       ad:`雨がふらず、植物がへりました。「じっと まつ」(タネなど)をもつ植物は、タネのまま乾燥をのりこえました。${chain.length ? '植物がへると、植物を食べる動物の食べものもへり、動物もへりました。食べもののつながりは、悪いほうにも伝わります。' : ''}`};
+       ad:`雨がふらず、植物がへりました。「じっと まつ」をもつ植物は、タネや胞子のまま乾燥をのりこえました。${chain.length ? '植物がへると、植物を食べる動物の食べものもへり、動物もへりました。食べもののつながりは、悪いほうにも伝わります。' : ''}`};
    }},
   {id:'eaten', w:3, icon:'🦷',
-   can:() => S.pieces.some(p => isAnimal(p) && p.traits.includes('fang') && S.pieces.some(q => q !== p && isAnimal(q) && sameZone(p, q))),
+   can:() => S.pieces.some(p => isHunter(p) && S.pieces.some(q => canHunt(p, q))),
    run(){
      // 同じ 場所(海どうし・陸どうし)に いる 動物だけを たべる
-     const hunter = pick(S.pieces.filter(p => isAnimal(p) && p.traits.includes('fang') && S.pieces.some(q => q !== p && isAnimal(q) && sameZone(p, q))));
-     const rows = S.pieces.filter(q => q !== hunter && isAnimal(q) && sameZone(hunter, q)).map(q => {
+     const hunter = pick(S.pieces.filter(p => isHunter(p) && S.pieces.some(q => canHunt(p, q))));
+     const rows = S.pieces.filter(q => canHunt(hunter, q)).map(q => {
        const guard = q.traits.filter(t => t === 'camo' || t === 'shell' || t === 'fly').concat(q.br === 'bird' ? ['fly'] : q.br === 'gast' ? ['shell'] : []);
        return guard.length ? safeRow(q, `${guard.map(t => TRAITS[t].icon).join('')} たべられにくかった`) : lostRow(q, subN(q, Math.ceil(q.n / 3)));
      });
-     const hurt = S.pieces.some(q => q !== hunter && isAnimal(q) && sameZone(hunter, q) && q.br !== 'bird' && q.br !== 'gast' && !q.traits.some(t => t === 'camo' || t === 'shell' || t === 'fly'));
+     const hurt = S.pieces.some(q => canHunt(hunter, q) && q.br !== 'bird' && q.br !== 'gast' && !q.traits.some(t => t === 'camo' || t === 'shell' || t === 'fly'));
      return {kid: hurt ? `${kidName(hunter)}が ほかの どうぶつを たべた` : `${kidName(hunter)}が ねらったけど、みんな たべられにくかった`, html:`<div class="row"><span class="rf">${markHtml(hunter, 34)}</span><span class="rf">${form(hunter)}🦷</span><span class="rn">どうぶつを たべる なかま</span></div>` + rows.join(''),
-       ad:'「どうぶつを たべる」をもつ動物に、同じ場所(海なら海、陸なら陸)にいるほかの動物が食べられてへりました。「かくれいろ」や「かたい からだ」をもつ動物は、食べられにくく、へりませんでした。'};
+       ad:'「どうぶつを たべる」をもつ肉食の動物が、同じ場所(海なら海、陸なら陸)にいるほかの動物をおそいました。虫やクモがおそうのは、虫のなかまだけです。「かくれいろ」や「かたい からだ」をもつ動物は、食べられにくく、へりませんでした。'};
    }},
   {id:'compete', w:3, icon:'🍽️',
    // 同じ系統でも、ちがう 枝に わかれていれば 食べものや すむ場所が ちがうので とりあわない(すみわけ)
@@ -2299,8 +2319,9 @@ const EVENTS = [
   {id:'cold', w:2, icon:'❄️',
    can:() => S.crisis >= 1,
    run(){
+     const was = S.pieces.map(p => p.n);
      const rows = S.pieces.map(p => (p.traits.includes('coat') || brOf(p).cold) ? safeRow(p, (brOf(p).cold ? brOf(p).icon : '🧥') + ' さむさに つよかった') : lostRow(p, subN(p, 1)));
-     const hurt = S.pieces.some(p => !p.traits.includes('coat') && !brOf(p).cold && p.n > 1);
+     const hurt = S.pieces.some(p => p.n < was[p.id]);
      return {kid: hurt ? 'さむい なつ！ さむさに よわい なかまが へった' : 'さむい なつ！ でも みんな だいじょうぶ', html:rows.join(''),
        ad:'夏なのに気温が低い年がありました。「さむさに つよい」をもつ生き物はへりませんでした。大量絶滅ほどではない、小さな環境の変化です。'};
    }},
@@ -2323,18 +2344,20 @@ function unusedPairs(){
   }));
   return out;
 }
+const eatsGrass = p => isAnimal(p) && zoneOf(p) === 'land' && (dietOf(p) === 'plant' || p.traits.includes('herb')) && dietOf(p) !== 'meat';
 const CENO_EVENTS = [
-  {id:'grassland', w:1, icon:'🌾', can:() => true,
+  {id:'grassland', w:3, icon:'🌾', can:() => eraNow() === 6 && S.pieces.some(p => brOf(p).grass || eatsGrass(p)),
    run(){
-     const ps = S.pieces.filter(p => p.st === 'pla' || (isAnimal(p) && p.traits.includes('herb')));
-     ps.forEach(p => addN(p, brOf(p).grass ? 3 : 2));
-     return {kid:'そうげんが ひろがった！', html:ps.length ? ps.map(p => pRow(p)).join('') : '<div class="row"><span class="rn">でも ふえた なかまは いなかった</span></div>',
-       ad:'新生代のなかごろから、イネ科の草が広がり、大きな草原ができました。植物と、植物を食べる動物(「しょくぶつを たべる」をもつ動物)がふえました。'};
+     // ふえるのは 草と、陸で 植物を 食べる 動物だけ(木や コケは 草原が 広がっても ふえない)
+     const gr = S.pieces.filter(p => brOf(p).grass), an = S.pieces.filter(eatsGrass);
+     return {kid:'そうげんが ひろがった！', html:growRows(gr, 3, '🌾➕') + growRows(an, 2, '🌱➕') + okRows(others([...gr, ...an]), 'だいじょうぶ'),
+       ad:'新生代のなかごろから、イネ科の草が広がり、大きな草原ができました。草と、陸で植物を食べる動物がふえました。'};
    }},
-  {id:'iceage', w:1, icon:'🧊', can:() => true,
+  {id:'iceage', w:3, icon:'🧊', can:() => eraNow() === 6,
    run(){
+     const was = S.pieces.map(p => p.n);
      const rows = S.pieces.map(p => (p.traits.includes('coat') || brOf(p).cold) ? safeRow(p, (brOf(p).cold ? brOf(p).icon : '🧥') + ' さむさに つよかった') : lostRow(p, subN(p, Math.ceil(p.n / 3))));
-     const hurt = S.pieces.some(p => !p.traits.includes('coat') && !brOf(p).cold && p.n > 1);
+     const hurt = S.pieces.some(p => p.n < was[p.id]);
      return {kid: hurt ? 'ひょうがき！ さむさに よわい なかまが へった' : 'ひょうがき！ でも みんな だいじょうぶ', html:rows.join(''),
        ad:'新生代の後半には、地球がとても寒くなる氷期と、少しあたたかい時期が、何度もくり返されました。マンモスのように、寒さに強い生き物がくらしていました。大量絶滅ほど大きな出来事ではありません。'};
    }},
@@ -2353,8 +2376,8 @@ const seaAni = () => S.pieces.filter(p => isAnimal(p) && zoneOf(p) === 'sea');
 const DINO = ['eodino','plateosaurus','brachiosaurus','trex','triceratops','raptor'];
 const MORE_EVENTS = [
   // ---- どの時代でも ----
-  {id:'litter', w:2, icon:'🍂', name:'おちばが いっぱい', can:() => S.crisis >= 1 && S.pieces.some(p => p.st === 'pla') && S.pieces.some(p => p.st === 'fun'),
-   run(){ const f = S.pieces.filter(p => p.st === 'fun'), pl = S.pieces.filter(p => p.st === 'pla');
+  {id:'litter', w:2, icon:'🍂', name:'おちばが いっぱい', can:() => S.crisis >= 1 && S.pieces.some(p => p.st === 'pla') && S.pieces.some(isRotter),
+   run(){ const f = S.pieces.filter(isRotter), pl = S.pieces.filter(p => p.st === 'pla');
      return {kid:'おちばを きのこの なかまが ぶんかいして、しょくぶつの えいように なった', html:growRows(f, 2, '🍂➕') + growRows(pl, 1, '🌱➕') + okRows(others([...f, ...pl]), 'だいじょうぶ'),
        ad:'落ち葉や枯れ枝を菌類が分解すると、その栄養が土にもどり、植物がまた使えるようになります。食べもののつながりの「もどす」役わりです。'}; }},
   {id:'seaox', w:2, icon:'🌊', name:'うみの さんそぶそく', fx:'bubbles', can:() => S.crisis >= 1 && S.crisis <= 4 && seaAni().length > 0,
@@ -2394,8 +2417,8 @@ const MORE_EVENTS = [
    run(){ const pl = S.pieces.filter(p => ['seed','gymno'].includes(p.br));
      return {kid:'はりの はの きの もりが ひろがった', html:growRows(pl, 2, '🌲➕') + okRows(others(pl), 'だいじょうぶ'),
        ad:'三畳紀からジュラ紀には、針葉樹・ソテツ・イチョウなどのタネの植物が森の主役になりました。タネは乾いた場所でも待つことができます。'}; }},
-  {id:'pollin', w:3, icon:'🌸', name:'じゅふん', can:() => S.crisis === 4 && S.pieces.some(p => brOf(p).bloom) && S.pieces.some(isArth),
-   run(){ const pl = S.pieces.filter(p => brOf(p).bloom), a = S.pieces.filter(isArth);
+  {id:'pollin', w:3, icon:'🌸', name:'じゅふん', can:() => S.crisis === 4 && S.pieces.some(p => brOf(p).bloom) && S.pieces.some(isBug),
+   run(){ const pl = S.pieces.filter(p => brOf(p).bloom), a = S.pieces.filter(isBug);
      return {kid:'むしが はなの みつを のみ、かふんを はこんだ', html:growRows(pl, 2, '🌸➕') + growRows(a, 1, '🍯➕') + okRows(others([...pl, ...a]), 'だいじょうぶ'),
        ad:'花をさかせる植物は、蜜や花粉を虫に分けるかわりに、花粉を運んでもらいます(受粉)。白亜紀に花の植物が広がったのは、虫との関係が大きいと考えられています。'}; }},
   // ---- 姿ごと: 🐚 アンモナイトの なかま ----
@@ -2488,7 +2511,7 @@ const MORE_EVENTS = [
    run(){ const ps = withForm(['prototaxites']);
      return {kid:'プロトタキシーテスが、とうの ように たかく のびた', html:growRows(ps, 2, '🏛️➕') + okRows(others(ps), 'だいじょうぶ'),
        ad:'プロトタキシーテスは、高さ8mほどになった柱のような生き物です。木がまだ低かったころの陸で、いちばん高い生き物だったと考えられています。菌類だという説が有力ですが、別のなかまだという説もあります。'}; }},
-  {id:'rhynie', w:3, icon:'🔬', name:'しょくぶつの なかで くらす', can:() => S.crisis >= 1 && S.crisis <= 2 && S.pieces.some(p => p.st === 'fun') && S.pieces.some(p => p.st === 'pla'),
+  {id:'rhynie', w:3, icon:'🔬', name:'しょくぶつの なかで くらす', can:() => S.crisis === 1 && S.pieces.some(p => p.st === 'fun') && S.pieces.some(p => p.st === 'pla'),
    run(){ const f = S.pieces.filter(p => p.st === 'fun'), pl = S.pieces.filter(p => p.st === 'pla');
      return {kid:'きのこの なかまが しょくぶつの なかに はいって、どちらも ふえた', html:growRows(f, 1, '🔬➕') + growRows(pl, 1, '🔬➕') + okRows(others([...f, ...pl]), 'だいじょうぶ'),
        ad:'スコットランドのライニーという場所のデボン紀はじめの化石には、植物の体の中にすむ菌類が、細胞の形まで残っています。菌類と植物は、陸に上がったころから助けあっていたと考えられています。'}; }},
@@ -2497,30 +2520,30 @@ const MORE_EVENTS = [
      return {kid:'アミガサタケが、もえた あとの じめんに たくさん でた', html:growRows(ps, 2, '🍄➕') + okRows(others(ps), 'だいじょうぶ'),
        ad:'アミガサタケのなかまには、山火事のあとの地面にたくさん出てくるものがいます。'}; }},
   {id:'glow', w:2, icon:'✨', name:'ひかる きのこ', spr:'glowcap', can:() => withForm(['glowcap']).length > 0,
-   run(){ const ps = withForm(['glowcap']), bug = S.pieces.some(isArth);
+   run(){ const ps = withForm(['glowcap']), bug = S.pieces.some(isBug);
      return {kid:'よるに ひかって、むしを よんだ', html:growRows(ps, bug ? 2 : 1, '✨➕') + okRows(others(ps), 'だいじょうぶ'),
        ad:'ヤコウタケなどの光るキノコは、夜に光って虫を集め、胞子を運ばせているという研究があります。'}; }},
-  {id:'zombie', w:2, icon:'🐛', name:'むしから きのこ', spr:'cordyceps', can:() => withForm(['cordyceps']).length > 0 && S.pieces.some(isArth),
-   run(){ const ps = withForm(['cordyceps']), bug = S.pieces.filter(isArth);
+  {id:'zombie', w:2, icon:'🐛', name:'むしから きのこ', spr:'cordyceps', can:() => withForm(['cordyceps']).length > 0 && S.pieces.some(isBug),
+   run(){ const ps = withForm(['cordyceps']), bug = S.pieces.filter(isBug);
      return {kid:'むしの からだから きのこが はえた', html:growRows(ps, 2, '🐛➕') + loseRows(bug, 1) + okRows(others([...ps, ...bug]), 'だいじょうぶ'),
        ad:'冬虫夏草のなかまは、虫の体の中で育ち、やがて虫の体からキノコを出します。'}; }},
   {id:'rockeat', w:1, icon:'🪨', name:'いわを くだく', spr:'lichen', can:() => withForm(['lichen','usnea']).length > 0,
    run(){ const ps = withForm(['lichen','usnea']), pl = S.pieces.filter(p => p.st === 'pla');
      return {kid:'ちいるいが いわを くだいて、つちを つくった', html:growRows(ps, 1, '🪨➕') + growRows(pl, 1, '🌱➕') + okRows(others([...ps, ...pl]), 'だいじょうぶ'),
        ad:'地衣類は、何もない岩の上にも生え、岩を少しずつくずして土をつくります。そのあとに、ほかの植物が育てるようになります。'}; }},
-  {id:'ferment', w:2, icon:'🍎', name:'はっこう', spr:'yeast', can:() => withForm(['yeast']).length > 0 && S.pieces.some(p => brOf(p).bloom),
+  {id:'ferment', w:2, icon:'🍎', name:'はっこう', spr:'yeast', can:() => withForm(['yeast']).length > 0 && S.pieces.some(p => p.st === 'pla'),
    run(){ const ps = withForm(['yeast']);
-     return {kid:'こうぼが あまい みの さとうで ふえた', html:growRows(ps, 2, '🍎➕') + okRows(others(ps), 'だいじょうぶ'),
-       ad:'酵母は、果物などの糖を分解してふえます(発酵)。パンやお酒づくりにも使われています。'}; }},
+     return {kid:'こうぼが しょくぶつの さとうで ふえた', html:growRows(ps, 2, '🍎➕') + okRows(others(ps), 'だいじょうぶ'),
+       ad:'酵母は、植物の汁や果物などにふくまれる糖を分解してふえます(発酵)。パンやお酒づくりにも使われています。'}; }},
 ];
 // 新生代の できごと(ふやした ぶん)
 const MORE_CENO = [
-  {id:'petm', w:2, icon:'🌡️', name:'とても あつい じだい', fx:'heat', can:() => S.crisis === 5,
+  {id:'petm', w:2, icon:'🌡️', name:'とても あつい じだい', fx:'heat', can:() => eraNow() === 5,
    run(){ const sa = seaAni(), lp = landPla();
      return {kid:'ちきゅうが とても あつく なった', html:loseRows(sa, p => Math.ceil(p.n / 4)) + growRows(lp, 2, '🌳➕') + okRows(others([...sa, ...lp]), 'だいじょうぶ'),
        ad:'約5600万年前に、地球が短い間に大きくあたたまった出来事がありました(暁新世-始新世境界温暖化極大)。海の一部の生き物が減り、陸では森が北のほうまで広がったと考えられています。数や大きさは、めやすです。'}; }},
-  {id:'antfarm', w:3, icon:'🐜', name:'キノコを そだてる アリ', spr:'ant', can:() => withForm(['ant']).length > 0 && S.pieces.some(p => p.st === 'fun'),
-   run(){ const a = withForm(['ant']), f = S.pieces.filter(p => p.st === 'fun');
+  {id:'antfarm', w:3, icon:'🐜', name:'キノコを そだてる アリ', spr:'ant', can:() => withForm(['ant']).length > 0 && S.pieces.some(isRotter),
+   run(){ const a = withForm(['ant']), f = S.pieces.filter(isRotter);
      return {kid:'アリが はっぱを はこんで キノコを そだてた', html:growRows(a, 2, '🐜➕') + growRows(f, 2, '🍄➕') + okRows(others([...a, ...f]), 'だいじょうぶ'),
        ad:'ハキリアリなどは、切った葉を巣に運び、その上で菌類を育てて食べます(菌類の農業)。アリと菌類の両方が得をする関係です。'}; }},
   {id:'dance', w:2, icon:'💃', name:'ハチの ダンス', spr:'bee', can:() => withForm(['bee']).length > 0,
@@ -2533,7 +2556,7 @@ const MORE_CENO = [
        ad:'タケやササは、何十年かに一度、まわりのなかまといっせいに花をさかせ、そのあと枯れることがあります。そのあとはタネから育ちなおします。'}; }},
 ];
 EVENTS.push(...MORE_EVENTS);
-CENO_EVENTS.push(...MORE_CENO);
+CENO_EVENTS.push(...MORE_CENO, ...MORE_EVENTS.filter(e => ['ink','teeth'].includes(e.id)));   // イカ・タコや メガロドンの 姿は 新生代にしか 出ない
 // これまでの できごとの 名前(できごとの きろく 用)
 const EV_NAMES = {disease:'びょうき', drift:'ぐうぜん きえた', unused:'つかわない とくちょう', myco:'きのこと ねっこ', oxygen:'さんそが おおい', fire:'やまかじ', drought:'ひでり', eaten:'たべられた', compete:'たべものの とりあい', plantdisease:'しょくぶつの びょうき', cold:'さむい なつ', calm:'おだやか', grassland:'そうげん', iceage:'ひょうが'};
 [...EVENTS, ...CENO_EVENTS].forEach(e => { e.name = e.name || EV_NAMES[e.id] || e.id; });
@@ -2607,18 +2630,19 @@ async function doCrisis(){
   await gather('ききが くるよ', c.icon);
   narr(`${c.name}！`, true, c.era + '。', c.icon);
   const fx = FX_OF_CRISIS[S.crisis] || 'meteor';
-  await ecoFx(fx, 6500);
+  const fxDur = fx === 'anoxia' ? 8500 : 6500;   // 海と 陸の 2つを 見せるので 長め
+  await ecoFx(fx, fxDur);
   const rows = [], revived = [], brNotes = [];
   S.pieces.forEach(p => {
     const B = brOf(p), safe = (B.safe || []).includes(S.crisis), weak = (B.weak || []).includes(S.crisis);
-    const prot = p.traits.filter(t => c.save.includes(t)), f = form(p);
+    const prot = p.traits.filter(t => c.save.includes(t)), f = form(p), how = c.how && c.how[zoneOf(p)];
     if(safe) prot.push('br');
     let lost = 0;
     if(!prot.length){ lost = subN(p, weak ? Math.ceil(p.n * 2 / 3) : Math.floor(p.n / 2), false); if(weak) brNotes.push(`「${B.name}」は、この危機に弱く、3分の2がへりました。`); }
     else if(weak && !safe){ lost = subN(p, Math.ceil(p.n / 3), false); prot.length = 0; brNotes.push(`「${B.name}」は、この危機に弱く、とくちょうがあっても3分の1がへりました。`); }
     if(safe) brNotes.push(`「${B.name}」は、この危機に強く、生き残りました。`);
     if(p.n === 0){ p.n = 1; p.small = true; revived.push(p); (S.log = S.log || {}).revived = 1; }
-    rows.push(`<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(f, p.small ? 0 : p.n, lost)}</span><span class="rm">${prot.length ? `<span class="saved">${prot.map(t => t === 'br' ? brOf(p).icon : TRAITS[t].icon).join('')}</span><small class="savedw">まもった！</small>` : '💔'}</span></div>`);
+    rows.push(`<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rn">${nRow(f, p.small ? 0 : p.n, lost)}${how && lost ? `<br><small>${note(how)}</small>` : ''}</span><span class="rm">${prot.length ? `<span class="saved">${prot.map(t => t === 'br' ? brOf(p).icon : TRAITS[t].icon).join('')}</span><small class="savedw">まもった！</small>` : '💔'}</span></div>`);
   });
   // 死がいがふえて、菌類がふえる
   const funs = S.pieces.filter(p => p.st === 'fun'), funRows = [];
@@ -2629,7 +2653,7 @@ async function doCrisis(){
   render(); await sleep(900);
   await popup(c.icon, `${c.name}！`, {html:rows.join('') + funRows.join('') + revived.map(p => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span><span class="rn">ちいさな なかまが いきのこっていた</span></div>`).join(''),
     sub:`${c.era}。${c.t}<br>${c.why}<br>${c.save.map(t => `「${TRAITS[t].name}」`).join('か')}をもつ生き物は生き残りました。${brNotes.join('')}もたない生き物は、なかまが半分にへりました。${funRows.length ? '<br>たくさんの死がいは、分解者である菌類の食べものになります。白亜紀の終わりなどの地層からは、菌類の胞子が一時的にふえたあとが報告されていますが、どこまで一般的なことかは議論があります。' : ''}${revived.length ? '<br>全部いなくなったように見えても、小さななかまが少しだけ生き残っていました。実際の大量絶滅のあとも、生き残った小さな生き物が、空いた場所に広がっていったことが知られています。' : ''}`,
-    say:`${c.save.map(t => TRAITS[t].name).join(' か、')} を もつ なかまは いきのこった`, replay:[fx, 6500]});   // 名前は アニメーションの前に 読んだので、ここでは 結果を 読む
+    say:`${c.save.map(t => TRAITS[t].name).join(' か、')} を もつ なかまは いきのこった`, replay:[fx, fxDur]});   // 名前は アニメーションの前に 読んだので、ここでは 結果を 読む
   S.crisis++;
   // 白亜紀末:恐竜の枝は、鳥として生き残る
   const dinos = S.pieces.filter(p => p.br === 'dino');
@@ -2757,6 +2781,11 @@ function openZukan(){
 async function loop(){
   render();
   while(S.round <= ROUNDS){
+    // 新生代の おわりごろへ。ここで しらべるので、途中で とじても つづきから 見られる
+    if(S.round === ROUNDS && S.crisis >= 5){
+      if(!S.done.late){ await lateCeno(); S.done.late = 1; saveGame(); }
+      if(S.done.evLate === 0){ await doEvent(); S.done.evLate = 1; saveGame(); }
+    }
     const r = S.round, hs = S.pieces.filter(p => p.human);
     while(S.idx < hs.length){ saveGame(); if(!S.done['h' + r + '_' + S.idx]) await humanTurn(hs[S.idx]); S.idx++; }
     if(!S.done['cpu' + r]){ await cpuTurns(); S.done['cpu' + r] = 1; saveGame(); }
@@ -2764,9 +2793,10 @@ async function loop(){
     if(FORKS[r] && !S.done['fork' + r]){ await doFork(r); S.done['fork' + r] = 1; saveGame(); }
     if(!S.done['chg' + r]){ await roundChanges(); S.done['chg' + r] = 1; saveGame(); }
     if(CRISIS_END.includes(r) && !S.done['cr' + r]){ await doCrisis(); S.done['cr' + r] = 1; saveGame(); }
-    if(EVENT_END.includes(r) && !S.done['ev' + r]){ await doEvent(); S.done['ev' + r] = 1; saveGame(); }
+    if(EVENT_END.includes(r) && !S.done['ev' + r]){
+      // 新生代の できごとは 1回。半分は、時代が すすんで(氷河期・草原の 時代に なって)から おきる
+      if(r === ROUNDS - 1 && Math.random() < .5) S.done.evLate = 0; else await doEvent(); S.done['ev' + r] = 1; saveGame(); }
     S.idx = 0; S.round++; saveGame(); render();
-    if(S.round === ROUNDS && S.crisis >= 5 && !S.done.late){ await lateCeno(); S.done.late = 1; saveGame(); }
   }
   await ending();
 }
