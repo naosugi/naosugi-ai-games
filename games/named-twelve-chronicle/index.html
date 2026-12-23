@@ -751,21 +751,22 @@ const JOBS={
 };
 const RENT=9;
 const PLACE={guild:'ギルド',yard:'稽古場',inn:'宿',tavern:'酒場',market:'市場',road:'街道',fort:'廃砦',mine:'鉱山',shop:'工房',office:'協会の裏口'};
-// 行動。win は選べる月。need は戦いの手ごわさ
+// 行動。働く・鍛えるは体力が減り、くつろぐ（酒場・市場・休む）は戻る。酒場と市場は「休む」より戻りが小さいかわりに、人に会える
+// win は選べる月。need は戦いの手ごわさ
 const ACTS={
   job:{j:'K',m:'依',n:'日銭の依頼',p:'guild',hp:-20,gold:18,pow:1},
   train:{j:'K',m:'鍛',n:'稽古',p:'yard',hp:-25,gold:-8,pow:4},
   road:{j:'K',m:'賊',n:'街道の山賊退治',p:'road',hp:-35,gold:35,pow:4,need:15,win:[2,6],sp:1},
   fort:{j:'K',m:'砦',n:'廃砦の見回り',p:'fort',hp:-20,gold:40,win:[4,5],sp:1},
   mine:{j:'K',m:'竜',n:'鉱山の竜退治',p:'mine',hp:-40,gold:80,pow:8,need:40,win:[8,10],sp:1,death:1},
-  market:{j:'K',m:'市',n:'市場を歩く',p:'market',hp:-5},
+  market:{j:'K',m:'市',n:'市場を歩く',p:'market',hp:6},
   sell:{j:'Y',m:'店',n:'店番',p:'market',hp:-12,gold:14},
   buy:{j:'Y',m:'荷',n:'仕入れの旅',p:'road',hp:-18,gold:-15,stock:1},
   shoot:{j:'Y',m:'弓',n:'弓の稽古',p:'yard',hp:-22,pow:4},
   hire:{j:'Y',m:'雇',n:'用心棒を雇う',p:'road',hp:-8,gold:-50,win:[2,6],sp:1},
   deliver:{j:'Y',m:'納',n:'協会に納品',p:'office',hp:-15,gold:55,win:[4,6],sp:1,use:1},
   arrow:{j:'Y',m:'矢',n:'竜撃ちの矢を作る',p:'shop',hp:-20,gold:-60,pow:3,win:[8,10],sp:1},
-  tavern:{m:'酒',n:'酒場へ行く',p:'tavern',hp:-5,gold:-4},
+  tavern:{m:'酒',n:'酒場へ行く',p:'tavern',hp:12,gold:-4},
   rest:{m:'休',n:'休む',p:'inn',hp:45},
   scrape:{m:'借',n:'金策',p:'market',hp:-15,gold:16,hidden:1},
   sick:{m:'寝',n:'寝込む',p:'inn',hp:35,hidden:1},
@@ -847,7 +848,7 @@ function add(r,d){if(d.hp)r.hp=clampN(r.hp+d.hp,0,100);if(d.gold)r.gold=Math.max
 function doMonth(G,k){const r=G.run,t=r.t,A=eff(G,k,t),R=srng(r.seed,'m',t);r.acts[t]=k;r.st[k]=(r.st[k]||0)+1;
   const mark=(key,label)=>setMark(r,key,t,label,A.p);if(k==='scrape')mark('debt','金を借りる');
   const res={k,mods:A.mods,place:A.p,title:A.n,text:'',delta:{},ok:true,t};const g=incomeOf(G,k,t,r.stock);
-  if(g<0&&r.gold+g<0){res.ok=false;res.text='金が足りず、門の前で引き返した。';res.delta=add(r,{hp:-5});r.ok[t]=false;}
+  if(g<0&&r.gold+g<0){res.ok=false;res.text=k==='tavern'?'財布が空だった。店の明かりだけ見て、帰った。':'金が足りず、門の前で引き返した。';res.delta=add(r,{hp:k==='tavern'?0:-5});r.ok[t]=false;}
   else if(A.use&&r.stock<1){res.ok=false;res.text='納める荷がない。頭だけ下げて帰った。';res.delta=add(r,{hp:-5});r.ok[t]=false;}
   else if(A.need){const p=chance(G,k,t,r.hp,r.pow),dk=k==='mine'?'dragon':'road',d=deed(G,dk),with_=d&&d.t===t?byName(d):null;res.p=p;
     if(R()<p){r.deeds[dk]=t;mark(k==='road'?'roadK':'slay',k==='road'?'山賊を討つ':'竜を討つ');r.ok[t]=true;res.big=1;res.delta=add(r,{hp:A.hp,gold:A.gold,pow:A.pow});
