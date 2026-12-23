@@ -7,33 +7,32 @@ eval(src.slice(a,b).replace(/^const |^let /gm,'var '));
 function fightSky(G,seed,use){const [b,rd0]=skyArmy(G);const rd=rd0;const st=createBattle(b,rd,seed);if(everyone(G).some(x=>x.deeds.niko!=null||x.marks.nikoCall))st.callsLeft[0]++;if(b[0].supply)st.us.forEach(u=>{if(u.side===0){u.d.hp*=1.15;u.hp=u.d.hp;}});if(use)st.live=true;let g=0;while(!st.done&&g++<4000){stepBattle(st);if(use){let id=autoCall(st,0);if(id<0&&st.last)id=st.us.find(u=>u.side===0&&callable(st,u)).id;if(id>=0)callUnit(st,id);}st.events.length=0;}return st.result==='win';}
 function step(G,r,k,R,c){const names=G.rows.map(x=>x.name),pb=passBy(G,k,r.t),nw=news(G);let hit=pb?1:0;if(nw.some(n=>n.by||n.changed))hit=1;const res=doMonth(G,k);if((res.mods||[]).some(m=>m.by!==r.name))hit=1;
   const run1=ev=>{const cs=ev.choices.filter(x=>!x.off),ch=cs[Math.floor(R()*cs.length)];ch.go(r,G);if(CONPICK[ch.mark])add(r,{con:CONPICK[ch.mark]});if(ev.back&&CONPAY[ev.id.slice(4)])add(r,{con:CONPAY[ev.id.slice(4)]});if(ch.mark)setMark(r,ch.mark,r.t,ch.label,ev.place);c.sc++;if(ev.back)c.pay++;if(ev.back||ev.person||names.some(n=>JSON.stringify(ev.lines).includes(n)))hit=1;};
-  if(!r.end){const p=payoffFor(G,r.t);if(p)run1(p.ev);const ev=eventFor(G,res,!!p);if(ev)run1(ev);}else{const p=null;}
+  if(!r.end){const p=payoffFor(G,r.t);if(p)run1(p.ev);const ev=eventFor(G,res,!!p);if(ev)run1(ev);const z=wishStep(G);if(z)c.res.push([r.t,z.ok]);const w=turnFor(G);if(w){c.turn.push(w.id);if(R()<(play.acc??.6)){takeTurn(G,w);c.took++;}}}
   c.m+=hit;(r.hpAt=r.hpAt||{})[r.t]=r.hp;return res;}
-function play(G,job,name,seed,pol){const r=newRun(G,job,name,seed),R=mulberry32(seed+5),c={m:0,pay:0,sc:0},log=[];
+function play(G,job,name,seed,pol){const r=newRun(G,job,name,seed),R=mulberry32(seed+5),c={m:0,pay:0,sc:0,turn:[],took:0,res:[]},log=[];
  while(r.t<=12&&!r.end){let k;if(r.sick){r.sick=0;r.broke=0;k='sick';}else if(r.broke){r.broke=0;k='scrape';}else{const A=actsFor(G,r.t).filter(a=>!a.lock);k=pol(G,r,A,R);if(!A.find(a=>a.k===k))k='rest';}
   step(G,r,k,R,c);log.push(k==='sick'?'寝込':'');if(r.end)break;r.t++;}
- return{r,c,log};}
-const only=k=>{const f=(G,r,A)=>A.find(a=>a.k===k)&&(ACTS[k].gold>=0||!ACTS[k].gold||r.gold+ACTS[k].gold>=0)?k:'rest';return f;};
-const loop=(...ks)=>{let i=0;return(G,r,A)=>{const k=ks[(r.t-1)%ks.length];return A.find(a=>a.k===k)?k:'rest';};};
-const smart=(aim)=>(G,r,A,R)=>{const has=k=>A.find(a=>a.k===k),t=r.t;const okp=k=>has(k)&&chance(G,k,t,r.hp,r.pow);
-  if(r.hp<(aim==='push'?35:48))return'rest';
-  if(r.job==='K'){if(aim!=='money'&&okp('road')>0.68)return'road';if(okp('mine')>0.7)return'mine';if(aim==='people'&&t===2)return'market';if(aim==='people'&&t===3&&has('road')&&okp('road')>.3)return'road';if(has('fort')&&aim!=='push'&&r.gold<60)return'fort';if(aim==='people'&&(t===5||t===9))return'market';if(aim==='people'&&t===8)return'tavern';if(r.gold<10)return'job';if(aim==='money')return'job';return R()<.25&&r.gold>8?'tavern':'train';}
-  if(has('hire')&&r.gold>=56&&aim!=='money')return'hire';if(has('arrow')&&r.gold>=66&&aim!=='money')return'arrow';if(has('deliver')&&r.stock>0)return'deliver';if(aim==='people'&&t===2)return'sell';if(t===3&&aim==='people')return'buy';if(r.stock>0)return'sell';if(r.gold>=25&&r.stock<1&&R()<.6)return'buy';return R()<.3?'shoot':'sell';};
-const stat=(nm,job,mk,n=300)=>{let a={pow:0,gold:0,dead:0,road:0,dragon:0,deeds:0,hurt:0,arrow:0};for(let i=0;i<n;i++){const G=newWorld();const {r,log}=play(G,job,'A',i*7919+3,mk());a.pow+=r.pow;a.gold+=r.gold;if(r.end)a.dead++;if(r.deeds.road!=null)a.road++;if(r.deeds.dragon!=null)a.dragon++;if(r.deeds.arrow!=null)a.arrow++;a.deeds+=Object.keys(r.deeds).length;a.hurt+=log.filter(x=>/寝込/.test(x)).length;}
- console.log(job,nm.padEnd(12,'　'),'力',(a.pow/n).toFixed(0).padStart(3),'金',(a.gold/n).toFixed(0).padStart(4),'した事',(a.deeds/n).toFixed(1),'山賊',(a.road/n*100).toFixed(0)+'%','竜',(a.dragon/n*100).toFixed(0)+'%','矢',(a.arrow/n*100).toFixed(0)+'%','死',(a.dead/n*100).toFixed(0)+'%','寝込み',(a.hurt/n).toFixed(1));};
-stat('稽古だけ','K',()=>only('train'));stat('依頼だけ','K',()=>only('job'));stat('休むだけ','K',()=>only('rest'));stat('稽古と休み','K',()=>loop('train','rest'));stat('稽古2休1','K',()=>loop('train','train','rest'));stat('依頼・稽古・休','K',()=>loop('job','train','rest'));stat('考えて強さ','K',()=>smart('pow'));stat('無理をする','K',()=>smart('push'));stat('人に使う','K',()=>smart('people'));stat('金に使う','K',()=>smart('money'));
-stat('店番だけ','Y',()=>only('sell'));stat('稽古だけ','Y',()=>only('shoot'));stat('仕入れ・店番','Y',()=>loop('buy','sell'));stat('仕入店番稽古休','Y',()=>loop('buy','sell','shoot','rest'));stat('考えて','Y',()=>smart('pow'));stat('人に使う','Y',()=>smart('people'));stat('金に使う','Y',()=>smart('money'));
-// ===== 目標どおりに遊ぶ人：画面に出る目標だけを見て動く =====
-const guided=(G,r,A,R)=>{const has=k=>A.find(a=>a.k===k),t=r.t,K=r.job==='K',g=id=>goalsOf(G).find(x=>x.id===id&&!x.ok&&!x.miss),ch=k=>has(k)?chance(G,k,t,r.hp,r.pow):0,tr=K?'train':'shoot',ok=k=>has(k)&&(r.gold+(eff(G,k,t).gold||0)>=0);
-  if(g('niko')&&t===2)return K?'market':'sell';if(g('elza')&&t===3)return K?'job':'buy';if(g('val')&&t>=8&&!r.met.val)return'tavern';
-  if(K){if(g('road')&&ch('road')>=(t>=6?.45:.7))return'road';if(g('dragon')&&ch('mine')>=.7)return'mine';if(r.hp<45)return'rest';if(r.con<2||(r.con<3&&R()<.4))return r.gold>=4?'tavern':'market';if(g('cage')&&has('fort'))return'fort';return ok('train')?'train':'job';}
-  if(g('road')&&ok('hire'))return'hire';if(g('arrow')&&ok('arrow'))return'arrow';if(r.hp<30)return'rest';if(r.con<2)return'tavern';if(g('feed')&&has('deliver')&&r.stock>0)return'deliver';
-  const need=g('road')?-eff(G,'hire',Math.max(2,t)).gold+7:g('arrow')&&t>=5?67:14;if(r.gold<need){if(r.stock>0)return'sell';return r.gold>=30&&t%2?'buy':'sell';}return'shoot';};
-{const N=80,seq=[],pts=[];
- for(let i=0;i<N;i++){const G=newWorld();for(let k=0;k<6;k++){const {r,c}=play(G,'KY'[(k+i)%2],'人'+k,i*977+k*31+1,guided);let w=0;const sp=r.end?0:skyPower(G).sum;if(!r.end){for(let s=0;s<6;s++)w+=fightSky(G,s*7+i,true)/6;pts.push([sp,w]);}
-  const gs=goalsOf(G);(seq[k]=seq[k]||[]).push([w,sp,gs.filter(x=>x.ok).length,gs.length,r.pow,r.con,c.pay,r.end?1:0]);endYear(G,false);}}
- seq.forEach((x,k)=>{const m=j=>x.reduce((t,y)=>t+y[j],0)/x.length;console.log(`${k+1}周目 勝つ ${(m(0)*100).toFixed(0)}%　空を閉じる力 ${m(1).toFixed(0)}　目標 ${m(2).toFixed(1)}/${m(3).toFixed(1)}　力 ${m(4).toFixed(0)}　調子 ${m(5).toFixed(1)}　届いた ${m(6).toFixed(1)}　死 ${(m(7)*100).toFixed(0)}%`);});
- const b={};pts.forEach(([p,w])=>{const q=Math.floor(p/50)*50;(b[q]=b[q]||[]).push(w);});console.log('空を閉じる力ごとの勝率',Object.entries(b).map(([q,a])=>`${q}:${(a.reduce((x,y)=>x+y,0)/a.length*100).toFixed(0)}%(${a.length})`).join(' '));}
-{for(const J of ['K','Y']){const c={},N=300,when={};for(let i=0;i<N;i++){const G=newWorld();const {r}=play(G,J,'A',i*7919+3,guided);for(const g of goalsOf(G)){c[g.id]=c[g.id]||[g.s,0];if(g.ok)c[g.id][1]++;}if(r.deeds.road!=null)when[r.deeds.road]=(when[r.deeds.road]||0)+1;}
- console.log(J,'1周目に目標がかなう割合',Object.values(c).map(([s,n])=>`${s} ${(n/N*100).toFixed(0)}%`).join('　'),'山賊を止めた月',JSON.stringify(when));}
+ const z=settle(G);return{r,c,log,ok:z.ok};}
+// ===== 願いどおりに遊ぶ人：画面に出る願いと、行動に付く★だけを見て動く。town=1 なら、町の困りごとにも手を出す =====
+const pol=(G,r,A,R)=>{const has=k=>A.find(a=>a.k===k),t=r.t,K=r.job==='K',W=WISH[r.wish.id],pre={hp:r.hp,pow:r.pow,gold:r.gold,con:r.con,stock:r.stock},can=k=>has(k)&&r.gold+(eff(G,k,t).gold||0)>=0;
+  const kd=W.kind==='help'?'h'+r.wish.hk:W.kind;
+  if(kd==='road'&&has('road')&&(chance(G,'road',t,r.hp,r.pow)>=(t>=6?.35:.65)))return'road';
+  if(kd==='dragon'){if(K&&has('mine')&&chance(G,'mine',t,r.hp,r.pow)>=.55)return'mine';if(!K&&can('arrow'))return'arrow';}
+  if(kd==='hp'&&(t>=11||r.hp<55))return'rest';
+  if(r.hp<38)return'rest';if(r.con<2&&r.gold>=4)return'tavern';
+  if(pol.town&&K&&has('road')&&!deed(G,'road')&&t>=4&&chance(G,'road',t,r.hp,r.pow)>=.6)return'road';if(pol.town&&!K&&can('hire')&&kd!=='gold')return'hire';
+  if(pol.town&&t===2&&R()<.5)return K?'market':'sell';if(pol.town&&t===3&&R()<.5)return K?'job':'buy';
+  if(kd==='gold'||kd==='hgold'||(kd==='dragon'&&!K)){if(K)return has('fort')?'fort':'job';if(has('deliver')&&r.stock>0)return'deliver';if(r.stock<1&&r.gold>=24&&t<11&&t%2)return'buy';return'sell';}
+  if((kd==='pow'||kd==='road'||kd==='dragon'||kd==='hpow'||kd==='shoot')){if(!can(K?'train':'shoot')||(!K&&r.gold<14))return K?'job':'sell';return K?'train':'shoot';}
+  const g=A.filter(a=>wishNote(G,a,t,pre)&&(a.k==='sell'||a.k==='job'||can(a.k))&&!a.need);if(g.length)return g[Math.floor(R()*g.length)].k;
+  if(r.gold<15)return K?'job':'sell';return K?(can('train')?'train':'job'):(R()<.5?'sell':'shoot');};
+{const N=300;pol.town=0;
+ for(const J of ['K','Y'])for(let v=0;v<3;v++){let n=0,m=0,cn=0,nm='';for(let i=0;i<N;i++){const G=newWorld();for(let z=0;z<v;z++)G.rows.push({name:'x'+z,job:J,acts:{},ok:{},deeds:{},marks:{},friends:[],st:{},reach:[],pow:10,hp:50,con:2,wlog:[],end:{type:'year',t:12}});play.acc=0;const {r,c}=play(G,J,'A',i*7919+3,pol);const w=r.wlog[0];nm=w.s;if(w.ok){n++;m+=w.t;}cn+=r.wlog.filter(q=>q.ok).length;}console.log('始まり',nm,(n/N*100).toFixed(0)+'%','かなう月(平均)',(m/n).toFixed(1),'1年にかなう数',(cn/N).toFixed(2));}
+ pol.town=1;play.acc=.7;const c={},tn=[],T={};for(let i=0;i<200;i++){const G=newWorld();for(let k=0;k<8;k++){const q0=G.rows.flatMap(x=>x.wlog.map(w=>!!w.ok));const op=skyOpen(G),{r,c:q}=play(G,'KY'[(k+i)%2],'人'+k,i*977+k*31+1,pol);let win=null;if(!r.end&&skyOpen(G))win=fightSky(G,i*3+k,true);r.wlog.forEach(w=>{const o=c[w.id]=c[w.id]||[0,0,0];o[0]++;if(w.ok)o[1]++;if(w.ok===null)o[2]++;});q.turn.forEach(x=>T[x]=(T[x]||0)+1);const pw=skyPower(G).sum;endYear(G,true);const q1=G.rows.slice(0,-1).flatMap(x=>x.wlog.map(w=>!!w.ok));(tn[k]=tn[k]||[]).push([q.turn.length,q.took,r.wlog.filter(w=>w.ok).length,q1.filter((x,j)=>x&&!q0[j]).length,r.wlog.length,win==null?0:1,win?1:0,pw,r.end&&r.end.type==='dead'?1:0]);}}
+ console.log('願いごと（出た数・かなった・手放した）',Object.entries(c).sort((a,b)=>b[1][0]-a[1][0]).map(([k,[n,o,l]])=>`${k} ${n}・${(o/n*100).toFixed(0)}%・${(l/n*100).toFixed(0)}%`).join(' / '));console.log('転機',JSON.stringify(T));
+ tn.forEach((x,k)=>{const m=j=>(x.reduce((t,y)=>t+y[j],0)/x.length).toFixed(2);console.log(`${k+1}周目 転機 ${m(0)} 変えた ${m(1)} 願いの数 ${m(4)} かなった ${m(2)} 前の人の願いをかなえた ${m(3)} 空が開いた ${m(5)} 勝った ${m(6)} 力 ${m(7)} 死 ${m(8)}`);});}
+// ===== 空を閉じる力と勝率 =====
+{pol.town=1;play.acc=.7;const B={};
+for(let i=0;i<160;i++){const G=newWorld();for(let k=0;k<10;k++){const {r}=play(G,'KY'[(k+i)%2],'人'+k,i*977+k*31+1,pol);if(k>=4&&!r.end){const b=Math.floor(skyPower(G).sum/50)*50;(B[b]=B[b]||[0,0])[0]++;B[b][1]+=fightSky(G,i*3+k,true);}endYear(G,true);}}
+console.log(Object.entries(B).map(([b,[n,w]])=>`${b}〜 ${n}戦 ${(w/n*100).toFixed(0)}%`).join(' / '));
 }
