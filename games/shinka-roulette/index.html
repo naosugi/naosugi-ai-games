@@ -34,10 +34,21 @@ button{font-family:inherit;border:none;cursor:pointer}
 .ci.done{background:#d7f0d7}
 .hb{font-size:22px;background:var(--paper);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);border-radius:12px;width:44px;height:44px;flex:none}
 .hb:active,.ok:active,.pbtn:active,.replay:active,.setrow:active{transform:translateY(3px);box-shadow:none}
-#narr{display:flex;align-items:center;gap:10px;margin:6px 0;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:6px 10px;min-height:46px}
+#narr{display:flex;align-items:center;gap:10px;margin:6px 0;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:6px 10px;min-height:70px}   /* 2行ぶん。文が かわっても 下の ルーレットの 大きさが 動かないように */
 #narrI{flex:none;font-size:38px;line-height:1}
 #narrT{flex:1;min-width:0}
-#narrK{font-size:19px;font-weight:bold;line-height:1.35}
+#narrB{flex:none;width:48px;height:46px;border-radius:10px;background:#fff;border:2px solid var(--ink);font-size:18px;line-height:1.05;color:var(--ink)}
+#narrB small{display:block;font-size:12px;font-weight:bold}
+.catch{position:fixed;inset:0;z-index:34}
+.flyer{position:fixed;z-index:36;pointer-events:none;line-height:1;filter:drop-shadow(0 3px 0 rgba(43,26,16,.3))}
+.banner{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:rgba(43,26,16,.5);animation:warpIn .15s}
+.banner .bin{width:100%;padding:20px 12px 22px;text-align:center;background:var(--paper);border-top:8px solid var(--c);border-bottom:8px solid var(--c);animation:bannerIn .35s cubic-bezier(.2,1.3,.4,1)}
+.banner .bf{font-size:72px;line-height:1;margin-left:14px;vertical-align:middle}
+.banner .bt{font-size:34px;font-weight:bold;margin-top:8px;color:var(--ink);word-break:keep-all}
+.banner.out{opacity:0;transition:opacity .2s}
+@keyframes bannerIn{0%{transform:translateX(-100%)}100%{transform:translateX(0)}}
+body.calm .banner .bin{animation:none}
+#narrK{font-size:clamp(16px,4.8vw,19px);font-weight:bold;line-height:1.35}
 #narrA{font-size:12px;color:#666;margin-top:2px;line-height:1.5}
 #narrA:empty{display:none}
 #me{background:#fff;border-radius:18px;border:6px solid #ccc;padding:8px;display:flex;gap:8px;align-items:flex-start;box-shadow:0 3px 8px rgba(0,0,0,.12)}
@@ -68,7 +79,7 @@ button{font-family:inherit;border:none;cursor:pointer}
 body.calm #wheelBox.morph #wheel{animation:none}
 #wInfo{position:absolute;right:-50px;bottom:0;width:44px;height:44px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font-size:20px;font-weight:bold;color:var(--ink)}
 #wheelG{transition:transform 2.6s cubic-bezier(.15,.8,.2,1);transform-origin:0 0}
-#wheelG.fast{transition-duration:1.2s}
+#wheelG.fast{transition-duration:.95s}
 #pointer{position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #333;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));z-index:2}
 #spin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34%;height:34%;white-space:nowrap;line-height:1.1;border-radius:50%;background:#ff8c42;color:#fff;font-size:clamp(12px,calc(var(--wheelW,200px) * .075),20px);font-weight:bold;box-shadow:0 5px 0 #c9621f,0 0 0 5px #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
 #spin:not(:disabled){animation:spinPulse 1.1s ease-in-out infinite}
@@ -104,7 +115,7 @@ body.calm #wheelBox.morph #wheel{animation:none}
 .pn.cur{box-shadow:0 0 0 3px #ff8c42}
 .pn .pf{font-size:24px;display:block}
 .pn .pt{font-size:13px;min-height:16px}
-@media (max-height:700px){.pn{padding:2px}.pn .pf{font-size:20px}.pn .pt{min-height:0}#narr{min-height:0;padding:4px 10px;margin:4px 0}#narr .l2,#narrA{display:none}#spin{width:38%;height:38%}#narrI{font-size:30px}#me{padding:4px 6px}#me .mt{margin-top:0}#panels{margin-top:5px}#eraBox{margin-top:4px}.nx{margin:1px 2px}#app{padding-bottom:calc(4px + env(safe-area-inset-bottom))}}
+@media (max-height:700px){.pn{padding:2px}.pn .pf{font-size:20px}.pn .pt{min-height:0}#narr{min-height:58px;padding:2px 10px;margin:4px 0}#narrK{font-size:16px}#narrA{display:none}#spin{width:38%;height:38%}#narrI{font-size:30px}#me{padding:4px 6px}#me .mt{margin-top:0}#panels{margin-top:5px}#eraBox{margin-top:4px}.nx{margin:1px 2px}#app{padding-bottom:calc(4px + env(safe-area-inset-bottom))}}
 /* オーバーレイ */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 .card{background:var(--paper);border:4px solid var(--ink);box-shadow:0 6px 0 rgba(43,26,16,.55);border-radius:20px;width:100%;max-width:440px;text-align:center;max-height:100%;display:flex;flex-direction:column;overflow:hidden}
@@ -124,6 +135,7 @@ body.calm #wheelBox.morph #wheel{animation:none}
 .row .rf{font-size:28px;min-width:40px;text-align:center}
 .row .rn{font-size:16px;flex:1;word-break:break-all;line-height:1.35}
 .row .rn small{font-size:12px;color:#666}
+.row .rk{word-break:keep-all;overflow-wrap:anywhere}
 .row .rm{font-size:22px}
 .lost{opacity:.3}
 .chip{display:inline-flex;align-items:center;gap:1px;background:#fff;border-radius:10px;padding:1px 5px;font-size:22px;line-height:1.2;border:2px solid #eee}
@@ -352,7 +364,7 @@ body.calm .shake,body.calm #winW.flash,body.calm .card,body.calm .card > .big,bo
     <button class="hb" id="bZk" aria-label="ずかん">📖</button>
     <button class="hb" id="bSet" aria-label="せってい">⚙️</button>
   </div>
-  <div id="colL"><div id="narr"><div id="narrI"></div><div id="narrT"><div id="narrK">　</div><div id="narrA"></div></div></div>
+  <div id="colL"><div id="narr"><div id="narrI"></div><div id="narrT"><div id="narrK">　</div><div id="narrA"></div></div><button id="narrB" style="display:none" aria-label="さっきの けっか">📜<small>さっき</small></button></div>
   <div id="me"></div></div>
   <div id="colR"><div id="wheelBox">
     <div id="pointer"></div>
@@ -1136,7 +1148,7 @@ const unlocked = t => (!TRAITS[t].needs || S.pieces.some(p => p.traits.includes(
 const traitOK = (t, p) => TRAITS[t].ok.includes(p.st) && !(brOf(p).no || []).includes(t);   // 枝に合わない とくちょうは 出さない
 
 function newGame(nh, marks = []){
-  render.lastN = null;
+  render.lastN = null; RECENT = []; $('#narrB').style.display = 'none';
   S = {round:1, idx:0, crisis:0, done:{}, cur:-1, lastCur:0, coevo:{}, rot:0,
        pieces:[0,1,2,3].map(i => ({id:i, human:i < nh, mark:marks[i] || null, st:'cell', br:null, brs:[], n:START_N, traits:[], small:false})),
        alloc:{}, hist:{}, found:[], log:{}};
@@ -1676,7 +1688,7 @@ function render(){
   meEl.innerHTML = `<div class="mm">${markHtml(me, 62)}</div><div class="mb">
     <div class="mh"><span class="mf">${f}</span><span class="mnm">${me.br ? brOf(me).name : STAGES[me.st].name}<br>${formName(me)}${whyForm(me)}${partnersOf(me).length ? `<br><span class="why">🤝 ${partnersOf(me).map(q => markOf(q) + form(q)).join(' ')}</span>` : ''}</span></div>
     <div class="mn">${nRow(f, me.n, 0, capOf(me))}</div>
-    <div class="mt">${traitSlots(me)}${tag}${isAnimal(me) ? `<span class="mc diet">${DIET_ICON[dietOf(me)]} ${DIET_LABEL[dietOf(me)]}</span>` : ''}</div></div>`;
+    <div class="mt">${traitSlots(me, render.fresh && render.fresh.id === me.id ? {fresh:render.fresh.t} : {})}${tag}${isAnimal(me) ? `<span class="mc diet">${DIET_ICON[dietOf(me)]} ${DIET_LABEL[dietOf(me)]}</span>` : ''}</div></div>`;
   meEl.querySelectorAll('.slot[data-t]').forEach(x => x.onclick = () => { beep(600); traitInfo(x.dataset.t); });
   const dg = meEl.querySelector('.diet'); if(dg) dg.onclick = () => { const k = formInfo(me).e.slice(2); popup(icon('s:' + k), DIET_LABEL[dietOf(me)], {btn:'もどる', say:DIET_LABEL[dietOf(me)], sub:`${formName(me)}の食べもの。動物の食べものは、姿(種類)で決まります。${DIET_NOTE[k] || ''}「どうぶつを たべる」などのとくちょうは、その食べものの姿に進化しやすくなります。`}); };
   const prevN = render.lastN || {}; render.lastN = {};
@@ -1784,7 +1796,6 @@ async function gather(msg, ic = '📢'){
     await sleep(650); d.remove();
   }
 }
-const whoHtml = p => markHtml(p, 80) + `<span style="font-size:52px;margin-left:10px;vertical-align:middle">${form(p)}</span>`;
 const nRow = (f, n, lost = 0, cap = 0) => f.repeat(n) + `<span class="lost">${f.repeat(lost)}</span>` + `<span style="opacity:.35">${'○'.repeat(Math.max(0, cap - n - lost))}</span>`;
 const pRow = (p, extra = '') => `<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span><span class="rn">${nRow(form(p), p.n, 0, capOf(p))}</span>${extra}</div>`;
 
@@ -1803,7 +1814,7 @@ async function spin(fast){
   g.classList.toggle('fast', !!fast);
   g.style.transform = `rotate(${S.rot}deg)`;
   box.classList.add('spinning');
-  const dur = fast ? 1200 : 2600;
+  const dur = fast ? 950 : 2600;
   // さかいめを とおるたびに カチッ(はりが はねる)
   let lastSeg = null, t0 = performance.now();
   const angNow = () => { try{ const m = new DOMMatrix(getComputedStyle(g).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; }catch(e){ return 0; } };
@@ -1852,16 +1863,16 @@ const safeRow = (p, nt) => `<div class="row"><span class="rf">${markHtml(p, 34)}
 const addN = (p, k) => { const b = p.n; p.n = Math.max(p.n, Math.min(capOf(p), p.n + k)); if(p.n > b) p.small = false; return p.n - b; };
 // 結果を {big, kid, ad, html, after} で返す(表示は呼び出し側)
 function resultOf(p, k){
-  if(k === 'none') return {big:'・', kid:'なにも ない ばしょ', ad:'いまは、どの生き物の食べものもない場所です。生き物がふえて食べもののつながりが広がると、ここも、ふえるところになります。'};
+  if(k === 'none') return {kind:'none', big:'・', kid:'なにも ない ばしょ', ad:'いまは、どの生き物の食べものもない場所です。生き物がふえて食べもののつながりが広がると、ここも、ふえるところになります。'};
   if(k === 'shinka') return null;   // ✨は shinkaFlow で あつかう
   if(k === unitKey(p)){
     const B = brOf(p), gi = B.growIf && S.pieces.some(q => q !== p && (B.growIf === 'art' ? isArth(q) : q.st === B.growIf)) ? 1 : 0;
     const bt = growBonus(p), ceno = S.crisis >= 5 ? 1 : 0, got = addN(p, Math.max(1, (p.st === 'art' ? 3 : 2) + (bt ? 1 : 0) + ceno + (B.grow || 0) + gi)), cap = capOf(p);
     // なかま(共生):こちらが ふえたら 相手も 1ぴき ふえる
     const prow = got ? partnersOf(p).map(q => { const g2 = addN(q, 1); return g2 ? pRow(q, '<span class="rm">🤝</span>') : ''; }).filter(Boolean) : [];
-    return got ? {big:'➕' + form(p), kid:`${kidName(p)}が<br>${got}ひき ふえた！${prow.length ? '<br>なかまも ふえた' : ''}`, short:`➕ ${got}ひき ふえた${prow.length ? ' 🤝' : ''}`, html:pRow(p) + prow.join(''), fan:true,
+    return got ? {kind:'grow', fx:{p, n:got}, nk: prow.length ? `なかまと いっしょに<br>${got}ひき ふえた！` : '', big:'➕' + form(p), kid:`${kidName(p)}が<br>${got}ひき ふえた！${prow.length ? '<br>なかまも ふえた' : ''}`, short:`➕ ${got}ひき ふえた${prow.length ? ' 🤝' : ''}`, html:pRow(p) + prow.join(''), fan:true,
                   ad:`${STAGES[p.st].name}のところに止まったので、なかまがふえました。${ceno ? '新生代は、恐竜がいなくなって空いた場所に広がる時代なので、1ぴき多くふえます。' : ''}${p.st === 'art' ? 'せぼねのない動物は、一度にたくさんの卵を産むものが多いので、ふえる数が多めです。' : p.st === 'ver' ? '脊椎動物は体が大きく、生まれる数は少なめです。' : ''}${bt ? `「${TRAITS[bt].name}」があるので、ふえる数が1つ多くなりました。` : ''}${B.grow > 0 ? `「${B.name}」なので、ふえる数が1つ多くなりました。` : ''}${B.grow < 0 ? `「${B.name}」は、ふえるのがゆっくりです。` : ''}${gi ? `${B.growIf === 'pla' ? '植物' : '虫'}がいるので、ふえる数が1つ多くなりました。` : ''}${prow.length ? 'なかま(共生)の関係にある生き物も、1ぴきふえました。両方が得をする関係を「相利共生」といいます。' : ''}いまの食べもので、ふえられるのは${cap}ひきまで(○)。${CAP_AD[p.st] || ''}`}
-               : {big:'➕' + form(p), kid:'たべものが たりなくて ふえられない', short:'➕ たべものが たりない', html:pRow(p),
+               : {kind:'full', nk:'たべものが たりなくて<br>ふえられない', big:'➕' + form(p), kid:'たべものが たりなくて ふえられない', short:'➕ たべものが たりない', html:pRow(p),
                   ad:`食べものが足りないので、これ以上ふえられません(いまは${cap}ひきまで)。${CAP_AD[p.st] || ''}`};
   }
   // ほかの系統の ➕:その系統のプレイヤーへの プレゼント
@@ -1869,7 +1880,7 @@ function resultOf(p, k){
   if(!cands.length) return resultOf(p, 'none');
   const q = cands.reduce((a, b) => a.n <= b.n ? a : b);
   const got = addN(q, 2);
-  return {big:`${markHtml(p, 46)}🎁${markHtml(q, 46)}`, kid: got ? `${markName(q)}に プレゼント！<br>${kidName(q)}が ${got}ひき ふえた` : `${markName(q)}に プレゼント！<br>でも たべものが たりなかった`,
+  return {kind:'gift', fx:{p:q, n:got, gift:true}, nk:`${markName(q)}に プレゼント！<br>${got ? `${got}ひき ふえた` : 'でも たべものが たりない'}`, big:`${markHtml(p, 46)}🎁${markHtml(q, 46)}`, kid: got ? `${markName(q)}に プレゼント！<br>${kidName(q)}が ${got}ひき ふえた` : `${markName(q)}に プレゼント！<br>でも たべものが たりなかった`,
           short: got ? `🎁 ${markName(q)}の ${kidName(q)}が ふえた` : `🎁 ${markName(q)}へ…たべものが たりない`, html:pRow(q),
           ad: got ? `${keyName(k)}のところに止まりました。${STAGES[keySt(k)].name}が${got}ひきふえます。プレイヤーどうしの「プレゼント」です。いろいろな系統がいるほど、プレゼントのチャンスもふえます。` : `${STAGES[keySt(k)].name}のところに止まりましたが、食べものが足りず、ふえられませんでした。`};
 }
@@ -1986,42 +1997,110 @@ async function shinkaFlow(p, human){
   const T = TRAITS[t], nowF = formInfo(p), changed = nowF.e !== before.e;
   let after = null;
   if(COEVO[t] && !S.coevo[t]){ S.coevo[t] = true; if(!already) after = COEVO[t]; (S.log = S.log || {}).coevo = 1; }
-  return {big: changed ? `<span class="morph"><span class="from">${icon(before.e)}</span><i style="font-size:28px">▶</i><span class="to">${icon(nowF.e)}</span></span>` : `<span class="tbig">${T.icon}</span>`,
+  return {kind: changed ? 'morph' : 'trait', trait:t, nk:`しんか！<br>「${T.name}」`, big: changed ? `<span class="morph"><span class="from">${icon(before.e)}</span><i style="font-size:28px">▶</i><span class="to">${icon(nowF.e)}</span></span>` : `<span class="tbig">${T.icon}</span>`,
     kid: changed ? `「${T.name}」で<br>すがたが かわった！` : `しんか！「${T.name}」が<br>あらわれた`,
     short: changed ? `✨${T.icon} → ${icon(nowF.e)}` : `✨${T.icon} あらわれた`,
     html:traitSlots(p, {fresh:t}) + `<div class="twrap">${wordsHtml(t)}</div>`, fan:true,
     ad:`「${T.name}」をもつものが、なかまの中に現れて広がりました。${T.ad}${changed ? `この特徴をもつなかまとして、「${nowF.n}」のすがたになりました。` : ''}${dropped ? `(とくちょうは${MAX_TRAITS}つまで。${TRAITS[dropped].name}はなくなりました)` : ''}`, after, fan:true};
 }
 
+/* ============ 止めずに 見せる ============ */
+// カードで 止めるのは、えらぶ とき・すがたが かわった とき・時代や 危機や できごと・はじめて 見る けっか だけ。
+// それ いがいは、ひとりでに すすむ(2人で 95回くらい 止まっていた ので、へらした)。説明は「さっき」の ボタンで いつでも 読める
+const talkEnd = async max => { const t0 = performance.now(); while(talking() && performance.now() - t0 < max) await sleep(120); };
+// ずかんや せっていを ひらいている あいだは、ひとりでに すすまない
+const ovClear = async () => { while(document.querySelector('#ovs .ov')) await sleep(150); };
+// 番の 交代: 大きな しるしが 出て、ひとりでに きえる。画面ぜんぶを おおうので、連打しても ルーレットは まわらない
+async function banner(p, msg, say){
+  await ovClear(); speak(say || msg);
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'banner'; d.style.setProperty('--c', colorOf(p));
+    d.innerHTML = `<div class="bin"><span class="bm">${markHtml(p, 104)}</span><span class="bf">${form(p)}</span><div class="bt">${msg}</div></div>`;
+    document.body.appendChild(d); beep(660, .1, 'triangle'); setTimeout(() => beep(880, .12, 'triangle'), 130);
+    let done = false; const t0 = Date.now();
+    const fin = () => { if(done) return; done = true; d.classList.add('out'); setTimeout(() => { d.remove(); res(); }, calm ? 0 : 220); };
+    d.addEventListener('click', () => { if(Date.now() - t0 > OV_WAIT) fin(); });
+    setTimeout(fin, 1700);
+  });
+}
+// 絵が from から to へ とんで いく
+const midOf = (el, fx = .5, fy = .5) => { const r = el.getBoundingClientRect(); return [r.left + r.width * fx, r.top + r.height * fy]; };
+function fly(html, from, tos, size, dur = 620){
+  if(calm || !document.body.animate) return Promise.resolve();
+  return Promise.all(tos.map((to, i) => new Promise(res => {
+    const d = document.createElement('div'); d.className = 'flyer'; d.innerHTML = html; d.style.fontSize = size + 'px'; d.style.left = from[0] + 'px'; d.style.top = from[1] + 'px'; document.body.appendChild(d);
+    const dx = to[0] - from[0], dy = to[1] - from[1], T = (x, y, k) => `translate(-50%,-50%) translate(${x}px,${y}px) scale(${k})`;
+    const an = d.animate([{transform:T(0, 0, .3), opacity:0}, {transform:T(0, -14, 1.25), opacity:1, offset:.3}, {transform:T(dx * .55, dy * .5 - 34, 1.1), opacity:1, offset:.65}, {transform:T(dx, dy, .7), opacity:1}], {duration:dur, delay:i * 110, easing:'ease-in-out', fill:'both'});
+    const end = () => { d.remove(); beep(620 + i * 110, .06, 'triangle'); res(); }; an.onfinish = end; an.oncancel = end;
+  })));
+}
+// さっきの けっか(大人が 説明を 読みかえす ための 記録。新しい ものが 上)
+let RECENT = [];
+function pushRecent(p, r){ RECENT.unshift({m:markHtml(p, 34), kid:String(r.kid).replace(/<br>/g, ' '), ad:r.ad}); RECENT.length = Math.min(RECENT.length, 6); $('#narrB').style.display = ''; }
+function openRecent(){
+  beep(600);
+  const ov = overlay(`<div class="msg">さっきの けっか</div>${RECENT.map(x => `<div class="row"><span class="rf">${x.m}</span><span class="rn"><b class="rk">${x.kid}</b>${x.ad ? `<br><small>${x.ad}</small>` : ''}</span></div>`).join('')}<button class="ok">とじる</button>`);
+  ov.querySelector('.ok').onclick = () => { beep(600); ov.remove(); };
+}
+// けっかを 画面の 上で 見せる: 文は 上の らん、絵は ルーレットから ジオラマへ とびこむ
+async function showResult(p, r){
+  await ovClear(); pushRecent(p, r);
+  const q = r.fx && r.fx.p, forHuman = p.human || (q && q.human);
+  if(forHuman) speak(r.kid);
+  narr(r.nk || r.kid, false, '', r.kind === 'gift' ? '🎁' : r.kind === 'trait' || r.kind === 'morph' ? TRAITS[r.trait].icon : markHtml(p, 44));
+  // タップで 先へ。画面ぜんぶを おおって、つぎの ボタンを まちがえて 押さないように する
+  const c = document.createElement('div'); c.className = 'catch'; document.body.appendChild(c);
+  const t0 = Date.now(); let skip; const skipped = new Promise(res => skip = res); c.addEventListener('click', () => { if(Date.now() - t0 > OV_WAIT) skip(); });
+  await sleep(60);   // 文の 長さで ルーレットの 大きさが かわるのを まつ
+  const wheel = midOf($('#wheelBox'), .5, .2), pn = id => midOf(document.querySelector(`.pn[data-id="${id}"]`));
+  const show = (async () => {
+    if(q && r.fx.n){
+      let from = wheel;
+      if(r.fx.gift){ await fly('🎁', wheel, [pn(q.id)], 44); from = pn(q.id); }
+      const sea = zoneOf(q) === 'sea';
+      await fly(form(q), from, Array.from({length:Math.min(5, r.fx.n)}, (_, i) => midOf($('#eco'), .25 + ((i * 37 + q.id * 23) % 50) / 100, sea ? .76 : .36)), 46);
+    } else if(r.trait) await fly(TRAITS[r.trait].icon, wheel, [p.id === +$('#me').dataset.id ? midOf($('#me'), .5, .72) : pn(p.id)], 44);
+  })();
+  await Promise.race([show, skipped]);
+  document.querySelectorAll('.flyer').forEach(x => x.remove());
+  render.fresh = r.kind === 'trait' ? {id:p.id, t:r.trait} : null; render(); render.fresh = null;
+  if(r.fan && p.human) fanfare(r.kind === 'trait' ? 0 : 10); else if(q && r.fx.n) beep(760, .1, 'triangle');
+  await Promise.race([skipped, (async () => { await sleep(p.human ? 1300 : 750); if(forHuman) await talkEnd(4500); })()]);
+  c.remove();
+}
 /* ============ 手番 ============ */
 async function humanTurn(p){
   S.cur = p.id; S.lastCur = p.id; render();
-  if(humanCount() > 1) await popup(whoHtml(p), `つぎは ${markName(p)}の ばん！`, {btn:'はじめる ▶'});
-  narr(`${markName(p)}の ばん！<span class="l2"><br>ルーレットを まわしてね</span>`, true, `${formName(p)}(${STAGES[p.st].name})の番です。止まったところで、なかまがふえたり、とくちょうが現れたりします。`, markHtml(p, 44));
+  const many = humanCount() > 1, go = 'ルーレットを まわしてね';
+  if(many) await banner(p, `${markName(p)}の ばん！`, `${markName(p)}の ばん！ ${go}`);
+  narr(`${markName(p)}の ばん！<span class="l2"><br>${go}</span>`, !many, S.round === 1 ? '止まったところで、なかまがふえたり、とくちょうが現れたりします。' : '', markHtml(p, 44));
   await waitSpin(p);
   const k = await spin(false);
-  const r = k === 'shinka' ? await shinkaFlow(p, true) : resultOf(p, k); render(); if(r.fan) fanfare();
+  const r = k === 'shinka' ? await shinkaFlow(p, true) : resultOf(p, k);
   S.done['h' + S.round + '_' + S.idx] = 1; saveGame();   // オートセーブ: けっかが 出たら すぐ ほぞん(よみこみ なおしても まわし なおさない)
-  await popup(r.big, r.kid, {html:r.html || '', sub:r.ad});
+  // はじめて 見る 種類の けっかと、すがたが かわった ときは、カードで じっくり 見せる
+  const seen = store.get('shinka_seen', []), first = r.kind && !seen.includes(r.kind);
+  if(first) store.set('shinka_seen', [...seen, r.kind]);
+  if(first || r.kind === 'morph'){ pushRecent(p, r); render(); if(r.fan) fanfare(); await popup(r.big, r.kid, {html:r.html || '', sub:r.ad}); }
+  else await showResult(p, r);
   if(r.after) await popup('✨' + TRAITS[r.after.gives].icon, r.after.kid, {sub:r.after.ad});
-  await checkZukan(p);
+  const had = zukan.size; await checkZukan(p); if(zukan.size > had) await talkEnd(4000);   // 「ずかんに のった」を つぎの 読み上げで 切らない
 }
 async function cpuTurns(){
-  const cs = S.pieces.filter(p => !p.human);
+  const cs = S.pieces.filter(p => !p.human), afters = [];
   if(!cs.length) return;
-  const rows = [], afters = [];
   for(const p of cs){
-    S.cur = p.id; render();
+    const key = `cpu${S.round}_${p.id}`; if(S.done[key]) continue;   // 1人ぶん ずつ ほぞん(とちゅうで 閉じても まわし なおさない)
+    await ovClear(); S.cur = p.id; render();
     $('#spin').innerHTML = '<span class="sm">🤖</span>まわす';
-    narr('コンピューターが まわすよ', false, `コンピューターの${formName(p)}(${STAGES[p.st].name})の番です。`, markHtml(p, 44));
+    narr('コンピューターが まわすよ', false, '', markHtml(p, 44));
     const k = await spin(true);
-    const r = k === 'shinka' ? await shinkaFlow(p, false) : resultOf(p, k); render();
-    rows.push(`<div class="row"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span><span class="rn">${note(r.short || r.kid)}</span></div>`);
+    const r = k === 'shinka' ? await shinkaFlow(p, false) : resultOf(p, k);
+    S.done[key] = 1; saveGame();
     if(r.after) afters.push(r.after);
-    await sleep(300);
+    await showResult(p, r);
   }
   S.cur = -1; render();
-  await popup('🤖🎡', 'コンピューターの けっか', {html:rows.join(''), say:'コンピューターの けっか', sub:'コンピューターの番は、まとめて表示しています。くわしい説明は、下のパネルをタップすると見られます。'});
   for(const a of afters) await popup('✨' + TRAITS[a.gives].icon, a.kid, {sub:a.ad});
 }
 
@@ -2098,7 +2177,7 @@ async function doFork(r){
     sub:f.ad, say:'わかれみち！ ' + f.kid});
   for(const p of group.filter(q => q.human)){
     S.cur = p.id; S.lastCur = p.id; render();
-    if(humanCount() > 1) await popup(whoHtml(p), `${markName(p)}の ばん！`, {btn:'えらぶ ▶'});
+    if(humanCount() > 1) await banner(p, `${markName(p)}が えらぶ ばん！`);
     await new Promise(res => {
       speak('どっちの えだに すすむ？');
       const btns = keys.map(k => `<button class="choice" data-k="${k}"><span class="ce">${stIcon(k)}</span>${STAGES[k].name}</button>`).join('');
@@ -2497,7 +2576,7 @@ async function doSubForks0(era){
       let k;
       if(p.human){
         S.cur = p.id; S.lastCur = p.id; render();
-        if(humanCount() > 1) await popup(whoHtml(p), `${markName(p)}の えだわかれ！`, {btn:'えらぶ ▶'});
+        if(humanCount() > 1) await banner(p, `${markName(p)}の えだわかれ！`);
         speak('えだわかれ！ ' + f.kid);
         // もどれない 選択なので、とくちょうと 同じく「タップで 読み上げ → これに する」の 2だんかい
         const i = await pickCard('えだわかれ！<br>どっちの えだに すすむ？', `<div class="row" style="justify-content:center"><span class="rf">${markHtml(p, 34)}</span><span class="rf">${form(p)}</span></div>`, f.opts.map(o => ({hot:false, say:[BRANCHES[o].name, ...brWords(o).map(w => w[1])].join('、'),
@@ -2996,7 +3075,7 @@ function title(){
   ov.querySelector('#hSet').onclick = () => { beep(600); openSettings(); };
 }
 // つづきから(前の版の保存で、枝に合わない とくちょうが あれば はずす)
-function resumeGame(saved){ sceneEnd(); render.lastN = null; beep(700); S = saved; try{ S.alloc = targetAlloc(); }catch(e){} S.done = S.done || {}; S.pieces.forEach(p => p.traits = p.traits.filter(t => traitOK(t, p))); speak('つづきから'); loop(); }
+function resumeGame(saved){ sceneEnd(); render.lastN = null; RECENT = []; $('#narrB').style.display = 'none'; beep(700); S = saved; try{ S.alloc = targetAlloc(); }catch(e){} S.done = S.done || {}; S.pieces.forEach(p => p.traits = p.traits.filter(t => traitOK(t, p))); speak('つづきから'); loop(); }
 // ゲーム スタート(なんにんで あそぶ？ → しるしを えらぶ)
 function gameStart(){
   $('#ovs').innerHTML = '';
@@ -3172,6 +3251,7 @@ function confirmRestart(){
 }
 $('#bSet').onclick = () => { beep(600); openSettings(); };
 $('#bZk').onclick = openZukan;
+$('#narrB').onclick = openRecent;
 // ルーレットの どこを 押しても まわせる(まんなかの ボタンは 小さいので)。なかみの 説明は 横の ボタン
 $('#wheel').addEventListener('click', () => { const b = $('#spin'); if(S && !b.disabled) b.click(); });
 $('#wInfo').addEventListener('click', () => {
