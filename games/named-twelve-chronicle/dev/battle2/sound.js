@@ -4,7 +4,7 @@ function mkSound(A,dest){const rv=A.createConvolver(),wet=A.createGain(),dry=A.c
  const nb=A.createBuffer(1,N*2,N);{const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  const sh=k=>{const w=A.createWaveShaper(),c=new Float32Array(513);for(let i=0;i<513;i++){const v=i/256-1;c[i]=Math.tanh(v*k)/Math.tanh(k)}w.curve=c;return w},cache={};
  // 出口：o.r=響きの量、o.p=左右、o.k=ひずみ
- let gm=1;const GM={sw:2,arrow:1.8,orb:2.2,thr:2.6,ok:1.9,slip:1.7,flash:2,warn:1.8,land:1.6,cut:1.6,dome:1.5,smoke:1.6,ahit:1.4,heal:1.2,roar:1.4,ready:1.3,no:1.4};
+ let gm=1;const GM={sw:2,arrow:1.8,orb:2.2,thr:2.6,ok:1.9,slip:1.7,flash:2,warn:1.8,snap:1.5,block:1.7,land:1.6,cut:1.6,dome:1.5,smoke:1.6,ahit:1.4,heal:1.2,roar:1.4,ready:1.3,no:1.4};
  const bus=(o={})=>{const g=A.createGain(),p=A.createStereoPanner?A.createStereoPanner():A.createGain();if(p.pan)p.pan.value=o.p||0;g.gain.value=gm;let h=g;if(o.k){const w=sh(o.k);g.connect(w);h=w}h.connect(p);p.connect(dry);if(o.r){const s=A.createGain();s.gain.value=o.r;p.connect(s).connect(rv)}return g};
  const env=(g,t,v,a,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
  const ns=(b,t,o)=>{const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();s.buffer=nb;s.loop=true;f.type=o.ty||'bandpass';f.Q.value=o.q??.8;f.frequency.setValueAtTime(o.f,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+(o.a||.003)+o.d);env(g,t,o.v,o.a||.003,o.d);s.connect(f).connect(g).connect(b);s.start(t,Math.random()*1.5);s.stop(t+(o.a||.003)+o.d+.05)};
@@ -33,6 +33,10 @@ function mkSound(A,dest){const rv=A.createConvolver(),wet=A.createGain(),dry=A.c
   cut:t=>{const b=bus({r:.7});ns(b,t,{ty:'highpass',f:3000,v:.3,a:.05,d:.1});metal(b,t+.07,2900,.2,.95,[1,1.26,1.5,2.01,2.7]);ns(b,t+.05,{f:3600,f2:11000,v:.24,a:.1,d:.32,q:3})},
   slip:(t,p)=>{const b=bus({r:.12,p}),k=R(.9,1.2);ns(b,t,{ty:'highpass',f:2600*k,v:.3,a:.01,d:.05});ns(b,t+.03,{f:3800*k,f2:1500,v:.24,d:.07,q:1.6})},
   brk:t=>{const b=bus({r:.6});ns(b,t,{ty:'highpass',f:4200,v:.5,d:.05});for(let i=0;i<16;i++)os(b,t+Math.pow(Math.random(),1.6)*.38,{f:R(1900,6800),v:R(.04,.12),d:R(.05,.28)});os(b,t,{ty:'sawtooth',f:620,f2:70,v:.2,d:.55,lp:2200,lp2:300});thump(b,t,160,45,.55,.25)},
+  // ためを割る：ガラスが割れ、力がぬけて下がる
+  snap:(t,p)=>{const b=bus({r:.55,p,k:1.4});ns(b,t,{ty:'highpass',f:3800,v:.7,d:.06});for(let i=0;i<20;i++)os(b,t+Math.pow(Math.random(),1.5)*.42,{f:R(2200,7400),v:R(.05,.15),d:R(.04,.25)});metal(b,t,1500,.2,.5);os(b,t+.04,{ty:'sawtooth',f:520,f2:58,v:.24,d:.6,lp:2400,lp2:220});thump(b,t,190,40,.9,.3)},
+  // 盾で受けた：重い金属の一打と、低いひびき
+  block:(t,p,z=1)=>{const b=bus({r:.7,p,k:1.8});metal(b,t,430,.42*z,.9*z,[1,1.52,2.31,2.94,4.1,5.3]);metal(b,t+.012,1290,.16,.4);ns(b,t,{f:2600,f2:700,v:.6,d:.07});const c=bus({k:1.6});thump(c,t,150,44,1*z,.36*z)},
   flash:t=>{const b=bus({r:.5});metal(b,t,3000,.12,.35,[1,1.5,2.01]);os(b,t,{ty:'triangle',f:1568,v:.14,d:.1});os(b,t+.07,{ty:'triangle',f:2093,v:.16,d:.22})},
   warn:t=>{const b=bus({r:.35,k:1.5});for(const d of[0,.16])os(b,t+d,{ty:'sawtooth',f:138,f2:164,v:.2,a:.02,d:.16,lp:700,lp2:1500});ns(b,t,{f:300,f2:900,v:.16,a:.1,d:.25})},
   ult:t=>{const b=bus({r:.7,k:2});for(const f of[55,82.5,110.6])os(b,t,{ty:'sawtooth',f,f2:f*1.06,v:.2,a:.35,d:1.5,lp:260,lp2:1700});ns(b,t,{ty:'lowpass',f:200,f2:900,v:.5,a:.5,d:1.2});thump(b,t,85,28,.95,.8)},
