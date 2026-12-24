@@ -4,7 +4,7 @@ FOE={}
 def foe(id):
     def d(f):FOE[id]=f;return f
     return d
-def F(id):A=Art(88,88);FOE[id](A);return A
+def F(id):A=Art(88,88);FOE[id](A);contour(A);return A
 def E(A,x,y,w,h,c='#ffffff',px=0,py=0,r=2,mad=0,iris=None,flip=0):
     # 白目と小さな黒目。mad はまぶたの傾き
     bk=A.a.copy();m=A.part([(x,y+h*.5),(x+w*.2,y+h*.1),(x+w*.5,y),(x+w*.8,y+h*.1),(x+w,y+h*.5),(x+w*.8,y+h*.92),(x+w*.5,y+h),(x+w*.2,y+h*.92)],['','',c],[],L)

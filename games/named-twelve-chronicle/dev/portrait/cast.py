@@ -3,8 +3,10 @@ CAST={}
 def cast(id,**sp):
     def d(fn):CAST[id]=(fn,sp);return fn
     return d
-def draw(id,ex='n'):
-    fn,sp=CAST[id];A=Art(96,104);fn(A,sp,ex);fx(A,sp,ex);return A
+def draw(id,ex='n',thick=1):
+    fn,sp=CAST[id];A=Art(96,104);fn(A,sp,ex)
+    if thick:contour(A)
+    fx(A,sp,ex);return A
 def hair(A,H,pts,shade=(),hi=(),lines=(),glow=()):
     m=A.part(pts,H,[(1,s) for s in shade]+[(3,s) for s in hi]+[(4,s) for s in glow],L)
     for p in lines:A.line(p,H[1],inside=m)

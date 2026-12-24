@@ -101,6 +101,10 @@ def head(A,sp,ex):
             A.part(M([(26,50),(21,48),(18.5,53),(20.5,61),(26,64)],s),S,[(1,M([(25,53),(22,52),(21.5,56),(23,60),(26,60)],s))],L)
     f=A.part(FACE[k],S,[(1,[(20,20),(76,20),(76,sp.get('sy',44)),(60,sp.get('sy',44)+1),(48,sp.get('sy',44)-2),(36,sp.get('sy',44)+1),(20,sp.get('sy',44))]),(1,[(74,50),(76,72),(58,84),(50,82),(62,74),(69,64)])],L)
     if ex=='d':gloom(A,f,sp)
+    # 顔の輪郭は2ドット（持ち主の好み 2026-12-24）
+    g=f.copy()
+    for _ in range(1):g=g&np.roll(g,1,0)&np.roll(g,-1,0)&np.roll(g,1,1)&np.roll(g,-1,1)
+    r=f&~g&(np.mgrid[0:A.H,0:A.W][0]>sp.get('sy',44));A.ring=(r,A.a[r].copy());A.put(r,L)
     return f
 def feats(A,sp,ex,f=None):
     # 目鼻口。前髪より後に描くので、髪で隠れない
@@ -179,3 +183,14 @@ def hoodup(A,c,trim,out,inn,sx=62):
     A.put(r,C[2]);A.put(r&(xx>sx),C[1]);A.put(r&g,T[2]);A.put(r&g&(xx>sx),T[1])
     for q in(g,i):A.put((q&~(np.roll(q,1,0)&np.roll(q,-1,0)&np.roll(q,1,1)&np.roll(q,-1,1)))&o,L)
     return r&~g
+
+def grow(m):
+    e=m.copy();e[1:]|=m[:-1];e[:-1]|=m[1:];e[:,1:]|=m[:,:-1];e[:,:-1]|=m[:,1:];return e
+def contour(A):
+    # 背景と分ける、いちばん外の線だけ2ドットにする（内側の線は細いまま）
+    m=A.a[...,3]>0
+    if hasattr(A,'ring'): # ほおが外に面する所は、3ドットにならないよう内側を戻す
+        r,c=A.ring;out=~m
+        for _ in range(3):out=grow(out)
+        dark=(A.a[r][:,:3]==np.array(hexc(L))).all(1);n=A.a[r];k=dark&out[r];n[k]=c[k];A.a[r]=n
+    A.put(grow(m)&~m,L)
