@@ -53,8 +53,15 @@ def headpic(k,f):
     yy,xx=np.mgrid[0:h,0:w].astype(np.float32);low=edge&(yy>236);a[low&(xx<264)]=(*L,255) # あごの線
     # 顔の中身を、進む向きへ少し寄せる（正面の絵を、ななめ前に見せる）
     cx,cy=164,205;g=np.exp(-(((xx-cx)/62)**2+((yy-cy)/60)**2)**1.6);a=cv2.remap(a,xx+20*g,yy,cv2.INTER_NEAREST)
+    # 小さく出すと目が負けるので、目のまわりだけ広げる（立ち絵より大きめ）
+    if EYE!=(1,1):
+        mx,my=xx.copy(),yy.copy()
+        for x0,y0,x1,y1 in FF[k]['e']:
+            ex,ey=(x0+x1)/2-17,(y0+y1)/2+2;rx,ry=(x1-x0)/2+13,(y1-y0)/2+20;d=np.sqrt(((xx-ex)/rx)**2+((yy-ey)/ry)**2)
+            t=np.clip((1.12-d)/.34,0,1);t=t*t*(3-2*t);mx-=(xx-ex)*(1-1/EYE[0])*t;my-=(yy-ey)*(1-1/EYE[1])*t
+        a=cv2.remap(a,mx,my,cv2.INTER_LINEAR)
     CA[k,f]=a[:,::-1].copy();return CA[k,f]
-HSZ=.445
+HSZ=.445;EYE=(1.1,1.35)
 def head(F,c,a,face,w,id='toma',*k,**o):
     p=headpic(id,face).astype(np.float32);h,wd=p.shape[:2];al=p[...,3:]/255;p[...,:3]*=al
     ax,ay=wd-168,205;M=cv2.getRotationMatrix2D((ax,ay),-a,HSZ);M[0,2]+=c[0]*Q+3-ax;M[1,2]+=c[1]*Q+6-ay
