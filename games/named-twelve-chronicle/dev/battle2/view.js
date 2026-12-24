@@ -127,7 +127,7 @@ function drawWin(){const t=WN.t;x.save();if(t>WJ[0]){const T=t-WJ[0];for(let i=0
 // ---- 結果をはっきり言う札 ----：金＝止めた、青・橙＝守れた、赤＝まともに受けた。色・形・音をそろえる
 let BN=[],SHT=[],bkT=-9;
 const banner=(v,s,u,kind,o={})=>{BN=BN.filter(b=>b.kind!==kind);BN.push({v,s,x:u.x,y:o.y??-226,kind,t:-(o.dl||0),m:o.m||1.25,big:o.big,cut:o.cut})};
-const BC={stop:['#ffe070','#5a3400'],cover:['#a8dcff','#0c2c6a'],guard:['#ffc070','#6a2004'],bad:['#ff7a6a','#4a0410']};
+const BC={open:['#ffe070','#5a3400'],stop:['#ffe070','#5a3400'],cover:['#a8dcff','#0c2c6a'],guard:['#ffc070','#6a2004'],bad:['#ff7a6a','#4a0410']};
 function shield(z,c1,c2){x.lineJoin='round';x.beginPath();x.moveTo(0,-z);x.lineTo(z*.82,-z*.66);x.lineTo(z*.74,z*.22);x.quadraticCurveTo(z*.5,z*.78,0,z);x.quadraticCurveTo(-z*.5,z*.78,-z*.74,z*.22);x.lineTo(-z*.82,-z*.66);x.closePath();x.lineWidth=z*.42;x.strokeStyle=c2;x.stroke();x.fillStyle=c1;x.fill();x.beginPath();x.moveTo(-z*.36,0);x.lineTo(-z*.06,z*.32);x.lineTo(z*.42,-z*.34);x.lineWidth=z*.24;x.strokeStyle=c2;x.stroke()}
 function drawBN(dt,sx,sy){
  // 割れたゲージ：技の名前とゲージが、割れて落ちる
