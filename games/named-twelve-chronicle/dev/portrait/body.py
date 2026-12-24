@@ -39,6 +39,7 @@ def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1,smil
     def dot(x,y,col):
         X,Y=c[0]+x*Co-y*Si,c[1]+x*Si+y*Co;X=int(round(X));Y=int(round(Y))
         if 0<=Y<H_ and 0<=X<W_:A.a[Y,X]=(*hexc(col),255)
+    closed=face in('x','y')
     if face in('n','a','k','o'):
         for x,wd in((-9,7),(5,6)): # 手前の目と、奥の目
             for i in range(wd):
@@ -56,7 +57,7 @@ def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1,smil
         for i in range(7):[dot(-9+i,-6+k*(i-3)*.45+j,browc) for j in(0,1)]
         for i in range(5):[dot(5+i,-6-k*(i-2)*.45+j,browc) for j in(0,1)]
     else:
-        for x,m in((-8,1),(3,-1)):
+        for x,m in((-8,1),(3,-1)) if face!='_' or not my or closed else ():
             for i in range(5):
                 u=i if m>0 else 4-i;dot(x+i,u*.7-1,L);dot(x+i,u*.7,L);dot(x+i,6-u*.7,L);dot(x+i,5-u*.7,L)
     dot(3,7+my*.6,S[0]);dot(4,7+my*.6,S[0]);_d=dot;dot=lambda a,b,c_:_d(a,b+my,c_)
@@ -65,10 +66,16 @@ def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1,smil
             for j in range(4):
                 if not(j==3 and i in(0,5)):dot(0+i,8.4+j,L if j in(0,3) or i in(0,5) else '#ffffff' if j==1 else '#c8324a')
         face='_'
+    if my and face in('o','x'): # 開けた口は、1ドットずつ決めた形で描く（線で囲むと、ゆがんで見える）
+        M=['kkkkkkk','kwwwwwk','krrrrrk','.krprk.','..kkk..'] if face=='o' else ['.kkk.','krrrk','krprk','.kkk.']
+        for j,rw in enumerate(M):
+            for i,ch in enumerate(rw):
+                if ch!='.':dot(i-(1 if face=='o' else 0),7.6+j,dict(k='#5a1a2a',w='#ffffff',r='#c8324a',p='#ff8a8a')[ch])
+        face='_'
     if face=='a':
         for i in range(7):
             for j in range(4):dot(0+i,9+j,L if j in(0,3) or i in(0,6) else '#ffffff')
-    elif face=='x':
+    elif face=='x' and not my:
         for i in range(6):
             for j in range(5):dot(1+i,9+j,'#8a1430' if 0<j<4 and 0<i<5 else L)
     elif face=='y':
@@ -128,7 +135,7 @@ def fig(id,p):
     head(F,hd,g('ha')+ln*.15,g('face','n'),fl*.35,id,z('eye'),z('browc',L),z('tilt',1),z('skip',70),z('tape'),z('mouth'),z('my'))
     cx,cy=hd
     def pt(x,y):return rot([(x,y)],hd,g('ha')+ln*.15)[0]
-    if g('face','n')=='o':F.poly([pt(-1,8+z('my')),pt(7,8+z('my')),pt(5.8,11+z('my')),pt(3,12.4+z('my')),pt(.4,11+z('my'))],['','','#8a1430'],curve=False);A.line([pt(0,8.8+z('my')),pt(6,8.8+z('my'))],'#ffffff',curve=False)
+    if g('face','n')=='o' and not z('my'):F.poly([pt(-1,8+z('my')),pt(7,8+z('my')),pt(5.8,11+z('my')),pt(3,12.4+z('my')),pt(.4,11+z('my'))],['','','#8a1430'],curve=False);A.line([pt(0,8.8+z('my')),pt(6,8.8+z('my'))],'#ffffff',curve=False)
     if z('lid') and g('face','n') in('n','k'):[A.line([pt(a,-.6),pt(b,-.6)],L,curve=False,w=2) for a,b in((-9,-3),(5,10))]
     if z('scar')==1:A.line([pt(-5,-10),pt(-4,-3)],'#ffd0b0',curve=False);A.line([pt(-3,6),pt(-1,9)],'#8a3a30',curve=False)
     if z('scar')==2:A.line([pt(-7,-9),pt(-6,-4)],'#b8523e',curve=False,w=2);A.line([pt(-7,6),pt(-9,11)],'#b8523e',curve=False,w=2);A.line([pt(0,4),pt(6,4)],'#b8523e',curve=False)
@@ -192,7 +199,7 @@ def poses(id):
     else:
         P['push']=P['cast']
         P['ult']=[dict(I,lean=0,y=0,an=(-130,-170),af=(140,172),sw=10,wind=2,glow=1),dict(I,lean=0,y=-5,an=(-134,-174),af=(144,176),sw=8,wind=4,glow=1),dict(I,lean=0,y=-3,an=(-134,-174),af=(144,176),sw=8,wind=2,glow=1),dict(I,lean=0,y=1,an=(-120,-160),af=(130,160),sw=12,wind=0,glow=1)]
-        if w=='bow':P['ult']=[dict(q,face='o',af=(64,84),sw=24,ha=-4) for q in P['ult']]
+        if w=='bow':P['ult']=[dict(q,face='o',af=(64,84),sw=24,ha=0) for q in P['ult']]
         else:P['ult']=[dict(q,face='k') for q in P['ult']]
     return P
 ORDER_=['idle','run','atk','grd','hit','down','cast','push','ult','stun']
