@@ -59,7 +59,7 @@ from face import make
 CA={}
 def headpic(id,f):
     if (id,f) in CA:return CA[id,f]
-    k=SRC.get(id,id);e='x' if f in 'xy' else FACE[k][dict(n=0,k=1,a=2,o=3).get(f,0)];a=(hurt(k) if e=='x' else soft(k) if e=='k' else make(k,e)).copy();h,w=a.shape[:2]
+    k=SRC.get(id,id);e='x' if f in 'xy' else dict(h='s',j='k',w='q').get(f) or FACE[k][dict(n=0,k=1,a=2,o=3).get(f,0)];a=(hurt(k) if e=='x' else soft(k) if e=='k' else make(k,e)).copy();h,w=a.shape[:2]
     if k=='mio': # 耳の筆は、弓の先に見えるので消して髪にする
         d=a.copy();cv2.fillPoly(d,[np.array([(50,140),(70,150),(92,180),(94,206),(72,212),(50,205)],np.int32)],(222,86,18,255));cv2.polylines(d,[np.array([(58,140),(57,165),(58,190),(62,215)],np.int32)],False,(*L,255),7);hair=(np.abs(a[...,:3].astype(int)-np.array((215,80,15))).sum(2)<110);q=hair[...,None];a=np.where(q&(np.arange(w)[None,:,None]>62),a,d).astype(np.uint8)
     m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[np.array(KEEP[k],np.int32)],1);cut=(cv2.dilate(((m==0)&(a[...,3]>0)&(a[...,:3].astype(int).sum(2)>110)).astype(np.uint8),EL(9))>0)&(m>0)&(a[...,3]>0);a[m==0]=0;a[cut]=(*L,255) # 切った所には線を引く
@@ -84,9 +84,25 @@ def contour(A):
     m=A.a[...,3]>0;A.put((cv2.dilate(m.astype(np.uint8),EL(3))>0)&~m,L)
 src=open('/home/claude/work/art2/body.py').read();src=src[:src.index("if __name__==")]
 src=src.replace("np.mgrid[0:H_,0:W_]","np.mgrid[0:H_*3,0:W_*3]/3").replace("center=(OX,OY-20),resample=0,translate=(g('fx',0),g('fy',0))","center=(OX*3,OY*3-60),resample=0,translate=(g('fx',0)*3,g('fy',0)*3)")
+assert src.count("    arm(sn,*p['an'],0)\n")==1
+src=src.replace("    arm(sn,*p['an'],0)\n","    arm(sn,*p['an'],0)\n    if g('front'):arm(sf,*p['af'],0)\n").replace(',7.5)',',AL)').replace("def fig(id,p):\n","def fig(id,p):\n    global AL;AL=p.get('al',7.5)\n") # 喜ぶ時だけ、腕を長めに上げる
 G={'__name__':'hi'};exec(src,G);G.update(Art=HA,head=head,contour=contour,L=L)
 for v in G['SPEC'].values():v.update(glass=0,lid=0,scar=0,tape2=0,cord=0);v['my']=v.get('my') or .01 # 顔の飾りは立ち絵にある
-fig=G['fig'];poses=G['poses']
+fig=G['fig']
+# 勝った時の喜び方（その人らしく）。0しゃがむ 1とぶ 2・3決めの形
+_I=G['I'];Wn=lambda **o:dict(_I,**o);UP=dict(an=(-112,-158),af=(108,156),al=10.5,front=1)
+WIN=dict(
+ toma=[Wn(y=7,lean=10,face='h'),Wn(y=0,lean=0,lf=(44,-34),ln=(-24,-76),an=(-126,-166),af=(100,160),al=10,front=1,sw=8,face='w',wind=4),Wn(y=1,lean=-2,lf=(22,2),ln=(-22,-8),an=(-126,-166),af=(66,150),al=9.5,front=1,sw=8,face='h',wind=1),Wn(y=2,lean=-2,lf=(22,2),ln=(-22,-8),an=(-124,-164),af=(66,158),al=9.5,front=1,sw=11,face='h',wind=3)],
+ teB=[Wn(y=8,lean=12,face='w',sw=-104,an=(-34,-24)),Wn(y=0,lean=-4,lf=(50,-20),ln=(-40,-60),an=(-126,-168),af=(110,150),al=10,front=1,sw=2,face='w',wind=3),Wn(y=3,lean=-6,lf=(40,4),ln=(-36,-20),an=(-122,-164),af=(118,118),al=10.5,front=1,sw=-6,face='w',wind=1),Wn(y=4,lean=-6,lf=(40,4),ln=(-36,-20),an=(-120,-162),af=(121,123),al=10.5,front=1,sw=-3,face='w',wind=3)],
+ mio=[Wn(y=7,lean=8,an=(-50,-20),af=(40,50),hold=0,face='h'),Wn(y=0,lean=0,lf=(46,-40),ln=(-40,-80),hold=0,face='w',wind=3,**UP),Wn(y=1,lean=-2,lf=(18,2),ln=(-18,-8),hold=0,face='h',**dict(UP,an=(-104,-140),af=(100,140))),Wn(y=1,lean=-2,lf=(18,2),ln=(-18,-8),hold=0,face='h',wind=1,**dict(UP,an=(-114,-172),af=(110,170)))],
+ rin=[Wn(y=4,lean=2,sw=-14,an=(-36,-10),af=(40,120),face='j'),Wn(y=0,lean=0,lf=(20,-10),ln=(-14,-30),sw=-10,an=(-36,-10),af=(62,166),al=9,front=1,face='h',wind=2),Wn(y=1,lean=0,lf=(14,2),ln=(-14,-4),sw=-12,an=(-36,-10),af=(56,158),al=9,front=1,face='h'),Wn(y=2,lean=0,lf=(14,2),ln=(-14,-4),sw=-12,an=(-36,-10),af=(52,152),al=9,front=1,face='j',wind=1)],
+ aoi=[Wn(y=6,lean=8,an=(-60,30),af=(40,60),hold=0,face='h'),Wn(y=0,lean=0,lf=(40,-30),ln=(-30,-70),hold=0,face='w',wind=3,**UP),Wn(y=1,lean=-2,lf=(18,2),ln=(-18,-8),an=(-112,-136),af=(70,-50),al=10,front=1,hold=0,face='w'),Wn(y=1,lean=0,lf=(18,2),ln=(-18,-8),an=(-112,-176),af=(70,-50),al=10,front=1,hold=0,face='w',wind=1)],
+ shion=[Wn(y=3,lean=4,sw=-14,an=(-36,-10),af=(40,110),face='h'),Wn(y=1,lean=0,lf=(18,0),ln=(-14,-16),sw=-10,an=(-36,-10),af=(82,172),al=10,front=1,face='h',wind=1),Wn(y=1,lean=0,lf=(14,2),ln=(-14,-4),sw=-12,an=(-36,-10),af=(66,186),al=11,front=1,face='h'),Wn(y=2,lean=2,lf=(14,2),ln=(-14,-4),sw=-12,an=(-36,-10),af=(64,183),al=11,front=1,face='h',wind=1)])
+_p=G['poses']
+def poses(k):
+    P=_p(k)
+    if k in WIN:P=dict(P,win=WIN[k])
+    return P
 # 魔物：形と動きは mon.py のまま。点で打っていた目は、なめらかな形にする
 ms=open('/home/claude/work/art2/mon.py').read();ms=ms[:ms.index("if __name__==")].replace("from body import *","").replace("center=(OX,OY-20),resample=0,translate=(p.get('fx',0),p.get('fy',0))","center=(OX*3,OY*3-60),resample=0,translate=(p.get('fx',0)*3,p.get('fy',0)*3)").replace("A.a[int(o[1])-2,int(o[0])+1]=(255,255,255,255)","A.part([(o[0]-3,o[1]-3),(o[0],o[1]-4),(o[0]-1,o[1]-1.5),(o[0]-3,o[1]-.5)],['','','#ffffff'])")
 exec(ms,G)
@@ -106,8 +122,8 @@ G.update(dots=dots,eyeR=eyeR);MON=G['sets']()
 if __name__=='__main__':
     which=sys.argv[1] if len(sys.argv)>1 else 'p'
     if which=='m':R=[(k,f,P,[('idle',0),('atk',1),('wind',0),('hit',0),('stun',0),('run',1)]) for k,(f,P) in MON.items()]
-    else:R=[(k,(lambda q,k=k:fig(k,q)),poses(k),[('idle',0),('run',0),('atk',2),('cast',0),('ult',1),('hit',0)]) for k in which.split(',')]
-    S=Image.new('RGB',(6*300,len(R)*330),'#8c7c9c')
+    else:R=[(k,(lambda q,k=k:fig(k,q)),poses(k),[('win',i) for i in range(4)]) for k in which.split(',')]
+    S=Image.new('RGB',(max(len(r[3]) for r in R)*300,len(R)*330),'#8c7c9c')
     for j,(k,f,P,c) in enumerate(R):
         for i,(a,n) in enumerate(c):
             if a in P:im=Image.fromarray(f(P[a][min(n,len(P[a])-1)]).a,'RGBA').crop((120,15,440,360) if which!='m' else (70,15,440,360));im.thumbnail((300,330));S.paste(im,(i*300,j*330),im)
