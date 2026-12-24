@@ -1,6 +1,7 @@
 // 新しい戦闘のルール（画面なしでも動く）。動かすのは1人。ふつうの攻撃は仲間も自動、技は3人ぶんを自分で指示する。
 // 遊びの芯：詠唱中のモサを、だれの技でどう守るか。気力は3人で1つを分け合う。長さの単位は、画面の高さ340を1画面とした点
 const SK={ // c=気力, h=効き目が出る秒, d=動きの長さ
+ maou:{nm:'すべては魔王のために',col:'#ffb03a'},
  maai:{n:'飛ばす',nm:'すべては間合いのために',c:2,h:.16,d:.5,col:'#ffc94a',d1:'近くの敵を吹き飛ばす。大技のためも止める'},
  cover:{n:'かばう',nm:'前に立て',c:1,h:.05,d:.4,col:'#6ab4ff',d1:'5秒、みんなのきずを7割へらす。詠唱も、とぎれなくなる'},
  okari:{n:'必殺',nm:'お借りします',ult:1,col:'#ffd34a',d1:'仲間の力を借りて、敵1体に大きなきず'},
@@ -9,37 +10,41 @@ const SK={ // c=気力, h=効き目が出る秒, d=動きの長さ
  makasete:{n:'必殺',nm:'まかせて！',ult:1,col:'#7cf0a0',d1:'みんなを大きく回復。倒れた仲間も起きる'},
  fire:{n:'火',nm:'火気使用届',c:2,cast:2.6,d:.6,col:'#ff8a3a',d1:'2.6秒の詠唱。敵みんなを火柱で焼く'},
  bell:{n:'止める',nm:'おしまいの鐘',c:2,cast:3,d:.6,col:'#ffe08a',d1:'3秒の詠唱。敵みんなを4秒止める。ためも止める'},
- twelve:{n:'必殺',nm:'十二枚つづり',ult:1,cast:4.5,col:'#ff9a7a',d1:'4.5秒の詠唱のあと、12枚の連続攻撃'}};
+ twelve:{n:'必殺',nm:'十二枚つづり',ult:1,cast:4.5,col:'#ff9a7a',d1:'4.5秒の詠唱。12枚そろうと、敵みんなに特大のきず。とぎれても、書けた枚数は飛び、残りはゲージに戻る'}};
 const UD={
  toma:{n:'ステゴ',hp:340,atk:10,rg:92,v:210,sk:['okari','maai','cover'],ch:[{d:.3,h:.1,m:1},{d:.3,h:.1,m:1.1},{d:.95,h:.18,m:2.4,up:300,dn:1}]},
  mio:{n:'トリケラ',hp:240,atk:8,rg:330,v:190,back:190,sk:['makasete','smoke','candy'],ch:[{d:.34,h:.16,m:1},{d:.34,h:.16,m:1},{d:1.05,h:.24,m:.9,x3:1,dn:1}]},
  rin:{n:'モサ',hp:210,atk:9,rg:370,v:170,back:280,sk:['twelve','fire','bell'],ch:[{d:.36,h:.16,m:1},{d:.36,h:.16,m:1},{d:1.1,h:.26,m:2.5,up:240,dn:1}]},
  goblin:{n:'養殖ゴブリン',hp:420,atk:16,rg:78,v:150,iv:1.5,big:{n:'飛びかかり',w:1.5,m:3,cd:6},thr:{n:'石投げ',w:1.7,m:1.7,cd:5,thr:1}},
  orc:{n:'養殖オーク',hp:1500,atk:23,rg:96,v:70,iv:2,hv:1,big:{n:'たたきつけ',w:2.1,m:3,cd:5}},
- mage:{n:'はぐれ魔導士',hp:640,atk:18,rg:420,v:60,iv:2.2,big:{n:'黒い火',w:2.8,m:2.2,cd:9,all:1}}};
-const ULT={okari:{m:2.9,hits:[1.75,2.12]},makasete:{m:2.7,hits:[1.6]},twelve:{m:3.6,hits:[...Array(12)].map((_,i)=>1.5+i*.1).concat(2.95)}};
-const WAVES=[['goblin','goblin'],['orc','goblin','mage']];
+ mage:{n:'はぐれ魔導士',hp:640,atk:18,rg:420,v:60,iv:2.2,big:{n:'黒い火',w:2.8,m:2.2,cd:9,all:1}},
+ slime:{n:'養殖スライム',hp:380,atk:11,rg:74,v:70,iv:1.8,big:{n:'体当たり',w:1.4,m:2.4,cd:7}},
+ hound:{n:'養殖オオカミ',hp:460,atk:14,rg:92,v:170,iv:1.5,big:{n:'かみつき',w:1.3,m:2.6,cd:7},thr:{n:'遠ぼえ',w:1.8,m:1.5,cd:5,thr:1,roar:1}},
+ giga:{n:'ギガノ',hp:3600,atk:19,rg:104,v:95,iv:2.1,hv:1,boss:1,big:{n:'すべては間合いのために',w:1.6,m:1.8,cd:7.5,sweep:1}}};
+const ULT={okari:{m:2.9,hits:[1.75,2.12]},makasete:{m:2.7,hits:[1.6]},maou:{m:3.1,hits:[1.95]},twelve:{m:3.6,hits:[...Array(12)].map((_,i)=>1.5+i*.1).concat(2.95)}};
+const FIGHTS={trio:{t:'養殖魔物の群れ',w:[['goblin','goblin'],['orc','goblin','mage']]},giga:{t:'ギガノ',w:[['giga','slime','hound']]}};let WAVES=FIGHTS.trio.w;
 const KI=5,FLASH=.5; // FLASH=見切れる長さ（ためが終わる前の秒）
 let G=null;const EV=[];const emit=(k,o={})=>EV.push({k,...o});
 const mk=(id,s,x)=>({id,s,d:UD[id],x,y:0,vx:0,vy:0,hp:UD[id].hp,mx:UD[id].hp,st:'idle',t:0,cd:.4+Math.random()*.8,n:0,ch:.35,g:60,stun:0,frz:0,weak:0,bk:0,bkT:0,big:null,bcd:1.8+Math.random()*1.5,dead:0,buf:null,ln:0});
-function start(o={}){G={t:0,g:45,u:['toma','mio','rin'].map((k,i)=>mk(k,0,250-i*80)),c:0,ki:3,cb:0,cbT:0,mx:0,sh:0,w:-1,wT:.2,pj:[],over:0,cine:null,idle:0,auto:0,par:0,duo:0,mul:o.mul||1,late:[]};EV.length=0;return G}
+function start(o={}){const f=o.f||'trio';WAVES=FIGHTS[f].w;G={f,t:0,g:45,u:['toma','mio','rin'].map((k,i)=>mk(k,0,250-i*80)),c:0,ki:3,cb:0,cbT:0,mx:0,sh:0,w:-1,wT:.2,pj:[],over:0,cine:null,idle:0,auto:0,par:0,duo:0,mul:o.mul||1,late:[]};EV.length=0;return G}
 const foes=u=>G.u.filter(f=>f.s!==u.s&&!f.dead),al=s=>G.u.filter(u=>u.s===s&&!u.dead),me=()=>G.u[G.c],cl=(v,a,b)=>v<a?a:v>b?b:v,caster=()=>G.u.find(u=>!u.s&&!u.dead&&u.ca);
 function tgt(u){const F=foes(u);if(u===me()&&G.tg&&!G.tg.dead)return G.tg;return F.sort((p,q)=>Math.abs(p.x-u.x)-Math.abs(q.x-u.x))[0]}
 function later(t,f){G.late.push({t,f})}
 function hurt(to,by,dmg,o={}){if(to.dead)return;const mine=!to.s?0:1;if(mine&&to.dn>0&&o.nat)return; // 倒れている敵に、ふつうの攻撃は当たらない
  // ダメージの合計に入れるのは、自分の攻撃と、自分がたのんだ加勢・協力技だけ
- const own=mine&&by&&(by===me()||by.call>0||G.cine);
+ const own=mine&&by&&(o.call||by===me()||by.call>0||G.cine);
  if(mine){if(by)G.g=Math.min(100,G.g+(own?1.5:.5));if(by===me()&&o.nat)G.ki=Math.min(KI,G.ki+.2)}
  else{dmg*=G.mul?1/G.mul:1;if(by&&by.weak>0)dmg*=.5;if(G.sh>0)dmg*=.3;G.g=Math.min(100,G.g+dmg*.06);
-  if(to.ca&&o.big&&!(G.sh>0)){to.ca=null;to.st='hit';to.t=0;emit('caBreak',{u:to})}} // 大きい攻撃を受けると、詠唱がとぎれる（かばっている間は、とぎれない）
- if(to.stun>0||to.frz>0)dmg*=1.25;dmg=Math.max(1,Math.round(dmg*(.93+Math.random()*.14)));to.hp-=dmg;if(own){G.cb+=dmg;G.cbT=.7;G.cbN=(G.cbN||0)+1;G.mx=Math.max(G.mx,G.cb)}
+  if(to.ca&&o.big&&!(G.sh>0)){const a=to.ca;to.ca=null;to.st='hit';to.t=0;const n=a.k==='twelve'?Math.floor((1-a.t/a.m)*12):0;emit('caBreak',{u:to,n});
+   if(a.k==='twelve'){G.g=Math.max(G.g,Math.round((12-n)/12*100));for(let i=0;i<n;i++)later(.12+i*.07,()=>{const F=al(1);if(F.length){const f=F[i%F.length];emit('slip',{u:to,to:f,i});later(.16,()=>hurt(f,to,to.d.atk*3.6,{call:1}))}})}else G.ki=Math.min(KI,G.ki+1)}} // 書けた枚数だけ飛び、残りはゲージに戻る。ふつうの詠唱は、気力が1つ戻る // 大きい攻撃を受けると、詠唱がとぎれる（かばっている間は、とぎれない）
+ if(to.stun>0||to.frz>0)dmg*=to.tired?1.6:1.25;dmg=Math.max(1,Math.round(dmg*(.93+Math.random()*.14)));to.hp-=dmg;if(own){G.cb+=dmg;G.cbT=.7;G.cbN=(G.cbN||0)+1;G.mx=Math.max(G.mx,G.cb)}
  emit('hit',{u:to,by,v:dmg,o});
  // 浮かせ続けられるのは7回まで（それを超えると、しばらくのけぞらない）。仲間の軽い攻撃では、のけぞらない
  const arm=mine&&!o.brk&&(to.big||to.jg>=5||(by!==me()&&!o.up)||(to.d.hv&&!o.up&&!o.big));
  if(!mine&&(to.st==='skill'||to.ca))0;else if(mine&&!arm){to.jg=(to.jg||0)+1;to.jT=1.9;to.st='hit';to.t=0}else if(!mine&&(to!==me()||o.big)){to.st='hit';to.t=0}
  const hv=to.d.hv?.45:1;if(arm)0;else if(o.kb)to.vx=o.kb*(to.s?1:-1)*hv;if(arm)0;else if(o.up){to.vy=-o.up*hv;to.y=Math.min(to.y,-1)}else if(to.y<-4)to.vy=Math.min(to.vy,-110);
  if(to.hp<=0){to.hp=0;to.dead=1;to.big=to.ca=null;to.st='down';to.t=0;to.vy=-260;to.y=Math.min(to.y,-1);to.vx=to.s?230:-120;emit('die',{u:to});if(to.s&&!al(1).length)emit('last',{u:to,final:G.w>=WAVES.length-1})}}
-function brk(f,s,q){if(f.big){f.big=null;f.bcd=f.d.big.cd;f.stun=Math.max(f.stun,s);if(!q)emit('stop',{u:f});return 1}}
+function brk(f,s,q){if(f.big&&!f.big.hard){f.big=null;f.bcd=f.d.big.cd;f.stun=Math.max(f.stun,s);if(!q)emit('stop',{u:f});return 1}}
 // ---- 指示 ----
 const rec=u=>u.st==='atk'&&u.n===2&&u.t<u.d.ch[2].d; // 3段目のあとの隙（気力を使う技でなら、つなげる）
 function busy(u){return u.dead||u.ca||u.st==='hit'&&u.t<.22||u.st==='atk'&&u.t<u.d.ch[u.n].h+.05||u.st==='skill'&&u.t<SK[u.sk].h+.1}
@@ -48,18 +53,19 @@ function attack(u){const t=tgt(u);if(!t)return;const a=Math.abs(t.x-u.x);if(a>u.
 // 技の指示。だれの技でも出せる。3人で1つの気力を使う
 function skill(i,u=me()){if(G.over||G.cine||u.dead||u.ca)return 0;const k=u.d.sk[i],s=SK[k];if(u===me())G.idle=0;if(s.ult&&(u!==me()||G.g<100)){emit('no');return 0}
  // 見切り：敵が光っている間に、ステゴの技を合わせる。この間は、気力がなくても出せる
- const p=u.id==='toma'&&!s.ult?foes(u).filter(f=>f.big&&f.big.t<=FLASH).sort((a,b)=>a.big.t-b.big.t)[0]:0;
+ const p=u.id==='toma'&&!s.ult?foes(u).filter(f=>f.big&&!f.big.hard&&f.big.t<=FLASH).sort((a,b)=>a.big.t-b.big.t)[0]:0;
  if(!s.ult&&!p&&G.ki<s.c){emit('no',{ki:1,u});return 0}if(busy(u)&&!p){u.buf=i;return 1}
  if(s.ult){G.g=0;if(!s.cast)return cine({sk:k,u,nm:s.nm,...ULT[k]})}else if(!p)G.ki-=s.c;u.call=2.5;
  if(s.cast){u.ca={k,t:s.cast,m:s.cast};u.st='cast';u.t=0;u.buf=null;u.want=0;emit('caStart',{u,sk:k});return 1}
  if(p){brk(p,2.4,1);G.ki=Math.min(KI,G.ki+1.5);G.g=Math.min(100,G.g+12);G.par++;emit('parry',{u,to:p});hurt(p,u,u.d.atk*4.5,{kb:160,up:200,brk:1,big:1})}
  u.st='skill';u.sk=k;u.t=0;u.hit=0;u.lt=.6;emit('skill',{u,sk:k,p:!!p});return 1}
 function swap(j){if(G.over||G.cine||G.u[j].dead||j===G.c)return 0;G.c=j;G.tg=null;G.idle=0;emit('swap',{u:me()});return 1}
-function cine(o){G.cine={t:0,i:0,to:o.to||tgt(o.u),...o};for(const f of foes(o.u)){if(f.big){f.big=null}f.bcd=Math.max(f.bcd,2.5)}G.pj=[];G.late=[];emit('cine',{c:G.cine});return 1}
+function cine(o){G.cine={t:0,i:0,to:o.to||tgt(o.u),...o};for(const f of foes(o.u)){if(f.big&&!f.big.hard)f.big=null;f.bcd=Math.max(f.bcd,2.5)}G.pj=[];G.late=[];emit('cine',{c:G.cine});return 1}
 function cineHit(C,i){const L=i===C.hits.length-1,u=C.u,F=foes(u),p=u.d.atk;
  if(C.sk==='okari'){const t=C.to&&!C.to.dead?C.to:F[0];if(t)hurt(t,u,p*(L?6+4.5*al(0).length:5),{kb:L?420:0,up:L?380:0,big:1,brk:1,bk:0});if(L)for(const f of F)if(f!==t)hurt(f,u,p*4,{kb:260,up:240,brk:1})}
  if(C.sk==='makasete'){for(const a of G.u.filter(a=>!a.s)){if(a.dead){a.dead=0;a.st='idle';emit('rise',{u:a})}const v=Math.round(a.mx*.65);a.hp=Math.min(a.mx,a.hp+v);emit('heal',{u:a,v})}G.ki=KI}
- if(C.sk==='twelve'){if(L)for(const f of F)hurt(f,u,p*9,{up:360,kb:240,big:1,brk:1});else if(F.length)hurt(F[i%F.length],u,p*3.4,{up:120,brk:1,i})}}
+ if(C.sk==='maou'){for(const f of F)hurt(f,u,150*(1+0*i),{big:1,kb:200,up:180});u.stun=7;u.tired=1;u.big=null;emit('tired',{u})}
+ if(C.sk==='twelve'){if(L)for(const f of F){hurt(f,u,p*(f.d.boss?34:24),{up:360,kb:240,big:1,brk:1});f.frz=2.5}else if(F.length)hurt(F[i%F.length],u,p*4,{up:120,brk:1,i})}}
 // ---- 1コマ ----
 function fxSkill(u,k){const F=foes(u),p=u.d.atk;
  if(k==='maai')for(const f of F){if(f.x-u.x<200){brk(f,1.6);hurt(f,u,p*2.6,{kb:460,up:210,big:1,brk:1})}}
@@ -75,18 +81,19 @@ function step(dt){if(!G)return;const C=G.cine;if(C){C.t+=dt;while(C.i<C.hits.len
  G.t+=dt;G.sh=Math.max(0,G.sh-dt);if(G.cbT>0&&(G.cbT-=dt)<=0){G.cb=G.cbN=0}G.idle+=dt;
  for(const l of G.late)l.t-=dt;const R=G.late.filter(l=>l.t<=0);G.late=G.late.filter(l=>l.t>0);R.forEach(l=>l.f());
  const m=me();if(m.dead){const j=G.u.findIndex(u=>!u.s&&!u.dead);if(j>=0)swap(j)}G.ki=Math.min(KI,G.ki+dt*(m.st==='idle'||m.st==='run'?.75:.55));
- if(!al(1).length&&!G.over){G.wT-=dt;if(G.wT<=0){if(++G.w<WAVES.length){WAVES[G.w].forEach((k,i)=>{const f=mk(k,1,900+i*95);f.ln=i;f.hp=f.mx=Math.round(f.mx);G.u.push(f)});G.wT=1.5;emit('wave',{n:G.w})}else{G.over=1;emit('win')}}}
+ if(G.f==='giga'&&G.w===0&&al(1).length&&!al(1).some(u=>u.d.boss)&&!G.over){for(const f of al(1)){f.dead=1;f.st='down';f.t=0;emit('die',{u:f})}G.wT=.4}
+ if(!al(1).length&&!G.over){G.wT-=dt;if(G.wT<=0){if(++G.w<WAVES.length){WAVES[G.w].forEach((k,i)=>{const f=mk(k,1,900+i*95);f.ln=i;if(f.d.boss)f.x=880;else if(G.f==='giga')f.x=800+i*50;f.hp=f.mx=Math.round(f.mx);G.u.push(f)});G.wT=1.5;emit('wave',{n:G.w})}else{G.over=1;emit('win')}}}
  if(!al(0).length&&!G.over){G.over=-1;emit('lose')}
  for(const u of G.u){u.t+=dt;u.lt=Math.max(0,(u.lt||0)-dt);phys(u,dt);if(u.dead)continue;u.weak=Math.max(0,u.weak-dt);u.call=Math.max(0,(u.call||0)-dt);if(u.dn>0){u.dn-=dt;u.st='down';u.t=.5;if(u.dn<=0){u.st='idle';u.jg=0;u.cd=Math.min(u.cd,.5)}continue}if(u.jT>0&&(u.jT-=dt)<=0)u.jg=0;
-  if(u.stun>0){u.stun-=dt;u.st='hit';u.t=.1;continue}if(u.frz>0){u.frz-=dt;continue}
+  if(u.stun>0){u.stun-=dt;u.st='hit';u.t=.1;if(u.stun<=0&&u.tired){u.tired=0;u.wake=1;emit('wake',{u})}continue}if(u.frz>0){u.frz-=dt;continue}
   if(u.ca){u.st='cast';u.ca.t-=dt;if(u.ca.t<=0)spell(u);continue}
   if(u.st==='hit'){if(u.t>.26&&u.y>=0)u.st='idle';else continue}
   if(u.y<0)continue;u.s?foe(u,dt):ally(u,dt)}
  // 前線：敵は、いちばん前の味方をすり抜けない
  const A=al(0),Z=al(1);if(A.length&&Z.length){const f=A.reduce((p,q)=>q.x>p.x?q:p);for(const z of Z){const o=f.x+70-z.x;if(o>0)z.x+=Math.min(o,500*dt)}}
- for(const p of G.u)for(const q of G.u)if(p!==q&&p.s===q.s&&!p.dead&&!q.dead){const g=p.s?74:60,d=Math.abs(p.x-q.x);if(d<g){const k=p.x<q.x||(p.x===q.x&&p.ln<q.ln)?-1:1;p.x+=k*(g-d)*3*dt}}
+ for(const p of G.u)for(const q of G.u)if(p!==q&&p.s===q.s&&!p.dead&&!q.dead){const g=p.s?(p.id==='hound'||q.id==='hound'?112:94):60,d=Math.abs(p.x-q.x);if(d<g){const k=p.x<q.x||(p.x===q.x&&p.ln<q.ln)?-1:1;p.x+=k*(g-d)*4*dt}}
  G.pj=G.pj.filter(p=>{p.x+=p.v*dt;p.y+=(p.ty-p.y)*Math.min(1,dt*8);const t=p.to;if(t.dead)return p.x<1500&&p.x>-200;if((p.v>0&&p.x>=t.x-10)||(p.v<0&&p.x<=t.x+10)){hurt(t,p.by,p.dmg,p.o);return 0}return 1})}
-function phys(u,dt){if(u.vx){u.x+=u.vx*dt;u.vx*=Math.max(0,1-dt*6);if(Math.abs(u.vx)<8)u.vx=0}if(u.y<0||u.vy<0){u.vy+=950*dt;u.y+=u.vy*dt;if(u.y>=0){if(u.vy>180)emit('land',{u});if(u.s&&!u.dead&&u.vy>180&&!u.d.hv)u.dn=.75;u.y=0;u.vy=0}}u.x=cl(u.x,40,980)}
+function phys(u,dt){if(u.vx){u.x+=u.vx*dt;u.vx*=Math.max(0,1-dt*6);if(Math.abs(u.vx)<8)u.vx=0}if(u.y<0||u.vy<0){u.vy+=950*dt;u.y+=u.vy*dt;if(u.y>=0){if(u.vy>180)emit('land',{u});if(u.s&&!u.dead&&u.vy>180&&!u.d.hv&&!u.d.boss)u.dn=.75;u.y=0;u.vy=0}}u.x=cl(u.x,40,980)}
 function shoot(u,m,o,dy=0){const t=u.to&&!u.to.dead?u.to:tgt(u);if(t)G.pj.push({x:u.x+(u.s?-30:34),y:-52+dy,ty:t.y-48,v:u.s?-420:u.id==='mio'?1150:820,to:t,by:u,dmg:u.d.atk*m,o,id:u.id})}
 function ally(u,dt){const c=u===me(),t=tgt(u);
  if(u.st==='atk'){const a=u.d.ch[u.n];if(!u.hit&&u.t>=a.h){u.hit=1;const o={nat:1,up:a.up,kb:a.dn?170:20,big:u.n===2,n:u.n,dn:a.dn};if(u.d.rg>200){if(a.x3)[-14,0,14].forEach(y=>shoot(u,a.m,o,y));else shoot(u,a.m,o)}else for(const f of foes(u))if(f.x-u.x<u.d.rg+34&&f.x>u.x-20&&!(f.dn>0)){u.ok=1;hurt(f,u,u.d.atk*a.m,o)}}
@@ -99,14 +106,19 @@ function ally(u,dt){const c=u===me(),t=tgt(u);
  const F=G.u.find(q=>!q.s&&!q.dead&&!q.d.back),px=u.d.back?cl((F&&F!==u?F.x+90:t.x-60)-u.d.back,70,t.x-150):t.x-u.d.rg+12,g=px-u.x;if(Math.abs(g)>(u.d.back?34:4)&&(u.d.back||a>u.d.rg)){u.st='run';u.x+=Math.sign(g)*Math.min(Math.abs(g),u.d.v*dt);u.dirx=Math.sign(g);if(!u.d.back||Math.abs(g)>90)return}else if(u.st==='run')u.st='idle';
  if(c&&!G.auto&&G.idle<2)return;u.cd-=dt;if(u.cd<=0&&a<=u.d.rg+60){u.to=t;attack(u);u.cd=u.n===2?2.2:.5}}
 function unbuf(u){const b=u.buf;u.buf=null;b==='a'?attack(u):(u.st='idle',skill(b,u))}
-function foe(u,dt){const t=tgt(u);if(!t)return;const d=u.d;if(u.big){const b=u.big,p=b.t;b.t-=dt;if(b.to&&b.to.dead)b.to=t;if(p>FLASH&&b.t<=FLASH)emit('flash',{u});if(b.t<=0){u.big=null;u.bcd=b.cd;u.st='slam';u.t=0;if(b.thr){const q=b.to;emit('stone',{u,to:q});later(.3,()=>hurt(q,u,d.atk*b.m,{big:1,kb:60}));return}
+// ギガノ：近づくと剣で吹き飛ばす。体力がへると必殺技（止められない。使うと、しばらく動けない）。立ち直ると、1度だけ力をためなおす（止められる）
+function boss(u){const r=u.hp/u.mx;u.ph=u.ph||0;if(u.big)return 0;if((u.ph===0&&r<.7)||(u.ph===2&&r<.38)){u.ph++;u.big={n:'すべては魔王のために',t:5,w0:5,hard:1,ult:1};u.st='wind';emit('ult',{u});return 1}
+ if(u.ph===1&&u.wake){u.wake=0;u.ph=2;u.big={n:'そして、すべては次の一撃のために',t:5.5,w0:5.5,re:1};u.st='wind';emit('warn',{u,n:u.big.n,re:1});return 1}return 0}
+function foe(u,dt){const t=tgt(u);if(!t)return;const d=u.d;if(d.boss&&boss(u))return;if(u.big){const b=u.big,p=b.t;b.t-=dt;if(b.to&&b.to.dead)b.to=t;if(p>FLASH&&b.t<=FLASH&&!b.hard)emit('flash',{u});if(b.t<=0){u.big=null;u.bcd=b.cd||6;u.st='slam';u.t=0;if(b.ult){cine({sk:'maou',u,nm:b.n,to:t,...ULT.maou});return}if(b.re){const v=Math.round(u.mx*.22);u.hp=Math.min(u.mx*.75,u.hp+v);emit('heal',{u,v});return}
+   if(b.sweep){emit('sweep',{u});for(const f of al(0))if(u.x-f.x<230)hurt(f,u,d.atk*b.m,{big:1,kb:420,up:140});return}
+   if(b.thr){const q=b.to;emit(b.roar?'roar':'stone',{u,to:q});later(b.roar?.2:.3,()=>hurt(q,u,d.atk*b.m,{big:1,kb:60}));return}
    emit('slam',{u,all:b.all});for(const f of al(0))if(b.all||u.x-f.x<150)hurt(f,u,d.atk*b.m,{big:1,kb:180,up:150})}return}
  if((u.st==='slam'||u.st==='foeatk')&&u.t<.45)return;const a=u.x-t.x;u.bcd-=dt;const n=G.u.filter(f=>f!==u&&f.big&&!f.dead).length,ca=caster();
  if(d.thr&&ca&&u.bcd>.8&&u.aim!==ca.ca){u.aim=ca.ca;u.bcd=.3+Math.random()*.5}if(u.bcd<=0&&n<2){const th=d.thr&&(ca||Math.random()<.45),b=th?d.thr:d.big;if(th||a<=Math.max(d.rg+14,120)){const bk=al(0).filter(q=>q!==t);wind(u,b,th?ca||bk[Math.random()*bk.length|0]||t:0);return}}
- if(a>d.rg){u.st='run';u.x-=d.v*dt;return}u.st='idle';u.cd-=dt;if(u.cd<=0){u.cd=d.iv;u.st='foeatk';u.t=0;if(d.rg>200){u.to=G.u[Math.random()*3|0];if(u.to.dead)u.to=t;shoot(u,1,{})}else later(.14,()=>{if(!u.dead&&u.stun<=0&&!u.frz)hurt(t,u,d.atk,{})})}}
+ if(a>d.rg){u.st='run';u.x-=d.v*dt;return}u.st='idle';u.cd-=dt;if(u.cd<=0){u.cd=d.iv;u.st='foeatk';u.t=0;if(d.rg>200||(d.boss&&Math.random()<.4)){u.to=G.u[Math.random()*3|0];if(u.to.dead)u.to=t;shoot(u,1,{})}else later(.14,()=>{if(!u.dead&&u.stun<=0&&!u.frz)hurt(t,u,d.atk,{})})}}
 function wind(u,b,to){u.big={...b,t:b.w,to};u.big.m=b.m;u.big.w0=b.w;u.st='wind';u.t=0;emit('warn',{u,n:b.n})}
 // おまかせ：3人の技も自動で使う
 function autoplay(dt){if(!G||G.cine||G.over)return;G.aT=(G.aT||0)-dt;if(G.aT>0)return;G.aT=.2;const F=foes(G.u[0]);if(!F.length)return;const[a,b,c]=G.u,w=F.filter(f=>f.big),ca=caster(),low=al(0).some(q=>q.hp<q.mx*.45)||al(0).length<3;
- if(!a.dead&&w.some(f=>f.big.t<=FLASH*.7))return skill(1,a);if(ca&&!a.dead&&!(G.sh>0)&&w.some(f=>f.big.t<.9)&&G.ki>=1)return skill(2,a);
+ if(!a.dead&&w.some(f=>f.big.hard&&f.big.t<.9)&&!(G.sh>0)&&G.ki>=1)return skill(2,a);if(!a.dead&&w.some(f=>!f.big.hard&&f.big.t<=FLASH*.7))return skill(1,a);if(ca&&!a.dead&&!(G.sh>0)&&w.some(f=>f.big.t<.9)&&G.ki>=1)return skill(2,a);
  if(G.g>=100){const u=me();if(!u.dead&&!u.ca)return skill(0,u)}if(!b.dead&&low&&G.ki>=2)return skill(2,b);if(!c.dead&&!c.ca&&G.ki>=3)return skill(w.length>1?2:1,c);if(!b.dead&&G.ki>=4.5&&w.length)return skill(1,b)}
 if(typeof module!=='undefined')module.exports={start,step,tap,skill,swap,caster,autoplay,EV,get G(){return G},me,foes,al,UD};
