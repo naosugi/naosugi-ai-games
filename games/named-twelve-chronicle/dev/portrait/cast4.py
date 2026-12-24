@@ -39,6 +39,7 @@ def teC(A,sp,ex):
     A.part([(42,14),(54,14),(55,22),(41,22)],CLOTH['red'],[],L,curve=False)
     A.part([(8,105),(10,86),(20,74,1),(32,82),(40,92),(47.5,105)],R,[(3,[(14,88),(21,80),(28,86),(18,98)])],L);A.part([(88,105),(86,86),(76,74,1),(64,82),(56,92),(47.5,105)],R,[(1,[(70,78),(90,84),(90,106),(56,106)])],L)
     A.part([(38,88),(47.5,102),(57,88),(48,84)],CLOTH['yellow'],[],L);fangs(A,92);badge(A,'guild',22,96);feats(A,sp,ex);tape(A)
+for _k in('mio','teB'):CAST[_k][1].setdefault('exp',{})['k']=('n','mad','smile') # 戦闘の小さい顔：口を閉じている
 if __name__=='__main__':
     from PIL import ImageFont
     f=lambda s:ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',s,index=0);BG='#f3ead8';I='#2a2340'

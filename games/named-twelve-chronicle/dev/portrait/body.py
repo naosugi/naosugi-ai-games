@@ -1,6 +1,6 @@
 # 戦闘用の全身。約3頭身。顔も体も、同じ斜め前（右）を向く。骨組みに角度をわたして、同じ絵柄のまま動きを作る
 from parts import *
-W_,H_=150,120;OX,OY=74,110
+W_,H_=184,120;OX,OY=92,110
 def P2(p,a,l):r=math.radians(a);return(p[0]+math.sin(r)*l,p[1]+math.cos(r)*l) # 0が真下、＋が前（右）
 def rot(pts,c,a):
     r=math.radians(a);C,S=math.cos(r),math.sin(r);return[(c[0]+x*C-y*S,c[1]+x*S+y*C)+tuple(k) for x,y,*k in pts]
@@ -20,13 +20,14 @@ def sword(F,h,a,ln=42,w=4.2):
     F.poly(T([(-w,-6),(w,-6),(w,-ln+7),(0,-ln-1,1),(-w,-ln+7)]),K,[T([(.4,-4),(w+1,-4),(w+1,-ln),(.4,-ln-2)])],[T([(-w,-6),(-w+2,-6),(-w+2,-ln+4),(-w,-ln+6)])],curve=False)
     F.poly(T([(-8,-3),(8,-3),(8,-6.8),(-8,-6.8)]),CLOTH['gold'],curve=False)
 HS=.52 # 頭：元の立ち絵（cast）の線を、そのまま縮めて使う。左右を返して、髪が後ろへ流れる向きにする
-def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1):
+def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1,smile=0):
     import cast as K, cast_town, cast4
     A=F.A;fn,sp=K.CAST[id];S=SKIN[sp.get('skin','m')];r=math.radians(a);Co,Si=math.cos(r),math.sin(r)
     def tr(p):
         x,y=(47.5-p[0])*HS,(p[1]-52)*HS;return(c[0]+x*Co-y*Si,c[1]+x*Si+y*Co)
     B=Art(W_,H_);B.a=A.a;B.fit=tr;base=B.part
-    def part(pts,*k,**o): # 肩から下の物は描かない
+    def part(pts,*k,**o): # 肩から下の物は描かない。トリケラの耳の筆も、弓の先に見えるので描かない
+        if id=='mio' and not isinstance(pts,np.ndarray) and max(p[0] for p in pts)<28 and min(p[1] for p in pts)>43 and max(p[1] for p in pts)<57:return np.zeros((H_,W_),bool)
         if not isinstance(pts,np.ndarray) and min(p[1] for p in pts)>skip-14 or not isinstance(pts,np.ndarray) and sum(p[1] for p in pts)/len(pts)>skip-6:return np.zeros((H_,W_),bool)
         return base(pts,*k,**o)
     B.part=part;ln=B.line
@@ -38,7 +39,7 @@ def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1):
     def dot(x,y,col):
         X,Y=c[0]+x*Co-y*Si,c[1]+x*Si+y*Co;X=int(round(X));Y=int(round(Y))
         if 0<=Y<H_ and 0<=X<W_:A.a[Y,X]=(*hexc(col),255)
-    if face in('n','a'):
+    if face in('n','a','k','o'):
         for x,wd in((-9,7),(5,6)): # 手前の目と、奥の目
             for i in range(wd):
                 e=(i==0 or i==wd-1)
@@ -51,7 +52,7 @@ def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1):
                     dot(x+2+i-(wd==6),-2+j,L if j<5 else eye)
             dot(x+2-(wd==6),0,'#ffffff');dot(x+2-(wd==6),1,'#ffffff')
             if wd==7:dot(x-1,1,L);dot(x-1,0,L)
-        k=1 if face=='a' else -tilt
+        k=1 if face in('a','k') else -tilt
         for i in range(7):[dot(-9+i,-6+k*(i-3)*.45+j,browc) for j in(0,1)]
         for i in range(5):[dot(5+i,-6-k*(i-2)*.45+j,browc) for j in(0,1)]
     else:
@@ -65,14 +66,18 @@ def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1):
     elif face=='x':
         for i in range(6):
             for j in range(5):dot(1+i,9+j,'#8a1430' if 0<j<4 and 0<i<5 else L)
-    else:
-        for i in range(4):dot(1+i,10,L)
+    elif face=='y':
+        for i in range(6):dot(1+i,10+(i%2),L)
+    elif smile and face in('n','k'):
+        for i,j in((-1,9),(0,10),(1,11),(2,11),(3,11),(4,11),(5,10),(6,9)):dot(i,j,L)
+    elif face!='o':
+        for i in range(4+(face=='k')):dot(1+i,10,L)
     if tape:F.poly([(c[0]+x*Co-y*Si,c[1]+x*Si+y*Co) for x,y in((-12,6),(-7.4,7.6),(-8,10.6),(-12.4,9))],['','','#fff8e0'],curve=False)
 PT=ramp('#2a1c1a','#5a4030','#8a6a4c','#b08c68','#d8b890')
 SPEC={ # 立ち絵の番号・服の色・武器
  'toma':dict(top='blue',arm='blue',pants=PT,boot='brown',belt=1,scarf=1,wp='sword',eye='#3c7ce0',tape=1,badge='g',skip=66),
  'teB':dict(top='yellow',arm='yellow',pants=PT,boot='brown',belt=1,fang=1,wp='sword',ln=60,wd=7,eye='#f08c18',tilt=-1,browc='#1c4a78',mouth='s',skip=74,tape2=1),
- 'mio':dict(top='teal',arm='cream',skirt='teal',apron='cream',boot='brown',wp='bow',eye='#f08c18',tilt=0,browc='#a83a18',mouth='s'),
+ 'mio':dict(top='teal',arm='cream',skirt='teal',apron='cream',boot='brown',wp='bow',eye='#f08c18',tilt=0,browc='#a83a18',mouth='s',collar='cream'),
  'rin':dict(top='black',arm='black',skirt='black',hem='#f4f8ff',boot='black',cape='black',cord=1,braid='navy',wp='staff',eye='#6478a8',tilt=0,browc='#1e2a5e',lid=1,skip=68),
  'gald':dict(top='green',arm='green',pants=PT,boot='brown',belt=1,fur=1,wp='sword',ln=50,eye='#6478a8',tilt=0,browc='#30303c',skip=94,sc=1.12,scar=1,nomouth=0),
  'giga':dict(top='black',arm='black',pants=ramp('#12121e','#24263c','#3c4060','#626890','#9aa2c8'),boot='brown',belt=1,mantle='red',wp='sword',ln=54,blade='gold',eye='#e03850',tilt=-1,browc='#1e3414',scar=2,sc=1.12)}
@@ -80,9 +85,9 @@ def staff(F,h,a,glow):
     T=lambda p:rot(p,h,a);F.poly(T([(-1.8,-30),(1.8,-30),(1.8,20),(-1.8,20)]),CLOTH['brown'],curve=False)
     F.poly(T([(-6,-30),(-7,-38),(0,-44,1),(7,-38),(6,-30),(0,-27)]),CLOTH['gold'],curve=False);c=T([(0,-35)])[0];F.ball(c,3.6 if not glow else 5.4,['','','#8cd0ff' if not glow else '#ffffff'])
 def bow(F,h,a,pull):
-    T=lambda p:rot(p,h,a);pts=T([(-5,-24),(1,-16),(4,-7),(4,7),(1,16),(-5,24)])
-    F.A.line(pts,L,w=4);F.A.line([(x,y+1) for x,y in pts],'#c88448',w=2)
-    st=pull if pull else T([(-5,0)])[0];F.A.line([T([(-5,-24)])[0],st,T([(-5,24)])[0]],'#ffffff',curve=False)
+    T=lambda p:rot(p,h,a);pts=T([(-7,-23),(0,-16),(3,-7),(3,7),(0,16),(-7,23)])
+    F.A.line(pts,L,w=5);F.A.line([(x,y+1) for x,y in pts],'#d89a58',w=3);F.A.line([(x+1,y+1) for x,y in pts],'#8a5226',w=1)
+    st=pull if pull else T([(-7,0)])[0];F.A.line([T([(-7,-23)])[0],st,T([(-7,23)])[0]],'#ffffff',curve=False)
     if pull:e=T([(14,0)])[0];F.A.line([pull,e],'#fff0cc',curve=False,w=2);F.poly([(e[0]-2,e[1]-3),(e[0]+5,e[1]),(e[0]-2,e[1]+3)],CLOTH['steel'],curve=False)
 def fig(id,p):
     F=Fig();A=F.A;g=lambda k,d=0:p.get(k,d);Z=SPEC[id];z=lambda k,d=0:Z.get(k,d)
@@ -103,7 +108,7 @@ def fig(id,p):
         F.ball((hd[0]-21.6-fl*1.6,hd[1]+37),2.6,R)
     sf=(chest[0]+8,chest[1]+3);sn=(chest[0]-8,chest[1]+3);wp=z('wp');hf=None
     if wp=='bow':
-        e=P2(sf,p['af'][0],7.5);hf=P2(e,p['af'][1],7.5);en=P2(sn,p['an'][0],7.5);hn=P2(en,p['an'][1],7.5);bow(F,hf,g('sw'),hn if g('pull') else None)
+        e=P2(sf,p['af'][0],7.5);hf=P2(e,p['af'][1],7.5);en=P2(sn,p['an'][0],7.5);hn=P2(en,p['an'][1],7.5)
     arm(sf,*p['af'],1);leg(*p['lf'],1);leg(*p['ln'],0)
     sk=z('skirt')
     if sk:
@@ -113,11 +118,13 @@ def fig(id,p):
     F.poly([q(-9,0,c),q(0,-3,c),q(10,0,c),q(10.4,7,c),q(9.6,-1,h),q(12,8 if not sk else 1,h),q(5,5.6 if not sk else 1,h),q(-2,8 if not sk else 1,h),q(-11.6 if not sk else -9,7 if not sk else 1,h),q(-8.6,-1,h),q(-10,7,c)],B,[[q(-14,-2,c),q(-5,-2,c),q(-4,12,h),q(-16,12,h)]],[[q(2,1,c),q(8,1,c),q(8,7,c),q(2,6,c)]],curve=False)
     if z('belt'):F.poly([q(-9,-3.6,h),q(9.8,-3.6,h),q(9.8,.8,h),q(-9,.8,h)],CLOTH['brown'],curve=False);F.poly([q(1,-4,h),q(5.6,-4,h),q(5.6,1.2,h),q(1,1.2,h)],CLOTH['gold'],curve=False)
     if id=='mio':[A.line([q(2,y,c),q(6,y+2,c)],'#fff0cc',curve=False) for y in(3,6)];F.ball(q(8.6,4,c),2.8,CLOTH['gold'])
-    head(F,hd,g('ha')+ln*.15,g('face','n') if not(g('face','n')=='n' and z('mouth')) else 'n',fl*.35,id,z('eye'),z('browc',L),z('tilt',1),z('skip',70),z('tape'))
+    F.poly([q(-3.4,-9,c),q(6,-9,c),q(6.6,2,c),q(-4,2,c)],dk(S),curve=False)
+    if z('collar'):F.poly([q(-9,1,c),q(-7,-5,c),q(-2,-3,c),q(2,2,c),q(6,-3,c),q(9,-5,c),q(11,1,c),q(6,4,c),q(2,3,c),q(-4,4,c)],CLOTH[z('collar')],curve=False)
+    head(F,hd,g('ha')+ln*.15,g('face','n'),fl*.35,id,z('eye'),z('browc',L),z('tilt',1),z('skip',70),z('tape'),z('mouth'))
     cx,cy=hd
     def pt(x,y):return rot([(x,y)],hd,g('ha')+ln*.15)[0]
-    if z('mouth') and g('face','n')=='n':F.poly([pt(-1,8),pt(8,8),pt(6.4,12),pt(3,13.4),pt(0,11.6)],['','','#8a1430'],curve=False);A.line([pt(0,8.6),pt(7,8.6)],'#ffffff',curve=False)
-    if z('lid') and g('face','n')=='n':[A.line([pt(a,-.6),pt(b,-.6)],L,curve=False,w=2) for a,b in((-9,-3),(5,10))]
+    if g('face','n')=='o':F.poly([pt(-1,8),pt(8,8),pt(6.4,12),pt(3,13.4),pt(0,11.6)],['','','#8a1430'],curve=False);A.line([pt(0,8.6),pt(7,8.6)],'#ffffff',curve=False)
+    if z('lid') and g('face','n') in('n','k'):[A.line([pt(a,-.6),pt(b,-.6)],L,curve=False,w=2) for a,b in((-9,-3),(5,10))]
     if z('scar')==1:A.line([pt(-5,-10),pt(-4,-3)],'#ffd0b0',curve=False);A.line([pt(-3,6),pt(-1,9)],'#8a3a30',curve=False)
     if z('scar')==2:A.line([pt(-7,-9),pt(-6,-4)],'#b8523e',curve=False,w=2);A.line([pt(-7,6),pt(-9,11)],'#b8523e',curve=False,w=2);A.line([pt(0,4),pt(6,4)],'#b8523e',curve=False)
     if z('cord'):A.line([pt(-11,-1),pt(-9,8),pt(1,16)],R[2],w=1);A.line([pt(12,-1),pt(10,8),pt(2,16)],R[2],w=1)
@@ -126,7 +133,7 @@ def fig(id,p):
     if z('cape'):F.poly([q(-12,3,c),q(-10,-5,c),q(1,-3.6,c),q(11,-5,c),q(14,2,c),q(10,6.4,c),q(0,8,c),q(-9,6.6,c)],CLOTH[z('cape')],[[q(-16,1,c),q(18,1,c),q(18,12,c),q(-16,12,c)]]);A.line([q(-10,5,c),q(0,6.6,c),q(11,4.6,c)],'#f4f8ff');F.poly([q(1,-4,c),q(6,-4.6,c),q(5,1,c),q(3,5,c,)],R,curve=False);F.poly([q(-4,-3.4,c),q(-1,.6,c),q(-4,4.6,c),q(-7,.6,c)],CLOTH['gold'],curve=False)
     if z('fur'):F.poly([q(-11,1,c),q(-9,-5,c),q(1,-3,c),q(11,-5,c),q(13,1,c),q(7,3,c),q(3,1,c),q(-1,4,c),q(-5,1.6,c)],CLOTH['cream'],[[q(4,-6,c),q(16,-6,c),q(16,6,c),q(4,6,c)]])
     if z('fang'):F.poly([q(-11,1,c),q(-8,-5,c),q(1,-3,c),q(10,-5,c),q(12,1,c),q(1,4,c)],CLOTH['brown'],curve=False);[F.poly([q(x-2,1,c),q(x+2,1,c),q(x,7,c)],CLOTH['cream'],curve=False) for x in(-3,2,7)]
-    if z('tape2'):F.poly([pt(-1,4.6),pt(6,4.6),pt(6,7.4),pt(-1,7.4)],['','','#fff8e0'],curve=False)
+    if z('tape2'):A.part([pt(0,3.6),pt(5.4,3.6),pt(5.4,6.4),pt(0,6.4)],['','','#f3cf98'],[],None,curve=False)
     if z('mantle'):F.poly([q(-11,0,c),q(-8,-5,c),q(1,-2.6,c),q(10,-5,c),q(12,0,c),q(1,4,c)],CLOTH['gold'],[[q(1,-4,c),q(14,-6,c),q(14,6,c),q(1,6,c)]],curve=False)
     if z('badge') or id=='gald':
         o=q(6,-1.6,c) if id!='gald' else q(-10,6,c);A.part([(o[0]+4.2*math.cos(t),o[1]+4.2*math.sin(t)) for t in np.arange(0,6.2,.6)],CLOTH['green'],[],L,curve=False);A.bmp(int(o[0]-2),int(o[1]-2.4),['.www.','w.w.w','w.w.w','w.w.w','.www.'],dict(w='#ffffff'))
@@ -135,47 +142,53 @@ def fig(id,p):
         k=CLOTH['steel']
         if z('blade'):CLOTH['steel']=CLOTH[z('blade')]
         sword(F,hh,g('sw'),z('ln',42),z('wd') or (4.2 if z('ln',42)<48 else 5));CLOTH['steel']=k
+    if wp=='bow' and g('hold',1):bow(F,hf,g('sw'),hn if g('pull') else None);F.ball(hf,4,dk(S))
     if wp=='staff':staff(F,hh,g('sw'),g('glow'))
     arm(sn,*p['an'],0)
     if g('flip'):A.a=np.array(Image.fromarray(A.a,'RGBA').rotate(g('flip'),center=(OX,OY-20),resample=0,translate=(g('fx',0),g('fy',0))))
     contour(A)
     if g('trail') and wp=='sword':
-        a0,a1,rr=p['trail'];rr+=z('ln',42)-42;yy,xx=np.mgrid[0:H_,0:W_];d=np.hypot(xx-hh[0],yy-hh[1]);an=np.degrees(np.arctan2(xx-hh[0],-(yy-hh[1])));k=(d<rr)&(d>rr*(.95-.5*np.clip((an-a0)/(a1-a0),0,1)))&(an>a0)&(an<a1)&(A.a[...,3]==0);A.put(k,'#fff6d8')
+        a0,a1,rr=p['trail'];rr+=z('ln',42)-42;yy,xx=np.mgrid[0:H_,0:W_];d=np.hypot(xx-hh[0],yy-hh[1]);an=np.degrees(np.arctan2(xx-hh[0],-(yy-hh[1])));t=np.clip((an-a0)/(a1-6-a0),0,1);k=(an>a0)&(an<a1-6)&(d<rr)
+        for w,cc in((.34,'#ffd98a'),(.24,'#fff6d8'),(.1,'#ffffff')):A.put(k&(d>rr*(1-w*t)),cc)
     return A
 stego=lambda p:fig('toma',p)
 # 構え：腰を落とし、剣を後ろへ引く
 I=dict(lf=(34,0),ln=(-30,-14),an=(-40,-10),af=(40,84),sw=-62,lean=8,y=3,face='n')
 POSE={'idle':[dict(I),dict(I,y=4,wind=1,hy=.6),dict(I,y=4,wind=2,hy=1),dict(I,y=4,wind=1,hy=.6)],
  'run':[dict(I,lean=18,lf=(58,20),ln=(-44,-70),an=(-56,-30),af=(-10,40),sw=-84,y=1,wind=-2,ff=-16),dict(I,lean=18,lf=(26,-10),ln=(-10,-90),an=(-50,-24),af=(16,70),sw=-80,y=2,wind=0),dict(I,lean=18,lf=(-20,-40),ln=(36,-40),an=(-46,-18),af=(44,96),sw=-76,y=-1,wind=2),dict(I,lean=18,lf=(-44,-70),ln=(58,20),an=(-44,-16),af=(54,104),sw=-76,y=1,wind=-2,fn=-16),dict(I,lean=18,lf=(-10,-90),ln=(26,-10),an=(-48,-22),af=(30,84),sw=-80,y=2,wind=0),dict(I,lean=18,lf=(36,-40),ln=(-20,-40),an=(-54,-28),af=(4,56),sw=-84,y=-1,wind=2)],
- 'atk':[dict(I,lean=-8,lf=(24,4),ln=(-20,-20),an=(-105,-150),af=(60,110),sw=-28,face='a',y=1,wind=2),dict(I,lean=-12,lf=(28,6),ln=(-18,-18),an=(-118,-168),af=(66,120),sw=-46,face='a',y=1,wind=3),dict(I,lean=24,lf=(56,-4),ln=(-50,-60),an=(76,88),af=(-30,10),sw=94,face='a',y=6,wind=-3,trail=(-50,94,50)),dict(I,lean=26,lf=(58,-4),ln=(-52,-62),an=(60,50),af=(-36,4),sw=124,face='a',y=7,wind=-1),dict(I,lean=14,lf=(44,-2),ln=(-40,-34),an=(20,30),af=(10,50),sw=70,y=5,wind=0)],
- 'grd':[dict(I,lean=-2,lf=(44,2),ln=(-42,-40),an=(84,92),af=(70,120),sw=14,face='a',y=6),dict(I,lean=-4,lf=(44,2),ln=(-42,-40),an=(82,90),af=(68,118),sw=12,face='a',y=7,wind=1)],
+ 'atk':[dict(I,lean=-8,lf=(24,4),ln=(-20,-20),an=(-105,-150),af=(60,110),sw=-28,face='k',y=1,wind=2),dict(I,lean=-12,lf=(28,6),ln=(-18,-18),an=(-118,-168),af=(66,120),sw=-46,face='k',y=1,wind=3),dict(I,lean=24,lf=(56,-4),ln=(-50,-60),an=(76,88),af=(-30,10),sw=94,face='a',y=6,wind=-3,trail=(-50,94,50)),dict(I,lean=26,lf=(58,-4),ln=(-52,-62),an=(60,50),af=(-36,4),sw=124,face='k',y=7,wind=-1),dict(I,lean=14,lf=(44,-2),ln=(-40,-34),an=(20,30),af=(10,50),sw=70,y=5,wind=0)],
+ 'grd':[dict(I,lean=-2,lf=(44,2),ln=(-42,-40),an=(84,92),af=(70,120),sw=14,face='k',y=6),dict(I,lean=-4,lf=(44,2),ln=(-42,-40),an=(82,90),af=(68,118),sw=12,face='k',y=7,wind=1)],
  'hit':[dict(I,lean=-20,lf=(40,24),ln=(-4,-24),an=(-70,-40),af=(80,60),sw=-100,face='x',y=2,ha=-10,wind=-5)],
- 'down':[dict(I,lean=0,lf=(14,4),ln=(-8,-12),an=(-20,-10),af=(30,20),sw=-160,face='x',flip=86,fx=18,fy=5,wind=2)]}
+ 'stun':[dict(I,lean=-12,lf=(30,10),ln=(-14,-24),an=(-30,-6),af=(30,40),sw=-104,face='y',y=3,ha=-8,wind=0),dict(I,lean=-8,lf=(30,10),ln=(-14,-24),an=(-26,-4),af=(26,36),sw=-102,face='y',y=4,ha=6,wind=1)],
+ 'down':[dict(I,lean=0,lf=(14,4),ln=(-8,-12),an=(-20,-10),af=(30,20),sw=-24,face='y',flip=86,fx=18,fy=5,wind=2)]}
 def ups(k,**o):return[dict(q,**o) for q in POSE[k]]
 BASE=POSE
 def poses(id):
     w=SPEC[id]['wp'];P=dict(BASE);up=lambda k,**o:[dict(q,**o) for q in BASE[k]]
     if w=='bow':
-        for k in('idle','run','grd','hit','down'):P[k]=up(k,sw=8,af=(62,96),an=(-14,24)) if k!='down' else up(k,sw=30)
-        a=dict(I,lean=-4,lf=(36,2),ln=(-34,-24),af=(86,92),sw=0,face='a');P['atk']=[dict(a,an=(70,100),pull=1),dict(a,an=(-50,70),pull=1),dict(a,an=(-62,64),pull=1,wind=1),dict(a,an=(-80,-110),lean=2,wind=-2),dict(a,an=(-60,-60),wind=0)]
-        P['cast']=[dict(I,lean=-6,an=(-110,-160),af=(50,80),sw=20,face='n',y=1),dict(I,lean=14,an=(70,84),af=(20,60),sw=40,face='n',y=2)] # 道具を投げる
+        for k in('idle','run','grd','hit','stun'):P[k]=up(k,sw=24,af=(64,84),an=(-20,20))
+        P['down']=up('down',sw=30)
+        a=dict(I,lean=-4,lf=(36,2),ln=(-34,-24),af=(88,92),sw=0,face='k');P['atk']=[dict(a,an=(40,96),pull=1),dict(a,an=(-88,84),pull=1),dict(a,an=(-94,82),pull=1,wind=1),dict(a,an=(-92,-70),lean=2,wind=-2,face='a'),dict(a,an=(-60,-40),wind=0)]
+        P['cast']=[dict(I,lean=-6,an=(-110,-160),af=(44,60),sw=34,face='n',y=1),dict(I,lean=14,an=(76,88),af=(10,30),sw=60,face='o',y=2)] # 道具を投げる
     if w=='staff':
-        for k in('idle','run','grd','hit'):P[k]=up(k,sw=-22,an=(-46,-20),af=(30,70))
-        P['down']=up('down',sw=70);P['cast']=[dict(I,lean=-4,y=1,an=(-60,-150),af=(80,130),sw=0,glow=1,face='a',wind=1),dict(I,lean=-4,y=0,an=(-64,-156),af=(84,136),sw=0,glow=1,face='a',wind=3)]
-        P['atk']=[dict(I,an=(-40,-60),sw=-20),dict(I,an=(-50,-80),sw=-30,lean=-6),dict(I,lean=12,an=(70,84),af=(-10,20),sw=54,glow=1,face='a'),dict(I,lean=12,an=(70,84),af=(-10,20),sw=54,face='a'),dict(I,an=(10,50),sw=30)]
-    if w=='sword':P['cast']=[dict(I,lean=-8,an=(-118,-168),af=(80,130),sw=-10,face='a',y=0,wind=2),dict(I,lean=-8,an=(-120,-172),af=(82,134),sw=-8,face='a',y=0,wind=4)]
+        for k in('idle','run','grd','hit','stun'):P[k]=up(k,sw=-22,an=(-46,-20),af=(30,70))
+        P['down']=up('down',sw=70);P['cast']=[dict(I,lean=-4,y=1,an=(-60,-150),af=(80,130),sw=0,glow=1,face='k',wind=1),dict(I,lean=-4,y=0,an=(-64,-156),af=(84,136),sw=0,glow=1,face='k',wind=3)]
+        P['atk']=[dict(I,an=(-40,-60),sw=-20),dict(I,an=(-50,-80),sw=-30,lean=-6),dict(I,lean=12,an=(70,84),af=(-10,20),sw=54,glow=1,face='a'),dict(I,lean=12,an=(70,84),af=(-10,20),sw=54,face='k'),dict(I,an=(10,50),sw=30)]
+    if w=='sword':P['cast']=[dict(I,lean=-8,an=(-118,-168),af=(80,130),sw=-10,face='k',y=0,wind=2),dict(I,lean=-8,an=(-120,-172),af=(82,134),sw=-8,face='k',y=0,wind=4)]
     h=dict(I,face='a')
     if w=='sword':
-        P['push']=[dict(h,lean=-10,an=(-60,-20),af=(60,120),sw=-70,y=4),dict(h,lean=26,lf=(58,0),ln=(-52,-60),an=(60,90),af=(80,92),sw=10,y=6,wind=-4),dict(h,lean=22,lf=(56,0),ln=(-50,-58),an=(64,92),af=(82,92),sw=14,y=6,wind=-2)]
-        P['ult']=[dict(h,lean=0,y=0,an=(-140,-176),af=(-150,-178) if id!='teB' else (60,100),sw=-4,wind=3),dict(h,lean=0,y=-1,an=(-142,-178),af=(-152,-180) if id!='teB' else (60,100),sw=-2,wind=5),dict(h,lean=28,lf=(60,-4),ln=(-54,-64),an=(76,88),af=(-40,0),sw=98,y=7,wind=-4,trail=(-60,98,56)),dict(h,lean=30,lf=(60,-4),ln=(-54,-64),an=(56,46),af=(-44,-6),sw=130,y=8,wind=-1)]
+        P['push']=[dict(h,face='k',lean=-10,an=(-60,-20),af=(60,120),sw=-70,y=4),dict(h,lean=26,lf=(58,0),ln=(-52,-60),an=(60,90),af=(80,92),sw=10,y=6,wind=-4),dict(h,lean=22,lf=(56,0),ln=(-50,-58),an=(64,92),af=(82,92),sw=14,y=6,wind=-2,face='k')]
+        P['ult']=[dict(h,face='k',lean=0,y=0,an=(-140,-176),af=(-150,-178) if id!='teB' else (60,100),sw=-4,wind=3),dict(h,face='k',lean=0,y=-1,an=(-142,-178),af=(-152,-180) if id!='teB' else (60,100),sw=-2,wind=5),dict(h,lean=28,lf=(60,-4),ln=(-54,-64),an=(76,88),af=(-40,0),sw=98,y=7,wind=-4,trail=(-60,98,56)),dict(h,lean=30,lf=(60,-4),ln=(-54,-64),an=(56,46),af=(-44,-6),sw=130,y=8,wind=-1)]
         if id=='teB': # 大剣は、引きずって構える
-            for k in('idle','run','hit'):P[k]=[dict(q,sw=-104,an=(-34,-24)) for q in P[k]]
-            P['grd']=[dict(h,lean=6,lf=(48,2),ln=(-46,-40),an=(80,94),af=(80,110),sw=4,y=6),dict(h,lean=8,lf=(48,2),ln=(-46,-40),an=(80,94),af=(80,110),sw=2,y=7)]
+            for k in('idle','run','hit','stun'):P[k]=[dict(q,sw=-104,an=(-34,-24)) for q in P[k]]
+            P['grd']=[dict(h,face='k',lean=6,lf=(48,2),ln=(-46,-40),an=(80,94),af=(80,110),sw=4,y=6),dict(h,face='k',lean=8,lf=(48,2),ln=(-46,-40),an=(80,94),af=(80,110),sw=2,y=7)]
     else:
         P['push']=P['cast']
         P['ult']=[dict(I,lean=0,y=0,an=(-130,-170),af=(140,172),sw=10,wind=2,glow=1),dict(I,lean=0,y=-5,an=(-134,-174),af=(144,176),sw=8,wind=4,glow=1),dict(I,lean=0,y=-3,an=(-134,-174),af=(144,176),sw=8,wind=2,glow=1),dict(I,lean=0,y=1,an=(-120,-160),af=(130,160),sw=12,wind=0,glow=1)]
+        if w=='bow':P['ult']=[dict(q,face='o',af=(64,84),sw=24) for q in P['ult']]
+        else:P['ult']=[dict(q,face='k') for q in P['ult']]
     return P
-ORDER_=['idle','run','atk','grd','hit','down','cast','push','ult']
+ORDER_=['idle','run','atk','grd','hit','down','cast','push','ult','stun']
 if __name__=='__main__':
     import base64,io,json
     from PIL import ImageFont
@@ -189,7 +202,7 @@ if __name__=='__main__':
         P=poses(id)
         for i,(t,k,n) in enumerate(cols):
             if k is None:a=draw({'rin':'moN','giga':'giN'}.get(id,id),'n').img(2,'#cde0ea').convert('RGB').crop((0,0,192,208));im.paste('#cde0ea',(i*232+4,50+j*230,i*232+228,50+j*230+226));im.paste(a,(i*232+20,58+j*230))
-            else:im.paste(fig(id,P[k][n]).img(2,'#cde0ea').convert('RGB').crop((36,10,260,236)),(i*232+4,50+j*230))
+            else:im.paste(fig(id,P[k][n]).img(2,'#cde0ea').convert('RGB').crop((72,10,296,236)),(i*232+4,50+j*230))
         fr=[];ix={}
         for k in ORDER_:ix[k]=[len(fr),len(P[k])];fr+=[fig(id,q).a for q in P[k]]
         n=len(fr);sh=np.zeros((H_*((n+5)//6),W_*6,4),np.uint8)
