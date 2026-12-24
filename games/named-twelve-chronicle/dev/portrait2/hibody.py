@@ -84,25 +84,52 @@ def contour(A):
     m=A.a[...,3]>0;A.put((cv2.dilate(m.astype(np.uint8),EL(3))>0)&~m,L)
 src=open('/home/claude/work/art2/body.py').read();src=src[:src.index("if __name__==")]
 src=src.replace("np.mgrid[0:H_,0:W_]","np.mgrid[0:H_*3,0:W_*3]/3").replace("center=(OX,OY-20),resample=0,translate=(g('fx',0),g('fy',0))","center=(OX*3,OY*3-60),resample=0,translate=(g('fx',0)*3,g('fy',0)*3)")
-assert src.count("    arm(sn,*p['an'],0)\n")==1
-src=src.replace("    arm(sn,*p['an'],0)\n","    arm(sn,*p['an'],0)\n    if g('front'):arm(sf,*p['af'],0)\n").replace(',7.5)',',AL)').replace("def fig(id,p):\n","def fig(id,p):\n    global AL;AL=p.get('al',7.5)\n") # 喜ぶ時だけ、腕を長めに上げる
+def rep(a,b):
+    global src
+    assert src.count(a)==1,(src.count(a),a);src=src.replace(a,b)
+# 喜ぶ時に上げる腕（up＝n手前・f奥）：付け根は肩の外側。二の腕は胴の後ろ、ひじから先は頭の手前に描く
+rep("    arm(sf,*p['af'],1);leg(*p['lf'],1)","""    up=g('up','')
+    if 'n' in up:sn=(chest[0]-8.6,chest[1]+2.4)
+    if 'f' in up:sf=(chest[0]+9.4,chest[1]+2.4)
+    def hi(sh,a,b,k):
+        e=P2(sh,a,AL);h=P2(e,b,AL)
+        if k:cu=CLOTH['brown'] if id in('toma','teB') else AR;F.limb(e,h,3.9,3.6,cu);F.ball(h,4,S)
+        else:F.limb(sh,e,4.7,4.2,AR)
+    for k,o,a in(('f',sf,'af'),('n',sn,'an')):
+        if k in up:hi(o,*p[a],0)
+    if 'f' not in up:arm(sf,*p['af'],1)
+    leg(*p['lf'],1)""")
+rep("    arm(sn,*p['an'],0)\n","""    if 'n' in up:hi(sn,*p['an'],1)
+    else:arm(sn,*p['an'],0)
+    if 'f' in up:hi(sf,*p['af'],1)
+""")
+src=src.replace(',7.5)',',AL)').replace("def fig(id,p):\n","def fig(id,p):\n    global AL;AL=p.get('al',7.5)\n")
 G={'__name__':'hi'};exec(src,G);G.update(Art=HA,head=head,contour=contour,L=L)
 for v in G['SPEC'].values():v.update(glass=0,lid=0,scar=0,tape2=0,cord=0);v['my']=v.get('my') or .01 # 顔の飾りは立ち絵にある
 fig=G['fig']
 # 勝った時の喜び方（その人らしく）。0しゃがむ 1とぶ 2・3決めの形
-_I=G['I'];Wn=lambda **o:dict(_I,**o);UP=dict(an=(-112,-158),af=(108,156),al=10.5,front=1)
+_I=G['I'];Wn=lambda **o:dict(_I,**o);J=dict(y=0,lean=0,lf=(44,-34),ln=(-28,-76),face='w',wind=4);T2=dict(lean=0,lf=(20,2),ln=(-20,-8))
 WIN=dict(
- toma=[Wn(y=7,lean=10,face='h'),Wn(y=0,lean=0,lf=(44,-34),ln=(-24,-76),an=(-126,-166),af=(100,160),al=10,front=1,sw=8,face='w',wind=4),Wn(y=1,lean=-2,lf=(22,2),ln=(-22,-8),an=(-126,-166),af=(66,150),al=9.5,front=1,sw=8,face='h',wind=1),Wn(y=2,lean=-2,lf=(22,2),ln=(-22,-8),an=(-124,-164),af=(66,158),al=9.5,front=1,sw=11,face='h',wind=3)],
- teB=[Wn(y=8,lean=12,face='w',sw=-104,an=(-34,-24)),Wn(y=0,lean=-4,lf=(50,-20),ln=(-40,-60),an=(-126,-168),af=(110,150),al=10,front=1,sw=2,face='w',wind=3),Wn(y=3,lean=-6,lf=(40,4),ln=(-36,-20),an=(-122,-164),af=(118,118),al=10.5,front=1,sw=-6,face='w',wind=1),Wn(y=4,lean=-6,lf=(40,4),ln=(-36,-20),an=(-120,-162),af=(121,123),al=10.5,front=1,sw=-3,face='w',wind=3)],
- mio=[Wn(y=7,lean=8,an=(-50,-20),af=(40,50),hold=0,face='h'),Wn(y=0,lean=0,lf=(46,-40),ln=(-40,-80),hold=0,face='w',wind=3,**UP),Wn(y=1,lean=-2,lf=(18,2),ln=(-18,-8),hold=0,face='h',**dict(UP,an=(-104,-140),af=(100,140))),Wn(y=1,lean=-2,lf=(18,2),ln=(-18,-8),hold=0,face='h',wind=1,**dict(UP,an=(-114,-172),af=(110,170)))],
- rin=[Wn(y=4,lean=2,sw=-14,an=(-36,-10),af=(40,120),face='j'),Wn(y=0,lean=0,lf=(20,-10),ln=(-14,-30),sw=-10,an=(-36,-10),af=(62,166),al=9,front=1,face='h',wind=2),Wn(y=1,lean=0,lf=(14,2),ln=(-14,-4),sw=-12,an=(-36,-10),af=(56,158),al=9,front=1,face='h'),Wn(y=2,lean=0,lf=(14,2),ln=(-14,-4),sw=-12,an=(-36,-10),af=(52,152),al=9,front=1,face='j',wind=1)],
- aoi=[Wn(y=6,lean=8,an=(-60,30),af=(40,60),hold=0,face='h'),Wn(y=0,lean=0,lf=(40,-30),ln=(-30,-70),hold=0,face='w',wind=3,**UP),Wn(y=1,lean=-2,lf=(18,2),ln=(-18,-8),an=(-112,-136),af=(70,-50),al=10,front=1,hold=0,face='w'),Wn(y=1,lean=0,lf=(18,2),ln=(-18,-8),an=(-112,-176),af=(70,-50),al=10,front=1,hold=0,face='w',wind=1)],
- shion=[Wn(y=3,lean=4,sw=-14,an=(-36,-10),af=(40,110),face='h'),Wn(y=1,lean=0,lf=(18,0),ln=(-14,-16),sw=-10,an=(-36,-10),af=(82,172),al=10,front=1,face='h',wind=1),Wn(y=1,lean=0,lf=(14,2),ln=(-14,-4),sw=-12,an=(-36,-10),af=(66,186),al=11,front=1,face='h'),Wn(y=2,lean=2,lf=(14,2),ln=(-14,-4),sw=-12,an=(-36,-10),af=(64,183),al=11,front=1,face='h',wind=1)])
+ toma=[Wn(y=7,lean=10,face='h'),Wn(**J,up='nf',al=9,an=(-122,-150),af=(122,150),sw=-8),Wn(**T2,y=1,up='nf',al=9,an=(-116,-150),af=(108,152),sw=-8,face='h',wind=1),Wn(**T2,y=2,up='nf',al=9,an=(-118,-154),af=(106,160),sw=-6,face='h',wind=3)],
+ teB=[Wn(y=8,lean=12,face='w',sw=-104,an=(-34,-24)),Wn(**J,up='nf',al=9,an=(-122,-148),af=(120,146),sw=-10),Wn(**dict(T2,lf=(34,4),ln=(-32,-16)),y=3,up='nf',al=9.5,an=(-116,-146),af=(118,122),sw=-12,face='w',wind=1),Wn(**dict(T2,lf=(34,4),ln=(-32,-16)),y=4,up='nf',al=9.5,an=(-118,-149),af=(121,126),sw=-10,face='w',wind=3)],
+ mio=[Wn(y=7,lean=8,an=(-50,-20),af=(40,50),hold=0,face='h'),Wn(**J,up='nf',al=9.5,an=(-124,-148),af=(124,148),hold=0),Wn(**T2,y=1,up='nf',al=9.5,an=(-112,-136),af=(112,136),hold=0,face='h'),Wn(**T2,y=1,up='nf',al=9.5,an=(-126,-158),af=(126,158),hold=0,face='h',wind=1)],
+ rin=[Wn(y=4,lean=2,sw=-14,an=(-36,-10),af=(40,100),face='j'),Wn(y=0,lean=0,lf=(20,-10),ln=(-14,-30),sw=-12,an=(-36,-10),up='f',af=(70,158),al=8,face='h',wind=2),Wn(**dict(T2,lf=(14,2),ln=(-14,-4)),y=1,sw=-14,an=(-36,-10),up='f',af=(62,154),al=8,face='h'),Wn(**dict(T2,lf=(14,2),ln=(-14,-4)),y=2,sw=-14,an=(-36,-10),up='f',af=(58,150),al=8,face='h',wind=1)],
+ aoi=[Wn(y=6,lean=8,an=(-60,-20),af=(40,60),hold=0,face='h'),Wn(**J,up='nf',al=10,an=(-112,-138),af=(112,138),hold=0),Wn(**T2,y=1,up='nf',al=10,an=(-108,-122),af=(60,40),hold=0,face='w'),Wn(**T2,y=1,up='nf',al=10,an=(-110,-156),af=(60,40),hold=0,face='w',wind=1)],
+ shion=[Wn(y=3,lean=4,sw=-14,an=(-36,-10),af=(40,60),face='h'),Wn(y=1,lean=0,lf=(18,0),ln=(-14,-16),sw=-8,up='n',al=9,an=(-112,-140),af=(24,40),face='h',wind=1),Wn(**dict(T2,lf=(14,2),ln=(-14,-4)),y=1,sw=-10,up='n',al=8.5,an=(-96,-140),af=(24,40),face='h'),Wn(**dict(T2,lf=(14,2),ln=(-14,-4)),y=2,sw=-9,up='n',al=8.5,an=(-92,-137),af=(22,36),face='h',wind=1)])
 _p=G['poses']
 def poses(k):
     P=_p(k)
+    # 振りかぶりや必殺技で高く上げた腕も、肩から生えるようにする
+    if FIXUP and G['SPEC'][k]['wp']:
+        bow=G['SPEC'][k]['wp']=='bow'
+        def up(q):
+            u=('n' if q['an'][0]<=-100 and not q.get('pull') else '')+('f' if q['af'][0]>=100 and not bow else '')
+            if 'n' in u and 'f' in u:q=dict(q,an=(-116,q['an'][1]+18),af=(116,q['af'][1]-24),al=8.8) # 両手を上げる時は外へ開く。顔にかぶせない
+            return dict(q,up=u) if u else q
+        P={n:[up(q) for q in v] for n,v in P.items()}
     if k in WIN:P=dict(P,win=WIN[k])
     return P
+FIXUP=1
 # 魔物：形と動きは mon.py のまま。点で打っていた目は、なめらかな形にする
 ms=open('/home/claude/work/art2/mon.py').read();ms=ms[:ms.index("if __name__==")].replace("from body import *","").replace("center=(OX,OY-20),resample=0,translate=(p.get('fx',0),p.get('fy',0))","center=(OX*3,OY*3-60),resample=0,translate=(p.get('fx',0)*3,p.get('fy',0)*3)").replace("A.a[int(o[1])-2,int(o[0])+1]=(255,255,255,255)","A.part([(o[0]-3,o[1]-3),(o[0],o[1]-4),(o[0]-1,o[1]-1.5),(o[0]-3,o[1]-.5)],['','','#ffffff'])")
 exec(ms,G)
