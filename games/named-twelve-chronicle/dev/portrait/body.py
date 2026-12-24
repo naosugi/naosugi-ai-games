@@ -91,11 +91,10 @@ def stego(p):
         e=P2(sn,p['an'][0],7.5);hh=P2(e,p['an'][1],7.5);sword(F,hh,g('sw'));arm(sn,*p['an'],0)
         if g('two'):arm(sf,*p['af'],1);F.ball(hh,4,S)
         return hh
-    if g('back'):hh=front() # 剣が頭の後ろを通る姿勢
     head(F,hd,g('ha')+ln*.15,g('face','n'),fl*.35)
     F.poly([q(-11,-2,c),q(-9,-7,c),q(2,-5.4,c),q(11,-6.6,c),q(13,-2,c),q(9,4,c),q(0,5.6,c),q(-8,4,c)],R,[[q(-14,-1,c),q(16,-1.4,c),q(16,8,c),q(-14,8,c)]],[[q(3,-5.4,c),q(9,-6,c),q(9,-2.6,c),q(3,-2,c)]])
     A.part([(c[0]+6+4.2*math.cos(t),c[1]-1.6+4.2*math.sin(t)) for t in np.arange(0,6.2,.6)],CLOTH['green'],[],L,curve=False);A.bmp(int(c[0]+4),int(c[1]-4),['.www.','w.w.w','w.w.w','w.w.w','.www.'],dict(w='#ffffff'))
-    if not g('back'):hh=front()
+    hh=front() # 剣は手前の手で持つので、いつも頭より前に描く
     if g('flip'):A.a=np.array(Image.fromarray(A.a,'RGBA').rotate(g('flip'),center=(OX,OY-20),resample=0,translate=(g('fx',0),g('fy',0))))
     contour(A)
     if g('trail'):
@@ -105,7 +104,7 @@ def stego(p):
 I=dict(lf=(34,0),ln=(-30,-14),an=(-40,-10),af=(40,84),sw=-62,lean=8,y=3,face='n')
 POSE={'idle':[dict(I),dict(I,y=4,wind=1,hy=.6),dict(I,y=4,wind=2,hy=1),dict(I,y=4,wind=1,hy=.6)],
  'run':[dict(I,lean=18,lf=(58,20),ln=(-44,-70),an=(-56,-30),af=(-10,40),sw=-84,y=1,wind=-2,ff=-16),dict(I,lean=18,lf=(26,-10),ln=(-10,-90),an=(-50,-24),af=(16,70),sw=-80,y=2,wind=0),dict(I,lean=18,lf=(-20,-40),ln=(36,-40),an=(-46,-18),af=(44,96),sw=-76,y=-1,wind=2),dict(I,lean=18,lf=(-44,-70),ln=(58,20),an=(-44,-16),af=(54,104),sw=-76,y=1,wind=-2,fn=-16),dict(I,lean=18,lf=(-10,-90),ln=(26,-10),an=(-48,-22),af=(30,84),sw=-80,y=2,wind=0),dict(I,lean=18,lf=(36,-40),ln=(-20,-40),an=(-54,-28),af=(4,56),sw=-84,y=-1,wind=2)],
- 'atk':[dict(I,lean=-8,lf=(24,4),ln=(-20,-20),an=(-150,-190),af=(60,110),sw=-40,face='a',y=1,wind=2,back=1),dict(I,lean=-12,lf=(28,6),ln=(-18,-18),an=(-158,-200),af=(66,120),sw=-58,face='a',y=1,wind=3,back=1),dict(I,lean=24,lf=(56,-4),ln=(-50,-60),an=(76,88),af=(-30,10),sw=94,face='a',y=6,wind=-3,trail=(-50,94,50)),dict(I,lean=26,lf=(58,-4),ln=(-52,-62),an=(60,50),af=(-36,4),sw=124,face='a',y=7,wind=-1),dict(I,lean=14,lf=(44,-2),ln=(-40,-34),an=(20,30),af=(10,50),sw=70,y=5,wind=0)],
+ 'atk':[dict(I,lean=-8,lf=(24,4),ln=(-20,-20),an=(-105,-150),af=(60,110),sw=-28,face='a',y=1,wind=2),dict(I,lean=-12,lf=(28,6),ln=(-18,-18),an=(-118,-168),af=(66,120),sw=-46,face='a',y=1,wind=3),dict(I,lean=24,lf=(56,-4),ln=(-50,-60),an=(76,88),af=(-30,10),sw=94,face='a',y=6,wind=-3,trail=(-50,94,50)),dict(I,lean=26,lf=(58,-4),ln=(-52,-62),an=(60,50),af=(-36,4),sw=124,face='a',y=7,wind=-1),dict(I,lean=14,lf=(44,-2),ln=(-40,-34),an=(20,30),af=(10,50),sw=70,y=5,wind=0)],
  'grd':[dict(I,lean=-2,lf=(44,2),ln=(-42,-40),an=(84,92),af=(70,120),sw=14,face='a',y=6),dict(I,lean=-4,lf=(44,2),ln=(-42,-40),an=(82,90),af=(68,118),sw=12,face='a',y=7,wind=1)],
  'hit':[dict(I,lean=-20,lf=(40,24),ln=(-4,-24),an=(-70,-40),af=(80,60),sw=-100,face='x',y=2,ha=-10,wind=-5)],
  'down':[dict(I,lean=0,lf=(14,4),ln=(-8,-12),an=(-20,-10),af=(30,20),sw=-160,face='x',flip=86,fx=18,fy=14,wind=2)]}
