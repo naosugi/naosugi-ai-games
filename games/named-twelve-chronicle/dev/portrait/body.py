@@ -20,7 +20,7 @@ def sword(F,h,a,ln=42,w=4.2):
     F.poly(T([(-w,-6),(w,-6),(w,-ln+7),(0,-ln-1,1),(-w,-ln+7)]),K,[T([(.4,-4),(w+1,-4),(w+1,-ln),(.4,-ln-2)])],[T([(-w,-6),(-w+2,-6),(-w+2,-ln+4),(-w,-ln+6)])],curve=False)
     F.poly(T([(-8,-3),(8,-3),(8,-6.8),(-8,-6.8)]),CLOTH['gold'],curve=False)
 HS=.52 # 頭：元の立ち絵（cast）の線を、そのまま縮めて使う。左右を返して、髪が後ろへ流れる向きにする
-def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1,smile=0):
+def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1,smile=0,my=0):
     import cast as K, cast_town, cast4
     A=F.A;fn,sp=K.CAST[id];S=SKIN[sp.get('skin','m')];r=math.radians(a);Co,Si=math.cos(r),math.sin(r)
     def tr(p):
@@ -56,10 +56,15 @@ def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1,smil
         for i in range(7):[dot(-9+i,-6+k*(i-3)*.45+j,browc) for j in(0,1)]
         for i in range(5):[dot(5+i,-6-k*(i-2)*.45+j,browc) for j in(0,1)]
     else:
-        for x,m in((-8,1),(5,-1)):
+        for x,m in((-8,1),(3,-1)):
             for i in range(5):
                 u=i if m>0 else 4-i;dot(x+i,u*.7-1,L);dot(x+i,u*.7,L);dot(x+i,6-u*.7,L);dot(x+i,5-u*.7,L)
-    dot(3,7,S[0]);dot(4,7,S[0])
+    dot(3,7+my*.6,S[0]);dot(4,7+my*.6,S[0]);_d=dot;dot=lambda a,b,c_:_d(a,b+my,c_)
+    if my and face=='a': # 小さめの、声を出す口
+        for i in range(6):
+            for j in range(4):
+                if not(j==3 and i in(0,5)):dot(0+i,8.4+j,L if j in(0,3) or i in(0,5) else '#ffffff' if j==1 else '#c8324a')
+        face='_'
     if face=='a':
         for i in range(7):
             for j in range(4):dot(0+i,9+j,L if j in(0,3) or i in(0,6) else '#ffffff')
@@ -70,15 +75,15 @@ def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1,smil
         for i in range(6):dot(1+i,10+(i%2),L)
     elif smile and face in('n','k'):
         for i,j in((-1,9),(0,10),(1,11),(2,11),(3,11),(4,11),(5,10),(6,9)):dot(i,j,L)
-    elif face!='o':
+    elif face not in('o','_'):
         for i in range(4+(face=='k')):dot(1+i,10,L)
     if tape:F.poly([(c[0]+x*Co-y*Si,c[1]+x*Si+y*Co) for x,y in((-12,6),(-7.4,7.6),(-8,10.6),(-12.4,9))],['','','#fff8e0'],curve=False)
 PT=ramp('#2a1c1a','#5a4030','#8a6a4c','#b08c68','#d8b890')
 SPEC={ # 立ち絵の番号・服の色・武器
  'toma':dict(top='blue',arm='blue',pants=PT,boot='brown',belt=1,scarf=1,wp='sword',eye='#3c7ce0',tape=1,badge='g',skip=66),
  'teB':dict(top='yellow',arm='yellow',pants=PT,boot='brown',belt=1,fang=1,wp='sword',ln=60,wd=7,eye='#f08c18',tilt=-1,browc='#1c4a78',mouth='s',skip=74,tape2=1),
- 'mio':dict(top='teal',arm='cream',skirt='teal',apron='cream',boot='brown',wp='bow',eye='#f08c18',tilt=0,browc='#a83a18',mouth='s',collar='cream'),
- 'rin':dict(top='black',arm='black',skirt='black',hem='#f4f8ff',boot='black',cape='black',cord=1,braid='navy',wp='staff',eye='#6478a8',tilt=0,browc='#1e2a5e',lid=1,skip=68),
+ 'mio':dict(top='teal',arm='cream',skirt='teal',apron='cream',boot='brown',wp='bow',eye='#f08c18',tilt=0,browc='#a83a18',mouth='s',collar='cream',my=-2.6,skl=.76),
+ 'rin':dict(top='black',arm='black',skirt='black',hem='#f4f8ff',boot='black',cape='black',cord=1,braid='navy',wp='staff',eye='#6478a8',tilt=0,browc='#1e2a5e',lid=1,skip=68,my=-1.6),
  'gald':dict(top='green',arm='green',pants=PT,boot='brown',belt=1,fur=1,wp='sword',ln=50,eye='#6478a8',tilt=0,browc='#30303c',skip=94,sc=1.12,scar=1,nomouth=0),
  'giga':dict(top='black',arm='black',pants=ramp('#12121e','#24263c','#3c4060','#626890','#9aa2c8'),boot='brown',belt=1,mantle='red',wp='sword',ln=54,blade='gold',eye='#e03850',tilt=-1,browc='#1e3414',scar=2,sc=1.12)}
 def staff(F,h,a,glow):
@@ -87,12 +92,12 @@ def staff(F,h,a,glow):
 def bow(F,h,a,pull):
     T=lambda p:rot(p,h,a);pts=T([(-7,-23),(0,-16),(3,-7),(3,7),(0,16),(-7,23)])
     F.A.line(pts,L,w=5);F.A.line([(x,y+1) for x,y in pts],'#d89a58',w=3);F.A.line([(x+1,y+1) for x,y in pts],'#8a5226',w=1)
-    st=pull if pull else T([(-7,0)])[0];F.A.line([T([(-7,-23)])[0],st,T([(-7,23)])[0]],'#ffffff',curve=False)
-    if pull:e=T([(14,0)])[0];F.A.line([pull,e],'#fff0cc',curve=False,w=2);F.poly([(e[0]-2,e[1]-3),(e[0]+5,e[1]),(e[0]-2,e[1]+3)],CLOTH['steel'],curve=False)
+    st=pull if pull else T([(-7,0)])[0];F.st=[T([(-7,-23)])[0],st,T([(-7,23)])[0]]
+    if pull:e=(h[0]+14,h[1]+(h[1]-pull[1])*.35);F.A.line([pull,e],'#fff0cc',curve=False,w=2);F.poly([(e[0]-2,e[1]-3),(e[0]+5,e[1]),(e[0]-2,e[1]+3)],CLOTH['steel'],curve=False)
 def fig(id,p):
     F=Fig();A=F.A;g=lambda k,d=0:p.get(k,d);Z=SPEC[id];z=lambda k,d=0:Z.get(k,d)
     B=CLOTH[z('top')];AR=CLOTH[z('arm')];R=CLOTH['red'];Bo=CLOTH[z('boot')];S=SKIN['t' if id=='gald' else 'p' if id=='rin' else 'm'];T_=z('pants') or Bo;fl=g('wind')
-    hip=(OX+g('x'),OY-19+g('y'));ln=g('lean');chest=P2(hip,180-ln,11);hd=(chest[0]+2+ln*.12+g('hx'),chest[1]-20.5+g('hy'));c,h=chest,hip;q=lambda x,y,o:(o[0]+x,o[1]+y)
+    hip=(OX+g('x'),OY-19+g('y'));ln=g('lean');chest=P2(hip,180-ln,11);ha_=g('ha')+ln*.15;nk=(chest[0]+1.5+ln*.05,chest[1]-5);_r=math.radians(ha_);hd=(nk[0]+math.sin(_r)*15.5+.5+g('hx'),nk[1]-math.cos(_r)*15.5+g('hy'));c,h=chest,hip;q=lambda x,y,o:(o[0]+x,o[1]+y)
     def leg(a,b,far):
         C,BB=(dk(T_),dk(Bo)) if far else (T_,Bo);h=(hip[0]+(5 if far else -4),hip[1]+1);k=P2(h,a,7);f=P2(k,b,7)
         F.limb(h,k,5.6,5,C);F.limb(k,f,5,4.8,BB);r=g('ff' if far else 'fn',0);F.poly(rot([(-5,-3),(3,-4),(9.4,-1),(10.4,4),(-5,4)],f,r),BB,curve=False)
@@ -112,18 +117,18 @@ def fig(id,p):
     arm(sf,*p['af'],1);leg(*p['lf'],1);leg(*p['ln'],0)
     sk=z('skirt')
     if sk:
-        C=CLOTH[sk];k=(p['lf'][0]-p['ln'][0])*.06;F.poly([q(-8.6,-3,h),q(9.6,-3,h),q(13+k,7,h),q(14+k,13.4,h),q(6,14.6,h),q(-3,13.6,h),q(-13-k-fl*.6,14,h),q(-11-k,6,h)],C,[[q(-20,-4,h),q(-4,-4,h),q(-6,18,h),q(-24,18,h)]],[[q(3,-1,h),q(8,-1,h),q(10,10,h),q(5,10,h)]],curve=False)
+        C=CLOTH[sk];k=(p['lf'][0]-p['ln'][0])*.06;v=z('skl',1);F.poly([q(-8.6,-3,h),q(9.6,-3,h),q(13+k,7*v,h),q(14+k,13.4*v,h),q(6,14.6*v,h),q(-3,13.6*v,h),q(-13-k-fl*.6,14*v,h),q(-11-k,6*v,h)],C,[[q(-20,-4,h),q(-4,-4,h),q(-6,18,h),q(-24,18,h)]],[[q(3,-1,h),q(8,-1,h),q(10,10*v,h),q(5,10*v,h)]],curve=False)
         if z('hem'):A.line([q(-12.6-k-fl*.6,12.4,h),q(-3,12,h),q(6,13,h),q(13.6+k,11.8,h)],z('hem'),curve=False,w=1)
-        if z('apron'):F.poly([q(0,-2,h),q(8.6,-2,h),q(11+k,10,h),q(1,11,h)],CLOTH[z('apron')],[[q(0,7,h),q(16,6,h),q(16,14,h),q(0,14,h)]],curve=False)
+        if z('apron'):F.poly([q(0,-2,h),q(8.6,-2,h),q(11+k,10*v,h),q(1,11*v,h)],CLOTH[z('apron')],[[q(0,7*v,h),q(16,6*v,h),q(16,14,h),q(0,14,h)]],curve=False)
     F.poly([q(-9,0,c),q(0,-3,c),q(10,0,c),q(10.4,7,c),q(9.6,-1,h),q(12,8 if not sk else 1,h),q(5,5.6 if not sk else 1,h),q(-2,8 if not sk else 1,h),q(-11.6 if not sk else -9,7 if not sk else 1,h),q(-8.6,-1,h),q(-10,7,c)],B,[[q(-14,-2,c),q(-5,-2,c),q(-4,12,h),q(-16,12,h)]],[[q(2,1,c),q(8,1,c),q(8,7,c),q(2,6,c)]],curve=False)
     if z('belt'):F.poly([q(-9,-3.6,h),q(9.8,-3.6,h),q(9.8,.8,h),q(-9,.8,h)],CLOTH['brown'],curve=False);F.poly([q(1,-4,h),q(5.6,-4,h),q(5.6,1.2,h),q(1,1.2,h)],CLOTH['gold'],curve=False)
     if id=='mio':[A.line([q(2,y,c),q(6,y+2,c)],'#fff0cc',curve=False) for y in(3,6)];F.ball(q(8.6,4,c),2.8,CLOTH['gold'])
     F.poly([q(-3.4,-9,c),q(6,-9,c),q(6.6,2,c),q(-4,2,c)],dk(S),curve=False)
     if z('collar'):F.poly([q(-9,1,c),q(-7,-5,c),q(-2,-3,c),q(2,2,c),q(6,-3,c),q(9,-5,c),q(11,1,c),q(6,4,c),q(2,3,c),q(-4,4,c)],CLOTH[z('collar')],curve=False)
-    head(F,hd,g('ha')+ln*.15,g('face','n'),fl*.35,id,z('eye'),z('browc',L),z('tilt',1),z('skip',70),z('tape'),z('mouth'))
+    head(F,hd,g('ha')+ln*.15,g('face','n'),fl*.35,id,z('eye'),z('browc',L),z('tilt',1),z('skip',70),z('tape'),z('mouth'),z('my'))
     cx,cy=hd
     def pt(x,y):return rot([(x,y)],hd,g('ha')+ln*.15)[0]
-    if g('face','n')=='o':F.poly([pt(-1,8),pt(8,8),pt(6.4,12),pt(3,13.4),pt(0,11.6)],['','','#8a1430'],curve=False);A.line([pt(0,8.6),pt(7,8.6)],'#ffffff',curve=False)
+    if g('face','n')=='o':F.poly([pt(-1,8+z('my')),pt(7,8+z('my')),pt(5.8,11+z('my')),pt(3,12.4+z('my')),pt(.4,11+z('my'))],['','','#8a1430'],curve=False);A.line([pt(0,8.8+z('my')),pt(6,8.8+z('my'))],'#ffffff',curve=False)
     if z('lid') and g('face','n') in('n','k'):[A.line([pt(a,-.6),pt(b,-.6)],L,curve=False,w=2) for a,b in((-9,-3),(5,10))]
     if z('scar')==1:A.line([pt(-5,-10),pt(-4,-3)],'#ffd0b0',curve=False);A.line([pt(-3,6),pt(-1,9)],'#8a3a30',curve=False)
     if z('scar')==2:A.line([pt(-7,-9),pt(-6,-4)],'#b8523e',curve=False,w=2);A.line([pt(-7,6),pt(-9,11)],'#b8523e',curve=False,w=2);A.line([pt(0,4),pt(6,4)],'#b8523e',curve=False)
@@ -147,6 +152,7 @@ def fig(id,p):
     arm(sn,*p['an'],0)
     if g('flip'):A.a=np.array(Image.fromarray(A.a,'RGBA').rotate(g('flip'),center=(OX,OY-20),resample=0,translate=(g('fx',0),g('fy',0))))
     contour(A)
+    if wp=='bow' and not g('flip') and hasattr(F,'st'):A.line(F.st,'#fff8e0',curve=False)
     if g('trail') and wp=='sword':
         a0,a1,rr=p['trail'];rr+=z('ln',42)-42;yy,xx=np.mgrid[0:H_,0:W_];d=np.hypot(xx-hh[0],yy-hh[1]);an=np.degrees(np.arctan2(xx-hh[0],-(yy-hh[1])));t=np.clip((an-a0)/(a1-6-a0),0,1);k=(an>a0)&(an<a1-6)&(d<rr)
         for w,cc in((.34,'#ffd98a'),(.24,'#fff6d8'),(.1,'#ffffff')):A.put(k&(d>rr*(1-w*t)),cc)
@@ -168,8 +174,9 @@ def poses(id):
     if w=='bow':
         for k in('idle','run','grd','hit','stun'):P[k]=up(k,sw=24,af=(64,84),an=(-20,20))
         P['down']=up('down',sw=30)
-        a=dict(I,lean=-4,lf=(36,2),ln=(-34,-24),af=(88,92),sw=0,face='k');P['atk']=[dict(a,an=(40,96),pull=1),dict(a,an=(-88,84),pull=1),dict(a,an=(-94,82),pull=1,wind=1),dict(a,an=(-92,-70),lean=2,wind=-2,face='a'),dict(a,an=(-60,-40),wind=0)]
-        P['cast']=[dict(I,lean=-6,an=(-110,-160),af=(44,60),sw=34,face='n',y=1),dict(I,lean=14,an=(76,88),af=(10,30),sw=60,face='o',y=2)] # 道具を投げる
+        # 構えは、ふだんと同じ足と腰のまま。腕と、ねらう顔だけを動かす
+        a=dict(I,lean=6,y=4,af=(94,95),sw=17,face='k',ha=4);P['atk']=[dict(a,lean=8,ha=2,af=(80,92),an=(30,92),sw=20,pull=1),dict(a,an=(-86,86),pull=1),dict(a,an=(-92,84),pull=1,wind=1),dict(a,lean=4,an=(-98,64),ha=2,wind=-2,face='a'),dict(a,lean=7,ha=0,af=(80,92),an=(-50,30),sw=12)]
+        P['cast']=[dict(I,lean=2,an=(-110,-160),af=(50,66),sw=30,face='n',y=3),dict(I,lean=13,an=(84,96),af=(40,56),sw=36,face='o',y=4)] # 道具を投げる
     if w=='staff':
         for k in('idle','run','grd','hit','stun'):P[k]=up(k,sw=-22,an=(-46,-20),af=(30,70))
         P['down']=up('down',sw=70);P['cast']=[dict(I,lean=-4,y=1,an=(-60,-150),af=(80,130),sw=0,glow=1,face='k',wind=1),dict(I,lean=-4,y=0,an=(-64,-156),af=(84,136),sw=0,glow=1,face='k',wind=3)]
@@ -185,7 +192,7 @@ def poses(id):
     else:
         P['push']=P['cast']
         P['ult']=[dict(I,lean=0,y=0,an=(-130,-170),af=(140,172),sw=10,wind=2,glow=1),dict(I,lean=0,y=-5,an=(-134,-174),af=(144,176),sw=8,wind=4,glow=1),dict(I,lean=0,y=-3,an=(-134,-174),af=(144,176),sw=8,wind=2,glow=1),dict(I,lean=0,y=1,an=(-120,-160),af=(130,160),sw=12,wind=0,glow=1)]
-        if w=='bow':P['ult']=[dict(q,face='o',af=(64,84),sw=24) for q in P['ult']]
+        if w=='bow':P['ult']=[dict(q,face='o',af=(64,84),sw=24,ha=-4) for q in P['ult']]
         else:P['ult']=[dict(q,face='k') for q in P['ult']]
     return P
 ORDER_=['idle','run','atk','grd','hit','down','cast','push','ult','stun']
