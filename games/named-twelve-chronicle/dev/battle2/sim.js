@@ -82,7 +82,7 @@ function cineHit(C,i){const L=i===C.hits.length-1,u=C.u,F=foes(u),p=u.d.atk;
  if(C.sk==='shower'&&F.length)for(let j=0;j<2;j++)hurt(F[(i+j)%F.length],u,p*1.9,{up:j?0:90,brk:1,kb:20});
  if(C.sk==='zenrei')for(const f of F){hurt(f,u,p*SPULT*(L?30:5),{up:L?420:140,kb:L?260:0,big:L,brk:1});if(L)f.frz=2}
  if(C.sk==='makasete'){for(const a of G.u.filter(a=>!a.s)){if(a.dead){a.dead=0;a.st='idle';emit('rise',{u:a})}const v=Math.round(a.mx*.65);a.hp=Math.min(a.mx,a.hp+v);emit('heal',{u:a,v})}G.ki=KI}
- if(C.sk==='maou'){for(const f of F)hurt(f,u,150*(1+0*i),{big:1,kb:200,up:180,all:1});u.stun=7;u.tired=1;u.big=null;emit('tired',{u})}
+ if(C.sk==='maou'){for(const f of F)hurt(f,u,260,{big:1,kb:200,up:180,all:1});u.stun=7;u.tired=1;u.big=null;emit('tired',{u})}
  if(C.sk==='twelve'){if(L)for(const f of F){hurt(f,u,p*SPULT*(f.d.boss?34:24),{up:360,kb:240,big:1,brk:1});f.frz=2.5}else if(F.length)hurt(F[i%F.length],u,p*SPULT*4,{up:120,brk:1,i})}}
 // ---- 1コマ ----
 function fxSkill(u,k){const F=foes(u),p=u.d.atk;

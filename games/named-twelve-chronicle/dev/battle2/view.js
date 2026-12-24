@@ -10,7 +10,7 @@ const h6=c=>c.length===4?'#'+[...c.slice(1)].map(k=>k+k).join(''):c;const GL={};
 function glow(px,py,r,col,a=1,ry=r){x.globalAlpha=a;x.drawImage(glowS(col),px-r,py-ry,r*2,ry*2);x.globalAlpha=1}
 function hex(h,a){h=h6(h);const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 // 音は sound.js。k=音の名前、px=画面での位置（左右に振る）
-let AC,SE;function ac(){try{if(!AC){AC=new(window.AudioContext||webkitAudioContext);SE=mkSound(AC,AC.destination)}if(AC.state==='suspended')AC.resume()}catch(e){}}
+let AC,SE;function ac(){try{if(!AC){AC=new(window.AudioContext||webkitAudioContext);const l=AC.createDynamicsCompressor();l.threshold.value=-5;l.knee.value=4;l.ratio.value=14;l.attack.value=.002;l.release.value=.12;l.connect(AC.destination);AC.sfx=AC.createGain();AC.sfx.gain.value=.62;AC.sfx.connect(l);AC.lim=l;SE=mkSound(AC,AC.sfx)}if(AC.state==='suspended')AC.resume()}catch(e){}}
 const snd=(k,px,z)=>{if(!SND||!SE)return;try{SE.play(k,px==null?0:(sx(px)/CW-.5)*1.3,z)}catch(e){}};
 // ---- 背景：夕方の街道。奥からの重なりごとに、動く速さを変える ----
 const BG={};function mkbg(){let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,W=720,H=260;
@@ -93,9 +93,9 @@ const punch=(v,sh=0,blur=0)=>{const k=SOFT?.35:1;CK.p=Math.max(CK.p,v*k);CK.w=Ma
 // ---- 時間の見せ場（格闘ゲームのお決まり）----
 // SP＝技を出した瞬間、世界が止まって技名が出る。big（必殺技）は、カメラがその人に寄って切りぬきも出る
 // KO＝最後の敵を倒した時の、はっきりしたスローモーション。止まる→ゆっくり飛ぶ→もとの速さ
-let SP=null,KO=null,KOW=null;const SPM={s:.34,b:1.36},KOT=[.16,2.15,2.65],KOV=.17;
+let SP=null,KO=null,KOW=null;const SPM={s:.34,b:1.36,d:1.25},KOT=[.16,2.15,2.65],KOV=.17;
 const koV=()=>KO.t<KOT[0]?0:KO.t<KOT[1]?KOV:lerp(KOV,1,(KO.t-KOT[1])/(KOT[2]-KOT[1]));
-function superStop(u,k,big){SP={u,k,big,t:0,m:big?SPM.b:SPM.s,cx:cam.x,cy:cam.y,cz:cam.z,cr:cam.r}}
+function superStop(u,k,big,n){SP={u,k,big,n,t:0,m:big===2?SPM.d:big?SPM.b:SPM.s,cx:cam.x,cy:cam.y,cz:cam.z,cr:cam.r}}
 function koStart(us){KOW=null;KO={us,t:0,s:0,land:0,x0:us.map(u=>u.x),y0:us.map(u=>Math.min(u.y,-4))};slowT=stopT=0;for(const u of us){u.fd=1.1;u.vx=u.vy=0}snd('boom');snd('par',us[0].x);if(!SOFT)impact(.09,'#fff');flash(.4,'#fff');if(!G.cine)fx('star',.3,{x:us[0].x-20,y:us[0].y-55,r:210,c:GOLD,a:.3,top:1});for(const u of us){fx('ring',.55,{x:u.x,y:u.y-55,r:260,w:26,c:GOLD});pt(46,u.x,u.y-55,{c:GOLD,v:820,a:-.5,w:2.6,s:4,m:.8})}punch(.1,14)}
 // 飛ばされる敵：のけぞって弧をえがき、落ちて倒れる。時間は世界の時間（ゆっくり）で進む
 function koPose(u){if(KOW&&KOW.includes(u))return{p:['hit',0],y:Math.min(u.y,-2)};const i=KO?KO.us.indexOf(u):-1;if(i<0)return null;const p=cl(KO.s/.4,0,1),q=cl((KO.s-.4)/.16,0,1);return p<1?{p:['hit',0],x:KO.x0[i]+130*p,y:KO.y0[i]*(1-p)-95*Math.sin(p*3.14),r:1.15*p}:{p:['down',0],x:KO.x0[i]+130+26*q,y:-14*Math.sin(q*3.14)}}

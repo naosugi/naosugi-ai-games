@@ -80,6 +80,22 @@ def head(F,c,a,face,w,id='toma',*k,**o):
     # 縮める前にならして、線がちぎれないようにする
     p=cv2.GaussianBlur(p,(0,0),.72);r=cv2.warpAffine(p,M,(W,H),flags=cv2.INTER_LINEAR);m=r[...,3]>118;r[...,:3]=np.where(m[...,None],r[...,:3]/np.maximum(r[...,3:]/255,.01),0);A=F.A
     r=np.clip(r,0,255);bl=cv2.GaussianBlur(r[...,:3],(0,0),1);r[...,:3]=np.clip(r[...,:3]*1.7-bl*.7,0,255);A.a[m,:3]=r[m,:3].astype(np.uint8);A.a[m,3]=255
+def sleeve(F,o,a,b,R,S,al,tm=None,front=0):
+    P2=B0.P2 if hasattr(B0,'P2') else lambda c,a,l:(c[0]+math.sin(math.radians(a))*l,c[1]+math.cos(math.radians(a))*l)
+    A=F.A;e=P2(o,a,al);h=P2(e,b,al);T=HA()
+    # 肩・ひじ・手首をなめらかな曲線で結び、手首へ細くなる1本の形
+    C=np.array(B0.spline([o,((o[0]+e[0])/2,(o[1]+e[1])/2),e,((e[0]+h[0])/2,(e[1]+h[1])/2),h],False,10));n=len(C);im=np.zeros((H,W),np.uint8)
+    for i,(x,y) in enumerate(C):cv2.circle(im,(round((x*Q+1)*16),round((y*Q+1)*16)),round((5.1-1.35*i/(n-1))*Q*16),1,-1,shift=4)
+    m=im>0;T.part(m,R,[],L)
+    d=np.array(h)-np.array(e);d=d/np.hypot(*d);px=np.array([-d[1],d[0]]);w=np.array(h)-d*2.2
+    T.line([tuple(w-px*3.3),tuple(w+d*.5),tuple(w+px*3.3)],R[1],curve=True,w=1)       # 袖口は、黒でなく服の影の色
+    F2=G['Fig'].__new__(G['Fig']);F2.A=T;F2.ball(h,4,S)
+    t=T.a[...,3]>0;dark=lambda q:q[...,:3].astype(int).sum(2)<70
+    if tm is None:A.a[t]=T.a[t];return
+    if front: # 胴の手前にある腕：胴に重なる所のふちだけ、服の影の色に
+        q=t&tm&dark(T.a)&(cv2.dilate(m.astype(np.uint8),EL(7))>0);T.a[q,:3]=hexc(R[1]) if isinstance(R[1],str) else R[1];A.a[t]=T.a[t];return
+    k=t&~tm;A.a[k]=T.a[k]
+    q=tm&dark(A.a)&(cv2.dilate((m&~tm).astype(np.uint8),EL(5))>0)&(cv2.dilate(m.astype(np.uint8),EL(3))>0);A.a[q,:3]=hexc(R[1]) if isinstance(R[1],str) else R[1]
 def contour(A):
     m=A.a[...,3]>0;A.put((cv2.dilate(m.astype(np.uint8),EL(3))>0)&~m,L)
 src=open('/home/claude/work/art2/body.py').read();src=src[:src.index("if __name__==")]
@@ -87,24 +103,26 @@ src=src.replace("np.mgrid[0:H_,0:W_]","np.mgrid[0:H_*3,0:W_*3]/3").replace("cent
 def rep(a,b):
     global src
     assert src.count(a)==1,(src.count(a),a);src=src.replace(a,b)
-# 喜ぶ時に上げる腕（up＝n手前・f奥）：付け根は肩の外側。二の腕は胴の後ろ、ひじから先は頭の手前に描く
-rep("    arm(sf,*p['af'],1);leg(*p['lf'],1)","""    up=g('up','')
-    if 'n' in up:sn=(chest[0]-8.6,chest[1]+2.4)
-    if 'f' in up:sf=(chest[0]+9.4,chest[1]+2.4)
-    def hi(sh,a,b,k):
-        e=P2(sh,a,AL);h=P2(e,b,AL)
-        if k:cu=CLOTH['brown'] if id in('toma','teB') else AR;F.limb(e,h,3.9,3.6,cu);F.ball(h,4,S)
-        else:F.limb(sh,e,4.7,4.2,AR)
-    for k,o,a in(('f',sf,'af'),('n',sn,'an')):
-        if k in up:hi(o,*p[a],0)
-    if 'f' not in up:arm(sf,*p['af'],1)
-    leg(*p['lf'],1)""")
-rep("    arm(sn,*p['an'],0)\n","""    if 'n' in up:hi(sn,*p['an'],1)
+# 上げる腕（up＝n手前・f奥）：肩から手首までを1本の袖として描く。ひじに線を入れず、胴とのつなぎ目は服の影の色にする（持ち主の指摘）
+rep("    arm(sf,*p['af'],1);leg(*p['lf'],1);leg(*p['ln'],0)\n","""    up=g('up','')
+    if 'n' in up:sn=(chest[0]-8.2,chest[1]+2.6)
+    if 'f' in up:sf=(chest[0]+9,chest[1]+2.6)
+    if 'f' not in up:
+        if g('soft'):sleeve(F,sf,*p['af'],[AR[0],AR[1],AR[1],AR[2],AR[2]],dk(S),AL)
+        else:arm(sf,*p['af'],1)
+    leg(*p['lf'],1);leg(*p['ln'],0)
+    A.t0=A.a.copy()
+""")
+rep("    cx,cy=hd\n","    A.h0=A.a.copy()\n    cx,cy=hd\n")
+rep("    head(F,hd,","    A.tm=(A.a!=A.t0).any(2)\n    head(F,hd,")
+rep("    e=P2(sn,p['an'][0],7.5);","    A.tm|=(A.a!=A.h0).any(2)\n    e=P2(sn,p['an'][0],7.5);")
+rep("    arm(sn,*p['an'],0)\n","""    if 'n' in up:sleeve(F,sn,*p['an'],AR,S,AL,A.tm)
+    elif g('soft'):sleeve(F,sn,*p['an'],AR,S,AL,A.tm,1)
     else:arm(sn,*p['an'],0)
-    if 'f' in up:hi(sf,*p['af'],1)
+    if 'f' in up:sleeve(F,sf,*p['af'],AR,S,AL,A.tm)
 """)
 src=src.replace(',7.5)',',AL)').replace("def fig(id,p):\n","def fig(id,p):\n    global AL;AL=p.get('al',7.5)\n")
-G={'__name__':'hi'};exec(src,G);G.update(Art=HA,head=head,contour=contour,L=L)
+G={'__name__':'hi'};exec(src,G);G.update(Art=HA,head=head,contour=contour,L=L,sleeve=sleeve)
 for v in G['SPEC'].values():v.update(glass=0,lid=0,scar=0,tape2=0,cord=0);v['my']=v.get('my') or .01 # 顔の飾りは立ち絵にある
 fig=G['fig']
 # 勝った時の喜び方（その人らしく）。0しゃがむ 1とぶ 2・3決めの形
@@ -116,6 +134,8 @@ WIN=dict(
  rin=[Wn(y=4,lean=2,sw=-14,an=(-36,-10),af=(40,100),face='j'),Wn(y=0,lean=0,lf=(20,-10),ln=(-14,-30),sw=-12,an=(-36,-10),up='f',af=(70,158),al=8,face='h',wind=2),Wn(**dict(T2,lf=(14,2),ln=(-14,-4)),y=1,sw=-14,an=(-36,-10),up='f',af=(62,154),al=8,face='h'),Wn(**dict(T2,lf=(14,2),ln=(-14,-4)),y=2,sw=-14,an=(-36,-10),up='f',af=(58,150),al=8,face='h',wind=1)],
  aoi=[Wn(y=6,lean=8,an=(-60,-20),af=(40,60),hold=0,face='h'),Wn(**J,up='nf',al=10,an=(-112,-138),af=(112,138),hold=0),Wn(**T2,y=1,up='nf',al=10,an=(-108,-122),af=(60,40),hold=0,face='w'),Wn(**T2,y=1,up='nf',al=10,an=(-110,-156),af=(60,40),hold=0,face='w',wind=1)],
  shion=[Wn(y=3,lean=4,sw=-14,an=(-36,-10),af=(40,60),face='h'),Wn(y=1,lean=0,lf=(18,0),ln=(-14,-16),sw=-8,up='n',al=9,an=(-112,-140),af=(24,40),face='h',wind=1),Wn(**dict(T2,lf=(14,2),ln=(-14,-4)),y=1,sw=-10,up='n',al=8.5,an=(-96,-140),af=(24,40),face='h'),Wn(**dict(T2,lf=(14,2),ln=(-14,-4)),y=2,sw=-9,up='n',al=8.5,an=(-92,-137),af=(22,36),face='h',wind=1)])
+for v in WIN.values():
+    for q in v:q['soft']=1
 _p=G['poses']
 def poses(k):
     P=_p(k)
