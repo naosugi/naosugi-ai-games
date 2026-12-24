@@ -37,6 +37,7 @@ function mkSound(A,dest){const rv=A.createConvolver(),wet=A.createGain(),dry=A.c
   warn:t=>{const b=bus({r:.35,k:1.5});for(const d of[0,.16])os(b,t+d,{ty:'sawtooth',f:138,f2:164,v:.2,a:.02,d:.16,lp:700,lp2:1500});ns(b,t,{f:300,f2:900,v:.16,a:.1,d:.25})},
   ult:t=>{const b=bus({r:.7,k:2});for(const f of[55,82.5,110.6])os(b,t,{ty:'sawtooth',f,f2:f*1.06,v:.2,a:.35,d:1.5,lp:260,lp2:1700});ns(b,t,{ty:'lowpass',f:200,f2:900,v:.5,a:.5,d:1.2});thump(b,t,85,28,.95,.8)},
   roar:t=>{const b=bus({r:.7,k:1.8});for(const dt of[-14,0,13]){os(b,t,{ty:'sawtooth',f:260,f2:560,fd:.22,v:.16,a:.06,d:.5,dt,lp:900,lp2:2400,vb:27});os(b,t+.3,{ty:'sawtooth',f:560,f2:330,fd:.5,v:.14,a:.03,d:.6,dt,lp:2400,lp2:700,vb:22})}ns(b,t,{f:900,f2:1500,v:.2,a:.08,d:.7,q:1.5})},
+  thun:(t,p)=>{const b=bus({r:.7,p,k:3});ns(b,t,{ty:'highpass',f:2400,v:.8,d:.05});ns(b,t+.015,{f:5200,f2:500,v:.7,d:.2,q:.5});for(let i=0;i<6;i++)ns(b,t+.03+Math.random()*.16,{ty:'highpass',f:R(2500,6000),v:R(.15,.4),d:R(.01,.03)});ns(b,t+.05,{ty:'lowpass',f:900,f2:60,v:.8,a:.02,d:1});thump(b,t,110,28,.8,.5)},
   land:(t,p)=>{const b=bus({r:.12,p});thump(b,t,130,46,.6,.14);ns(b,t,{ty:'lowpass',f:900,f2:200,v:.4,d:.13})},
   die:(t,p)=>{const b=bus({r:.6,p});ns(b,t,{f:1800,f2:180,v:.4,d:.5,q:1});os(b,t,{ty:'triangle',f:520,f2:80,v:.3,d:.45});for(let i=0;i<7;i++)os(b,t+.1+i*.045,{f:900+i*230,v:.05,d:.2})},
   ok:t=>{const b=bus({r:.2});os(b,t,{ty:'triangle',f:880,v:.2,d:.06});os(b,t+.035,{ty:'triangle',f:1318.5,v:.2,d:.1});ns(b,t,{ty:'highpass',f:5000,v:.08,d:.015})},

@@ -20,18 +20,23 @@ def sword(F,h,a,ln=42,w=4.2):
     F.poly(T([(-w,-6),(w,-6),(w,-ln+7),(0,-ln-1,1),(-w,-ln+7)]),K,[T([(.4,-4),(w+1,-4),(w+1,-ln),(.4,-ln-2)])],[T([(-w,-6),(-w+2,-6),(-w+2,-ln+4),(-w,-ln+6)])],curve=False)
     F.poly(T([(-8,-3),(8,-3),(8,-6.8),(-8,-6.8)]),CLOTH['gold'],curve=False)
 HS=.52 # 頭：元の立ち絵（cast）の線を、そのまま縮めて使う。左右を返して、髪が後ろへ流れる向きにする
-def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1,smile=0,my=0):
+def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1,smile=0,my=0,slit=0):
     import cast as K, cast_town, cast4
     A=F.A;fn,sp=K.CAST[id];S=SKIN[sp.get('skin','m')];r=math.radians(a);Co,Si=math.cos(r),math.sin(r)
     def tr(p):
         x,y=(47.5-p[0])*HS,(p[1]-52)*HS;return(c[0]+x*Co-y*Si,c[1]+x*Si+y*Co)
     B=Art(W_,H_);B.a=A.a;B.fit=tr;base=B.part
     def part(pts,*k,**o): # 肩から下の物は描かない。トリケラの耳の筆も、弓の先に見えるので描かない
+        if not isinstance(pts,np.ndarray):
+            X=[p[0] for p in pts];Y=[p[1] for p in pts]
+            if id=='aoi' and max(Y)>95 and max(X)-min(X)>25 or id=='shion' and min(X)>=69 and max(X)>79 and (max(Y)>95 or max(Y)<9):return np.zeros((H_,W_),bool)
         if id=='mio' and not isinstance(pts,np.ndarray) and max(p[0] for p in pts)<28 and min(p[1] for p in pts)>43 and max(p[1] for p in pts)<57:return np.zeros((H_,W_),bool)
         if not isinstance(pts,np.ndarray) and min(p[1] for p in pts)>skip-14 or not isinstance(pts,np.ndarray) and sum(p[1] for p in pts)/len(pts)>skip-6:return np.zeros((H_,W_),bool)
         return base(pts,*k,**o)
     B.part=part;ln=B.line
-    B.line=lambda pts,*k,**o:None if max(p[1] for p in pts)>skip else ln(pts,*k,**o)
+    hid=lambda pts:max(p[1] for p in pts)>min(skip,86) or id=='shion' and (min(p[0] for p in pts)>=80 or min(p[1] for p in pts)>=43 and max(p[1] for p in pts)<=64)
+    B.line=lambda pts,*k,**o:None if hid(pts) else ln(pts,*k,**o)
+    B.bmp=lambda *k,**o:None
     g=fn.__globals__;old={k:g[k] for k in('body','neck','feats','badge','sword','cloth','tape') if k in g};no=lambda *a,**k:np.zeros((H_,W_),bool)
     for k in old:g[k]=no
     try:fn(B,sp,'n')
@@ -40,7 +45,10 @@ def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1,smil
         X,Y=c[0]+x*Co-y*Si,c[1]+x*Si+y*Co;X=int(round(X));Y=int(round(Y))
         if 0<=Y<H_ and 0<=X<W_:A.a[Y,X]=(*hexc(col),255)
     closed=face in('x','y')
-    if face in('n','a','k','o'):
+    if slit and face in('n','k'):
+        for x in(-9,5):
+            for i,j in((0,3),(1,2),(2,1),(3,1),(4,2),(5,3)):dot(x+i,j,L);dot(x+i,j+1,L)
+    elif face in('n','a','k','o'):
         for x,wd in((-9,7),(5,6)): # 手前の目と、奥の目
             for i in range(wd):
                 e=(i==0 or i==wd-1)
@@ -91,10 +99,18 @@ SPEC={ # 立ち絵の番号・服の色・武器
  'teB':dict(top='yellow',arm='yellow',pants=PT,boot='brown',belt=1,fang=1,wp='sword',ln=60,wd=7,eye='#f08c18',tilt=-1,browc='#1c4a78',mouth='s',skip=74,tape2=1),
  'mio':dict(top='teal',arm='cream',skirt='teal',apron='cream',boot='brown',wp='bow',eye='#f08c18',tilt=0,browc='#a83a18',mouth='s',collar='cream',my=-2.6,skl=.76),
  'rin':dict(top='black',arm='black',skirt='black',hem='#f4f8ff',boot='black',cape='black',cord=1,braid='navy',wp='staff',eye='#6478a8',tilt=0,browc='#1e2a5e',lid=1,skip=68,my=-1.6),
+ 'aoi':dict(top='teal',arm='teal',skirt='teal',hem='#ffd84a',boot='brown',wp='bow',eye='#20a868',tilt=0,browc='#8a2048',mouth='s',collar='white',sash=1,my=-2.6,skl=.8,skip=100),
+ 'shion':dict(top='purple',arm='purple',skirt='purple',hem='#ffd84a',boot='black',wp='staff',crook=1,eye='#8450d8',tilt=0,browc='#5a4a88',collar='white',slit=1,glass=1,my=-.6,skip=96),
  'gald':dict(top='green',arm='green',pants=PT,boot='brown',belt=1,fur=1,wp='sword',ln=50,eye='#6478a8',tilt=0,browc='#30303c',skip=94,sc=1.12,scar=1,nomouth=0),
  'giga':dict(top='black',arm='black',pants=ramp('#12121e','#24263c','#3c4060','#626890','#9aa2c8'),boot='brown',belt=1,mantle='red',wp='sword',ln=54,blade='gold',eye='#e03850',tilt=-1,browc='#1e3414',scar=2,sc=1.12)}
-def staff(F,h,a,glow):
-    T=lambda p:rot(p,h,a);F.poly(T([(-1.8,-30),(1.8,-30),(1.8,20),(-1.8,20)]),CLOTH['brown'],curve=False)
+def staff(F,h,a,glow,crook=0):
+    T=lambda p:rot(p,h,a)
+    if crook: # 布でくるんだ、曲がった長い杖
+        F.poly(T([(-2.4,-30),(-3,-40),(1,-47),(8,-47),(11,-41),(8,-37),(6,-41),(3,-41),(2.4,-36),(2.6,22),(-2.4,22)]),CLOTH['black'],curve=False)
+        for y in(-28,-16,-4,10):F.A.line(T([(-2.4,y+1.5),(2.6,y-1.5)]),'#f4f8ff',curve=False)
+        if glow:F.ball(T([(5,-34)])[0],4.6,['','','#ffffff'])
+        return
+    F.poly(T([(-1.8,-30),(1.8,-30),(1.8,20),(-1.8,20)]),CLOTH['brown'],curve=False)
     F.poly(T([(-6,-30),(-7,-38),(0,-44,1),(7,-38),(6,-30),(0,-27)]),CLOTH['gold'],curve=False);c=T([(0,-35)])[0];F.ball(c,3.6 if not glow else 5.4,['','','#8cd0ff' if not glow else '#ffffff'])
 def bow(F,h,a,pull):
     T=lambda p:rot(p,h,a);pts=T([(-7,-23),(0,-16),(3,-7),(3,7),(0,16),(-7,23)])
@@ -129,16 +145,20 @@ def fig(id,p):
         if z('apron'):F.poly([q(0,-2,h),q(8.6,-2,h),q(11+k,10*v,h),q(1,11*v,h)],CLOTH[z('apron')],[[q(0,7*v,h),q(16,6*v,h),q(16,14,h),q(0,14,h)]],curve=False)
     F.poly([q(-9,0,c),q(0,-3,c),q(10,0,c),q(10.4,7,c),q(9.6,-1,h),q(12,8 if not sk else 1,h),q(5,5.6 if not sk else 1,h),q(-2,8 if not sk else 1,h),q(-11.6 if not sk else -9,7 if not sk else 1,h),q(-8.6,-1,h),q(-10,7,c)],B,[[q(-14,-2,c),q(-5,-2,c),q(-4,12,h),q(-16,12,h)]],[[q(2,1,c),q(8,1,c),q(8,7,c),q(2,6,c)]],curve=False)
     if z('belt'):F.poly([q(-9,-3.6,h),q(9.8,-3.6,h),q(9.8,.8,h),q(-9,.8,h)],CLOTH['brown'],curve=False);F.poly([q(1,-4,h),q(5.6,-4,h),q(5.6,1.2,h),q(1,1.2,h)],CLOTH['gold'],curve=False)
+    if z('sash'):F.poly([q(-9,-2,c),q(-4,-3,c),q(10,2,h),q(10,6,h),q(6,5.5,h)],CLOTH['white'],[[q(-9,1,c),q(6,8,h),q(2,8,h),q(-10,3,c)]],curve=False);[A.line([q(x,y,c),q(x+1.5,y+1.5,c)],'#c8203c',curve=False) for x,y in((-3,1),(1,5),(5,9))];F.ball(q(8.6,2,c),2.6,CLOTH['gold'])
     if id=='mio':[A.line([q(2,y,c),q(6,y+2,c)],'#fff0cc',curve=False) for y in(3,6)];F.ball(q(8.6,4,c),2.8,CLOTH['gold'])
     F.poly([q(-3.4,-9,c),q(6,-9,c),q(6.6,2,c),q(-4,2,c)],dk(S),curve=False)
     if z('collar'):F.poly([q(-9,1,c),q(-7,-5,c),q(-2,-3,c),q(2,2,c),q(6,-3,c),q(9,-5,c),q(11,1,c),q(6,4,c),q(2,3,c),q(-4,4,c)],CLOTH[z('collar')],curve=False)
-    head(F,hd,g('ha')+ln*.15,g('face','n'),fl*.35,id,z('eye'),z('browc',L),z('tilt',1),z('skip',70),z('tape'),z('mouth'),z('my'))
+    head(F,hd,g('ha')+ln*.15,g('face','n'),fl*.35,id,z('eye'),z('browc',L),z('tilt',1),z('skip',70),z('tape'),z('mouth'),z('my'),z('slit'))
     cx,cy=hd
     def pt(x,y):return rot([(x,y)],hd,g('ha')+ln*.15)[0]
     if g('face','n')=='o' and not z('my'):F.poly([pt(-1,8+z('my')),pt(7,8+z('my')),pt(5.8,11+z('my')),pt(3,12.4+z('my')),pt(.4,11+z('my'))],['','','#8a1430'],curve=False);A.line([pt(0,8.8+z('my')),pt(6,8.8+z('my'))],'#ffffff',curve=False)
     if z('lid') and g('face','n') in('n','k'):[A.line([pt(a,-.6),pt(b,-.6)],L,curve=False,w=2) for a,b in((-9,-3),(5,10))]
     if z('scar')==1:A.line([pt(-5,-10),pt(-4,-3)],'#ffd0b0',curve=False);A.line([pt(-3,6),pt(-1,9)],'#8a3a30',curve=False)
     if z('scar')==2:A.line([pt(-7,-9),pt(-6,-4)],'#b8523e',curve=False,w=2);A.line([pt(-7,6),pt(-9,11)],'#b8523e',curve=False,w=2);A.line([pt(0,4),pt(6,4)],'#b8523e',curve=False)
+    if z('glass'):
+        for cx_ in(-6,7.5):A.line([pt(cx_+5.6*math.cos(t),2+5.4*math.sin(t)) for t in np.arange(0,6.5,.5)],CLOTH['gold'][1],curve=False)
+        A.line([pt(-.6,1),pt(2,1)],CLOTH['gold'][1],curve=False)
     if z('cord'):A.line([pt(-11,-1),pt(-9,8),pt(1,16)],R[2],w=1);A.line([pt(12,-1),pt(10,8),pt(2,16)],R[2],w=1)
     if z('scarf'):
         F.poly([q(-11,-2,c),q(-9,-7,c),q(2,-5.4,c),q(11,-6.6,c),q(13,-2,c),q(9,4,c),q(0,5.6,c),q(-8,4,c)],R,[[q(-14,-1,c),q(16,-1.4,c),q(16,8,c),q(-14,8,c)]],[[q(3,-5.4,c),q(9,-6,c),q(9,-2.6,c),q(3,-2,c)]])
@@ -155,7 +175,7 @@ def fig(id,p):
         if z('blade'):CLOTH['steel']=CLOTH[z('blade')]
         sword(F,hh,g('sw'),z('ln',42),z('wd') or (4.2 if z('ln',42)<48 else 5));CLOTH['steel']=k
     if wp=='bow' and g('hold',1):bow(F,hf,g('sw'),hn if g('pull') else None);F.ball(hf,4,dk(S))
-    if wp=='staff':staff(F,hh,g('sw'),g('glow'))
+    if wp=='staff':staff(F,hh,g('sw'),g('glow'),z('crook'))
     arm(sn,*p['an'],0)
     if g('flip'):A.a=np.array(Image.fromarray(A.a,'RGBA').rotate(g('flip'),center=(OX,OY-20),resample=0,translate=(g('fx',0),g('fy',0))))
     contour(A)
@@ -207,9 +227,9 @@ if __name__=='__main__':
     import base64,io,json
     from PIL import ImageFont
     f=lambda s:ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',s,index=0)
-    names=dict(toma='ステゴ',teB='テラノ',mio='トリケラ',rin='モサ',gald='アンキロ',giga='ギガノ');out={}
+    names=dict(toma='ステゴ',teB='テラノ',mio='トリケラ',rin='モサ',aoi='パラサ',shion='プテラ',gald='アンキロ',giga='ギガノ');out={}
     cols=[('立ち絵',None,0),('構える','idle',0),('走る','run',0),('攻撃（ため）','atk',1),('攻撃','atk',2),('技','push',1),('必殺技','ult',1),('当たる','hit',0)]
-    im=Image.new('RGB',(8*232,50+6*230),'#f3ead8');d=ImageDraw.Draw(im)
+    im=Image.new('RGB',(8*232,50+8*230),'#f3ead8');d=ImageDraw.Draw(im)
     from cast4 import draw
     for i,(t,_,_) in enumerate(cols):d.text((i*232+8,6),t,font=f(26),fill='#2a2340')
     for j,id in enumerate(SPEC):
@@ -222,4 +242,4 @@ if __name__=='__main__':
         n=len(fr);sh=np.zeros((H_*((n+5)//6),W_*6,4),np.uint8)
         for i,a in enumerate(fr):a=a.copy();a[a[...,3]==0]=0;sh[i//6*H_:(i//6+1)*H_,i%6*W_:(i%6+1)*W_]=a
         b=io.BytesIO();Image.fromarray(sh,'RGBA').quantize(200,method=2).save(b,'PNG',optimize=True);out[id]=dict(ix=ix,p=base64.b64encode(b.getvalue()).decode())
-    im.save('/home/claude/work/list/12_戦闘の6人.png');json.dump(out,open('bodies.json','w'));print({k:len(v['p'])//1024 for k,v in out.items()})
+    im.save('/home/claude/work/list/12_戦闘の8人.png');json.dump(out,open('bodies.json','w'));print({k:len(v['p'])//1024 for k,v in out.items()})
