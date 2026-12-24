@@ -5,9 +5,9 @@ const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t,ez=t=>t<0?0:t>1?1
 const load=s=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src='data:image/png;base64,'+s});
 const cv=(w,h)=>{const k=document.createElement('canvas');k.width=w;k.height=h;return k};
 const solid=(im,col)=>{const k=cv(im.width,im.height),y=k.getContext('2d');y.drawImage(im,0,0);y.globalCompositeOperation='source-in';y.fillStyle=col;y.fillRect(0,0,k.width,k.height);return k};
-const GL={};function glowS(col){if(GL[col])return GL[col];const k=cv(64,64),y=k.getContext('2d'),g=y.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,col);g.addColorStop(.35,col+'88');g.addColorStop(1,col+'00');y.fillStyle=g;y.fillRect(0,0,64,64);return GL[col]=k}
+const h6=c=>c.length===4?'#'+[...c.slice(1)].map(k=>k+k).join(''):c;const GL={};function glowS(col){col=h6(col);if(GL[col])return GL[col];const k=cv(64,64),y=k.getContext('2d'),g=y.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,col);g.addColorStop(.35,col+'88');g.addColorStop(1,col+'00');y.fillStyle=g;y.fillRect(0,0,64,64);return GL[col]=k}
 function glow(px,py,r,col,a=1,ry=r){x.globalAlpha=a;x.drawImage(glowS(col),px-r,py-ry,r*2,ry*2);x.globalAlpha=1}
-function hex(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function hex(h,a){h=h6(h);const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 // 音（その場で作る）
 let AC,NB;function ac(){AC=AC||new(window.AudioContext||webkitAudioContext);if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return AC}
 function tone(f,t,ty='sine',v=.08,to,dl=0){if(!SND)return;try{const A=ac(),o=A.createOscillator(),g=A.createGain(),n=A.currentTime+dl;o.type=ty;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+t);o.connect(g).connect(A.destination);o.start(n);o.stop(n+t)}catch(e){}}

@@ -1,14 +1,14 @@
 // 新しい戦闘のルール（画面なしでも動く）。動かすのは1人、仲間は自動。長さの単位は、画面の高さ340を1画面とした点
-const SK={ // dir=はじく向き, c=気力, h=効き目が出る秒, d=動きの長さ
- maai:{n:'飛ばす',nm:'すべては間合いのために',dir:'side',c:2,h:.16,d:.5,col:'#ffc94a',d1:'近くの敵を吹き飛ばす。ためも止める'},
- cover:{n:'かばう',nm:'前に立て',dir:'down',c:1,h:.05,d:.4,col:'#6ab4ff',d1:'5秒、みんなのきずを7割へらす'},
- okari:{n:'必殺',nm:'お借りします',dir:'up',ult:1,col:'#ffd34a',d1:'仲間の力を借りて、敵1体に大きなきず'},
- smoke:{n:'煙玉',nm:'煙に巻く',dir:'side',c:1,h:.22,d:.5,col:'#c0a8ff',d1:'敵みんなの攻撃を、6秒弱める'},
- candy:{n:'回復',nm:'当店特製・元気の飴',dir:'down',c:2,h:.22,d:.5,col:'#7cf0a0',d1:'いちばん弱った仲間を回復'},
- makasete:{n:'必殺',nm:'まかせて！',dir:'up',ult:1,col:'#7cf0a0',d1:'みんなを大きく回復。倒れた仲間も起きる'},
- fire:{n:'火',nm:'火気使用届',dir:'side',c:2,h:.24,d:.6,col:'#ff8a3a',d1:'敵みんなを火柱で打ち上げる'},
- bell:{n:'止める',nm:'おしまいの鐘',dir:'down',c:2,h:.24,d:.6,col:'#ffe08a',d1:'敵みんなを3秒止める。ためも止める'},
- twelve:{n:'必殺',nm:'十二枚つづり',dir:'up',ult:1,col:'#ff9a7a',d1:'申請書12枚の連続攻撃'}};
+const SK={ // c=気力, h=効き目が出る秒, d=動きの長さ
+ maai:{n:'飛ばす',nm:'すべては間合いのために',c:2,h:.16,d:.5,col:'#ffc94a',d1:'近くの敵を吹き飛ばす。ためも止める'},
+ cover:{n:'かばう',nm:'前に立て',c:1,h:.05,d:.4,col:'#6ab4ff',d1:'5秒、みんなのきずを7割へらす'},
+ okari:{n:'必殺',nm:'お借りします',ult:1,col:'#ffd34a',d1:'仲間の力を借りて、敵1体に大きなきず'},
+ smoke:{n:'煙玉',nm:'煙に巻く',c:1,h:.22,d:.5,col:'#c0a8ff',d1:'敵みんなの攻撃を、6秒弱める'},
+ candy:{n:'回復',nm:'当店特製・元気の飴',c:2,h:.22,d:.5,col:'#7cf0a0',d1:'いちばん弱った仲間を回復'},
+ makasete:{n:'必殺',nm:'まかせて！',ult:1,col:'#7cf0a0',d1:'みんなを大きく回復。倒れた仲間も起きる'},
+ fire:{n:'火',nm:'火気使用届',c:2,h:.24,d:.6,col:'#ff8a3a',d1:'敵みんなを火柱で打ち上げる'},
+ bell:{n:'止める',nm:'おしまいの鐘',c:2,h:.24,d:.6,col:'#ffe08a',d1:'敵みんなを3秒止める。ためも止める'},
+ twelve:{n:'必殺',nm:'十二枚つづり',ult:1,col:'#ff9a7a',d1:'申請書12枚の連続攻撃'}};
 const UD={
  toma:{n:'ステゴ',hp:340,atk:10,rg:92,v:210,sk:['okari','maai','cover'],ch:[{d:.27,h:.1,m:1},{d:.27,h:.1,m:1.1},{d:.46,h:.17,m:2,up:330}]},
  mio:{n:'トリケラ',hp:240,atk:8,rg:330,v:190,back:190,sk:['makasete','smoke','candy'],ch:[{d:.28,h:.12,m:1},{d:.28,h:.12,m:1},{d:.5,h:.2,m:.8,x3:1}]},
@@ -44,9 +44,9 @@ function tap(u=me(),by=1){if(G.over||G.cine||u.dead)return;if(by)G.idle=0;if(bus
 function attack(u){const t=tgt(u);if(!t)return;const a=Math.abs(t.x-u.x);if(a>u.d.rg){u.st='run';u.want=1.1;return}u.n=u.st==='atk'||u.lt>0?(u.n+1)%3:0;u.st='atk';u.t=0;u.hit=0;u.to=t;u.lt=.5;emit('swing',{u,n:u.n})}
 function skill(i,u=me(),free=0){if(G.over||G.cine||u.dead)return 0;const k=u.d.sk[i],s=SK[k];if(!free){G.idle=0;if(busy(u)){u.buf=i;return 1}}
  if(s.ult){if(u.g<100){emit('no');return 0}u.g=0;return cine('ult',{sk:k,u,nm:s.nm,...ULT[k]})}
- if(!free){if(G.ki<s.c){emit('no');return 0}G.ki-=s.c}
- // 見切り：敵が光っている間に技を合わせる
- const p=foes(u).filter(f=>f.big&&f.big.t<=FLASH).sort((a,b)=>a.big.t-b.big.t)[0];if(p&&!u.s){brk(p,2.4,1);G.ki=Math.min(KI,G.ki+2);u.g=Math.min(100,u.g+22);G.par++;emit('parry',{u,to:p});hurt(p,u,u.d.atk*4.5,{kb:160,up:200,brk:1,big:1,bk:.22})}
+ // 見切り：敵が光っている間に技を合わせる。この間は、気力がなくても出せる（光ったのに押せない、をなくす）
+ const p=foes(u).filter(f=>f.big&&f.big.t<=FLASH).sort((a,b)=>a.big.t-b.big.t)[0];if(!free&&!p){if(G.ki<s.c){emit('no',{ki:1});return 0}G.ki-=s.c}
+ if(p&&!u.s){brk(p,2.4,1);G.ki=Math.min(KI,G.ki+2);u.g=Math.min(100,u.g+22);G.par++;emit('parry',{u,to:p});hurt(p,u,u.d.atk*4.5,{kb:160,up:200,brk:1,big:1,bk:.22})}
  u.st='skill';u.sk=k;u.t=0;u.hit=0;u.lt=.6;emit('skill',{u,sk:k,free,p:!!p});return 1}
 function assist(j){const u=G.u[j];if(G.over||G.cine||u.dead||j===G.c)return 0;const b=foes(u).find(f=>f.bk>=1);if(b&&!me().dead)return duo(j,b);if(u.ch<1){emit('no');return 0}u.ch=0;G.ki=Math.min(KI,G.ki+1);return skill(pick(u),u,1)}
 function pick(u){const w=foes(u).some(f=>f.big);if(u.id==='toma')return w||G.sh>0?1:al(0).some(a=>a.hp<a.mx*.45)?2:1;if(u.id==='mio')return al(0).some(a=>a.hp<a.mx*.6)?2:1;return w?2:1}
