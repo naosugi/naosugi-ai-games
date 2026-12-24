@@ -4,7 +4,8 @@ const cam={x:350,y:-68,z:1,r:0},CK={x:0,y:0,p:0,w:0,b:0};let stopT=0,slowT=0,slo
 const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t,ez=t=>t<0?0:t>1?1:t*t*(3-2*t),eo=t=>1-Math.pow(1-cl(t,0,1),3),TAU=6.2832;
 const load=(s,t='png')=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src=`data:image/${t};base64,`+s});
 const cv=(w,h)=>{const k=document.createElement('canvas');k.width=w;k.height=h;return k};
-const solid=(im,col)=>{const k=cv(im.width,im.height),y=k.getContext('2d');y.drawImage(im,0,0);y.globalCompositeOperation='source-in';y.fillStyle=col;y.fillRect(0,0,k.width,k.height);return k};
+// 影絵は一瞬しか出ないので半分の細かさ（スマホのメモリのため）
+const solid=(im,col)=>{const k=cv(im.width>>1,im.height>>1),y=k.getContext('2d');y.drawImage(im,0,0,k.width,k.height);y.globalCompositeOperation='source-in';y.fillStyle=col;y.fillRect(0,0,k.width,k.height);return k};
 const h6=c=>c.length===4?'#'+[...c.slice(1)].map(k=>k+k).join(''):c;const GL={};function glowS(col){col=h6(col);if(GL[col])return GL[col];const k=cv(64,64),y=k.getContext('2d'),g=y.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,col);g.addColorStop(.35,col+'88');g.addColorStop(1,col+'00');y.fillStyle=g;y.fillRect(0,0,64,64);return GL[col]=k}
 function glow(px,py,r,col,a=1,ry=r){x.globalAlpha=a;x.drawImage(glowS(col),px-r,py-ry,r*2,ry*2);x.globalAlpha=1}
 function hex(h,a){h=h6(h);const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
@@ -67,7 +68,7 @@ function pose(u){const C=G.cine,t=u.t;if(C&&C.pose){const r=C.pose(u,C.t);if(r)r
  if(G.over===1&&!u.s)return['cast',RT*3%2|0];if(u.ca)return['cast',RT*7%2|0];if(u.st==='run')return['run',RT*(u.want?17:11)%6|0];if(u.gd>0||G.sh>0&&u.id==='toma')return['grd',RT*4%2|0];return['idle',(RT*5+u.ln)%4|0]}
 function sprite(u,o={}){const px=o.x??u.x,py=(o.y??u.y),wt=u.s&&u.big&&!o.sil?Math.sin(RT*60)*1.3:0;x.save();x.translate(px+wt,py+u.ln*3);if(o.r){x.translate(0,-45);x.rotate(o.r);x.translate(0,45)}
  const im=o.sil?(o.sil==='w'?IM[u.id].w:IM[u.id].k):IM[u.id].n;if(o.al!=null)x.globalAlpha=o.al;
-{const b=A.B[u.id],[a,n]=o.p||pose(u),f=b.ix[a][0]+Math.min(n,b.ix[a][1]-1),d=(u.s?-1:u.st==='run'&&u.dirx<0&&!u.want?-1:1)*(o.d||1);x.scale(d*1.5,1.5);x.drawImage(im,f%6*184,(f/6|0)*120,184,120,-92,-110,184,120)}
+{const b=A.B[u.id],[a,n]=o.p||pose(u),f=b.ix[a][0]+Math.min(n,b.ix[a][1]-1),d=(u.s?-1:u.st==='run'&&u.dirx<0&&!u.want?-1:1)*(o.d||1);x.scale(d*1.5,1.5);const[sx,sy,w,h,ox,oy]=b.r[f],q=o.sil?.5:1;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,sx*q,sy*q,w*q,h*q,-92+ox/3,-110+oy/3,w/3,h/3);x.imageSmoothingEnabled=false}
  x.restore();x.globalAlpha=1}
 function drawU(u,dt){u.vh=u.vh==null?u.hp:lerp(u.vh,u.hp,Math.min(1,dt*6));if(u.dead&&u.s){u.fd=(u.fd??1.1)-dt*1.5;if(u.fd<=0)return}const C=G.cine,o=C&&C.at?C.at(u,C.t)||{}:{};if(o.hide)return;let px=o.x??u.x,py=o.y??u.y;
  if(u.shk>0){u.shk-=dt;const a=Math.min(1,u.shk*6)*(u.s?9:4);px+=Math.sin(RT*95)*a;if(py<-4)py+=Math.cos(RT*80)*a*.5} // 当たった側を、大きくふるわせる

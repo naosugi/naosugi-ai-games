@@ -36,35 +36,47 @@ class HA:
         for j,r in enumerate(rows):
             for i,ch in enumerate(r):
                 if ch in pal:s.a[int((y+j)*Q):int((y+j+1)*Q),int((x+i)*Q):int((x+i+1)*Q)]=(*hexc(pal[ch]),255)
-# 頭だけを残す形（立ち絵の座標）
-KEEP={'toma':[(0,0),(354,0),(354,232),(300,236),(262,238),(247,262),(222,287),(196,300),(166,303),(136,295),(110,272),(92,246),(80,226),(60,190),(0,190)]}
+# 頭だけを残す形（立ち絵の座標）。服・首・持ち物は切り落とす
+KEEP={'toma':[(0,0),(354,0),(354,232),(300,236),(262,238),(247,262),(222,287),(196,300),(166,303),(136,295),(110,272),(92,246),(80,226),(60,190),(0,190)],
+'mio':[(0,0),(340,0),(340,205),(300,218),(285,240),(262,280),(240,280),(225,265),(205,286),(185,294),(165,296),(145,293),(125,283),(108,264),(92,282),(68,276),(45,240),(56,205),(56,140),(0,100)],
+'moN':[(0,0),(322,0),(322,160),(285,165),(285,240),(262,262),(240,268),(212,268),(190,280),(165,283),(140,281),(112,264),(85,274),(60,262),(40,230),(45,160),(0,160)],
+'teB':[(0,0),(240,0),(252,38),(290,32),(292,80),(298,120),(296,165),(286,195),(282,215),(265,242),(240,240),(225,243),(205,264),(180,277),(152,281),(125,276),(100,257),(85,240),(50,247),(10,227),(10,190),(35,180),(0,150)],
+'aoi':[(0,0),(330,0),(330,345),(250,345),(246,262),(222,262),(205,273),(178,286),(160,289),(145,286),(125,276),(100,262),(82,255),(80,290),(74,345),(0,345)],
+'shion':[(0,0),(215,0),(236,22),(258,42),(276,72),(280,125),(270,130),(268,248),(250,270),(228,262),(205,280),(180,290),(155,290),(125,280),(100,268),(98,300),(80,330),(60,350),(0,350)],
+'giN':[(0,0),(340,0),(340,205),(318,245),(290,226),(262,220),(256,238),(235,264),(205,287),(170,294),(135,289),(105,264),(88,237),(78,218),(50,226),(25,247),(8,205),(0,200)]}
+SRC=dict(rin='moN',giga='giN')
+# 小さく出すと目が負けるので広げる（横・縦）。もともと大きい人はひかえめに、めがねの人はそのまま
+EYES=dict(toma=(1.1,1.35),mio=(1.06,1.2),moN=(1.1,1.35),teB=(1.06,1.2),aoi=(1.06,1.2),shion=(1,1),giN=(1.08,1.3))
+FACE=dict(toma='nagg',mio='kkgq',moN='naan',teB='nagg',aoi='nnqq',shion='naan',giN='naga') # ふだん・本気・声・口を開ける
 def hurt(k):
     s=Face(k);s.nobrow();s.nomouth();s.noeyes()
     for i,(x0,y0,x1,y1) in enumerate(s.f['e']):
         g=1 if i==0 else -1;cx,cy=(x0+x1)/2,(y0+y1)/2;s.line([(cx-g*17,cy-14),(cx+g*13,cy+1),(cx-g*17,cy+14)],BK,6)
-    s.brows(12,-2);s.mouth('bite');s.flat();return s.a
+    s.brows(12 if s.f['bt']<9 else 6,-2);s.mouth('bite');s.flat();return s.a
+def soft(k): # 口を閉じてほほえむ
+    s=Face(k);s.nomouth();s.mouth('smile');s.flat();return s.a
 from face import make
 CA={}
-def headpic(k,f):
-    if (k,f) in CA:return CA[k,f]
-    a=hurt(k) if f in 'xy' else make(k,{'n':'n','k':'a','a':'g','o':'g'}.get(f,'n'));a=a.copy();h,w=a.shape[:2]
-    m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[np.array(KEEP[k],np.int32)],1);a[m==0]=0
-    e=cv2.erode(m,EL(11));edge=(m>0)&(e==0)&(a[...,3]>0)
-    yy,xx=np.mgrid[0:h,0:w].astype(np.float32);low=edge&(yy>236);a[low&(xx<264)]=(*L,255) # あごの線
+def headpic(id,f):
+    if (id,f) in CA:return CA[id,f]
+    k=SRC.get(id,id);e='x' if f in 'xy' else FACE[k][dict(n=0,k=1,a=2,o=3).get(f,0)];a=(hurt(k) if e=='x' else soft(k) if e=='k' else make(k,e)).copy();h,w=a.shape[:2]
+    if k=='mio': # 耳の筆は、弓の先に見えるので消して髪にする
+        d=a.copy();cv2.fillPoly(d,[np.array([(50,140),(70,150),(92,180),(94,206),(72,212),(50,205)],np.int32)],(222,86,18,255));cv2.polylines(d,[np.array([(58,140),(57,165),(58,190),(62,215)],np.int32)],False,(*L,255),7);hair=(np.abs(a[...,:3].astype(int)-np.array((215,80,15))).sum(2)<110);q=hair[...,None];a=np.where(q&(np.arange(w)[None,:,None]>62),a,d).astype(np.uint8)
+    m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[np.array(KEEP[k],np.int32)],1);cut=(cv2.dilate(((m==0)&(a[...,3]>0)&(a[...,:3].astype(int).sum(2)>110)).astype(np.uint8),EL(9))>0)&(m>0)&(a[...,3]>0);a[m==0]=0;a[cut]=(*L,255) # 切った所には線を引く
+    yy,xx=np.mgrid[0:h,0:w].astype(np.float32);E=FF[k]['e'];cx,cy=FF[k]['m'][0],(E[0][1]+E[0][3])/2+15
     # 顔の中身を、進む向きへ少し寄せる（正面の絵を、ななめ前に見せる）
-    cx,cy=164,205;g=np.exp(-(((xx-cx)/62)**2+((yy-cy)/60)**2)**1.6);a=cv2.remap(a,xx+20*g,yy,cv2.INTER_NEAREST)
-    # 小さく出すと目が負けるので、目のまわりだけ広げる（立ち絵より大きめ）
-    if EYE!=(1,1):
+    S_=16 if k=='shion' else 20;g=np.exp(-(((xx-cx)/62)**2+((yy-cy)/60)**2)**1.6);a=cv2.remap(a,xx+S_*g,yy,cv2.INTER_NEAREST)
+    if EYES[k]!=(1,1):
         mx,my=xx.copy(),yy.copy()
-        for x0,y0,x1,y1 in FF[k]['e']:
-            ex,ey=(x0+x1)/2-17,(y0+y1)/2+2;rx,ry=(x1-x0)/2+13,(y1-y0)/2+20;d=np.sqrt(((xx-ex)/rx)**2+((yy-ey)/ry)**2)
-            t=np.clip((1.12-d)/.34,0,1);t=t*t*(3-2*t);mx-=(xx-ex)*(1-1/EYE[0])*t;my-=(yy-ey)*(1-1/EYE[1])*t
+        for x0,y0,x1,y1 in E:
+            ex,ey=(x0+x1)/2-17,(y0+y1)/2+2;rx,ry=(x1-x0)/2+13,(y1-y0)/2+20;d=np.sqrt(((xx-ex)/rx)**2+((yy-ey)/ry)**2);t=np.clip((1.12-d)/.34,0,1);t=t*t*(3-2*t);mx-=(xx-ex)*(1-1/EYES[k][0])*t;my-=(yy-ey)*(1-1/EYES[k][1])*t
         a=cv2.remap(a,mx,my,cv2.INTER_LINEAR)
-    CA[k,f]=a[:,::-1].copy();return CA[k,f]
-HSZ=.445;EYE=(1.1,1.35)
+    CA[id,f]=(a[:,::-1].copy(),w-cx-5,cy);return CA[id,f]
+HSZ=.445
+HP=dict(toma=(1,0),mio=(1.02,1.2),rin=(1.04,2.6),teB=(1.13,2.6),aoi=(1.02,1),shion=(1.04,2.2),giga=(1.1,3.4)) # 頭の大きさと、下げる量
 def head(F,c,a,face,w,id='toma',*k,**o):
-    p=headpic(id,face).astype(np.float32);h,wd=p.shape[:2];al=p[...,3:]/255;p[...,:3]*=al
-    ax,ay=wd-168,205;M=cv2.getRotationMatrix2D((ax,ay),-a,HSZ);M[0,2]+=c[0]*Q+3-ax;M[1,2]+=c[1]*Q+6-ay
+    p,ax,ay=headpic(id,face);p=p.astype(np.float32);al=p[...,3:]/255;p[...,:3]*=al
+    z,dy=HP[id];c=(c[0],c[1]+dy);M=cv2.getRotationMatrix2D((ax,ay),-a,HSZ*z);M[0,2]+=c[0]*Q+3-ax;M[1,2]+=c[1]*Q+6-ay
     # 縮める前にならして、線がちぎれないようにする
     p=cv2.GaussianBlur(p,(0,0),.72);r=cv2.warpAffine(p,M,(W,H),flags=cv2.INTER_LINEAR);m=r[...,3]>118;r[...,:3]=np.where(m[...,None],r[...,:3]/np.maximum(r[...,3:]/255,.01),0);A=F.A
     r=np.clip(r,0,255);bl=cv2.GaussianBlur(r[...,:3],(0,0),1);r[...,:3]=np.clip(r[...,:3]*1.7-bl*.7,0,255);A.a[m,:3]=r[m,:3].astype(np.uint8);A.a[m,3]=255
@@ -73,10 +85,30 @@ def contour(A):
 src=open('/home/claude/work/art2/body.py').read();src=src[:src.index("if __name__==")]
 src=src.replace("np.mgrid[0:H_,0:W_]","np.mgrid[0:H_*3,0:W_*3]/3").replace("center=(OX,OY-20),resample=0,translate=(g('fx',0),g('fy',0))","center=(OX*3,OY*3-60),resample=0,translate=(g('fx',0)*3,g('fy',0)*3)")
 G={'__name__':'hi'};exec(src,G);G.update(Art=HA,head=head,contour=contour,L=L)
+for v in G['SPEC'].values():v.update(glass=0,lid=0,scar=0,tape2=0,cord=0);v['my']=v.get('my') or .01 # 顔の飾りは立ち絵にある
 fig=G['fig'];poses=G['poses']
+# 魔物：形と動きは mon.py のまま。点で打っていた目は、なめらかな形にする
+ms=open('/home/claude/work/art2/mon.py').read();ms=ms[:ms.index("if __name__==")].replace("from body import *","").replace("center=(OX,OY-20),resample=0,translate=(p.get('fx',0),p.get('fy',0))","center=(OX*3,OY*3-60),resample=0,translate=(p.get('fx',0)*3,p.get('fy',0)*3)").replace("A.a[int(o[1])-2,int(o[0])+1]=(255,255,255,255)","A.part([(o[0]-3,o[1]-3),(o[0],o[1]-4),(o[0]-1,o[1]-1.5),(o[0]-3,o[1]-.5)],['','','#ffffff'])")
+exec(ms,G)
+def dots(A,T,pts,col):
+    X=[p[0] for p in pts];Y=[p[1] for p in pts];w=max(X)-min(X)+1;h=max(Y)-min(Y)+1
+    if len(pts)>=6 and abs(w*h-len(pts))<.1: # 四角く打っていた瞳や鼻の穴は、丸くする
+        cx,cy=min(X)+w/2-.5,min(Y)+h/2-.5;A.put(A.mask([T(cx+w*.62*math.cos(a),cy+h*.58*math.sin(a)) for a in np.arange(0,6.2,.4)],False),col);return
+    for x,y in pts:A.put(A.mask([T(x-.5,y-.5),T(x+.54,y-.5),T(x+.54,y+.54),T(x-.5,y+.54)],False),col)
+def eyeR(A,T,x,y,w,h,white,iris,shut=0,ang=1):
+    P=lambda *v:[T(*q) for q in v]
+    if shut:A.line(P((x-.5,y),(x+w*.6,y+h*.5),(x-.5,y+h)),L,curve=False,w=1.5);return
+    t=ang*3;e=P((x-.5,y-.5),(x+w-.5,y+t-.5),(x+w-.8,y+h*.75),(x+w*.5,y+h+.2),(x+.3,y+h*.8));A.part(e,['','',white],[],L,curve=False);m=A.mask(e,False);c=x+w-2.6;r=1.9 if w>5 else 1.05
+    if iris:A.put(A.mask([T(c+2.3*math.cos(a),y+h*.55+3*math.sin(a)) for a in np.arange(0,6.2,.5)],False)&m,iris);r=1.35
+    A.put(A.mask([T(c+r*math.cos(a),y+h*.55+r*1.5*math.sin(a)) for a in np.arange(0,6.2,.5)],False)&m,L);A.put(A.mask(box3(T,c-1.2,y+h*.35,1.1),False)&m,'#ffffff');A.line(P((x-1.4,y-1.2),(x+w,y+t-1)),L,curve=False,w=1.8)
+def box3(T,x,y,s):return[T(x,y),T(x+s,y),T(x+s,y+s),T(x,y+s)]
+G.update(dots=dots,eyeR=eyeR);MON=G['sets']()
 if __name__=='__main__':
-    P=poses('toma');old=B0.poses('toma');S=Image.new('RGB',(6*330,2*340),'#8c7c9c')
-    for i,(k,n) in enumerate([('idle',0),('run',0),('atk',1),('atk',2),('ult',1),('hit',0)]):
-        for j,a in enumerate((B0.fig('toma',old[k][n]).a.repeat(3,0).repeat(3,1),fig('toma',P[k][n]).a)):
-            im=Image.fromarray(a,'RGBA').crop((100,10,430,350));S.paste(im,(i*330,j*340),im)
+    which=sys.argv[1] if len(sys.argv)>1 else 'p'
+    if which=='m':R=[(k,f,P,[('idle',0),('atk',1),('wind',0),('hit',0),('stun',0),('run',1)]) for k,(f,P) in MON.items()]
+    else:R=[(k,(lambda q,k=k:fig(k,q)),poses(k),[('idle',0),('run',0),('atk',2),('cast',0),('ult',1),('hit',0)]) for k in which.split(',')]
+    S=Image.new('RGB',(6*300,len(R)*330),'#8c7c9c')
+    for j,(k,f,P,c) in enumerate(R):
+        for i,(a,n) in enumerate(c):
+            if a in P:im=Image.fromarray(f(P[a][min(n,len(P[a])-1)]).a,'RGBA').crop((120,15,440,360) if which!='m' else (70,15,440,360));im.thumbnail((300,330));S.paste(im,(i*300,j*330),im)
     S.save('/tmp/z.png')
