@@ -21,13 +21,13 @@ def sword(F,h,a,ln=42,w=4.2):
     F.poly(T([(-8,-3),(8,-3),(8,-6.8),(-8,-6.8)]),CLOTH['gold'],curve=False)
 HS=.52 # 頭：元の立ち絵（cast）の線を、そのまま縮めて使う。左右を返して、髪が後ろへ流れる向きにする
 def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1):
-    import cast as K, parts as Q
+    import cast as K, cast_town
     A=F.A;fn,sp=K.CAST[id];S=SKIN[sp.get('skin','m')];r=math.radians(a);Co,Si=math.cos(r),math.sin(r)
     def tr(p):
         x,y=(47.5-p[0])*HS,(p[1]-52)*HS;return(c[0]+x*Co-y*Si,c[1]+x*Si+y*Co)
     B=Art(W_,H_);B.a=A.a;B.fit=tr;base=B.part
     def part(pts,*k,**o): # 肩から下の物は描かない
-        if not isinstance(pts,np.ndarray) and min(p[1] for p in pts)>skip-16 or not isinstance(pts,np.ndarray) and sum(p[1] for p in pts)/len(pts)>skip-6:return np.zeros((H_,W_),bool)
+        if not isinstance(pts,np.ndarray) and min(p[1] for p in pts)>skip-14 or not isinstance(pts,np.ndarray) and sum(p[1] for p in pts)/len(pts)>skip-6:return np.zeros((H_,W_),bool)
         return base(pts,*k,**o)
     B.part=part;ln=B.line
     B.line=lambda pts,*k,**o:None if max(p[1] for p in pts)>skip else ln(pts,*k,**o)
@@ -68,38 +68,78 @@ def head(F,c,a,face,w,id='toma',eye='#3c7ce0',browc=L,tilt=1,skip=70,tape=1):
     else:
         for i in range(4):dot(1+i,10,L)
     if tape:F.poly([(c[0]+x*Co-y*Si,c[1]+x*Si+y*Co) for x,y in((-12,6),(-7.4,7.6),(-8,10.6),(-12.4,9))],['','','#fff8e0'],curve=False)
-def stego(p):
-    F=Fig();A=F.A;g=lambda k,d=0:p.get(k,d)
-    B=CLOTH['blue'];R=CLOTH['red'];T_=ramp('#2a1c1a','#5a4030','#8a6a4c','#b08c68','#d8b890');Bo=CLOTH['brown'];S=SKIN['m']
-    hip=(OX+g('x'),OY-19+g('y'));ln=g('lean');chest=P2(hip,180-ln,11);hd=(chest[0]+2+ln*.12+g('hx'),chest[1]-20.5+g('hy'))
+PT=ramp('#2a1c1a','#5a4030','#8a6a4c','#b08c68','#d8b890')
+SPEC={ # 立ち絵の番号・服の色・武器
+ 'toma':dict(top='blue',arm='blue',pants=PT,boot='brown',belt=1,scarf=1,wp='sword',eye='#3c7ce0',tape=1,badge='g',skip=66),
+ 'mio':dict(top='teal',arm='cream',skirt='teal',apron='cream',boot='brown',wp='bow',eye='#f08c18',tilt=0,browc='#a83a18',mouth='s'),
+ 'rin':dict(top='black',arm='black',skirt='black',hem='#f4f8ff',boot='black',cape='black',cord=1,braid='navy',wp='staff',eye='#6478a8',tilt=0,browc='#1e2a5e',lid=1,skip=68),
+ 'gald':dict(top='green',arm='green',pants=PT,boot='brown',belt=1,fur=1,wp='sword',ln=50,eye='#6478a8',tilt=0,browc='#30303c',skip=94,sc=1.12,scar=1,nomouth=0),
+ 'giga':dict(top='black',arm='black',pants=ramp('#12121e','#24263c','#3c4060','#626890','#9aa2c8'),boot='brown',belt=1,mantle='red',wp='sword',ln=54,blade='gold',eye='#e03850',tilt=-1,browc='#1e3414',scar=2,sc=1.12)}
+def staff(F,h,a,glow):
+    T=lambda p:rot(p,h,a);F.poly(T([(-1.8,-30),(1.8,-30),(1.8,20),(-1.8,20)]),CLOTH['brown'],curve=False)
+    F.poly(T([(-6,-30),(-7,-38),(0,-44,1),(7,-38),(6,-30),(0,-27)]),CLOTH['gold'],curve=False);c=T([(0,-35)])[0];F.ball(c,3.6 if not glow else 5.4,['','','#8cd0ff' if not glow else '#ffffff'])
+def bow(F,h,a,pull):
+    T=lambda p:rot(p,h,a);pts=T([(-5,-24),(1,-16),(4,-7),(4,7),(1,16),(-5,24)])
+    F.A.line(pts,L,w=4);F.A.line([(x,y+1) for x,y in pts],'#c88448',w=2)
+    st=pull if pull else T([(-5,0)])[0];F.A.line([T([(-5,-24)])[0],st,T([(-5,24)])[0]],'#ffffff',curve=False)
+    if pull:e=T([(14,0)])[0];F.A.line([pull,e],'#fff0cc',curve=False,w=2);F.poly([(e[0]-2,e[1]-3),(e[0]+5,e[1]),(e[0]-2,e[1]+3)],CLOTH['steel'],curve=False)
+def fig(id,p):
+    F=Fig();A=F.A;g=lambda k,d=0:p.get(k,d);Z=SPEC[id];z=lambda k,d=0:Z.get(k,d)
+    B=CLOTH[z('top')];AR=CLOTH[z('arm')];R=CLOTH['red'];Bo=CLOTH[z('boot')];S=SKIN['t' if id=='gald' else 'p' if id=='rin' else 'm'];T_=z('pants') or Bo;fl=g('wind')
+    hip=(OX+g('x'),OY-19+g('y'));ln=g('lean');chest=P2(hip,180-ln,11);hd=(chest[0]+2+ln*.12+g('hx'),chest[1]-20.5+g('hy'));c,h=chest,hip;q=lambda x,y,o:(o[0]+x,o[1]+y)
     def leg(a,b,far):
         C,BB=(dk(T_),dk(Bo)) if far else (T_,Bo);h=(hip[0]+(5 if far else -4),hip[1]+1);k=P2(h,a,7);f=P2(k,b,7)
         F.limb(h,k,5.6,5,C);F.limb(k,f,5,4.8,BB);r=g('ff' if far else 'fn',0);F.poly(rot([(-5,-3),(3,-4),(9.4,-1),(10.4,4),(-5,4)],f,r),BB,curve=False)
     def arm(sh,a,b,far):
-        e=P2(sh,a,7.5);h=P2(e,b,7.5);F.limb(e,h,4,3.8,dk(Bo) if far else Bo);F.limb(sh,e,5,4.6,dk(B) if far else B);F.ball(h,4,dk(S) if far else S);return h
-    # なびくマフラー
-    n=(chest[0]-5,chest[1]-3);fl=g('wind')
-    for d,l in((0,30),(11,22)):
-        F.poly([(n[0]+4,n[1]-3),(n[0]-l*.35,n[1]-5+d*.4+fl*.5),(n[0]-l*.7,n[1]-1+d*.6-fl),(n[0]-l,n[1]-6+d+fl,1),(n[0]-l+3,n[1]+3+d+fl),(n[0]-l*.65,n[1]+6+d*.7-fl),(n[0]-l*.3,n[1]+4+d*.4+fl*.5),(n[0]+4,n[1]+5)],R,[[(n[0]-60,n[1]+2+d*.6),(n[0]+6,n[1]+1),(n[0]+6,n[1]+30),(n[0]-60,n[1]+34)]])
-    sf=(chest[0]+8,chest[1]+3);sn=(chest[0]-8,chest[1]+3)
-    if not g('two'):arm(sf,*p['af'],1)
-    leg(*p['lf'],1);leg(*p['ln'],0)
-    q=lambda x,y,o:(o[0]+x,o[1]+y);c,h=chest,hip
-    F.poly([q(-9,0,c),q(0,-3,c),q(10,0,c),q(10.4,7,c),q(9.6,-1,h),q(12,8+g('sk'),h),q(5,5.6,h),q(-2,8,h),q(-11.6,7-g('sk'),h),q(-8.6,-1,h),q(-10,7,c)],B,[[q(-14,-2,c),q(-5,-2,c),q(-4,12,h),q(-16,12,h)]],[[q(2,1,c),q(8,1,c),q(8,7,c),q(2,6,c)]],curve=False)
-    F.poly([q(-9,-3.6,h),q(9.8,-3.6,h),q(9.8,.8,h),q(-9,.8,h)],Bo,curve=False);F.poly([q(1,-4,h),q(5.6,-4,h),q(5.6,1.2,h),q(1,1.2,h)],CLOTH['gold'],curve=False)
-    def front():
-        e=P2(sn,p['an'][0],7.5);hh=P2(e,p['an'][1],7.5);sword(F,hh,g('sw'));arm(sn,*p['an'],0)
-        if g('two'):arm(sf,*p['af'],1);F.ball(hh,4,S)
-        return hh
-    head(F,hd,g('ha')+ln*.15,g('face','n'),fl*.35)
-    F.poly([q(-11,-2,c),q(-9,-7,c),q(2,-5.4,c),q(11,-6.6,c),q(13,-2,c),q(9,4,c),q(0,5.6,c),q(-8,4,c)],R,[[q(-14,-1,c),q(16,-1.4,c),q(16,8,c),q(-14,8,c)]],[[q(3,-5.4,c),q(9,-6,c),q(9,-2.6,c),q(3,-2,c)]])
-    A.part([(c[0]+6+4.2*math.cos(t),c[1]-1.6+4.2*math.sin(t)) for t in np.arange(0,6.2,.6)],CLOTH['green'],[],L,curve=False);A.bmp(int(c[0]+4),int(c[1]-4),['.www.','w.w.w','w.w.w','w.w.w','.www.'],dict(w='#ffffff'))
-    hh=front() # 剣は手前の手で持つので、いつも頭より前に描く
+        e=P2(sh,a,7.5);hh=P2(e,b,7.5);cu=CLOTH['brown'] if id in('toma','gald','giga') else AR;F.limb(e,hh,4,3.8,dk(cu) if far else cu);F.limb(sh,e,5,4.6,dk(AR) if far else AR);F.ball(hh,4,dk(S) if far else S);return hh
+    if z('mantle'):M_=CLOTH[z('mantle')];F.poly([q(4,-4,c),q(-8,-5,c),q(-17,8+fl,c),q(-24,17+fl,h),q(-15,19-fl,h),q(-8,16+fl,h),q(2,18,h)],M_,[[q(-30,10,c),q(6,4,c),q(4,24,h),q(-30,24,h)]])
+    if z('scarf'):
+        n=(chest[0]-5,chest[1]-3)
+        for d,l in((0,30),(11,22)):
+            F.poly([(n[0]+4,n[1]-3),(n[0]-l*.35,n[1]-5+d*.4+fl*.5),(n[0]-l*.7,n[1]-1+d*.6-fl),(n[0]-l,n[1]-6+d+fl,1),(n[0]-l+3,n[1]+3+d+fl),(n[0]-l*.65,n[1]+6+d*.7-fl),(n[0]-l*.3,n[1]+4+d*.4+fl*.5),(n[0]+4,n[1]+5)],R,[[(n[0]-60,n[1]+2+d*.6),(n[0]+6,n[1]+1),(n[0]+6,n[1]+30),(n[0]-60,n[1]+34)]])
+    if z('braid'):
+        for k in range(4):F.ball((hd[0]-15-k*1.6-fl*.4*k,hd[1]+12+k*6.4),4.6-k*.3,HAIR[z('braid')])
+        F.ball((hd[0]-21.6-fl*1.6,hd[1]+37),2.6,R)
+    sf=(chest[0]+8,chest[1]+3);sn=(chest[0]-8,chest[1]+3);wp=z('wp');hf=None
+    if wp=='bow':
+        e=P2(sf,p['af'][0],7.5);hf=P2(e,p['af'][1],7.5);en=P2(sn,p['an'][0],7.5);hn=P2(en,p['an'][1],7.5);bow(F,hf,g('sw'),hn if g('pull') else None)
+    arm(sf,*p['af'],1);leg(*p['lf'],1);leg(*p['ln'],0)
+    sk=z('skirt')
+    if sk:
+        C=CLOTH[sk];k=(p['lf'][0]-p['ln'][0])*.06;F.poly([q(-8.6,-3,h),q(9.6,-3,h),q(13+k,7,h),q(14+k,13.4,h),q(6,14.6,h),q(-3,13.6,h),q(-13-k-fl*.6,14,h),q(-11-k,6,h)],C,[[q(-20,-4,h),q(-4,-4,h),q(-6,18,h),q(-24,18,h)]],[[q(3,-1,h),q(8,-1,h),q(10,10,h),q(5,10,h)]],curve=False)
+        if z('hem'):A.line([q(-12.6-k-fl*.6,12.4,h),q(-3,12,h),q(6,13,h),q(13.6+k,11.8,h)],z('hem'),curve=False,w=1)
+        if z('apron'):F.poly([q(0,-2,h),q(8.6,-2,h),q(11+k,10,h),q(1,11,h)],CLOTH[z('apron')],[[q(0,7,h),q(16,6,h),q(16,14,h),q(0,14,h)]],curve=False)
+    F.poly([q(-9,0,c),q(0,-3,c),q(10,0,c),q(10.4,7,c),q(9.6,-1,h),q(12,8 if not sk else 1,h),q(5,5.6 if not sk else 1,h),q(-2,8 if not sk else 1,h),q(-11.6 if not sk else -9,7 if not sk else 1,h),q(-8.6,-1,h),q(-10,7,c)],B,[[q(-14,-2,c),q(-5,-2,c),q(-4,12,h),q(-16,12,h)]],[[q(2,1,c),q(8,1,c),q(8,7,c),q(2,6,c)]],curve=False)
+    if z('belt'):F.poly([q(-9,-3.6,h),q(9.8,-3.6,h),q(9.8,.8,h),q(-9,.8,h)],CLOTH['brown'],curve=False);F.poly([q(1,-4,h),q(5.6,-4,h),q(5.6,1.2,h),q(1,1.2,h)],CLOTH['gold'],curve=False)
+    if id=='mio':[A.line([q(2,y,c),q(6,y+2,c)],'#fff0cc',curve=False) for y in(3,6)];F.ball(q(8.6,4,c),2.8,CLOTH['gold'])
+    head(F,hd,g('ha')+ln*.15,g('face','n') if not(g('face','n')=='n' and z('mouth')) else 'n',fl*.35,id,z('eye'),z('browc',L),z('tilt',1),z('skip',70),z('tape'))
+    cx,cy=hd
+    def pt(x,y):return rot([(x,y)],hd,g('ha')+ln*.15)[0]
+    if z('mouth') and g('face','n')=='n':F.poly([pt(-1,8),pt(8,8),pt(6.4,12),pt(3,13.4),pt(0,11.6)],['','','#8a1430'],curve=False);A.line([pt(0,8.6),pt(7,8.6)],'#ffffff',curve=False)
+    if z('lid') and g('face','n')=='n':[A.line([pt(a,-.6),pt(b,-.6)],L,curve=False,w=2) for a,b in((-9,-3),(5,10))]
+    if z('scar')==1:A.line([pt(-5,-10),pt(-4,-3)],'#ffd0b0',curve=False);A.line([pt(-3,6),pt(-1,9)],'#8a3a30',curve=False)
+    if z('scar')==2:A.line([pt(-7,-9),pt(-6,-4)],'#b8523e',curve=False,w=2);A.line([pt(-7,6),pt(-9,11)],'#b8523e',curve=False,w=2);A.line([pt(0,4),pt(6,4)],'#b8523e',curve=False)
+    if z('cord'):A.line([pt(-11,-1),pt(-9,8),pt(1,16)],R[2],w=1);A.line([pt(12,-1),pt(10,8),pt(2,16)],R[2],w=1)
+    if z('scarf'):
+        F.poly([q(-11,-2,c),q(-9,-7,c),q(2,-5.4,c),q(11,-6.6,c),q(13,-2,c),q(9,4,c),q(0,5.6,c),q(-8,4,c)],R,[[q(-14,-1,c),q(16,-1.4,c),q(16,8,c),q(-14,8,c)]],[[q(3,-5.4,c),q(9,-6,c),q(9,-2.6,c),q(3,-2,c)]])
+    if z('cape'):F.poly([q(-12,3,c),q(-10,-5,c),q(1,-3.6,c),q(11,-5,c),q(14,2,c),q(10,6.4,c),q(0,8,c),q(-9,6.6,c)],CLOTH[z('cape')],[[q(-16,1,c),q(18,1,c),q(18,12,c),q(-16,12,c)]]);A.line([q(-10,5,c),q(0,6.6,c),q(11,4.6,c)],'#f4f8ff');F.poly([q(1,-4,c),q(6,-4.6,c),q(5,1,c),q(3,5,c,)],R,curve=False);F.poly([q(-4,-3.4,c),q(-1,.6,c),q(-4,4.6,c),q(-7,.6,c)],CLOTH['gold'],curve=False)
+    if z('fur'):F.poly([q(-11,1,c),q(-9,-5,c),q(1,-3,c),q(11,-5,c),q(13,1,c),q(7,3,c),q(3,1,c),q(-1,4,c),q(-5,1.6,c)],CLOTH['cream'],[[q(4,-6,c),q(16,-6,c),q(16,6,c),q(4,6,c)]])
+    if z('mantle'):F.poly([q(-11,0,c),q(-8,-5,c),q(1,-2.6,c),q(10,-5,c),q(12,0,c),q(1,4,c)],CLOTH['gold'],[[q(1,-4,c),q(14,-6,c),q(14,6,c),q(1,6,c)]],curve=False)
+    if z('badge') or id=='gald':
+        o=q(6,-1.6,c) if id!='gald' else q(-10,6,c);A.part([(o[0]+4.2*math.cos(t),o[1]+4.2*math.sin(t)) for t in np.arange(0,6.2,.6)],CLOTH['green'],[],L,curve=False);A.bmp(int(o[0]-2),int(o[1]-2.4),['.www.','w.w.w','w.w.w','w.w.w','.www.'],dict(w='#ffffff'))
+    e=P2(sn,p['an'][0],7.5);hh=P2(e,p['an'][1],7.5) # 武器は手前の手。いつも頭より前に描く
+    if wp=='sword':
+        k=CLOTH['steel']
+        if z('blade'):CLOTH['steel']=CLOTH[z('blade')]
+        sword(F,hh,g('sw'),z('ln',42),4.2 if z('ln',42)<48 else 5);CLOTH['steel']=k
+    if wp=='staff':staff(F,hh,g('sw'),g('glow'))
+    arm(sn,*p['an'],0)
     if g('flip'):A.a=np.array(Image.fromarray(A.a,'RGBA').rotate(g('flip'),center=(OX,OY-20),resample=0,translate=(g('fx',0),g('fy',0))))
     contour(A)
-    if g('trail'):
-        a0,a1,rr=p['trail'];yy,xx=np.mgrid[0:H_,0:W_];d=np.hypot(xx-hh[0],yy-hh[1]);an=np.degrees(np.arctan2(xx-hh[0],-(yy-hh[1])));k=(d<rr)&(d>rr*(.95-.5*np.clip((an-a0)/(a1-a0),0,1)))&(an>a0)&(an<a1)&(A.a[...,3]==0);A.put(k,'#fff6d8')
+    if g('trail') and wp=='sword':
+        a0,a1,rr=p['trail'];rr+=z('ln',42)-42;yy,xx=np.mgrid[0:H_,0:W_];d=np.hypot(xx-hh[0],yy-hh[1]);an=np.degrees(np.arctan2(xx-hh[0],-(yy-hh[1])));k=(d<rr)&(d>rr*(.95-.5*np.clip((an-a0)/(a1-a0),0,1)))&(an>a0)&(an<a1)&(A.a[...,3]==0);A.put(k,'#fff6d8')
     return A
+stego=lambda p:fig('toma',p)
 # 構え：腰を落とし、剣を後ろへ引く
 I=dict(lf=(34,0),ln=(-30,-14),an=(-40,-10),af=(40,84),sw=-62,lean=8,y=3,face='n')
 POSE={'idle':[dict(I),dict(I,y=4,wind=1,hy=.6),dict(I,y=4,wind=2,hy=1),dict(I,y=4,wind=1,hy=.6)],
@@ -107,22 +147,39 @@ POSE={'idle':[dict(I),dict(I,y=4,wind=1,hy=.6),dict(I,y=4,wind=2,hy=1),dict(I,y=
  'atk':[dict(I,lean=-8,lf=(24,4),ln=(-20,-20),an=(-105,-150),af=(60,110),sw=-28,face='a',y=1,wind=2),dict(I,lean=-12,lf=(28,6),ln=(-18,-18),an=(-118,-168),af=(66,120),sw=-46,face='a',y=1,wind=3),dict(I,lean=24,lf=(56,-4),ln=(-50,-60),an=(76,88),af=(-30,10),sw=94,face='a',y=6,wind=-3,trail=(-50,94,50)),dict(I,lean=26,lf=(58,-4),ln=(-52,-62),an=(60,50),af=(-36,4),sw=124,face='a',y=7,wind=-1),dict(I,lean=14,lf=(44,-2),ln=(-40,-34),an=(20,30),af=(10,50),sw=70,y=5,wind=0)],
  'grd':[dict(I,lean=-2,lf=(44,2),ln=(-42,-40),an=(84,92),af=(70,120),sw=14,face='a',y=6),dict(I,lean=-4,lf=(44,2),ln=(-42,-40),an=(82,90),af=(68,118),sw=12,face='a',y=7,wind=1)],
  'hit':[dict(I,lean=-20,lf=(40,24),ln=(-4,-24),an=(-70,-40),af=(80,60),sw=-100,face='x',y=2,ha=-10,wind=-5)],
- 'down':[dict(I,lean=0,lf=(14,4),ln=(-8,-12),an=(-20,-10),af=(30,20),sw=-160,face='x',flip=86,fx=18,fy=14,wind=2)]}
+ 'down':[dict(I,lean=0,lf=(14,4),ln=(-8,-12),an=(-20,-10),af=(30,20),sw=-160,face='x',flip=86,fx=18,fy=5,wind=2)]}
+def ups(k,**o):return[dict(q,**o) for q in POSE[k]]
+BASE=POSE
+def poses(id):
+    w=SPEC[id]['wp'];P=dict(BASE);up=lambda k,**o:[dict(q,**o) for q in BASE[k]]
+    if w=='bow':
+        for k in('idle','run','grd','hit','down'):P[k]=up(k,sw=8,af=(62,96),an=(-14,24)) if k!='down' else up(k,sw=30)
+        a=dict(I,lean=-4,lf=(36,2),ln=(-34,-24),af=(86,92),sw=0,face='a');P['atk']=[dict(a,an=(70,100),pull=1),dict(a,an=(-50,70),pull=1),dict(a,an=(-62,64),pull=1,wind=1),dict(a,an=(-80,-110),lean=2,wind=-2),dict(a,an=(-60,-60),wind=0)]
+        P['cast']=[dict(I,lean=-6,an=(-110,-160),af=(50,80),sw=20,face='n',y=1),dict(I,lean=14,an=(70,84),af=(20,60),sw=40,face='n',y=2)] # 道具を投げる
+    if w=='staff':
+        for k in('idle','run','grd','hit'):P[k]=up(k,sw=-22,an=(-46,-20),af=(30,70))
+        P['down']=up('down',sw=70);P['cast']=[dict(I,lean=-4,y=1,an=(-60,-150),af=(80,130),sw=0,glow=1,face='a',wind=1),dict(I,lean=-4,y=0,an=(-64,-156),af=(84,136),sw=0,glow=1,face='a',wind=3)]
+        P['atk']=[dict(I,an=(-40,-60),sw=-20),dict(I,an=(-50,-80),sw=-30,lean=-6),dict(I,lean=12,an=(70,84),af=(-10,20),sw=54,glow=1,face='a'),dict(I,lean=12,an=(70,84),af=(-10,20),sw=54,face='a'),dict(I,an=(10,50),sw=30)]
+    if w=='sword':P['cast']=[dict(I,lean=-8,an=(-118,-168),af=(80,130),sw=-10,face='a',y=0,wind=2),dict(I,lean=-8,an=(-120,-172),af=(82,134),sw=-8,face='a',y=0,wind=4)]
+    return P
+ORDER_=['idle','run','atk','grd','hit','down','cast']
 if __name__=='__main__':
+    import base64,io,json
     from PIL import ImageFont
     f=lambda s:ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',s,index=0)
-    pick=[('構える','idle',0),('走る','run',0),('走る','run',2),('ふりかぶる','atk',1),('斬る','atk',2),('斬ったあと','atk',3),('受ける','grd',0),('当たる','hit',0),('倒れる','down',0)]
-    im=Image.new('RGB',(1200,1080),'#f3ead8');d=ImageDraw.Draw(im)
-    for i,(t,k,n) in enumerate(pick):x,y=i%3*400+4,i//3*360+4;im.paste(stego(POSE[k][n]).img(3,'#cde0ea').convert('RGB').crop((30,12,422,360)),(x,y));d.text((x+8,y+2),t,font=f(26),fill='#2a2340')
-    im.save('/home/claude/work/list/11_ステゴの全身.png')
-    bg=Image.new('RGB',(420,192),'#7cc0ea');b=ImageDraw.Draw(bg);b.ellipse((250,20,400,60),fill='#e4f4fa');b.ellipse((40,36,150,64),fill='#e4f4fa');b.rectangle((0,112,420,140),fill='#7cbf78');[b.ellipse((x,96,x+130,150),fill='#8ccf8a') for x in range(-40,420,96)];b.rectangle((0,136,420,192),fill='#dcc48c');[b.rectangle((i*53%420,142+i*17%46,i*53%420+14,143+i*17%46),fill='#c8ac70') for i in range(34)]
-    seq=[];x=10
-    def add(k,n,dx=0,ms=90,sh=0):
-        global x
-        x+=dx;fr=bg.copy();a=stego(POSE[k][n]).img(1);dr=ImageDraw.Draw(fr);dr.ellipse((x+OX-24,172,x+OX+26,180),fill='#b89c64');fr.paste(a,(int(x)+sh,62),a);seq.append((fr.resize((840,384),0),ms))
-    for r in range(2):[add('idle',n,ms=150) for n in range(4)]
-    for r in range(2):[add('run',n,11,80) for n in range(6)]
-    for r in range(2):add('atk',0,ms=90);add('atk',1,ms=130);add('atk',2,8,60);add('atk',3,2,170);add('atk',4,ms=110)
-    [add('idle',n,ms=130) for n in(0,1)];[add('grd',n,ms=110) for n in(0,1,0,1)]
-    add('hit',0,-6,90);add('hit',0,-6,220);[add('idle',n,ms=140) for n in range(3)];add('hit',0,-4,150);add('down',0,-6,900)
-    q=[z.quantize(128,dither=0) for z,_ in seq];q[0].save('/home/claude/work/list/11_ステゴの動き.gif',save_all=True,append_images=q[1:],duration=[m for _,m in seq],loop=0,disposal=1)
+    names=dict(toma='ステゴ',mio='トリケラ',rin='モサ',gald='アンキロ',giga='ギガノ');out={}
+    cols=[('立ち絵',None,0),('構える','idle',0),('走る','run',0),('攻撃（ため）','atk',1),('攻撃','atk',2),('技・詠唱','cast',0),('当たる','hit',0)]
+    im=Image.new('RGB',(7*232,50+5*230),'#f3ead8');d=ImageDraw.Draw(im)
+    from cast4 import draw
+    for i,(t,_,_) in enumerate(cols):d.text((i*232+8,6),t,font=f(26),fill='#2a2340')
+    for j,id in enumerate(SPEC):
+        P=poses(id)
+        for i,(t,k,n) in enumerate(cols):
+            if k is None:a=draw({'rin':'moN','giga':'giN'}.get(id,id),'n').img(2,'#cde0ea').convert('RGB').crop((0,0,192,208));im.paste('#cde0ea',(i*232+4,50+j*230,i*232+228,50+j*230+226));im.paste(a,(i*232+20,58+j*230))
+            else:im.paste(fig(id,P[k][n]).img(2,'#cde0ea').convert('RGB').crop((36,10,260,236)),(i*232+4,50+j*230))
+        fr=[];ix={}
+        for k in ORDER_:ix[k]=[len(fr),len(P[k])];fr+=[fig(id,q).a for q in P[k]]
+        n=len(fr);sh=np.zeros((H_*((n+5)//6),W_*6,4),np.uint8)
+        for i,a in enumerate(fr):a=a.copy();a[a[...,3]==0]=0;sh[i//6*H_:(i//6+1)*H_,i%6*W_:(i%6+1)*W_]=a
+        b=io.BytesIO();Image.fromarray(sh,'RGBA').quantize(200,method=2).save(b,'PNG',optimize=True);out[id]=dict(ix=ix,p=base64.b64encode(b.getvalue()).decode())
+    im.save('/home/claude/work/list/12_戦闘の5人.png');json.dump(out,open('bodies.json','w'));print({k:len(v['p'])//1024 for k,v in out.items()})
