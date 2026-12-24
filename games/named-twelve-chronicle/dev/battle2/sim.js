@@ -43,7 +43,8 @@ const DASH=235,ENTER=330,OPEN=1.5; // かけよる速さ、敵が登場する時
 const KI=10,FLASH=.45; // FLASH=見切れる長さ（ためが終わる前の秒）
 let G=null;const EV=[];const emit=(k,o={})=>EV.push({k,...o});
 const mk=(id,s,x)=>({id,s,d:UD[id],x,y:0,vx:0,vy:0,hp:UD[id].hp,mx:UD[id].hp,st:'idle',t:0,cd:.4+Math.random()*.8,n:0,ch:.35,g:60,stun:0,frz:0,weak:0,bk:0,bkT:0,big:null,bcd:1.8+Math.random()*1.5,dead:0,buf:null,ln:0});
-function start(o={}){const f=o.f||'trio';WAVES=FIGHTS[f].w;G={f,t:0,u:(FIGHTS[f].u||['toma','mio','rin']).map((k,i)=>mk(k,0,290-i*80)),c:0,ki:5,cb:0,cbT:0,mx:0,sh:0,w:-1,wT:.2,pj:[],over:0,cine:null,idle:0,auto:0,par:0,duo:0,mul:o.mul||1,late:[]};EV.length=0;return G}
+// giga2＝再戦。「そして」を使うのは、ここだけ（最初の対決では、隙を見せるだけ）
+function start(o={}){const re=o.f==='giga2',f=re?'giga':o.f||'trio';WAVES=FIGHTS[f].w;G={f,re,t:0,u:(FIGHTS[f].u||['toma','mio','rin']).map((k,i)=>mk(k,0,290-i*80)),c:0,ki:5,cb:0,cbT:0,mx:0,sh:0,w:-1,wT:.2,pj:[],over:0,cine:null,idle:0,auto:0,par:0,duo:0,mul:o.mul||1,late:[]};EV.length=0;return G}
 const foes=u=>G.u.filter(f=>f.s!==u.s&&!f.dead),al=s=>G.u.filter(u=>u.s===s&&!u.dead),me=()=>G.u[G.c],cl=(v,a,b)=>v<a?a:v>b?b:v,caster=()=>G.u.find(u=>!u.s&&!u.dead&&u.ca);
 function tgt(u){const F=foes(u);if(u===me()&&G.tg&&!G.tg.dead)return G.tg;return F.sort((p,q)=>Math.abs(p.x-u.x)-Math.abs(q.x-u.x))[0]}
 function later(t,f){G.late.push({t,f})}
@@ -88,7 +89,7 @@ function cineHit(C,i){const L=i===C.hits.length-1,u=C.u,F=foes(u),p=u.d.atk;
  if(C.sk==='shower'&&F.length)for(let j=0;j<2;j++)hurt(F[(i+j)%F.length],u,p*3.2,{up:j?0:90,brk:1,kb:20});
  if(C.sk==='zenrei')for(const f of F){hurt(f,u,p*SPULT*(L?44:6),{up:L?420:140,kb:L?1200:0,big:L,brk:1});if(L)f.frz=2}
  if(C.sk==='makasete'){for(const a of G.u.filter(a=>!a.s)){if(a.dead){a.dead=0;a.st='idle';emit('rise',{u:a})}const v=Math.round(a.mx*.65);a.hp=Math.min(a.mx,a.hp+v);emit('heal',{u:a,v})}}
- if(C.sk==='maou'){C.gk=G.sh>0?1:0;for(const f of F){const g=G.sh>0||f.gd>0;hurt(f,u,260,{big:1,kb:g?2600:1700,up:g?0:430,all:1});if(!f.dead){f.ca=null;if(!g)f.dn=2.8}}u.stun=7;u.tired=1;u.big=null;if(u.ph===2&&!u.re2)u.cov=1.3;emit('tired',{u})}
+ if(C.sk==='maou'){C.gk=G.sh>0?1:0;for(const f of F){const g=G.sh>0||f.gd>0;hurt(f,u,260,{big:1,kb:g?2600:1700,up:g?0:430,all:1});if(!f.dead){f.ca=null;if(!g)f.dn=2.8}}u.stun=7;u.tired=1;u.big=null;if(G.re&&u.ph===2&&!u.re2)u.cov=1.3;emit('tired',{u})}
  if(C.sk==='twelve'){if(L)for(const f of F){hurt(f,u,p*SPULT*(f.d.boss?40:32),{up:360,kb:900,big:1,brk:1});f.frz=2.5}else if(F.length)hurt(F[i%F.length],u,p*SPULT*4,{up:120,brk:1,i})}}
 // ---- 1コマ ----
 function fxSkill(u,k){const F=foes(u),p=u.d.atk;
@@ -138,7 +139,7 @@ function ally(u,dt){const c=u===me(),t=tgt(u);
  if(c&&!G.auto&&G.idle<2)return;u.cd-=dt;if(u.cd<=0&&a<=u.d.rg+60){u.to=t;attack(u);u.cd=u.n===2?2.2:.5}}
 function unbuf(u){const b=u.buf;u.buf=null;b==='a'?attack(u):(u.st='idle',skill(b,u))}
 // ギガノ：近づくと剣で吹き飛ばす。体力がへると必殺技（止められない）。
-// 1回目：撃ったあと7秒動けない＝大きな隙。 2回目：その隙を「次の一撃のために」で打ち消し、ため直してもう一度撃つ。ためを止めれば、隙が戻る
+// 撃ったあと7秒動けない＝大きな隙。 再戦の2回目だけ：その隙を「次の一撃のために」で打ち消し、ため直してもう一度撃つ。ためを止めれば、隙が戻る
 function boss(u){const r=u.hp/u.mx;u.ph=u.ph||0;if(u.big)return 0;if((u.ph===0&&r<.7)||(u.ph===1&&r<.38)){u.ph++;u.big={n:'すべては魔王のために',t:2.6,w0:2.6,hard:1,ult:1};u.st='wind';emit('ult',{u});return 1}return 0}
 function foe(u,dt){const t=tgt(u);if(!t)return;const d=u.d;if(d.boss&&boss(u))return;if(u.big){const b=u.big,p=b.t;b.t-=dt;if(b.to&&b.to.dead)b.to=t;if(p>FLASH&&b.t<=FLASH&&!b.hard)emit('flash',{u});if(b.t<=0){u.big=null;u.bcd=b.cd||6;u.st='slam';u.t=0;if(b.ult){cine({sk:'maou',u,nm:b.n,to:t,...ULT.maou});return}if(b.re){emit('again',{u});cine({sk:'maou',u,nm:'すべては魔王のために',to:t,...ULT.maou});return}
    if(b.sweep){emit('sweep',{u});for(const f of al(0))if(u.x-f.x<230)hurt(f,u,d.atk*b.m,{big:1,kb:420,up:140,all:1});return}
