@@ -89,13 +89,15 @@ function step(b){if(b.over)return;b.t+=DT;
     if(g.re){u.ph=2;u.hp=Math.min(u.hp,u.mx*.35);u.wake=0;say(b,'recharge',{u});continue}
     if(g.ult){say(b,'ultgo',{u});for(const f of foes(b,u))hurt(b,f,120,u,{big:1});u.down=6.5;continue}
     const d=u.d.big;u.bcd=d.cd;say(b,'slam',{u,all:d.all});for(const f of foes(b,u))if(d.all||Math.abs(f.x-u.x)<=d.rg)hurt(b,f,u.d.atk*d.m*(u.pw||1),u,{big:1,kb:d.all?0:70})}continue}
-  let t=near(b,u);if(!t)continue;if(u.d.leap&&!u.leapt&&b.t>5){t=foes(b,u).sort((x,y)=>x.x-y.x)[0];u.leapt=1;u.x=Math.min(u.x,t.x+92);say(b,'leap',{u})}
+  let t=near(b,u);if(!t)continue;if(u.d.leap){u.leapt-=DT;if(u.leapt<=0&&b.t>4){u.leapt=6;const r=foes(b,u).sort((x,y)=>x.x-y.x)[0];u.pose=.28;say(b,'shot',{u,to:r});hurt(b,r,u.d.atk*1.2*(u.pw||1),u)}} // 後ろの人へは、飛びこまずに石を投げる
   if(u.d.big){u.bcd-=DT;if(u.bcd<=0&&Math.abs(t.x-u.x)<=u.d.big.rg){u.big={n:u.d.big.n,t:u.d.big.w,mx:u.d.big.w};say(b,'warn',{u,n:u.big.n});continue}}
   const d=t.x-u.x,a=Math.abs(d);if(a>u.d.rg)u.x+=Math.sign(d)*u.d.v*DT,u.walk=1;else{u.walk=0;if(!u.s&&u.d.rg>200&&a<150&&u.x>70){u.x-=u.d.v*.6*DT;u.walk=1}
    u.t-=DT;if(u.t<=0&&u.guard<=0){u.t=u.d.iv;u.pose=.28;say(b,u.d.rg>200?'shot':'swing',{u,to:t});hurt(b,t,u.d.atk*(u.pw||1),u)}}
  }
  // 体の重なりをほどく
  for(const p of b.u)for(const q of b.u)if(p!==q&&p.s===q.s&&!p.dead&&!q.dead&&Math.abs(p.x-q.x)<72){const m=(72-Math.abs(p.x-q.x))*.08,k=p.x<q.x||(p.x===q.x&&b.u.indexOf(p)<b.u.indexOf(q))?-1:1;p.x+=k*m}
+ // 前線：敵は、いちばん前の味方をすり抜けない。押しこまれた側が、少しずつ下がる
+ const A=b.u.filter(u=>!u.s&&!u.dead),Z=b.u.filter(u=>u.s&&!u.dead);if(A.length&&Z.length){const f=A.reduce((p,q)=>q.x>p.x?q:p);for(const z of Z){const o=f.x+84-z.x;if(o>0){const m=Math.min(o,420*DT);if(z.x<W-50)z.x=Math.min(W-45,z.x+m);else f.x-=m}}}
  if(!b.u.some(u=>!u.s&&!u.dead))b.over=-1;else if(!b.u.some(u=>u.s&&!u.dead)||(b.f==='giga'&&b.u.find(u=>u.id==='giga').dead))b.over=1;
  if(b.over)say(b,'end',{})}
 // おまかせ
