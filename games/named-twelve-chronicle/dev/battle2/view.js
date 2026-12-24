@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d',{alpha:false});let CW=0,CH=0,Q=2,S0=1,IM={},last=0,RT=0,SPD=1,SND=1,SOFT=0,AUTO=0,PAUSE=0;
 const cam={x:350,y:-68,z:1,r:0},CK={x:0,y:0,p:0,w:0,b:0};let stopT=0,slowT=0,slowV=1,flashA=0,flashC='#fff',imp=0,impC='#fff',dark=0,FX=[],PT=[],NUM=[],GH=[];
 const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t,ez=t=>t<0?0:t>1?1:t*t*(3-2*t),eo=t=>1-Math.pow(1-cl(t,0,1),3),TAU=6.2832;
-const load=s=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src='data:image/png;base64,'+s});
+const load=(s,t='png')=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src=`data:image/${t};base64,`+s});
 const cv=(w,h)=>{const k=document.createElement('canvas');k.width=w;k.height=h;return k};
 const solid=(im,col)=>{const k=cv(im.width,im.height),y=k.getContext('2d');y.drawImage(im,0,0);y.globalCompositeOperation='source-in';y.fillStyle=col;y.fillRect(0,0,k.width,k.height);return k};
 const h6=c=>c.length===4?'#'+[...c.slice(1)].map(k=>k+k).join(''):c;const GL={};function glowS(col){col=h6(col);if(GL[col])return GL[col];const k=cv(64,64),y=k.getContext('2d'),g=y.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,col);g.addColorStop(.35,col+'88');g.addColorStop(1,col+'00');y.fillStyle=g;y.fillRect(0,0,64,64);return GL[col]=k}
