@@ -4,7 +4,7 @@
 
 | 年 | ファイル |
 |---|---|
-| 1年目 | `1-stego.md` `1-trikera.md` `1-mosa.md` |
+| 1年目 | `1-stego.md`（**新しい形**）`1-trikera.md` `1-mosa.md`（前の形。これから直す） |
 | 2年目 | `2-stego.md` `2-trikera.md` `2-mosa.md` |
 | 3年目 | `3-start.md`（4〜6月、3人ぶん）`3-common.md`（7〜3月） |
 | 4年目 | `4-common.md` `4-each.md`（その人の話） |
