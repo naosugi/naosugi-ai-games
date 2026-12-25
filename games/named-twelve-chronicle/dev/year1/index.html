@@ -104,10 +104,10 @@ const UD={
  slime:{n:'養殖スライム',hp:680,atk:13,rg:124,v:48,iv:1.8,big:{n:'体当たり',w:.7,m:2.4,cd:7}},
  hound:{n:'養殖オオカミ',hp:840,atk:16,rg:150,v:125,iv:1.5,big:{n:'かみつき',w:.65,m:2.6,cd:7},thr:{n:'遠ぼえ',w:.9,m:1.5,cd:5,thr:1,roar:1}},
  giga:{n:'ギガノ',hp:6200,atk:21,rg:150,v:58,iv:2.1,hv:1,boss:1,big:{n:'すべては間合いのために',w:.8,m:1.8,cd:7.5,sweep:1}}};
-// 魔王の一族（持ち主の絵と案 2026-12-25）。shou＝茶色の戦士（中ボス）、maou＝暗い色の魔法使い（本物の魔王）、dos・tat＝魔王のお供の戦士（tat は「かばう」を使う）
-UD.shou={...UD.giga,n:'異界の将',hp:7200,atk:23,v:46,rg:198,big:{n:'地ならし',w:1,m:1.8,cd:7.5,sweep:1}};
-UD.maou={...UD.giga,n:'魔王',hp:5200,atk:21,v:44,rg:390,iv:3,big:{n:'ゴロゴロ',w:1.5,m:3.2,cd:5,goro:1}};
-UD.dos={n:'お供の戦士',hp:2700,atk:21,rg:170,v:58,iv:2.2,hv:1,big:{n:'ぶちかまし',w:.95,m:2.8,cd:8}};
+// 魔王の一族（持ち主の絵と案 2026-12-25）。shou＝茶色の戦士（先に来て、魔王とまちがえられる。弱い）、maou＝暗い色の魔法使い（本物の魔王）、dos・tat＝魔王のお供の戦士（tat は「かばう」を使う）
+UD.shou={...UD.giga,n:'魔王',hp:7200,atk:23,v:46,rg:198,big:{n:'地ならし',w:1,m:1.8,cd:7.5,sweep:1}};
+UD.maou={...UD.giga,n:'本当の魔王',hp:5200,atk:21,v:44,rg:390,iv:3,big:{n:'ゴロゴロ',w:1.5,m:3.2,cd:5,goro:1}};
+UD.dos={n:'よみがえった戦士',hp:2700,atk:21,rg:170,v:58,iv:2.2,hv:1,big:{n:'ぶちかまし',w:.95,m:2.8,cd:8}};
 UD.tat={n:'お供の盾',hp:2900,atk:15,rg:170,v:52,iv:2.8,hv:1,big:{n:'ぶちかまし',w:.95,m:2.2,cd:11}};
 const KIN={shou:1,maou:1,dos:1,tat:1},SONG_={n:'いやしのうた',w:3,cd:6,song:1};
 const ULT={dragon:{m:3.1,hits:[2.05,2.3]},shower:{m:3.1,hits:[...Array(16)].map((_,i)=>1.5+i*.07)},zenrei:{m:3.7,hits:[2.2,2.4,2.6,2.95]},okari:{m:2.9,hits:[1.75,2.12]},makasete:{m:2.7,hits:[1.6]},maou:{m:3.1,hits:[1.95]},twelve:{m:3.6,hits:[...Array(12)].map((_,i)=>1.5+i*.1).concat(2.95)}};
@@ -149,6 +149,7 @@ if(mine&&to.dn>0&&o.nat)return; // 倒れている敵に、ふつうの攻撃は
  const arm=mine&&!o.brk&&(to.big||to.jg>=5||(by!==me()&&!o.up)||(to.d.hv&&!o.up&&!o.big));
  if(!mine&&(to.st==='skill'||to.ca))0;else if(mine&&!arm){to.jg=(to.jg||0)+1;to.jT=1.9;to.st='hit';to.t=0}else if(!mine&&!gk&&(to!==me()||o.big)){to.st='hit';to.t=0}
  const hv=to.d.hv?.45:1;if(arm)0;else if(o.kb)to.vx=o.kb*(to.s?1:-1)*hv*(gk?.3:1);if(arm||gk)0;else if(o.up){to.vy=-o.up*hv;to.y=Math.min(to.y,-1)}else if(to.y<-4)to.vy=Math.min(to.vy,-110);
+ if(to.id==='shou'&&!to.shown)to.hp=Math.max(to.hp,to.mx*.3); // 派手な大技を、一度は見せてから倒れる
  if(to.hp<=0&&to.id==='toma'&&TR('b')>=2&&!G.gut){G.gut=1;to.hp=Math.round(to.mx*.35);emit('gut',{u:to})}
  if(to.hp<=0){to.hp=0;to.dead=1;to.big=to.ca=null;to.st='down';to.t=0;to.vy=-260;to.y=Math.min(to.y,-1);to.vx=to.s?230:-120;emit('die',{u:to});if(to.s&&!al(1).length)emit('last',{u:to,final:G.w>=WAVES.length-1})}}
 function brk(f,s,q){if(f.big&&!f.big.hard){const re=f.big.re;emit('shat',{u:f,b:f.big});f.big=null;f.bcd=f.d.big.cd;f.stun=Math.max(f.stun,s);if(re){f.stun=7;f.tired=1;f.st='hit';emit('open',{u:f})}if(!q){emit('stop',{u:f});gain(KS)}return 1}}
@@ -174,7 +175,7 @@ function cineHit(C,i){const L=i===C.hits.length-1,u=C.u,F=foes(u),p=u.d.atk;
  if(C.sk==='shower'&&F.length)for(let j=0;j<2;j++)hurt(F[(i+j)%F.length],u,p*7,{up:j?0:90,brk:1,kb:20});
  if(C.sk==='zenrei')for(const f of F){hurt(f,u,p*SPULT*(L?100:9),{up:L?420:140,kb:L?1200:0,big:L,brk:1});if(L)f.frz=2}
  if(C.sk==='makasete'){for(const a of G.u.filter(a=>!a.s)){if(a.dead){a.dead=0;a.st='idle';emit('rise',{u:a})}const v=Math.round(a.mx-a.hp);a.hp=a.mx;emit('heal',{u:a,v})}}
- if(C.sk==='maou'){C.gk=G.sh>0?1:0;const g=keeper();for(const f of F){hurt(f,u,260,{big:1,kb:g?900:1700,up:g?0:430,all:1,grp:1,kp:g});if(!f.dead&&!g){f.ca=null;f.dn=2.8}}u.stun=7;u.tired=1;u.big=null;if(G.re&&u.ph===2&&!u.re2)u.cov=1.3;emit('tired',{u})}
+ if(C.sk==='maou'){u.shown=1;C.gk=G.sh>0?1:0;const g=keeper();for(const f of F){hurt(f,u,u.id==='shou'?55:260,{big:1,kb:g?900:1700,up:g?0:430,all:1,grp:1,kp:g});if(!f.dead&&!g){f.ca=null;f.dn=2.8}}u.stun=7;u.tired=1;u.big=null;if(G.re&&u.ph===2&&!u.re2)u.cov=1.3;emit('tired',{u})}
  if(C.sk==='twelve'){if(L)for(const f of F){hurt(f,u,p*SPULT*(f.d.boss?84:68),{up:360,kb:900,big:1,brk:1});f.frz=2.5}else if(F.length)hurt(F[i%F.length],u,p*SPULT*8,{up:120,brk:1,i})}}
 // ---- 1コマ ----
 function fxSkill(u,k){const F=foes(u),p=u.d.atk;
@@ -225,7 +226,7 @@ function ally(u,dt){const c=u===me(),t=tgt(u);
 function unbuf(u){const b=u.buf;u.buf=null;u.st='idle';skill(b,u)}
 // ギガノ：近づくと剣で吹き飛ばす。体力がへると必殺技（止められない）。
 // 撃ったあと7秒動けない＝大きな隙。 再戦の2回目だけ：その隙を「次の一撃のために」で打ち消し、ため直してもう一度撃つ。ためを止めれば、隙が戻る
-function boss(u){const r=u.hp/u.mx;u.ph=u.ph||0;if(u.big)return 0;if((u.ph===0&&r<.7)||(u.ph===1&&r<.38)){u.ph++;u.big={n:{shou:'二百年の足音',maou:'どっかーん！'}[u.id]||'すべては魔王のために',t:2.6,w0:2.6,hard:1,ult:1};u.st='wind';emit('ult',{u});return 1}return 0}
+function boss(u){const r=u.hp/u.mx;u.ph=u.ph||0;if(u.big)return 0;if(u.id==='shou'&&u.ph>0)return 0;if((u.ph===0&&u.id==='shou'&&r<.86)||(u.ph===0&&r<.7)||(u.ph===1&&r<.38)){u.ph++;u.big={n:{shou:'二百年の足音',maou:'どっかーん！'}[u.id]||'すべては魔王のために',t:2.6,w0:2.6,hard:1,ult:1};u.st='wind';emit('ult',{u});return 1}return 0}
 function foe(u,dt){const t=tgt(u);if(!t)return;const d=u.d;if(d.boss&&boss(u))return;if(u.big){const b=u.big,p=b.t;b.t-=dt;if(b.to&&b.to.dead)b.to=t;if(p>FL()&&b.t<=FL()&&!b.hard)emit('flash',{u});if(b.t<=0){u.big=null;u.bcd=b.cd||6;u.st='slam';u.t=0;if(b.ult){cine({sk:'maou',u,nm:b.n,to:t,...ULT.maou});return}if(b.re){emit('again',{u});cine({sk:'maou',u,nm:'すべては魔王のために',to:t,...ULT.maou});return}
    if(b.goro){let q=b.to&&!b.to.dead?b.to:t;emit('goro',{u,to:q});later(.12,()=>{const kp=keeper();hurt(q,u,d.atk*b.m,{big:1,kb:90,up:120,kp})});return}
    if(b.song){for(const f of al(1)){const v=Math.round(f.mx*.18);f.hp=Math.min(f.mx,f.hp+v);emit('heal',{u:f,v})}emit('sang',{u});return}
@@ -604,7 +605,7 @@ function drawPt(dt){x.save();x.globalCompositeOperation='lighter';for(const p of
   else{x.globalCompositeOperation='source-over';x.globalAlpha=q*.55;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.s*(1.6-q*.8),0,7);x.fill();x.globalCompositeOperation='lighter'}}
  PT=PT.filter(p=>p.t<p.m);x.restore();x.globalAlpha=1}
 // ---- 人物 ----
-const SZ={shou:1,maou:1,dos:.8,tat:.8};
+const SZ={shou:1,maou:1,dos:.92,tat:.8};
 function mpose(u){const t=u.t,g=u.d.boss,b=u.big;if(u.dead||u.dn>0)return['down',0];if(u.stun>0)return u.tired?['down',0]:['stun',RT*4%2|0];if(u.st==='hit')return['hit',0];if(u.frz>0)return['stun',0];
  if(u.id==='tat'&&u.cv>0&&!b)return['grd',RT*4%2|0];if(b)return g?(b.sweep?['atk',1]:['ult',RT*(b.ult?9:5)%2|0]):b.thr&&u.id==='goblin'?['throw',RT*7%2|0]:['wind',RT*8%2|0];
  if(u.st==='slam')return g?(t<.4?['push',t<.08?0:1]:['push',2]):u.id==='goblin'&&u.lastT?['throw',2]:['slam',t<.26?0:1];if(u.st==='foeatk')return['atk',t<.12?(g?1:0):t<.28?(g?3:1):(g?4:2)];if(u.st==='run')return['run',RT*(u.d.v>140?12:7)%6|0];return['idle',(RT*4+u.ln*1.3)%4|0]}
@@ -745,7 +746,7 @@ const name=(v,col,id,big,t=1.1)=>NM=[{v,col,id,big,t:0,m:t}];
 function size(){CW=innerWidth;CH=innerHeight;Q=Math.min(2,Math.max(1,devicePixelRatio||1));c.width=Math.round(CW*Q);c.height=Math.round(CH*Q);S0=CH/340;VG=x.createRadialGradient(CW/2,CH*.48,CH*.45,CW/2,CH*.5,CW*.66);VG.addColorStop(0,'rgba(16,6,34,0)');VG.addColorStop(1,'rgba(16,6,34,.62)')}addEventListener('resize',size);
 // 同じ絵の色ちがい：明るさを保って、毛の色だけ変える。赤い目と歯はそのまま
 function tint(im,[r,g,b,k]){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,0,0);const D=q.getImageData(0,0,c.width,c.height),a=D.data;for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const R=a[i],G=a[i+1],B=a[i+2];if(R>150&&G<90||R>170&&G>150)continue;const l=(R*.4+G*.4+B*.2)/95;a[i]=Math.min(255,r*l+k);a[i+1]=Math.min(255,g*l+k);a[i+2]=Math.min(255,b*l+k*1.3)}q.putImageData(D,0,0);return c}
-async function init(){for(const k in A.F)IM['f_'+k]=await load(A.F[k].a||A.F[k].n,'webp');for(const k in A.B)if(A.B[k].p)IM[k]={n:await load(A.B[k].p)};for(const k in A.B)if(A.B[k].of)IM[k]={n:tint(IM[A.B[k].of].n,A.B[k].t)};for(const k in A.M)IM[k]={n:await load(A.M[k])};for(const k in IM)if(IM[k].n){IM[k].w=solid(IM[k].n,'#fff');IM[k].k=solid(IM[k].n,'#120820')}mkbg();size();start();(YT||top1)();requestAnimationFrame(loop);addEventListener('pointerdown',()=>{ac();if(!MUSIC.now&&PAUSE&&!G.over&&!YF)bgm('title')},{once:true});if(BG_)(async()=>{for(const k of PRE)await MUSIC.make(k)})()}
+async function init(){for(const k in A.F)IM['f_'+k]=await load(A.F[k].a||A.F[k].n,'webp');for(const k in A.B)if(A.B[k].p)IM[k]={n:await load(A.B[k].p)};for(const k in A.B)if(A.B[k].of)IM[k]={n:A.B[k].t?tint(IM[A.B[k].of].n,A.B[k].t):IM[A.B[k].of].n};for(const k in A.M)IM[k]={n:await load(A.M[k])};for(const k in IM)if(IM[k].n){IM[k].w=solid(IM[k].n,'#fff');IM[k].k=solid(IM[k].n,'#120820')}mkbg();size();start();(YT||top1)();requestAnimationFrame(loop);addEventListener('pointerdown',()=>{ac();if(!MUSIC.now&&PAUSE&&!G.over&&!YF)bgm('title')},{once:true});if(BG_)(async()=>{for(const k of PRE)await MUSIC.make(k)})()}
 function ov(h){$('m').classList.remove('w1');$('m').style.display='flex';$('m').innerHTML=h;$('hud').classList.add('h')}
 function top1(){PAUSE=1;start({f:'trio'});ov(`<h1>新しい戦闘の試作</h1><p>攻撃は自動。3人の技を使い分け、詠唱中の仲間を守ります。<br>やり方は、戦いながら教えます。</p><div class="r"><button class="y" id="g1"><span>1　養殖魔物の群れ</span></button><button id="g3"><span>2　3年目の3人</span></button></div><div class="r"><button id="g2"><span>3　ギガノ：最初の対決</span></button><button id="g4"><span>4　ギガノ：再戦</span></button></div><div class="r"><button id="gj"><span>♪　曲を聴く</span></button></div>`);$('gj').onclick=jukebox;MUSIC.duck(1);if(AC)bgm('title');if(BG_)setTimeout(()=>MUSIC.make('battle').then(()=>MUSIC.make('giga')),300) /* 選んでいる間に、戦いの曲を作っておく */;$('g3').onclick=()=>{FT='third';go()};$('g4').onclick=()=>{FT='giga2';go()};$('g1').onclick=()=>{FT='trio';go()};$('g2').onclick=()=>{FT='giga';go()}}
 // 曲：0なし 1小 2中 3大
@@ -866,7 +867,7 @@ function draw(dt){const C=G.cine,sd=KO?dt*koV():SP?0:stopT<=0&&C&&C.sk==='maou'&
  if(C){const b=CH*.07*(SP?Math.min(1,SP.t*8):Math.min(1,C.t*8,(C.m-C.t)*8));x.fillStyle='#08040f';x.fillRect(0,0,CW,b);x.fillRect(0,CH-b,CW,b)}cutin();if(SP&&SP.big===2)declare();
  // 名前や体力（カメラが動いても、字の大きさは変えない）
  if(KO&&!C){const b=CH*.08*Math.min(1,KO.t*7,(KOT[2]-KO.t)*4);x.fillStyle='#08040f';x.fillRect(0,0,CW,b);x.fillRect(0,CH-b,CW,b)}
- if(WN)drawWin();if(!C&&!PAUSE&&!KO&&!WN&&!(SP&&SP.big)){const m=me(),k=G.tg&&!G.tg.dead?G.tg:null;if(k){const px=sx(k.x),py=sy(k.ln*3+3),r=S0*cam.z*(k.id==='orc'||k.id==='hound'?66:50);x.save();x.translate(px,py);x.scale(1,.3);x.lineWidth=5;x.strokeStyle='#ffd34a';x.setLineDash([16,9]);x.lineDashOffset=-RT*40;x.beginPath();x.arc(0,0,r,0,7);x.stroke();x.restore()}{const u=al(1).find(q=>q.d.boss);if(u){const w=Math.min(430,CW*.5),X=18,b=u.big;tx(u.d.n,X,28,17,'#fff',{a:'left'});x.fillStyle='rgba(14,8,28,.8)';x.fillRect(X+66,14,w,14);x.fillStyle='#ffe9a0';x.fillRect(X+68,16,(w-4)*cl(u.vh/u.mx,0,1),10);x.fillStyle='#ff5a4a';x.fillRect(X+68,16,(w-4)*u.hp/u.mx,10);
+ if(WN)drawWin();if(!C&&!PAUSE&&!KO&&!WN&&!(SP&&SP.big)){const m=me(),k=G.tg&&!G.tg.dead?G.tg:null;if(k){const px=sx(k.x),py=sy(k.ln*3+3),r=S0*cam.z*(k.id==='orc'||k.id==='hound'?66:50);x.save();x.translate(px,py);x.scale(1,.3);x.lineWidth=5;x.strokeStyle='#ffd34a';x.setLineDash([16,9]);x.lineDashOffset=-RT*40;x.beginPath();x.arc(0,0,r,0,7);x.stroke();x.restore()}{const u=al(1).find(q=>q.d.boss);if(u){const w=Math.min(430,CW*.5),nl=Math.max(0,u.d.n.length-4)*17,X=18+nl,b=u.big;tx(u.d.n,18,28,17,'#fff',{a:'left'});x.fillStyle='rgba(14,8,28,.8)';x.fillRect(X+66,14,w,14);x.fillStyle='#ffe9a0';x.fillRect(X+68,16,(w-4)*cl(u.vh/u.mx,0,1),10);x.fillStyle='#ff5a4a';x.fillRect(X+68,16,(w-4)*u.hp/u.mx,10);
     if(b&&!b.sweep){const q=1-b.t/b.w0,W=Math.min(460,CW*.62),L=CW*.46-W/2;x.fillStyle='rgba(14,8,28,.8)';x.fillRect(L,84,W,11);x.fillStyle=b.re?'#7cf0a0':'#ffd34a';x.fillRect(L+2,86,(W-4)*q,7);tx(b.n,CW*.46,76,Math.min(24,W/b.n.length*1.05),b.re?'#a0ffb8':'#ffe08a');const sg=b.re||b.song?0:G.sh>0?(G.sh>b.t+.1?1:2):0;tx(b.song?'止めろ！ 敵が、みんな回復する':b.re?(G.sh>b.t+.1?'守りは まにあった！':b.t<1.2?'止めるか、かばえ！':'止めろ！ もう一度 来る！'):sg===1?'守りは まにあった！':sg===2?'早すぎた！ もう一度 かばえ':b.goro?'止めるか、かばえ！':b.hard?'止められない！ かばえ！':'止めろ！',CW*.46,116,sg?18:16,sg===1?'#9ad8ff':sg===2?'#ffb060':'#fff')}}}
   for(const u of al(1)){if(u.d.boss&&!(u.big&&u.big.sweep)){if(u===k){const px=sx(u.x),a=sy(u.y-178)-Math.abs(Math.sin(RT*5))*4;x.fillStyle='#fff';x.beginPath();x.moveTo(px-6,a-8);x.lineTo(px+6,a-8);x.lineTo(px,a);x.fill()}continue}const px=sx(u.x),py=Math.max(26,sy(u.y-({orc:172,mage:166,giga:168,shou:250,maou:250,dos:205,tat:205,hound:122,slime:92}[u.id]||124))),w=u===k?70:46;x.fillStyle='rgba(14,8,28,.75)';x.fillRect(px-w/2-2,py-2,w+4,8);x.fillStyle='#ffe9a0';x.fillRect(px-w/2,py,w*cl(u.vh/u.mx,0,1),4);x.fillStyle='#ff5a5a';x.fillRect(px-w/2,py,w*u.hp/u.mx,4);
    if(u===k){x.fillStyle='#fff';const a=py-10-Math.abs(Math.sin(RT*5))*4;x.beginPath();x.moveTo(px-6,a-8);x.lineTo(px+6,a-8);x.lineTo(px,a);x.fill()}if(u.big&&(u.big.t>FL()||u.big.hard)){const q=1-u.big.t/u.big.w0;x.fillStyle='rgba(14,8,28,.8)';x.fillRect(px-36,py-13,72,7);x.fillStyle=u.big.hard?'#ffd34a':u.big.re?'#7cf0a0':'#ff8a4a';x.fillRect(px-35,py-12,70*q,5);tx(u.big.n,Math.min(px,CW-u.big.n.length*7.5-8),py-19,14,u.big.hard?'#ffe08a':'#ffb090');if(u.big.re)tx('止めろ！',px,py-37,17,'#a0ffb8')}if(u.big&&u.big.t<=FLASH&&!u.big.hard)tx('！',px,py-14,34,'#fff',{st:'#ff3020'})}
@@ -1078,7 +1079,7 @@ const WORD=[['協会','町を魔物から守る役所。魔物が出る日を予
 const KEY='nt12_y1_save',el=document.createElement('div');el.id='y';document.body.appendChild(el);let s=null,busy=0;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}},load=()=>{try{const q=JSON.parse(localStorage.getItem(KEY));return q&&q.v===2?q:null}catch(e){return null}},wipe=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
 // 主役と、名前から顔・所属を引く表（全体版 dev/full では、ほかの人が主役になる）
-let HERO={id:'toma',n:'ステゴ'};const FN={ステゴ:'toma',トリケラ:'mio',弓の人:'mio',モサ:'moN',協会の人:'moN',頭巾の人:'moN',テラノ:'teB',小さな剣士:'teB',プテラ:'shion',商人風の人:'shion',パラサ:'aoi',口上の女:'aoi',アンキロ:'gald',ギガノ:'giN',ディプロ:'elza',上品な商人:'elza',オビラ:'val',魔王:'maou',異界の将:'shou'},FA={ステゴ:'g',トリケラ:'m',弓の人:'m',モサ:'a',協会の人:'a',テラノ:'g',小さな剣士:'g',プテラ:'a',パラサ:'m',口上の女:'m',アンキロ:'g',ギガノ:'n',ディプロ:'m',上品な商人:'m',オビラ:'a',マイア:'g',スピノ:'m',ブラキ:'a',上司:'a',デイノ:'a',番号の男:'a',イクチ:'a',手代:'m',問屋:'m',八百屋:'m'};
+let HERO={id:'toma',n:'ステゴ'};const FN={ステゴ:'toma',トリケラ:'mio',弓の人:'mio',モサ:'moN',協会の人:'moN',頭巾の人:'moN',テラノ:'teB',小さな剣士:'teB',プテラ:'shion',商人風の人:'shion',パラサ:'aoi',口上の女:'aoi',アンキロ:'gald',ギガノ:'giN',ディプロ:'elza',上品な商人:'elza',オビラ:'val',魔王:'shou',本当の魔王:'maou'},FA={ステゴ:'g',トリケラ:'m',弓の人:'m',モサ:'a',協会の人:'a',テラノ:'g',小さな剣士:'g',プテラ:'a',パラサ:'m',口上の女:'m',アンキロ:'g',ギガノ:'n',ディプロ:'m',上品な商人:'m',オビラ:'a',マイア:'g',スピノ:'m',ブラキ:'a',上司:'a',デイノ:'a',番号の男:'a',イクチ:'a',手代:'m',問屋:'m',八百屋:'m'};
 const nm=w=>{if(w==='me')return HERO.n;if(w[0]==='@')return w.slice(1);const n=NAME[w];return Array.isArray(n)?n[s.fl['k_'+w]?1:0]:n};
 const img=(id,e)=>FACE[id+'_'+e]||FACE[id+'_n'],tap=e=>new Promise(r=>{let z=0;setTimeout(()=>z=1,160);const f=v=>{if(!z||v.target.closest('.sk'))return;e.removeEventListener('click',f);r()};e.addEventListener('click',f)}),wait=t=>new Promise(r=>setTimeout(r,t));
 const show=h=>{YON=1;PAUSE=1;el.style.display='block';el.innerHTML=h};

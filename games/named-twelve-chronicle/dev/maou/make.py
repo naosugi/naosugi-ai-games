@@ -70,7 +70,7 @@ def main():
     S=np.zeros((y+rh,SW,4),np.uint8)
     for a,c,p in pl:S[c:c+p.shape[0],a:a+p.shape[1]]=p
     from PIL import Image
-    im=Image.fromarray(cv2.cvtColor(S,cv2.COLOR_BGRA2RGBA)).quantize(64,method=2,dither=0);im.save(D+'sheet.png');[A['B'].pop(k,None) for k in('maou','dos','tat')];A['B']['maou']={'of':'shou','t':[52,40,84,4]};A['B']['dos']={'of':'shou','t':[96,60,70,0]};A['B']['tat']={'of':'shou','t':[74,82,96,4]}
+    im=Image.fromarray(cv2.cvtColor(S,cv2.COLOR_BGRA2RGBA)).quantize(64,method=2,dither=0);im.save(D+'sheet.png');[A['B'].pop(k,None) for k in('maou','dos','tat')];A['B']['maou']={'of':'shou','t':[52,40,84,4]};A['B']['dos']={'of':'shou'};A['B']['tat']={'of':'shou','t':[74,82,96,4]}
     for k in('maou','dos','tat'):A['B'][k].update(ix=ix,r=rc)
     A['B']['shou']={'ix':ix,'p':base64.b64encode(open(D+'sheet.png','rb').read()).decode(),'r':rc};print('動き',len(fr),'コマ',os.path.getsize(D+'sheet.png')//1024,'KB')
     # 立ち絵：ほかの人と同じ 354×384 の枠。ひとまわり大きく見せる

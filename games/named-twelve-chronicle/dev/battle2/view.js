@@ -61,7 +61,7 @@ function drawPt(dt){x.save();x.globalCompositeOperation='lighter';for(const p of
   else{x.globalCompositeOperation='source-over';x.globalAlpha=q*.55;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.s*(1.6-q*.8),0,7);x.fill();x.globalCompositeOperation='lighter'}}
  PT=PT.filter(p=>p.t<p.m);x.restore();x.globalAlpha=1}
 // ---- 人物 ----
-const SZ={shou:1,maou:1,dos:.8,tat:.8};
+const SZ={shou:1,maou:1,dos:.92,tat:.8};
 function mpose(u){const t=u.t,g=u.d.boss,b=u.big;if(u.dead||u.dn>0)return['down',0];if(u.stun>0)return u.tired?['down',0]:['stun',RT*4%2|0];if(u.st==='hit')return['hit',0];if(u.frz>0)return['stun',0];
  if(u.id==='tat'&&u.cv>0&&!b)return['grd',RT*4%2|0];if(b)return g?(b.sweep?['atk',1]:['ult',RT*(b.ult?9:5)%2|0]):b.thr&&u.id==='goblin'?['throw',RT*7%2|0]:['wind',RT*8%2|0];
  if(u.st==='slam')return g?(t<.4?['push',t<.08?0:1]:['push',2]):u.id==='goblin'&&u.lastT?['throw',2]:['slam',t<.26?0:1];if(u.st==='foeatk')return['atk',t<.12?(g?1:0):t<.28?(g?3:1):(g?4:2)];if(u.st==='run')return['run',RT*(u.d.v>140?12:7)%6|0];return['idle',(RT*4+u.ln*1.3)%4|0]}
