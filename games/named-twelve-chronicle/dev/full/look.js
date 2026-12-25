@@ -1,1 +1,4 @@
-const S=require('./scenes.json');for(const y in S)for(const w in S[y])console.log(y,w,Object.keys(S[y][w]).filter(m=>m!=='t').map(m=>m+':'+S[y][w][m].map(b=>(b.bt?'戦':'')+(b.l.length)).join(',')).join(' | '));
+// 台本の点検：場面と戦闘の数、長すぎる文、地の文で始まらない場面。node look.js [年…]
+const S=require('./scenes.json'),W=process.argv.slice(2),no=[];const chk=(id,b)=>{const L=[];for(const l of b.l){if(l.ch){l.ch.o.forEach(o=>L.push(...o.l));if((l.ch.q||'').length>44)no.push(id+' 問い '+l.ch.q)}else if(!l.fx)L.push(l)}for(const l of L)if(l[1].length>62)no.push(id+' '+l[1].length+'字 '+l[1]);const f=b.l.find(l=>!l.ch&&!l.fx);if(f&&!['','*'].includes(f[0])&&!b.bt&&/^[TMS]1/.test(id))no.push(id+' 始まりに地の文がない '+f[1])};
+for(const y in S)for(const w in S[y]){if(W.length&&!W.includes(y))continue;console.log(y,w,Object.keys(S[y][w]).filter(m=>+m>=0).map(m=>m+':'+S[y][w][m].map(b=>(b.bt?'戦':'')+b.l.length).join(',')).join(' | '),S[y][w].act?'行動の場面'+Object.keys(S[y][w].act).length:'');for(const m in S[y][w]){if(+m>=0)S[y][w][m].forEach(b=>chk(y+w+m,b));if(m==='act')for(const k in S[y][w].act)S[y][w].act[k].forEach(b=>chk(y+w+k,b))}}
+console.log(no.length?no.join('\n'):'気になる所 0');
