@@ -84,7 +84,7 @@ function sprite(u,o={}){const px=o.x??u.x,py=(o.y??u.y),wt=u.s&&u.big&&!o.sil?Ma
  x.restore();x.globalAlpha=1}
 function drawU(u,dt){u.vh=u.vh==null?u.hp:lerp(u.vh,u.hp,Math.min(1,dt*6));const ko=WN?(u.s?{hide:1}:winPose(u)):u.s&&u.dead&&(KO||KOW)?koPose(u):null;if(ko&&ko.hide)return;if(u.dead&&u.s&&!ko){u.fd=(u.fd??1.1)-dt*1.5;if(u.fd<=0)return}if(u.in&&u.st==='run'&&Math.random()<.3)pt(1,u.x+20,0,{c:['#c8a090','#8a6070'],a:-1,w:1,v:70,g:-10,s:9,k:'sm',m:.6});const C=G.cine,o=ko||(C&&C.at?C.at(u,C.t)||{}:{});if(o.hide)return;let px=o.x??u.x,py=o.y??u.y;if(u.jp&&(C||(u.jp.t+=dt)>u.jp.m))u.jp=null;if(!ko&&!C)px+=lunge(u);
  if(u.shk>0){u.shk-=dt;const a=Math.min(1,u.shk*6)*(u.s?9:4);px+=Math.sin(RT*95)*a;if(py<-4)py+=Math.cos(RT*80)*a*.5} // 当たった側を、大きくふるわせる
- x.globalAlpha=.34*Math.max(.25,1+py/200);x.fillStyle='#1a0c28';x.beginPath();x.ellipse(px,u.ln*3+3,(u.id==='orc'?62:u.id==='hound'?70:u.d.boss?46:u.id==='slime'?44:36)*(1+py/500),7,0,0,7);x.fill();x.globalAlpha=1;
+ x.globalAlpha=.34*Math.max(.25,1+py/200);x.fillStyle='#1a0c28';x.beginPath();x.ellipse(px,u.ln*3+3,(u.id==='orc'?62:u.id==='hound'?70:u.d.boss?46:u.id==='slime'?44:36)*(u.id==='maou'?1.7:1)*Math.max(.05,1+py/500),7,0,0,7);x.fill();x.globalAlpha=1;
  if(o.gh||(u.s&&u.vx>260)){if((u.gt=(u.gt||0)-dt)<=0){u.gt=.028;GH.push({u,x:px,y:py,p:o.p||pose(u),t:0,d:o.d,c:o.gh||'w',st:u.st})}}
  if(u.s&&u.stun>0&&!u.dead&&!C&&!WN)dizzy(px,py,u.id==='slime'?84:u.id==='hound'?112:136);
  if(u.frz>0){x.save();x.globalCompositeOperation='lighter';glow(px,py-45,70,'#ffe08a',.35);x.restore()}
