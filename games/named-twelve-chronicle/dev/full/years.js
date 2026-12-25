@@ -36,5 +36,7 @@ bow:{b:[['おすそわけ','「回復」が、二人に届く'],GUT,RST],a:[['�
 rod:{b:[['集中','詠唱が、1回だけとぎれなくなる'],GUT,RST],a:[['強い光','三回目の光が、大きく強くなる'],['広がる光','三回目の光が、敵みんなに当たる'],['光の雨','三回目のあと、光がもう一度ふりそそぐ']],t:[['早口','詠唱が、短くなる'],['二連の光','二回目の光が、2回当たる'],SEN]}};
 const WP={S:'sw',T:'bow',M:'rod',K:'sw',P:'rod',A:'bow'},STX=h=>{const w=TW[WP[h]];return{b:{...STB,t:w.b},a:{...STA,t:w.a},t:{...STT,t:w.t}}};
 const EF=[0,1,1.7,1.75,2.7],AF_=[0,1,1.6,1.75,2.7]; // 年ごとの敵の体力と攻撃。node bal.js で測って決めた
+// 支える人との一対一：挑む人ごとの、相手の体力と攻撃の倍率。主役でない人でも、必殺技を覚える前でも、数か月のうちに勝てるようにする（node duel.js で測る）
+const DU={toma:[.25,.36],teB:[.28,.4],rin:[.34,.3],mio:[.26,.75],aoi:[.45,.8],shion:[.6,.6]};
 const LK={1:['maai','candy','fire','guard'],2:['maai','cover','smoke','candy','fire','bell','guard'],3:['guard','hold','snipe','feed','bolt','gust'],4:['maai','cover','okari','smoke','candy','makasete','fire','bell','twelve','guard','hold','dragon','snipe','feed','shower','bolt','gust','zenrei']};
 if(typeof module!=='undefined')module.exports={YR,HR,DEED,BT};
