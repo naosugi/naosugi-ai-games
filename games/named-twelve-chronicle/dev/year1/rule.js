@@ -52,15 +52,20 @@ const nextEv=s=>AUTO.find(e=>!s.ev.includes(e.k)&&e.c(s));
 const hintOf=s=>{const e=AUTO.find(e=>!s.ev.includes(e.k)&&e.h&&!e.c(s)&&e.h(s));return e?e.h(s):null};
 function runEv(s,e,yes=1){s.ev.push(e.k);if(e.x)e.x(s);if(e.k==='dots'&&yes)tie(s,'tri');if(e.k==='step'){tie(s,'ank');if(yes){s.ask++;s.hp=Math.min(100,s.hp+20)}}}
 function turn(s){s.m++;s.fac={};s.hp=Math.min(100,s.hp+5)}
+// ステゴの3つの力。1つ上がるごとの効き目と、3・6・10で身につく事（動きが変わる。sim.js の TR）
+const STEP=[3,6,10],ST={b:{n:'丈夫さ',c:'#6ae09a',e:v=>`たおれにくさ ${Math.round((1+.15*(v-1))*100)}%`,t:[['守りの構え','「かばう」が、2秒長く続く'],['ふんばり','戦いで1回だけ、倒れずに立ち続ける'],['息をととのえる','敵の群れを倒すと、体力が回復する']]},a:{n:'攻撃',c:'#ffb050',e:v=>`剣の強さ ${Math.round((1+.1625*(v-1))*100)}%`,t:[['大ぶり','三回目の剣が、大きく強くなる'],['ふき飛ばし','三回目の剣で、敵をまとめてふき飛ばす'],['飛ぶ斬撃','三回目の剣が、遠くの敵にも届く']]},t:{n:'速さ',c:'#7ad0ff',e:v=>`剣をふる速さ ${Math.round(qk(v)*100)}%`,t:[['見切り上手','敵の大技を、見切りやすくなる'],['二連斬り','二回目の剣が、2回当たる'],['先手','戦いの始めから、気合いが多い']]}};
+const qk=v=>Math.min(1.8,1+.07*(v-1)),lvl=v=>STEP.filter(q=>v>=q).length,trs=s=>({b:lvl(s.lv.b),a:lvl(s.lv.a),t:lvl(s.lv.t)});
+// 戦いの始めに、身についている事を見せる
+const showT=s=>['b','a','t'].map(k=>{const i=lvl(s.lv[k]);return`<span style="--c:${ST[k].c}"><b>${ST[k].n} ${s.lv[k]}</b>${i?ST[k].t[i-1][0]:''}</span>`}).join('');
 // 戦いの中身。s の力と縁を、戦闘の数に直す
 // 雑魚（大きな魔物のほか）の体力。固いと言われたので下げた（持ち主 2026-12-25）
 let ZK=.45;
 const FT_={grass:{u:['toma','mio','rin'],w:[['goblin','goblin'],['goblin','slime','goblin']],e:0.55,a:1.9,n:'布告の草地'},cart:{u:['toma','mio'],w:[['hound'],['hound','goblin']],e:0.42,a:2.4,n:'荷車を守る'},store:{u:['toma','mio','rin'],w:[['hound','goblin'],['hound','hound','goblin']],e:0.72,a:2.4,n:'夜の倉庫'},big:{u:['toma','teB'],w:[['orc']],e:0.55,a:1.15,n:'大きな魔物'},road:{u:null,w:[['hound','goblin'],['orc','goblin']],e:0.6,a:1.7,n:'街道の魔物'},lesson:{u:['toma','mio','rin'],w:[['slime','slime']],e:0.5,a:1,n:'ギガノの講習',tut:1},raid:{u:['toma','mio','rin'],w:[['goblin','hound','goblin'],['orc','goblin','mage']],e:0.55,a:1.75,n:'襲撃'}};
 const WHO={mio:'tri',rin:'mos',teB:'ter'};
 function pals(s){const o=[['mio','tri'],['rin','mos'],['teB','ter']].filter(([,k])=>s.tie[k]).sort((a,b)=>s.tie[b[1]]-s.tie[a[1]]).slice(0,2).map(a=>a[0]);const r=['toma',...o];return r.sort((a,b)=>'toma teB mio rin'.split(' ').indexOf(a)-'toma teB mio rin'.split(' ').indexOf(b))}
-function fight(s,k){const F=FT_[k],u=F.u||pals(s),L=s.lv,sol=u.length===1?.6:u.length===2?.85:1;return{y:k,u,w:F.w,em:F.e*sol,zk:ZK,ea:F.a*(u.length===1?.7:1),tut:F.tut,lock:['maai','candy','fire','guard'],kt:.95+.05*(L.t-1),cs:1/(1+.03*(L.t-1)),
- mod:id=>id==='toma'?{hp:.8+.1*(L.b-1)+.2*s.eq.ar,atk:.8+.11*(L.a-1)+.22*s.eq.w}:{hp:.76+.09*Math.min(5,s.tie[WHO[id]]||0)+.03*(pw(s)-3),atk:.76+.09*Math.min(5,s.tie[WHO[id]]||0)+.03*(pw(s)-3)}}}
+function fight(s,k){const F=FT_[k],u=F.u||pals(s),L=s.lv,sol=u.length===1?.6:u.length===2?.85:1;return{y:k,u,w:F.w,em:F.e*sol,zk:ZK,ea:F.a*(u.length===1?.7:1),tut:F.tut,lock:['maai','candy','fire','guard'],kt:.95+.06*(L.t-1),ct:1/(1+.04*(L.t-1)),q:qk(L.t),tr:trs(s),show:F.tut?'':showT(s),
+ mod:id=>id==='toma'?{hp:.8+.12*(L.b-1)+.2*s.eq.ar,atk:.8+.13*(L.a-1)+.22*s.eq.w}:{hp:.76+.09*Math.min(5,s.tie[WHO[id]]||0)+.03*(pw(s)-3),atk:.76+.09*Math.min(5,s.tie[WHO[id]]||0)+.03*(pw(s)-3)}}}
 // 勝ち負けの見こみ（言葉で出す）。X0 は、五分五分になる強さ。自動の測定（../year1/README.md）から決めた
 const X0={grass:-6,cart:-6,store:-4,big:6,road:5.5,raid:10.5};
 const odds=(s,f)=>{const u=FT_[f].u||pals(s),t=u.slice(1).reduce((a,q)=>a+(s.tie[WHO[q]]||0),0)/Math.max(1,u.length-1),x=pw(s)-3+1.5*t-X0[f];return x<-4?'まず負ける':x<-1.3?'分が悪い':x<1.3?'五分五分':x<5?'勝てそう':'まず勝てる'};
-if(typeof module!=='undefined')module.exports={setZK:v=>ZK=v,GOAL,ML,MOOD,TOWN,JOB,ONLY,AUTO,mkS,prev,act,fac,price,nextEv,hintOf,runEv,turn,fight,tied,can,pw,T,pals,FT_,odds,X0,WHO};
+if(typeof module!=='undefined')module.exports={ST,STEP,lvl,setZK:v=>ZK=v,GOAL,ML,MOOD,TOWN,JOB,ONLY,AUTO,mkS,prev,act,fac,price,nextEv,hintOf,runEv,turn,fight,tied,can,pw,T,pals,FT_,odds,X0,WHO};
