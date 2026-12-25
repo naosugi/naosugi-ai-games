@@ -38,6 +38,10 @@ UD.shou={...UD.giga,n:'魔王',hp:7200,atk:23,v:46,rg:198,big:{n:'地ならし',
 UD.maou={...UD.giga,n:'本当の魔王',hp:5200,atk:21,v:44,rg:390,iv:3,big:{n:'ゴロゴロ',w:1.5,m:3.2,cd:5,goro:1}};
 UD.dos={n:'よみがえった戦士',hp:2700,atk:21,rg:170,v:58,iv:2.2,hv:1,big:{n:'ぶちかまし',w:.95,m:2.8,cd:8}};
 UD.tat={n:'お供の盾',hp:2900,atk:15,rg:170,v:52,iv:2.8,hv:1,big:{n:'ぶちかまし',w:.95,m:2.2,cd:11}};
+// 人の相手（絵は portrait2/extra.py）と、空から来た敵。強さは元の魔物と同じ（年ごとの調整は years.js）
+for(const[k,b,n,o]of[['ban','goblin','山賊'],['yoj','goblin','用心棒'],['mac','slime','怒った町の人'],['mab','slime','怒った町の人'],['gald','orc','アンキロ',{v:70}],['aro','orc','師匠アロ',{v:80}],['etoma','orc','ステゴ',{v:90}],['eteB','orc','テラノ',{v:85}],['elza','mage','ディプロ',{bow:1,big:{n:'ねらいうち',w:1.4,m:2.2,cd:9}}],['val','mage','オビラ',{big:{n:'光の判決',w:1.4,m:2.2,cd:9,all:1}}],['kai','orc','本物の怪物'],['kam','mage','本物の怪物'],['kag','goblin','空の魔物'],['kah','hound','空の獣'],['sho','orc','異界の将'],['kyo','orc','虚ろの巨兵'],['kon','orc','魔王の近衛']])UD[k]={...UD[b],n,...o};
+for(const k of['ban','yoj'])UD[k].thr={...UD.goblin.thr,n:'石投げ'};
+for(const k of['mac','mab'])UD[k].big={...UD.slime.big,n:'ふりおろし'};for(const k of['gald','aro','etoma','eteB'])UD[k].big={...UD.orc.big,n:{gald:'大岩割り',aro:'置いとけ',etoma:'大ぶり',eteB:'竜牙'}[k]};
 const KIN={shou:1,maou:1,dos:1,tat:1},SONG_={n:'いやしのうた',w:3,cd:6,song:1};
 const ULT={dragon:{m:3.1,hits:[2.05,2.3]},shower:{m:3.1,hits:[...Array(16)].map((_,i)=>1.5+i*.07)},zenrei:{m:3.7,hits:[2.2,2.4,2.6,2.95]},okari:{m:2.9,hits:[1.75,2.12]},makasete:{m:2.7,hits:[1.6]},maou:{m:3.1,hits:[1.95]},twelve:{m:3.6,hits:[...Array(12)].map((_,i)=>1.5+i*.1).concat(2.95)}};
 const FIGHTS={trio:{t:'養殖魔物の群れ',w:[['goblin','goblin'],['orc','goblin','mage']]},giga:{t:'ギガノ',w:[['giga','slime','hound']]},third:{t:'3年目の3人',u:['teB','aoi','shion'],w:[['hound','goblin'],['orc','slime','mage']]}};let WAVES=FIGHTS.trio.w;
@@ -132,7 +136,7 @@ function step(dt){if(!G)return;const C=G.cine;if(C){C.t+=dt;while(C.i<C.hits.len
  for(const l of G.late)l.t-=dt;const R=G.late.filter(l=>l.t<=0);G.late=G.late.filter(l=>l.t>0);R.forEach(l=>l.f());
  const m=me();if(m.dead){const j=G.u.findIndex(u=>!u.s&&!u.dead);if(j>=0)swap(j)}else if(G.c&&!G.u[0].dead)swap(0);G.ki=Math.min(KI,G.ki+dt*KT*(G.kt||1));
  if(G.f==='giga'&&G.w===0&&al(1).length&&!al(1).some(u=>u.d.boss)&&!G.over){for(const f of al(1)){f.dead=1;f.st='down';f.t=0;emit('die',{u:f})}G.wT=.4}
- if(!al(1).length&&!G.over){G.wT-=dt;if(G.wT<=0){if(++G.w<WAVES.length){WAVES[G.w].forEach((k,i)=>{const f=mk(k,1,1110+i*115);f.ln=i;f.in=1;if(f.d.boss)f.x=1110;else if(G.f==='giga')f.x=1020+i*60;f.bcd+=1;f.hp=f.mx=Math.round(f.mx*(G.em||1)*(G.zk&&k!=='orc'&&k!=='giga'&&!KIN[k]?G.zk:1));if(G.ea)f.d={...f.d,atk:f.d.atk*G.ea};if(G.fn&&G.fn[k])f.d={...f.d,n:G.fn[k]};G.u.push(f)});G.wT=1.5;emit('wave',{n:G.w});if(G.w&&TR('b')>=3){const h=G.u.find(u=>isH(u)&&!u.dead);if(h){const v=Math.round(Math.min(h.mx-h.hp,h.mx*.3));if(v>0){h.hp+=v;emit('heal',{u:h,v});emit('rest',{u:h})}}}}else{G.over=1;emit('win')}}}
+ if(!al(1).length&&!G.over){G.wT-=dt;if(G.wT<=0){if(++G.w<WAVES.length){WAVES[G.w].forEach((k,i)=>{const f=mk(k,1,1110+i*115);f.ln=i;f.in=1;if(f.d.boss)f.x=1110;else if(G.f==='giga')f.x=1020+i*60;f.bcd+=1;f.hp=f.mx=Math.round(f.mx*(G.em||1)*(G.zk&&!UD[k].hv&&!KIN[k]?G.zk:1));if(G.ea)f.d={...f.d,atk:f.d.atk*G.ea};if(G.fn&&G.fn[k])f.d={...f.d,n:G.fn[k]};G.u.push(f)});G.wT=1.5;emit('wave',{n:G.w});if(G.w&&TR('b')>=3){const h=G.u.find(u=>isH(u)&&!u.dead);if(h){const v=Math.round(Math.min(h.mx-h.hp,h.mx*.3));if(v>0){h.hp+=v;emit('heal',{u:h,v});emit('rest',{u:h})}}}}else{G.over=1;emit('win')}}}
  if(G.y&&G.u.some(u=>u.id==='maou'&&u.dead)&&!G.over)for(const f of al(1)){f.dead=1;f.st='down';f.t=0;emit('die',{u:f})} // 王が倒れたら、お供も戦いをやめる
  if(!G.kg&&al(1).some(q=>q.id==='maou'))G.kg=1;
  if(!al(0).length&&!G.over&&G.bn&&G.bn.some(u=>!u.dead)){if((G.fl_=(G.fl_||0)+dt)>.7){G.fl_=0;relay(1)}}else if(!al(0).length&&!G.over){G.over=-1;emit('lose')}
