@@ -1,6 +1,6 @@
 // 迷いの測定：その目当てにとって一番良い手を、毎月さがしながら1年遊ぶ。同じボタンばかりになっていないかを数える
 const R=require('./rule.js');const X0=R.X0;
-const winp=(s,f)=>{const u=R.FT_[f].u||R.pals(s),t=u.slice(1).reduce((a,q)=>a+s.tie[{mio:'tri',rin:'mos',teB:'ter'}[q]],0)/Math.max(1,u.length-1);return 1/(1+Math.exp(-(R.pw(s)-3+1.5*t-X0[f])/3))};
+const winp=(s,f)=>1/(1+Math.exp(-R.edge(s,f)/3));
 const clone=s=>JSON.parse(JSON.stringify(s));const K=['job','train','pot','only'];
 const opts=s=>K.filter(k=>{const o=R.prev(s,k);return o&&!o.no});
 function endMonth(s){if(s.m===9||1){}const e=R.nextEv(s);if(e)R.runEv(s,e,Math.random()<.7);R.turn(s)}
