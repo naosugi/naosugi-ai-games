@@ -52,7 +52,7 @@ const MB={4:'field',5:'street',6:'rain',7:'market',8:'field',9:'guild',10:'stree
 const MOODS=['絶不調','不調','ふつう','好調','絶好調'],MKM=[.6,.8,1,1.25,1.5];
 // ---- 仕組み ----
 const helped=()=>{const r=recs();let n=0;for(const id in r)n+=deeds(id,r[id]).length;return n},boost=()=>1+.1*Math.min(15,helped());
-const RENT=70; // 店の家賃と暮らし。これが無いと、何をしても目標に届いた（試算）
+const RENT=85; // 店の家賃と暮らし。これが無いと、何をしても目標に届いた（試算）
 const GOODS={d:{n:'日用品',c:10,p:15},o:{n:'お守り',c:11,p:21},s:{n:'季節の品',c:13,p:25}};
 const NEWS=[{n:'いつもどおり',d:[8,4,2]},{n:'魔物が出る月',d:[6,11,2]},{n:'雨の月',d:[7,3,9]},{n:'祭りの月',d:[9,4,11]},{n:'雪の月',d:[8,3,9]},{n:'客が少ない月',d:[5,3,2]}];
 const newsOf=(id,m)=>NEWS[({4:0,5:1,6:2,7:0,8:5,9:0,10:1,11:1,12:3,13:4,14:4,15:0})[m]];
