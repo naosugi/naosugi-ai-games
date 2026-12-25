@@ -3,8 +3,8 @@ const R=require('./rule.js');const X0=R.X0;
 const winp=(s,f)=>1/(1+Math.exp(-R.edge(s,f)/3));
 const clone=s=>JSON.parse(JSON.stringify(s));const K=['job','train','pot','only'];
 const opts=s=>K.filter(k=>{const o=R.prev(s,k);return o&&!o.no});
-function endMonth(s){if(s.m===9||1){}const e=R.nextEv(s);if(e)R.runEv(s,e,Math.random()<.7);R.turn(s)}
-function month(s,k){const o=R.prev(s,k);const w=o.f?Math.random()<winp(s,o.f):1;if(k==='only'&&s.m===2)s.fl.shop=1;R.act(s,k,w,{warn:s.ev.includes('song'),keep:0});endMonth(s)}
+function endMonth(s){if(s.m===9||1){}const e=R.nextEv(s);if(e)R.runEv(s,e,global.AIDS===0&&e.k==='lend'?0:Math.random()<.7||global.AIDS&&e.k==='lend');R.turn(s)}
+function month(s,k){const o=R.prev(s,k);const w=o.f?Math.random()<winp(s,o.f):1;if(k==='only'&&s.m===2)s.fl.shop=1;R.act(s,k,w,{warn:s.ev.includes('song'),keep:0});if(global.AIDS){const q={job2:'rain',job5:'ter',job9:'snow'}[k+s.m];if(q&&(q!=='ter'||w))R.aid(s,q)}endMonth(s)}
 function raid(s){s.fl.raid=Math.random()<winp(s,'raid')?1:0;if(s.fl.raid){s.gold+=150;s.mood=Math.min(4,s.mood+1)}else{s.fl.hurt=1;s.gold=Math.max(0,s.gold-80)}R.turn(s)}
 function shop(s,g){ // 施設は、かんたんな決まりで使う
  if(s.hp<35&&s.gold>120)R.fac(s,'inn');if((g==='力'||g==='ぜんぶ')&&s.m<8){if(s.gold>R.price(s,'w')+40)R.fac(s,s.eq.w<=s.eq.ar?'w':'ar');if(s.mood<2&&s.gold>80)R.fac(s,'bar')}}

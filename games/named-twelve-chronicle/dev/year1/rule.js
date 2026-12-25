@@ -30,16 +30,22 @@ function act(s,k,win=1,x={}){const o=prev(s,k),b={gold:s.gold,hp:s.hp,mood:s.moo
  if(k==='job'){s.job++;if(m===1){note(s,'日付');tie(s,'tri');tie(s,'mos')}if(m===3)tie(s,'tri');if(m===5){note(s,'札');tie(s,'ter')}if(m===6)note(s,'絵')}
  if(k==='train'){s.tr++;if(s.tr===3)tie(s,s.tie.ter>s.tie.ank?'ter':'ank')}
  if(k==='pot'){s.pot++;if(s.pot===2)tie(s,'ank');if(s.pot===3){s.ask++;tie(s,'mai');tie(s,'ank')}if(s.pot>3)tie(s,pick(['ank','ter','mai']))}
- if(k==='only'){if(m===0){grow(s,2)}if(m===1){s.fee=1;s.ask++;tie(s,'mai')}if(m===2)tie(s,'tri');if(m===3)note(s,'軽い箱');if(m===4){note(s,'空の箱');tie(s,'mos');tie(s,'tri')}if(m===5){s.fl.letter=1;s.ask++;s.mood=Math.min(4,s.mood+2)}if(m===6){s.mood=Math.min(4,s.mood+1);if(x.warn){s.fl.warn=1;tie(s,'mos')}}if(m===8&&s.tie.mos)note(s,'同じ数');if(m===9){s.fl.said=1;const n=Object.values(s.tie).filter(v=>v).length;s.fl.got=150+n*50+tied(s)*8;s.gold+=s.fl.got}if(m===10){if(x.keep)s.gold-=400;else s.fl.pawn=1}}
+ if(k==='only'){if(m===0){grow(s,2)}if(m===1){s.fee=1;s.ask++;tie(s,'mai')}if(m===2)tie(s,'tri');if(m===3)note(s,'軽い箱');if(m===4){note(s,'空の箱');tie(s,'mos');tie(s,'tri')}if(m===5){s.fl.letter=1;aid(s,'sis');s.ask++;s.mood=Math.min(4,s.mood+2)}if(m===6){s.mood=Math.min(4,s.mood+1);if(x.warn){s.fl.warn=1;aid(s,'song');tie(s,'mos')}}if(m===8&&s.tie.mos)note(s,'同じ数');if(m===9){s.fl.said=1;const n=Object.values(s.tie).filter(v=>v).length;s.fl.got=150+n*50+tied(s)*8;s.gold+=s.fl.got}if(m===10){if(x.keep)s.gold-=400;else s.fl.pawn=1}}
  s.hist.push(k);return{o,g,b}}
 // 施設：1か月に1回ずつ。時間は進まない
 const price=(s,k)=>k==='inn'?45:k==='bar'?30:Math.round((k==='w'?[110,190][s.eq.w]:[90,170][s.eq.ar])*(T(s).sale||1));
 function fac(s,k){const p=price(s,k),id=k==='w'||k==='ar'?'tool':k;if(s.fac[id]||s.gold<p||(id==='tool'&&s.eq[k]>=2))return 0;s.gold-=p;s.fac[id]=1;if(k==='inn')s.hp=Math.min(100,s.hp+35);else if(k==='bar')s.mood=Math.min(4,s.mood+1);else s.eq[k]++;return 1}
+// 人のためにした事：自分の金をへらして、だれかを助ける。1年目に返ってくるのは礼の場面だけ（金では返らない）。
+// 縁といっしょに、4年目の伸びに効かせる（持ち主 2026-12-25）。ほかの人の年にもプラスになる（script/BRANCH.md の4）
+const AID={rain:40,ter:40,lend:50,snow:45,sis:0,song:0};
+function aid(s,k){s.aid=s.aid||[];if(s.aid.some(q=>q[0]===k))return;s.aid.push([k,s.m]);s.gold=Math.max(0,s.gold-AID[k]);if(k==='ter')tie(s,'ter');if(k==='lend')tie(s,'mai')}
+const thk=s=>(s.aid||[]).find(q=>'rain ter lend snow'.includes(q[0])&&q[1]<s.m&&!(s.thx||[]).includes(q[0])),thx=s=>{const q=thk(s);if(q)(s.thx=s.thx||[]).push(q[0]);s.mood=Math.min(4,s.mood+1);s.hp=Math.min(100,s.hp+10)};
 // 月の終わりに、条件を満たしたら自動で1つ。hint は、あと少しの時に見える「気配」
 const AUTO=[
  {k:'song',c:s=>s.m>=3&&s.m<=5&&s.tie.mos>=1&&s.note.length>=1,h:s=>s.m<=4&&s.tie.mos>=1&&'協会の新人が、何か言いたそうだった'},
  {k:'cow',c:s=>s.m===8,h:s=>s.m===6&&'村の家族から、手紙が来ない'},{k:'chair',c:s=>s.m===6,h:s=>s.m===5&&'広場で、魔王をからかう歌がはやっている'},
  {k:'price',c:s=>s.job>=2,x:s=>{s.price=1;tie(s,'ank')},h:s=>s.job===1&&'先輩に、報酬が少ないと心配された'},
+ {k:'lend',c:s=>s.m>=3&&s.m<=6&&s.gold>=50,ch:1},{k:'thx',c:s=>s.m>=6&&thk(s),x:thx},{k:'thx2',c:s=>s.m>=9&&thk(s),x:thx},
  {k:'tag',c:s=>s.m>=3&&(s.job>=4||s.fee),x:s=>tie(s,'mai'),h:s=>s.job===3&&'受付の人の名前を、まだ知らない'},
  {k:'dots',c:s=>s.tie.tri>=2&&s.fl.shop,ch:1,h:s=>s.tie.tri>=1&&s.fl.shop&&'「よろす屋」の看板は、まちがいでは？'},
  {k:'three',c:s=>s.tie.tri>=1&&s.tie.mos>=1&&s.m>=2,x:s=>{s.ask++;tie(s,'tri');tie(s,'mos')},h:s=>s.m>=1&&(s.tie.tri>=1)!==(s.tie.mos>=1)&&'講習で会った二人は、いまどうしているだろう'},
@@ -50,7 +56,7 @@ const AUTO=[
  {k:'alone',c:s=>s.m===8&&tied(s)<=2,h:s=>s.m===6&&tied(s)<=2&&'今年は、祭りにさそえる人がいない'}];
 const nextEv=s=>AUTO.find(e=>!s.ev.includes(e.k)&&e.c(s));
 const hintOf=s=>{const e=AUTO.find(e=>!s.ev.includes(e.k)&&e.h&&!e.c(s)&&e.h(s));return e?e.h(s):null};
-function runEv(s,e,yes=1){s.ev.push(e.k);if(e.x)e.x(s);if(e.k==='dots'&&yes)tie(s,'tri');if(e.k==='step'){tie(s,'ank');if(yes){s.ask++;s.hp=Math.min(100,s.hp+20)}}}
+function runEv(s,e,yes=1){s.ev.push(e.k);if(e.k==='lend'&&yes)aid(s,'lend');if(e.x)e.x(s);if(e.k==='dots'&&yes)tie(s,'tri');if(e.k==='step'){tie(s,'ank');if(yes){s.ask++;s.hp=Math.min(100,s.hp+20)}}}
 function turn(s){s.m++;s.fac={};s.hp=Math.min(100,s.hp+5)}
 // 利息：10月と1月に金100（2026-12-25 持ち主と決定）。1回目は待ってもらえて、次が倍になる。2回続けて払えないとゲームオーバー（最初から）。
 // ねらい：金を使いすぎた年と、稽古だけの年を、途中で困らせる。利息の分、借金は1300から1100にした。助けてもらえるのは年に1回
@@ -77,4 +83,4 @@ function fight(s,k){const F=FT_[k],u=F.u||pals(s),L=s.lv,sol=u.length===1?.6:u.l
 const X0={grass:-6,cart:-6,store:-5,big:4,road:-1,raid:5};
 const edge=(s,f)=>pw(s)-3-X0[f]-(f==='road'?[0,15,2,0][pals(s).length]:0);
 const odds=(s,f)=>{const x=edge(s,f);return x<-4?'まず負ける':x<-1.3?'分が悪い':x<1.3?'五分五分':x<5?'勝てそう':'まず勝てる'};
-if(typeof module!=='undefined')module.exports={edge,canWait,due,intDue,payInt,helper,ST,STEP,lvl,setZK:v=>ZK=v,GOAL,ML,MOOD,TOWN,JOB,ONLY,AUTO,mkS,prev,act,fac,price,nextEv,hintOf,runEv,turn,fight,tied,can,pw,T,pals,FT_,odds,X0,WHO};
+if(typeof module!=='undefined')module.exports={thk,AID,aid,edge,canWait,due,intDue,payInt,helper,ST,STEP,lvl,setZK:v=>ZK=v,GOAL,ML,MOOD,TOWN,JOB,ONLY,AUTO,mkS,prev,act,fac,price,nextEv,hintOf,runEv,turn,fight,tied,can,pw,T,pals,FT_,odds,X0,WHO};
