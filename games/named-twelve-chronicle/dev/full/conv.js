@@ -1,0 +1,40 @@
+// 台本（script/*.md）→ 場面データ（scenes.json）。node conv.js
+// 1段目（全体を通す）用。2段目で1年ずつ書き直したら、その年は years/ の手書きの場面に置きかえる
+const fs=require('fs'),D=__dirname+'/../../script/',rd=f=>fs.readFileSync(D+f+'.md','utf8').split('\n');let warn=[];
+const BG=[[/研究施設|書庫|書類部屋|総務|広報|調査部|王立協会|協会。|試験場|まとめ役|ディプロの部屋|スピノの店|廊下|食事会/,'office'],[/地下|倉庫/,'labyrinth'],[/砦|鐘の塔|窓の下|丘/,'fort'],[/焼けた|仮の店/,'burnt'],[/よろ[ずす]屋|市場の通り/,'shop'],[/市場/,'market'],[/ギルド。夜|ギルド|酒場/,'guild'],[/小屋|石段/,'ending'],[/雪/,'festival'],[/草地|原っぱ|畑/,'field'],[/山道|森/,'forest'],[/観測所|夜|屋根/,'night'],[/街道|帰り道/,'nightroad']],bgOf=p=>(BG.find(b=>b[0].test(p))||[0,'street'])[1];
+const BM=[['町の暮らし','town'],['鍋','nabe'],['協会','office'],['不穏','omen'],['心の声','heart'],['割れた町','split'],['ふつうの戦い','battle'],['一騎打ち','duel'],['ギガノ','giga'],['空の魔物','sky'],['魔王','maou'],['エンディング','ending'],['タイトル','title']],bmOf=t=>{const m=/曲：([^　]*)/.exec(t);if(!m)return'';if(/^(止まる|なし)/.test(m[1]))return'-';const a=m[1].split('→')[0];return(BM.find(b=>a.includes(b[0]))||[0,''])[1]};
+const MO=t=>{const m=/(\d+)月/.exec(t);if(!m)return 0;const n=+m[1];return n<4?n+12:n};
+// 1行を [話す人, 言葉, 条件] にする。''＝地の文、'*'＝心の声、'*テ' のように名前つきなら、その人が主役の時だけ
+let EN=0;function parse(t){let c='';t=t.replace(/^- /,'').trim();let m=/^\*\*([^*]+)\*\*　(.*)/.exec(t);if(m){return/・/.test(m[1])?parse(m[2]).map(l=>[l[0],l[1],'結'+(EN++)]):parse(m[2]).map(l=>[l[0],l[1],m[1]])}t=t.replace(/\*\*/g,'');m=/^（([^）]{1,24})）\s*/.exec(t);if(m){c=m[1]==='あと'||/^[一-龥]*[テプパ]$/.test(m[1])?'':m[1];t=t.slice(m[0].length)}
+ t=t.replace(/　曲：[^　]*$/,'').replace(/（倒れる）$/,'');
+ if((m=/^\* (?:（([^）]+)）)?(?:([テプパ])：)?(.*)/.exec(t)))return[['*'+(m[2]||(m[1]?{モサ:'モ'}[m[1]]||'':'')),m[3].trim(),c]];
+ if((m=/^【(.+?)】(.*)/.exec(t)))return[['!',m[1]+'：'+m[2],c]];if(/^― /.test(t))return[['',t.slice(2),c]];
+ const o=[],re=/([^　「」。]{1,14})　?「((?:[^「」]|「[^」]*」)*)」/g;let x,last=0;while((x=re.exec(t))){o.push([x[1].trim(),x[2],c]);last=re.lastIndex}if(o.length){const r=t.slice(last).replace(/^[　→ ]+/,'').trim();if(r&&r.length>1)o.push(...parse(r));return o}
+ return t?[['',t.replace(/^― /,''),c]]:[]}
+function doc(file,opt={}){const L=rd(file),Y={};let who='*',m=0,cur=null,ch=null,no=0;const put=(b)=>{((Y[who]=Y[who]||{})[m]=Y[who][m]||[]).push(b);cur=b;ch=null};
+ for(let i=0;i<L.length;i++){const t=L[i];let x;if((x=/^# (.+?)：/.exec(t))&&!/^# 台本/.test(t)){who=x[1];m=0;continue}if(/^# 支える/.test(t))break;if((x=/^## /.exec(t))){m=MO(t);cur=null;const ti=t.replace(/^## \d+月：/,'');(Y[who]=Y[who]||{}).t=Object.assign(Y[who].t||{},{[m]:ti});continue}
+  if((x=/^\*\*(\d+月)　(.+?)\*\*/.exec(t))){m=MO(x[1]);put({p:x[2],bg:bgOf(x[2]),bm:bmOf(t),l:[]});continue}
+  if((x=/^\*\*(.+?)（.*戦い）\*\*/.exec(t))){put({p:x[1],bg:'yard',bm:'duel',sub:x[1],l:[]});continue}
+  if(/^### /.test(t)){EN=0;const h=t.slice(4),s=/〔(.+?)(\d+)月と同じ場面〕/.exec(h),b=/戦闘：([^（　]+)/.exec(h),p=h.replace(/　?戦闘：.*|　曲：.*|〔.*/g,'');if(opt.flat)m=0;put({p,bg:bgOf(p),bm:bmOf(h),l:[]});if(s)cur.same=[s[1],MO(s[2]+'月')];if(b)cur.bt=b[1];else if(opt.flat&&(x=/^([一二三四五])戦目：([^（　]+)/.exec(h)))cur.bt=x[2];continue}
+  if(!cur||!/^\s*- /.test(t))continue;
+  if(/^- \*\*選択/.test(t)){ch={o:[]};cur.l.push({ch});continue}
+  if(/^  - /.test(t)&&ch){if(/　／　/.test(t)){for(const q of t.match(/「[^」]+」/g))ch.o.push({t:q,l:[['me',q.slice(1,-1),'']]});continue}const[a,...r]=t.slice(4).split(/　?→\s*/),lab=a.trim(),res=[];const q=/「([^」]+)」/.exec(lab),nm_=lab.replace(/　?「.*/,'').replace(/　$/,'');if(q)res.push(['me',q[1],'']);for(const part of r.join(' ').split(/(?=\* )|　(?=― )/))if(part.trim())res.push(...parse(part.trim()));ch.o.push({t:lab.length>24&&nm_?nm_:lab.replace(/　/,' '),l:res});continue}
+  if(cur.same){let a=/^- 「(.+?)」のあと　\* (.*)/.exec(t);if(a){cur.l.push(['*',a[2],'',a[1].replace(/……$/,'').replace(/[……。]+$/,'')]);continue}a=/^- (.+?)　\* (.*)/.exec(t);if(a&&!/^[*―]/.test(t.slice(2))){cur.l.push(['*',a[2],'',null]);continue}}
+  cur.l.push(...parse(t))}
+ return Y}
+const S={S1:doc('old/1-stego-line'),T1:doc('1-trikera'),M1:doc('1-mosa'),S2:doc('2-stego'),T2:doc('2-trikera'),M2:doc('2-mosa'),I3:doc('3-start'),C3:doc('3-common'),Y4:doc('4-common'),E4:doc('4-each'),L5:doc('5-last',{flat:1})};
+// 同じ場面：元の場面から口に出す言葉と地の文を取り、主役の心の声だけをはさむ
+const HE={S1:'ステゴ',T1:'トリケラ',M1:'モサ',S2:'ステゴ',T2:'トリケラ',M2:'モサ'};let miss=0;
+for(const k of['T1','M1','T2','M2'])for(const m in S[k]['*'])if(m!=='t')S[k]['*'][m].forEach((b,ix)=>{if(!b.same)return;const src=Object.keys(HE).find(q=>HE[q]===b.same[0]&&q[1]===k[1]),A=(S[src]['*'][b.same[1]]||[]);const f=s=>s.replace(/[…。、！？ 　]/g,''),keys=b.l.filter(l=>l[3]).map(l=>f(l[3]));let best=null,bs=0;for(const a of A){const n=keys.filter(q=>a.l.some(l=>Array.isArray(l)&&f(l[1]).includes(q))).length;if(n>bs){bs=n;best=a}}
+ if(!best){const P=b.p.replace(/。.*/,'');best=A.find(a=>a.p.includes(P))||A[0];}if(!best){warn.push('元の場面がない '+k+m+b.p);return}
+ // 元の場面が続きもの（会話→戦闘→あと）の時は、その区切りのまま写す
+ const hit=A.map((a,i)=>i).filter(i=>keys.some(q=>A[i].l.some(l=>Array.isArray(l)&&f(l[1]).includes(q)))),lo=hit.length?hit[0]:A.indexOf(best),hi=hit.length?hit[hit.length-1]:lo,N=[];
+ for(let i=lo;i<=hi;i++)N.push({p:A[i].p,bg:A[i].bg,bm:A[i].bm,bt:A[i].bt,l:A[i].l.filter(l=>Array.isArray(l)&&l[0][0]!=='*').map(l=>[...l])});if(!N[N.length-1].bt&&A[hi+1]&&A[hi+1].bt)N.push({p:A[hi+1].p,bg:A[hi+1].bg,bm:A[hi+1].bm,bt:A[hi+1].bt,l:[]});
+ let cb=0,cp=-1;for(const l of b.l){if(Array.isArray(l)&&l[3]!==undefined){let bi=-1,li=-1;if(l[3])N.some((q,x)=>{const z=q.l.findIndex(o=>o[4]!==1&&!o.ch&&f(o[1]).includes(f(l[3])));if(z>=0){bi=x;li=z;return 1}});if(bi<0){miss++;bi=cb;li=Math.min(N[bi].l.length-1,cp)}N[bi].l.splice(li+1,0,[l[0],l[1],l[2],,1]);cb=bi;cp=li+1}else N[N.length-1].l.push(l)}
+ b.many=N});
+for(const k of['T1','M1','T2','M2'])for(const m in S[k]['*'])if(m!=='t')S[k]['*'][m]=S[k]['*'][m].flatMap(b=>b.many||[b]).map(b=>({...b,l:b.l.map(l=>l.ch?l:[l[0],l[1],l[2]||''])}));
+for(const y in S)for(const w in S[y])for(const m in S[y][w])if(m!=='t'){const seen=new Set();let pb='street';for(const b of S[y][w][m]){if(b.bt){if(seen.has(b.bt)&&k2(y))delete b.bt;else seen.add(b.bt)}if(!b.p)b.bg=pb;pb=b.bg;delete b.same}}
+function k2(y){return'T1M1T2M2'.includes(y)}
+fs.writeFileSync(__dirname+'/scenes.json',JSON.stringify(S));
+let n=0,b=0,c=0,sp={},co={},lg=0;for(const y in S)for(const w in S[y])for(const m in S[y][w])if(m!=='t')for(const q of S[y][w][m]){n++;if(q.bt)b++;for(const l of q.l){if(l.ch){c++;continue}sp[l[0]]=(sp[l[0]]||0)+1;if(l[2])co[l[2]]=(co[l[2]]||0)+1;if(l[1].length>60)lg++}}
+console.log('場面',n,'戦闘',b,'選択',c,'長い行',lg,'場所を推した心の声',miss,warn);console.log(Object.entries(sp).sort((a,b)=>b[1]-a[1]).map(q=>q.join(':')).join(' '));console.log('条件',Object.keys(co).join('／'));

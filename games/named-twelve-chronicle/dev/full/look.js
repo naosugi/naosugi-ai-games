@@ -1,0 +1,1 @@
+const S=require('./scenes.json');for(const y in S)for(const w in S[y])console.log(y,w,Object.keys(S[y][w]).filter(m=>m!=='t').map(m=>m+':'+S[y][w][m].map(b=>(b.bt?'戦':'')+(b.l.length)).join(',')).join(' | '));
