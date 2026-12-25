@@ -2,7 +2,7 @@
 // ねらい：目当てを1つ決めても、毎月同じボタンにならないこと
 //  ①11月は力と縁、2月は金。両方に足りる時間はない ②町の事情が毎月ちがい、来月の分だけ先に見える
 //  ③同じ事を続けると効きが悪い ④施設（時間は進まない）が、金の使い道になる
-const GOAL=1300,ML=['4','5','6','7','8','9','10','11','12','1','2','3']; // 11月と3月は選択なし
+const GOAL=1100,ML=['4','5','6','7','8','9','10','11','12','1','2','3']; // 11月と3月は選択なし
 const MOOD=['絶不調','不調','ふつう','好調','絶好調'],MK=[.6,.8,1,1.25,1.5]; // 調子は、力の伸びだけに効く（持ち主と決定）
 const PLAN={b:{n:'丈夫な剣士',d:'丈夫さが伸びやすい'},a:{n:'一撃の重さ',d:'攻撃が伸びやすい'},t:{n:'手数の多さ',d:'速さが伸びやすい'}};
 const JOB={0:{n:'犬をさがす',d:'町で、迷子の犬をさがす。報酬は安いが、楽な仕事',g:70,h:15},1:{n:'町の東で魔物と戦う',d:'布告にあった魔物を追いはらう。講習の二人も来る',g:95,h:30,f:'grass'},2:{n:'雨もりを直す',d:'町の家の、屋根を直す',g:90,h:20},3:{n:'荷車を守る',d:'商人の荷車を、魔物から守る。二人で戦う',g:125,h:30,f:'cart'},4:{n:'畑の虫を取る',d:'農家の人にたのまれて、作物につく虫を取る',g:90,h:20},5:{n:'大きな魔物を追う',d:'とても強い魔物を、二人でたおしに行く',g:130,h:35,f:'big'},6:{n:'新しい魔王の絵を貼る',d:'協会の仕事。町じゅうの、魔王の絵を貼りかえる',g:85,h:15},8:{n:'祭りの灯りをつるす',d:'祭りの灯りを、町の高い所につるす',g:95,h:20},9:{n:'雪おろし',d:'屋根の雪をおろす。疲れるが、報酬は高い',g:110,h:30},10:{n:'街道の魔物を追う',d:'街道の魔物を追いはらう。報酬の高い仕事',g:190,h:35,f:'road'}};
@@ -46,12 +46,20 @@ const AUTO=[
  {k:'draw',c:s=>s.tie.ter>=1&&s.gold<=120,x:s=>tie(s,'ter'),h:s=>s.tie.ter>=1&&'テラノも、金がなくて困っているらしい'},
  {k:'dream',c:s=>s.tie.ter>=2,h:s=>s.tie.ter===1&&'テラノは、自分の家の事を話したがらない'},
  {k:'step',c:s=>s.m>=3&&s.m!==7&&!s.ask,ch:1,h:s=>s.m===2&&!s.ask&&'先輩に、食べていないと心配された'},
- {k:'half',c:s=>s.gold>=650,x:s=>s.mood=Math.min(4,s.mood+1)},{k:'memo',c:s=>s.note.length>=3,h:s=>s.note.length===2&&'手帳の二つの事は、関係がありそうだ'},
+ {k:'half',c:s=>s.gold>=550,x:s=>s.mood=Math.min(4,s.mood+1)},{k:'memo',c:s=>s.note.length>=3,h:s=>s.note.length===2&&'手帳の二つの事は、関係がありそうだ'},
  {k:'alone',c:s=>s.m===8&&tied(s)<=2,h:s=>s.m===6&&tied(s)<=2&&'今年は、祭りにさそえる人がいない'}];
 const nextEv=s=>AUTO.find(e=>!s.ev.includes(e.k)&&e.c(s));
 const hintOf=s=>{const e=AUTO.find(e=>!s.ev.includes(e.k)&&e.h&&!e.c(s)&&e.h(s));return e?e.h(s):null};
 function runEv(s,e,yes=1){s.ev.push(e.k);if(e.x)e.x(s);if(e.k==='dots'&&yes)tie(s,'tri');if(e.k==='step'){tie(s,'ank');if(yes){s.ask++;s.hp=Math.min(100,s.hp+20)}}}
 function turn(s){s.m++;s.fac={};s.hp=Math.min(100,s.hp+5)}
+// 利息：10月と1月に金100（2026-12-25 持ち主と決定）。1回目は待ってもらえて、次が倍になる。2回続けて払えないとゲームオーバー（最初から）。
+// ねらい：金を使いすぎた年と、稽古だけの年を、途中で困らせる。利息の分、借金は1300から1100にした。助けてもらえるのは年に1回
+const IM=[6,9],intDue=s=>{const m=IM.find(m=>m>=s.m&&!s.fl['i'+m]);return m===undefined||s.m<3?null:{m,a:s.fl.late?200:100}};
+const due=s=>GOAL+(s.m>=9&&s.fl.late?200:0); // 1月に初めて払えなかった時は、2月の返済に足す
+const helper=s=>s.fl.helped?null:Object.entries(s.tie).filter(q=>q[1]>0).sort((a,b)=>b[1]-a[1]).map(q=>q[0])[0]||null;
+// 助けてもらった後は、もう待ってもらえない（両方使えると、散財しても終わらなかった）
+const canWait=s=>!s.fl.late&&!s.fl.helped;
+function payInt(s,help){const d=intDue(s);if(!d||d.m!==s.m)return'';s.fl['i'+s.m]=1;if(s.gold>=d.a){s.gold-=d.a;s.fl.late=0;return'paid'}if(help&&helper(s)){s.gold=0;s.fl.helped=1;s.fl.late=0;s.ask++;return'help'}if(!canWait(s)){s.fl.over=1;return'over'}s.fl.late=1;return'late'}
 // ステゴの3つの力。1つ上がるごとの効き目と、3・6・10で身につく事（動きが変わる。sim.js の TR）
 const STEP=[3,6,10],ST={b:{n:'丈夫さ',c:'#6ae09a',e:v=>`たおれにくさ ${Math.round((1+.15*(v-1))*100)}%`,t:[['守りの構え','「かばう」が、2秒長く続く'],['ふんばり','戦いで1回だけ、倒れずに立ち続ける'],['息をととのえる','敵の群れを倒すと、体力が回復する']]},a:{n:'攻撃',c:'#ffb050',e:v=>`剣の強さ ${Math.round((1+.1625*(v-1))*100)}%`,t:[['大ぶり','三回目の剣が、大きく強くなる'],['ふき飛ばし','三回目の剣で、敵をまとめてふき飛ばす'],['飛ぶ斬撃','三回目の剣が、遠くの敵にも届く']]},t:{n:'速さ',c:'#7ad0ff',e:v=>`剣をふる速さ ${Math.round(qk(v)*100)}%`,t:[['見切り上手','敵の大技を、見切りやすくなる'],['二連斬り','二回目の剣が、2回当たる'],['先手','戦いの始めから、気合いが多い']]}};
 const qk=v=>Math.min(1.8,1+.07*(v-1)),lvl=v=>STEP.filter(q=>v>=q).length,trs=s=>({b:lvl(s.lv.b),a:lvl(s.lv.a),t:lvl(s.lv.t)});
@@ -68,4 +76,4 @@ function fight(s,k){const F=FT_[k],u=F.u||pals(s),L=s.lv,sol=u.length===1?.6:u.l
 // 勝ち負けの見こみ（言葉で出す）。X0 は、五分五分になる強さ。自動の測定（../year1/README.md）から決めた
 const X0={grass:-6,cart:-6,store:-4,big:6,road:5.5,raid:10.5};
 const odds=(s,f)=>{const u=FT_[f].u||pals(s),t=u.slice(1).reduce((a,q)=>a+(s.tie[WHO[q]]||0),0)/Math.max(1,u.length-1),x=pw(s)-3+1.5*t-X0[f];return x<-4?'まず負ける':x<-1.3?'分が悪い':x<1.3?'五分五分':x<5?'勝てそう':'まず勝てる'};
-if(typeof module!=='undefined')module.exports={ST,STEP,lvl,setZK:v=>ZK=v,GOAL,ML,MOOD,TOWN,JOB,ONLY,AUTO,mkS,prev,act,fac,price,nextEv,hintOf,runEv,turn,fight,tied,can,pw,T,pals,FT_,odds,X0,WHO};
+if(typeof module!=='undefined')module.exports={canWait,due,intDue,payInt,helper,ST,STEP,lvl,setZK:v=>ZK=v,GOAL,ML,MOOD,TOWN,JOB,ONLY,AUTO,mkS,prev,act,fac,price,nextEv,hintOf,runEv,turn,fight,tied,can,pw,T,pals,FT_,odds,X0,WHO};
