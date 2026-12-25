@@ -10,7 +10,7 @@ const h6=c=>c.length===4?'#'+[...c.slice(1)].map(k=>k+k).join(''):c;const GL={};
 function glow(px,py,r,col,a=1,ry=r){x.globalAlpha=a;x.drawImage(glowS(col),px-r,py-ry,r*2,ry*2);x.globalAlpha=1}
 function hex(h,a){h=h6(h);const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 // 音は sound.js。k=音の名前、px=画面での位置（左右に振る）
-let AC,SE;function ac(){try{if(!AC){AC=new(window.AudioContext||webkitAudioContext);const l=AC.createDynamicsCompressor();l.threshold.value=-5;l.knee.value=4;l.ratio.value=14;l.attack.value=.002;l.release.value=.12;l.connect(AC.destination);AC.sfx=AC.createGain();AC.sfx.gain.value=.62;AC.sfx.connect(l);AC.lim=l;SE=mkSound(AC,AC.sfx)}if(AC.state==='suspended')AC.resume()}catch(e){}}
+let AC,SE;function ac(){try{if(!AC){AC=new(window.AudioContext||webkitAudioContext);const l=AC.createDynamicsCompressor();l.threshold.value=-5;l.knee.value=4;l.ratio.value=14;l.attack.value=.002;l.release.value=.12;l.connect(AC.destination);AC.sfx=AC.createGain();AC.sfx.gain.value=.55;AC.sfx.connect(l);AC.lim=l;SE=mkSound(AC,AC.sfx)}if(AC.state==='suspended')AC.resume()}catch(e){}}
 const snd=(k,px,z)=>{if(!SND||!SE)return;try{SE.play(k,px==null?0:(sx(px)/CW-.5)*1.3,z)}catch(e){}};
 // ---- 背景：夕方の街道。奥からの重なりごとに、動く速さを変える ----
 const BG={};function mkbg(){let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,W=720,H=260;

@@ -1,6 +1,6 @@
 // 新しい戦闘のルール（画面なしでも動く）。動かすのは1人。ふつうの攻撃は仲間も自動、技は3人ぶんを自分で指示する。
-// 遊びの芯：詠唱中のモサを、だれの技でどう守るか。気力は3人で1つを分け合う。長さの単位は、画面の高さ340を1画面とした点
-const SK={ // c=気力, h=効き目が出る秒, d=動きの長さ
+// 遊びの芯：詠唱中のモサを、だれの技でどう守るか。気合い（技のゲージ）は3人で1つを分け合う。長さの単位は、画面の高さ340を1画面とした点
+const SK={ // c=気合い, h=効き目が出る秒, d=動きの長さ
  guard:{n:'受ける',nm:'竜鱗・絶対不動陣',c:1,h:.05,d:.4,col:'#ff9a3a',r:'守る',d1:'3秒、敵のねらいを自分に集め、きずを8割へらす。大きい攻撃を受けると、強く反撃する'},
  hold:{n:'寸止め',nm:'置いとけ',c:2,h:.16,d:.5,col:'#ffe066',r:'止める',d1:'いちばん危ない敵1体に飛びこみ、大技を止める。3秒動けなくし、その間はきずが1.5倍'},
  dragon:{n:'一撃',nm:'終焉竜牙・真魔王断',ult:1,c:8,col:'#ff8a2e',r:'攻める',d1:'敵1体に、いちばん大きなきず。遠くへ吹き飛ばす'},
@@ -9,7 +9,7 @@ const SK={ // c=気力, h=効き目が出る秒, d=動きの長さ
  shower:{n:'矢の雨',nm:'さあさあ、ご注目！',ult:1,c:7,col:'#ff8ab0',r:'攻める',d1:'敵みんなに矢の雨。すぐに出て、大技のためも全部止める'},
  bolt:{n:'雷',nm:'ただの静電気です',c:2,cast:1.3,d:.5,col:'#b0a0ff',r:'攻める',d1:'1.3秒の短い詠唱。敵1体に大きなきず'},
  gust:{n:'風',nm:'追い風、ということで',c:3,cast:2.1,d:.6,col:'#6ae8e0',r:'はなす',d1:'2.1秒の詠唱。敵みんなを画面のはしまで吹き飛ばす。長い詠唱の時間を作れる'},
- zenrei:{n:'大魔法',nm:'前例なし',ult:1,c:9,cast:6.5,col:'#c890ff',r:'攻める',d1:'6.5秒の、いちばん長い詠唱。敵みんなに、いちばん強い魔法。とぎれても、使ったゲージの6割がもどる'},
+ zenrei:{n:'大魔法',nm:'前例なし',ult:1,c:9,cast:6.5,col:'#c890ff',r:'攻める',d1:'6.5秒の、いちばん長い詠唱。敵みんなに、いちばん強い魔法。とぎれても、使った気合いの6割がもどる'},
  maou:{nm:'すべては魔王のために',col:'#ffb03a'},
  maai:{n:'飛ばす',nm:'すべては間合いのために',c:2,h:.16,d:.5,col:'#6ae8e0',r:'はなす',d1:'近くの敵を遠くへ吹き飛ばし、戻ってくるまでの数秒をかせぐ。大技のためも止める'},
  cover:{n:'かばう',nm:'前に立て',c:1,h:.05,d:.4,col:'#6ab4ff',r:'守る',d1:'4秒、みんなのきずを7割へらし、よろけなくなる。詠唱も、とぎれなくなる。遠くからの攻撃や、止められない大技に'},
@@ -19,7 +19,7 @@ const SK={ // c=気力, h=効き目が出る秒, d=動きの長さ
  makasete:{n:'全快',nm:'まかせて！',ult:1,c:6,col:'#7cf0a0',r:'回復',d1:'みんなを大きく回復。倒れた仲間も起きる'},
  fire:{n:'火',nm:'火気使用届',c:3,cast:2.6,d:.6,col:'#ff8a3a',r:'攻める',d1:'2.6秒の詠唱。敵みんなを火柱で焼く'},
  bell:{n:'止める',nm:'おしまいの鐘',c:3,cast:3,d:.6,col:'#ffe08a',r:'止める',d1:'3秒の詠唱。敵みんなを4秒止める。その間はきずが1.5倍。大技のためも止める'},
- twelve:{n:'十二枚',nm:'十二枚つづり',ult:1,c:8,cast:4.5,col:'#ff9a7a',r:'攻める',d1:'4.5秒の詠唱。12枚そろうと、敵みんなに特大のきず。とぎれても、書けた枚数は飛び、残りはゲージに戻る'}};
+ twelve:{n:'十二枚',nm:'十二枚つづり',ult:1,c:8,cast:4.5,col:'#ff9a7a',r:'攻める',d1:'4.5秒の詠唱。12枚そろうと、敵みんなに特大のきず。とぎれても、書けた枚数は飛び、残りは気合いに戻る'}};
 const UD={
  toma:{n:'ステゴ',hp:340,atk:10,rg:92,v:125,sk:['okari','maai','cover'],sw:1,ch:[{d:.3,h:.1,m:1},{d:.3,h:.1,m:1.1},{d:.95,h:.18,m:2.4,up:300,dn:1}]},
  mio:{n:'トリケラ',hp:240,atk:8,rg:330,v:115,back:190,sk:['makasete','smoke','candy'],bow:1,ch:[{d:.34,h:.16,m:1},{d:.34,h:.16,m:1},{d:1.05,h:.24,m:.9,x3:1,dn:1}]},
@@ -35,11 +35,11 @@ const UD={
  giga:{n:'ギガノ',hp:4500,atk:19,rg:104,v:58,iv:2.1,hv:1,boss:1,big:{n:'すべては間合いのために',w:.8,m:1.8,cd:7.5,sweep:1}}};
 const ULT={dragon:{m:3.1,hits:[2.05,2.3]},shower:{m:3.1,hits:[...Array(16)].map((_,i)=>1.5+i*.07)},zenrei:{m:3.7,hits:[2.2,2.4,2.6,2.95]},okari:{m:2.9,hits:[1.75,2.12]},makasete:{m:2.7,hits:[1.6]},maou:{m:3.1,hits:[1.95]},twelve:{m:3.6,hits:[...Array(12)].map((_,i)=>1.5+i*.1).concat(2.95)}};
 const FIGHTS={trio:{t:'養殖魔物の群れ',w:[['goblin','goblin'],['orc','goblin','mage']]},giga:{t:'ギガノ',w:[['giga','slime','hound']]},third:{t:'3年目の3人',u:['teB','aoi','shion'],w:[['hound','goblin'],['orc','slime','mage']]}};let WAVES=FIGHTS.trio.w;
-// 強さの配分：きずの主役は詠唱（全体の約6割）。ふつうの攻撃は、気力とゲージをためて詠唱の時間をかせぐ役
+// 強さの配分：きずの主役は詠唱（全体の約6割）。ふつうの攻撃は、気合いをためて詠唱の時間をかせぐ役
 const NAT=.6,SPELL=1.8,SPULT=1.35;
 // 間合い：「はなす」技で、敵が戻るまでの数秒（＝詠唱1回ぶん）をかせげるように、足はおそく、吹き飛びは遠く。飛ぶ距離は およそ kb÷6
 const DASH=235,ENTER=330,OPEN=1.5; // かけよる速さ、敵が登場する時の速さ、止めた敵へのきずの倍率
-// 技ゲージ：3人で1つ、10マス。小さい技を何度も使うか、ためて必殺技を使うか、を選ばせる
+// 気合い：3人で1つ、10マス。小さい技を何度も使うか、ためて必殺技を使うか、を選ばせる
 const KI=10,FLASH=.45; // FLASH=見切れる長さ（ためが終わる前の秒）
 let G=null;const EV=[];const emit=(k,o={})=>EV.push({k,...o});
 const mk=(id,s,x)=>({id,s,d:UD[id],x,y:0,vx:0,vy:0,hp:UD[id].hp,mx:UD[id].hp,st:'idle',t:0,cd:.4+Math.random()*.8,n:0,ch:.35,g:60,stun:0,frz:0,weak:0,bk:0,bkT:0,big:null,bcd:1.8+Math.random()*1.5,dead:0,buf:null,ln:0});
@@ -57,7 +57,7 @@ if(mine&&to.dn>0&&o.nat)return; // 倒れている敵に、ふつうの攻撃は
  if(mine){if(o.nat)G.ki=Math.min(KI,G.ki+(by===me()?.22:.06))}
  else{dmg*=G.mul?1/G.mul:1;if(by&&by.weak>0)dmg*=.5;if(G.sh>0)dmg*=.3;if(to.gd>0){dmg*=.2;if(o.big&&by&&!by.d.boss){to.gd=0;emit('counter',{u:to,to:by});brk(by,1.5,1);const b=by;later(.08,()=>hurt(b,to,to.d.atk*6.5,{kb:240,up:240,big:1,brk:1,call:1}))}}G.ki=Math.min(KI,G.ki+dmg*.008);
   if(to.ca&&o.big&&!(G.sh>0)&&!(to.gd>0)){const a=to.ca;to.ca=null;to.st='hit';to.t=0;const n=a.k==='twelve'?Math.floor((1-a.t/a.m)*12):0;emit('caBreak',{u:to,n});
-   if(a.k==='zenrei')G.ki=Math.min(KI,G.ki+5);else if(a.k==='twelve'){G.ki=Math.min(KI,G.ki+SK.twelve.c*(12-n)/12);for(let i=0;i<n;i++)later(.12+i*.07,()=>{const F=al(1);if(F.length){const f=F[i%F.length];emit('slip',{u:to,to:f,i});later(.16,()=>hurt(f,to,to.d.atk*SPULT*3.6,{call:1}))}})}else G.ki=Math.min(KI,G.ki+1.5)}} // 書けた枚数だけ飛び、残りはゲージに戻る。ふつうの詠唱は、気力が1つ戻る // 大きい攻撃を受けると、詠唱がとぎれる（かばっている間は、とぎれない）
+   if(a.k==='zenrei')G.ki=Math.min(KI,G.ki+5);else if(a.k==='twelve'){G.ki=Math.min(KI,G.ki+SK.twelve.c*(12-n)/12);for(let i=0;i<n;i++)later(.12+i*.07,()=>{const F=al(1);if(F.length){const f=F[i%F.length];emit('slip',{u:to,to:f,i});later(.16,()=>hurt(f,to,to.d.atk*SPULT*3.6,{call:1}))}})}else G.ki=Math.min(KI,G.ki+1.5)}} // 書けた枚数だけ飛び、残りは気合いに戻る。ふつうの詠唱は、気合いが1つ戻る // 大きい攻撃を受けると、詠唱がとぎれる（かばっている間は、とぎれない）
  if(to.stun>0||to.frz>0)dmg*=to.tired?1.6:to.frz>0||to.opn>0?OPEN:1.25;dmg=Math.max(1,Math.round(dmg*(.93+Math.random()*.14)));to.hp-=dmg;if(own){G.cb+=dmg;G.cbT=.7;G.cbN=(G.cbN||0)+1;G.mx=Math.max(G.mx,G.cb)}
  emit('hit',{u:to,by,v:dmg,o,gk});if(gk)emit('block',{u:to,by,gk,ult:G.cine?1:0});else if(!mine&&G.cine)emit('direct',{u:to});
  // 浮かせ続けられるのは7回まで（それを超えると、しばらくのけぞらない）。仲間の軽い攻撃では、のけぞらない
@@ -67,13 +67,13 @@ if(mine&&to.dn>0&&o.nat)return; // 倒れている敵に、ふつうの攻撃は
  if(to.hp<=0){to.hp=0;to.dead=1;to.big=to.ca=null;to.st='down';to.t=0;to.vy=-260;to.y=Math.min(to.y,-1);to.vx=to.s?230:-120;emit('die',{u:to});if(to.s&&!al(1).length)emit('last',{u:to,final:G.w>=WAVES.length-1})}}
 function brk(f,s,q){if(f.big&&!f.big.hard){const re=f.big.re;emit('shat',{u:f,b:f.big});f.big=null;f.bcd=f.d.big.cd;f.stun=Math.max(f.stun,s);if(re){f.stun=7;f.tired=1;f.st='hit';emit('open',{u:f})}if(!q)emit('stop',{u:f});return 1}}
 // ---- 指示 ----
-const rec=u=>u.st==='atk'&&u.n===2&&u.t<u.d.ch[2].d; // 3段目のあとの隙（気力を使う技でなら、つなげる）
+const rec=u=>u.st==='atk'&&u.n===2&&u.t<u.d.ch[2].d; // 3段目のあとの隙（気合いを使う技でなら、つなげる）
 function busy(u){return u.dead||u.ca||u.dn>0||u.st==='hit'&&u.t<.22||u.st==='atk'&&u.t<u.d.ch[u.n].h+.05||u.st==='skill'&&u.t<SK[u.sk].h+.1}
 function tap(u=me(),by=1){if(G.over||G.cine||u.dead||u.ca||u.dn>0){if(by&&u.ca)G.idle=0;return}if(by)G.idle=0;if(rec(u)){if(u.d.ch[2].d-u.t<.18)u.buf='a';return}if(busy(u)){u.buf='a';return}attack(u)}
 function attack(u){const t=tgt(u);if(!t)return;const a=Math.abs(t.x-u.x);if(a>u.d.rg){u.st='run';u.want=2.6;return}u.n=(u.st==='atk'||u.lt>0)&&u.ok?(u.n+1)%3:0;u.ok=u.d.rg>200;u.st='atk';u.t=0;u.hit=0;u.to=t;u.lt=u.n===2?0:.75;emit('swing',{u,n:u.n})}
-// 技の指示。だれの技でも出せる。3人で1つの気力を使う
+// 技の指示。だれの技でも出せる。3人で1つの気合いを使う
 function skill(i,u=me()){if(G.over||G.cine||u.dead||u.ca||u.dn>0)return 0;const k=u.d.sk[i],s=SK[k];if(u===me())G.idle=0;
- // 見切り：敵が光っている間に、剣の人の技を合わせる。この間は、気力がなくても出せる
+ // 見切り：敵が光っている間に、剣の人の技を合わせる。この間は、気合いがなくても出せる
  const p=u.d.sw&&!s.ult?foes(u).filter(f=>f.big&&!f.big.hard&&f.big.t<=FLASH).sort((a,b)=>a.big.t-b.big.t)[0]:0;
  if(!p&&G.ki<s.c){emit('no',{ki:1,u});return 0}if(busy(u)&&!p){u.buf=i;return 1}
  if(!p)G.ki-=s.c;if(s.ult&&!s.cast)return cine({sk:k,u,nm:s.nm,...ULT[k]});u.call=2.5;

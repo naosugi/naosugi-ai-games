@@ -50,66 +50,85 @@ const SONG={
   const d=80;ln('brass',A1+'D4:4 |'+M,d,.95);ln('strings',A1+'D4:4 |'+M,d,.8,12);ln('choir',(A1+'D4:4 |'+M),d,.5);pad(c1+' '+cM,d,1);bs(c1+' '+cM,d,.8,'L');arp(c1+' '+cM,d,.32,.25);dr('C',[d,d+16],.9);[0,2,4,6,8,10,12,13,14,14.5,15,15.5,16,18,20,22,24,26,28].forEach(q=>ch('timp',q%4===2?'A2':'D2',d+q,.62));
   // しずまって、はじまりへ戻る
   const e=112;arp('Gm | A | Dm | Dm',e,.5,.5);pad('Gm | A | Dm | Dm',e,.6);ln('ocarina','r:2 Bb5:1 G5:1 | A5:2 E5:2 | F5:1 E5:1 D5:2 | D5:3 r:1',e,.5)}},
- battle:{n:'ふつうの戦い',bpm:160,bars:36,intro:16,vol:.88,write(P){const{ln,pad,bs,dr,ch,beat,gt,st}=P,
-  cA='Em | C | D | G B | Em | C | Am | B |',A='E5:.75 B4:.75 E5:.5 F#5:1 G5:1 | G5:.75 F#5:.75 E5:.5 C5:2 | D5:.75 A4:.75 D5:.5 E5:1 F#5:1 | G5:1.5 D5:.5 F#5:1 D#5:1 | E5:.75 B4:.75 E5:.5 G5:1 B5:1 | A5:.75 G5:.75 E5:.5 G5:2 |',e1='A5:.5 G5:.5 E5:.5 C5:.5 A4:1 C5:1 | B4:1 D#5:1 F#5:1.5 r:.5 |',e2='C5:.5 E5:.5 A5:1 G5:.5 F#5:.5 E5:1 | F#5:1 B5:2 r:1',
-  cB='C | D | Bm | Em | C | D | G | B',B='E5:3 D5:.5 E5:.5 | F#5:2 A5:2 | B5:1.5 A5:.5 F#5:2 | G5:1 F#5:1 E5:2 | E5:1.5 G5:.5 C6:2 | B5:1 A5:1 F#5:2 | G5:1.5 A5:.5 B5:2 | B5:1 A5:1 F#5:1 D#5:1',
-  cC='Em Am | G D | C B Em Em | Em | Em Am | G D | C B Em Em | B',m='E3:.5 B3:.5 B3:1 C4:2 | B3:.5 G3:.5 A3:1 F#3:2 | G3:1 F#3:1 E3:2 |';
-  // はじまり
-  ln('brass','E4:.5 r:.25 E4:.25 G4:.5 E4:.5 A4:.5 G4:.5 D4:1 | E4:.5 r:.25 E4:.25 G4:.5 E4:.5 B4:1 A4:1 | C5:.5 r:.25 C5:.25 B4:.5 G4:.5 C5:1 E5:1 | D5:.5 r:.25 D5:.25 F#5:.5 A5:.5 B4:2',0,.8);gt('Em | Em | C | D B',0,.7);bs('Em | Em | C | D B',0,.8,'8');beat(0,4,'rock');dr('C',[0],1);
-  // 主旋律
-  const a=16;for(const[o,s]of[[a,e1],[a+32,e2]]){const x=A+s;ln('brass',x,o,.82);ln('strings',x,o,o>a?.72:.42,o>a?12:0);gt(cA,o,.62);bs(cA,o,.8,'8');beat(o,8,'rock');dr('C',[o],.9);pad(cA,o,.5)}
-  st(cA,a+32,.42);
-  // ひらける
-  const b=a+64;ln('strings',B,b,.95);ln('ocarina',B,b,.5);ln('brass','r:4|r:1 A4:.5 A4:.5 D5:2|r:4|r:1 B4:.5 B4:.5 G4:2|r:4|r:1 A4:.5 A4:.5 D5:2|r:4|r:1 F#4:.5 F#4:.5 B4:2',b,.6);pad(cB,b,.95);bs(cB,b,.8,'8');gt(cB,b,.45);beat(b,8,'wide');dr('C',[b,b+16],.9);
-  // 低い所で、主題がこっそり鳴る（この魔物も、協会の仕込み）
-  const d=b+32;ln('low',m+'E3:3 r:1|'+m+'F#3:1 F#3:1 B2:2',d,.9);ln('brass','r:4|r:4|r:4|r:2 B4:.5 E5:.5 G5:1|E5:1.5 B4:.5 C5:2|D5:1.5 B4:.5 A4:2|E5:1 F#5:1 B4:1 G5:1|F#5:.5 F#5:.5 F#5:.5 A5:.5 B5:2',d,.72);st(cC,d,.5);bs(cC,d,.62,'4');beat(d,4,'toms');beat(d+16,4,'rock');dr('C',[d,d+16],.8);pad(cC,d+16,.8)}},
- giga:{n:'ギガノ',bpm:132,bars:36,intro:16,vol:.88,write(P){const{ln,pad,bs,dr,ch,beat,st,arp}=P,
-  M='D4:.5 A4:.5 A4:1 Bb4:2 | A4:.5 F4:.5 G4:1 E4:2 | F4:1 E4:1 D4:2 | D4:2.5 D4:.5 E4:.5 F4:.5 | F4:.5 A4:.5 C5:1 D5:2 | C5:.5 A4:.5 Bb4:1 G4:2 | A4:1 F4:1 E4:2 | E4:.5 E4:.5 G4:.5 E4:.5 C#4:2',cM='Dm Gm | F C C C | Bb A Dm Dm | Dm | Dm Bb | F Gm Gm Gm | Dm A | A',
-  cB='F | C | Dm | Am | Bb | F | Gm | A',B='C5:1 F5:1.5 G5:.5 A5:1 | G5:1.5 E5:.5 C5:2 | D5:1 F5:1.5 E5:.5 D5:1 | E5:1 C5:1 A4:2 | Bb4:1 D5:1.5 F5:.5 Bb5:1 | A5:1.5 F5:.5 C5:2 | D5:1 G5:1 Bb5:1 A5:.5 G5:.5 | A5:2 E5:1 C#5:1',
-  cC='Dm | Eb | Dm | Eb | Gm | C#dim | A | A',C='A4:4 | Bb4:4 | D5:3 A4:1 | Bb4:4 | D5:4 | E5:4 | E5:4 | E5:2 C#5:2';
-  // 登場
-  ln('low','D3:.5 A3:.5 A3:1 Bb3:2 | A3:4 | D3:.5 A3:.5 A3:1 Bb3:2 | A3:2 C#4:2',0,1);ln('choir','r:4 | A4:2 C5:1 A4:1 | r:4 | A4:2 C#5:2',0,.7);bs('Dm | Dm | Dm | A',0,.6,'L');beat(0,4,'march');dr('C',[0,8],1);for(const q of[0,.5,1,4,4.5,5,8,8.5,9,12,13,14,14.5,15,15.5])ch('timp',q>=12?'A2':'D2',q,.75);
-  const tp=(o,n,s)=>{for(let i=0;i<n;i++){const r=['D2','A2'][i%2];ch('timp',r,o+i*2,s)}};
-  // 大真面目な主題
-  const a=16;ln('brass',M,a,1);ln('low',M,a,.55,-12);ln('strings',M,a,.6,12);st(cM,a,.5);bs(cM,a,.78,'M');pad(cM,a,.75);beat(a,8,'march');dr('C',[a,a+16],1);tp(a,16,.5);
-  // ほまれ高い行進（本人の頭の中）
-  const b=a+32;ln('strings',B,b,.95);ln('brass',B,b,.72);ln('low','A3:2 C4:2|E4:2 G3:2|F3:2 A3:2|C4:2 E3:2|D4:2 F3:2|C4:2 A3:2|Bb3:2 G3:2|A3:1 A3:.5 A3:.5 A3:2',b,.5);pad(cB,b,1);bs(cB,b,.8,'M');beat(b,8,'march');dr('C',[b,b+16],1);arp(cB,b,.3,.5);
-  // 力をためる
-  const d=b+32;ln('choir',C,d,1);ln('choir',C,d,.55,-12);st(cC,d,.72);bs(cC,d,.8,'8');beat(d,8,'toms');dr('C',[d,d+16,d+24],.8);for(let i=0;i<16;i++)ch('timp','A2',d+24+i*.5,.3+i*.035);ln('low','r:4|r:4|D3:.5 D3:.5 D3:1 D3:2|Eb3:4|G3:.5 G3:.5 G3:1 G3:2|E3:4|A3:.5 A3:.5 A3:1 A3:2|A3:1 A3:1 A3:2',d,.8);
-  // 必殺技：合唱つきで、もう一度
-  const e=d+32;ln('brass',M,e,1);ln('choir',M,e,.75);ln('strings',M,e,.75,12);ln('ocarina','r:2 D6:1 Bb5:1|C6:2 G5:2|D6:1 C#6:1 A5:2|r:1 A5:1 D6:2|r:2 F6:1 D6:1|C6:2 D6:2|F6:1 D6:1 C#6:2|E6:1 C#6:1 A5:2',e,.35);st(cM,e,.55);bs(cM,e,.85,'M');pad(cM,e,.9);beat(e,8,'march2');dr('C',[e,e+8,e+16,e+24],1);tp(e,16,.62)}}};
+// 戦いの曲は、3つの部分に分けて作り、戦いの進み方で切りかえる（曲の長さを決め打ちにしても、戦いの長さは毎回ちがうため）
+ //   main＝始まり／mid＝増援（ギガノ戦では、必殺技を受けたあと）／climax＝決着の直前。切りかえは小節の頭で行う
+ battle:{n:'ふつうの戦い',bpm:176,vol:.92,parts:{
+  main:{intro:8,bars:42,write(P){const T=BT(P);P.ln('brass','E4:.5 r:.25 E4:.25 G4:.5 E4:.5 A4:.5 G4:.5 D4:1 | C5:.5 r:.25 C5:.25 B4:.5 G4:.5 F#5:.5 D#5:.5 B4:1',0,.9);P.gt('Em | C B',0,.8);P.bs('Em | C B',0,.85,'8');P.beat(0,2,'rock');P.dr('C',[0],1);
+   T.A(8);T.PRE(40);T.CHO(56,0);T.LOW(88);T.PRE(120,2);T.CHO(136,2,1,'B')}},
+  mid:{intro:16,bars:20,write(P){const T=BT(P);T.PRE(0);T.CHO(16,0,1,'C#');T.CHO(48,2,1,'B')}},
+  climax:{intro:4,bars:17,write(P){const T=BT(P);P.pad('D',0,1.1);P.gt('D',0,.9);P.bs('D',0,.95,'8');P.ln('brass','D4:.5 D4:.5 F#4:.5 F#4:.5 A4:.5 A4:.5 C5:.5 D5:.5',0,1);for(let i=0;i<16;i++)P.dr('S',[i/4],.35+i*.045);P.dr('T',[2,2.5,3,3.5],.9);
+   T.CHO(4,3,2,'E');T.CHO(36,5,2,'D')}}}},
+ giga:{n:'ギガノ',bpm:148,vol:.9,parts:{
+  main:{intro:8,bars:26,write(P){const T=GT(P);P.ln('low','D3:.5 A3:.5 A3:1 Bb3:2 | A3:2 C#4:2',0,1);P.ln('choir','D4:4 | A4:2 C#5:2',0,.8);P.bs('Dm | A',0,.7,'L');P.beat(0,2,'march');P.dr('C',[0],1);for(const q of[0,.5,1,4,5,5.5,6,6.5,7,7.5])P.ch('timp',q>=4?'A2':'D2',q,.75);
+   T.TH(8,0);T.MA(40,0);T.BU(72)}},
+  mid:{intro:0,bars:16,write(P){const T=GT(P);T.MA(0,2,1);T.TH(32,2,1)}},
+  climax:{intro:0,bars:16,write(P){const T=GT(P);T.TH(0,3,2);T.MA(32,5,1)}}}}};
+// ふつうの戦い：サビは「タタタ・ターンタタン」の形をくり返して覚えやすくし、2音・3音・5音と調を上げていく
+const half=(f,c,o,...a)=>f(c,o,...a,2); // 2拍だけ鳴らす
+const BT=P=>{const{ln,pad,bs,dr,ch,beat,gt,st,key}=P,
+ cA='Em | C | D | G B | Em | C | Am | B',A='E5:.75 B4:.75 E5:.5 F#5:1 G5:1 | G5:.75 F#5:.75 E5:.5 C5:2 | D5:.75 A4:.75 D5:.5 E5:1 F#5:1 | G5:1.5 D5:.5 F#5:1 D#5:1 | E5:.75 B4:.75 E5:.5 G5:1 B5:1 | A5:.75 G5:.75 E5:.5 G5:2 | A5:.5 G5:.5 E5:.5 C5:.5 A4:1 C5:1 | B4:1 D#5:1 F#5:1.5 r:.5',
+ cH='C | D | Bm | Em | C | D | Am D | ',H0='G5:.5 G5:.5 E5:.5 G5:1 A5:.5 B5:1 | A5:1.5 F#5:.5 D5:1 F#5:1 | F#5:.5 F#5:.5 D5:.5 F#5:1 G5:.5 A5:1 | G5:1.5 E5:.5 B4:1 E5:1 | G5:.5 G5:.5 E5:.5 G5:1 A5:.5 B5:1 | D6:1.5 C6:.5 B5:1 A5:1 | C6:1 B5:.5 A5:.5 A5:1 F#5:1 | E5:3 r:1';
+ return{
+ A(o,f){ln('brass',A,o,.88);ln('strings',A,o,f?.75:.45,f?12:0);gt(cA,o,.7);bs(cA,o,.85,'8');beat(o,8,'rock');dr('C',[o],1);pad(cA,o,.55);if(f)st(cA,o,.4)},
+ PRE(o,k=0){key(k);const c='Am | Bm | C | D';ln('strings','C5:.5 C5:.5 C5:.5 E5:1.5 C5:1 | D5:.5 D5:.5 D5:.5 F#5:1.5 D5:1 | E5:.5 E5:.5 E5:.5 G5:1.5 E5:1 | F#5:.5 F#5:.5 A5:.5 A5:.5 D6:1.5 r:.5',o,.9);ln('brass','r:2 A4:.5 A4:.5 C5:1|r:2 B4:.5 B4:.5 D5:1|r:2 C5:.5 C5:.5 E5:1|D5:.5 D5:.5 F#5:.5 F#5:.5 A5:1.5 r:.5',o,.75);pad(c,o,.9);bs(c,o,.85,'8');gt(c,o,.5);beat(o,3,'toms');for(let i=0;i<16;i++)dr('S',[o+12+i/4],.3+i*.05);dr('K',[o+12,o+13,o+14,o+15],1);dr('C',[o],.7);key(0)},
+ // f：0ふつう 1厚く 2全部（合唱・対旋律つき）。last＝最後の小節の和音（つぎの調へつなぐ）
+ CHO(o,k,f=0,last){key(k);const H=last?H0.replace('E5:3 r:1','E5:2 r:2'):H0;const c=cH+(last?'Em':'Em');ln('brass',H,o,.95,-12);ln('strings',H,o,1);ln('ocarina',H,o,.45);if(f)ln('brass',H,o,.6);if(f>1){ln('choir','E5:4|F#5:4|D5:4|E5:4|G5:4|A5:4|C5:2 D5:2|E5:4',o,.75);ln('bell','r:2 G5:.5 B5:.5 E6:1|r:2 F#5:.5 A5:.5 D6:1|r:2 D5:.5 F#5:.5 B5:1|r:2 E5:.5 G5:.5 B5:1|r:2 G5:.5 B5:.5 E6:1|r:2 A5:.5 D6:.5 F#6:1|r:4|r:4',o,.5)}
+  else ln('low','r:3 G3:.5 A3:.5|r:3 F#3:.5 A3:.5|r:3 D4:.5 C#4:.5|B3:1.5 G3:.5 E3:2|r:3 G3:.5 A3:.5|r:3 A3:.5 C4:.5|C4:2 A3:2|G3:1 B3:1 E3:2',o,.7);
+  const cc=last?cH.slice(0,-2):c;pad(cc,o,1);bs(cc,o,.95,'8');gt(cc,o,.68);if(f)st(cc,o,.55);beat(o,last?7:8,f?'drive':'wide');dr('C',[o,o+16],1);
+  if(last){half(pad,'Em',o+28,1);half(bs,'Em',o+28,.9,'8') /* 後半は、つぎの調の属和音 */;key(0);const L=o+28;half(pad,last,L+2,1);half(gt,last,L+2,.8);half(bs,last,L+2,.95,'8');for(let i=0;i<12;i++)dr(i<6?'S':'T',[L+1+i/4],.5+i*.04);dr('K',[L,L+1,L+2,L+3],1)}key(0)},
+ // 低い所で、主題がこっそり鳴る（この魔物も、協会の仕込み）
+ LOW(o){const c='Em Am | G D | C B Em Em | Em | Em Am | G D | C B Em Em | B',m='E3:.5 B3:.5 B3:1 C4:2 | B3:.5 G3:.5 A3:1 F#3:2 | G3:1 F#3:1 E3:2 |';ln('low',m+'E3:3 r:1|'+m+'F#3:1 F#3:1 B2:2',o,.95);ln('brass','r:4|r:4|r:4|r:2 B4:.5 E5:.5 G5:1|E5:1.5 B4:.5 C5:2|D5:1.5 B4:.5 A4:2|E5:1 F#5:1 B4:1 G5:1|F#5:.5 F#5:.5 F#5:.5 A5:.5 B5:2',o,.78);st(c,o,.55);bs(c,o,.68,'4');beat(o,4,'toms');beat(o+16,4,'rock');dr('C',[o,o+16],.8);pad(c,o+16,.8)}}};
+// ギガノ：主題（大真面目）→ほまれの行進→力をためる。必殺技の着弾で、調が上がった部分に飛びこむ
+const GT=P=>{const{ln,pad,bs,dr,ch,beat,st,arp,key}=P,
+ M='D4:.5 A4:.5 A4:1 Bb4:2 | A4:.5 F4:.5 G4:1 E4:2 | F4:1 E4:1 D4:2 | D4:2.5 D4:.5 E4:.5 F4:.5 | F4:.5 A4:.5 C5:1 D5:2 | C5:.5 A4:.5 Bb4:1 G4:2 | A4:1 F4:1 E4:2 | E4:.5 E4:.5 G4:.5 E4:.5 C#4:2',cM='Dm Gm | F C C C | Bb A Dm Dm | Dm | Dm Bb | F Gm Gm Gm | Dm A | A',
+ cB='F | C | Dm | Am | Bb | F | Gm | A',B='C5:1 F5:1.5 G5:.5 A5:1 | G5:1.5 E5:.5 C5:2 | D5:1 F5:1.5 E5:.5 D5:1 | E5:1 C5:1 A4:2 | Bb4:1 D5:1.5 F5:.5 Bb5:1 | A5:1.5 F5:.5 C5:2 | D5:1 G5:1 Bb5:1 A5:.5 G5:.5 | A5:2 E5:1 C#5:1',
+ cC='Dm | Eb | Dm | Eb | Gm | C#dim | A | A',C='A4:4 | Bb4:4 | D5:3 A4:1 | Bb4:4 | D5:4 | E5:4 | E5:4 | E5:2 C#5:2',tp=(o,n,s)=>{for(let i=0;i<n;i++)ch('timp',['D2','A2'][i%2],o+i*2,s)};
+ return{
+ TH(o,k,f=0){key(k);ln('brass',M,o,1);if(f>1){ln('choir',M,o,.8);ln('ocarina','r:2 D6:1 Bb5:1|C6:2 G5:2|D6:1 C#6:1 A5:2|r:1 A5:1 D6:2|r:2 F6:1 D6:1|C6:2 D6:2|F6:1 D6:1 C#6:2|E6:1 C#6:1 A5:2',o,.36)}else ln('low',M,o,.55,-12);ln('strings',M,o,f?.85:.6,12);st(cM,o,.58);bs(cM,o,.88,'M');pad(cM,o,.85);beat(o,8,f?'march2':'march');dr('C',f?[o,o+8,o+16,o+24]:[o,o+16],1);tp(o,16,f?.62:.5);key(0)},
+ MA(o,k,f=0){key(k);ln('strings',B,o,1);ln('brass',B,o,f?.95:.72);if(f){ln('brass',B,o,.6,-12);ln('choir','A4:4|G4:4|F4:4|E4:4|D5:4|C5:4|Bb4:4|A4:4',o,.7)}ln('low','A3:2 C4:2|E4:2 G3:2|F3:2 A3:2|C4:2 E3:2|D4:2 F3:2|C4:2 A3:2|Bb3:2 G3:2|A3:1 A3:.5 A3:.5 A3:2',o,.5);pad(cB,o,1);bs(cB,o,.88,'M');beat(o,8,f?'march2':'march');dr('C',[o,o+16],1);arp(cB,o,.3,.5);if(f)st(cB,o,.45);tp(o,16,.4);key(0)},
+ BU(o){ln('choir',C,o,1);ln('choir',C,o,.55,-12);st(cC,o,.75);bs(cC,o,.85,'8');beat(o,8,'toms');dr('C',[o,o+16,o+24],.8);for(let i=0;i<16;i++)ch('timp','A2',o+24+i*.5,.3+i*.035);ln('low','r:4|r:4|D3:.5 D3:.5 D3:1 D3:2|Eb3:4|G3:.5 G3:.5 G3:1 G3:2|E3:4|A3:.5 A3:.5 A3:1 A3:2|A3:1 A3:1 A3:2',o,.8)}}};
 const MIX={strings:[.8,-.45,.3,1],pad:[.85,.6,.35,1],stac:[.85,-.5,.2],brass:[.82,.25,.26],low:[.62,.45,.2],ocarina:[.62,-.1,.42],harp:[.62,-.4,.36],bell:[.5,.45,.5],choir:[.8,-.4,.45,1],gtr:[.68,.65,.06,1],bass:[.56,0,.03],timp:[.75,-.12,.28],dr:[.72,0,.12]};
-function plan(key,span){const S=SONG[key],B=60/S.bpm,loop=(S.bars*4-S.intro),end=S.bars*4,ev=[];
+function plan(key,span,part='main'){const Z=SONG[key],S={...Z,...(Z.parts?Z.parts[part]:{})},B=60/S.bpm,loop=(S.bars*4-S.intro),end=S.bars*4,ev=[];let TR=0;
  const put=(i,b,m,l,v)=>ev.push([b,i,m,l,v]),drum=(k,b,v,x)=>ev.push([b,k,x,0,v,1]),low=(r,lo)=>lo+((r-lo)%12+12)%12;
- const P={ln:(i,s,b,v,tr=0)=>line(s,b,tr).forEach(([q,m,l])=>put(i,q,m,l*.96,v*(q%4===0?1:q%1===0?.93:.86))),ch:(i,n,b,v)=>put(i,b,mid(n),1,v),
-  pad:(s,b,v)=>chords(s,b).forEach(([q,l,h])=>h.n.slice(0,3).forEach((n,i)=>put('pad',q,low(h.r+n,55),l,v))),
-  arp:(s,b,v,st)=>chords(s,b).forEach(([q,l,h])=>{const n=[0,1,2,3,4,3,2,1],T=k=>low(h.r,50)+h.n[k%3]+12*(k/3|0);for(let i=0;i<l/st;i++)put('harp',q+i*st,T(n[i%8]),st,v*(i?.8:1))}),
-  bs:(s,b,v,mode)=>chords(s,b).forEach(([q,l,h])=>{const r=low(h.r,33);if(mode==='L'){put('bass',q,r,l*.96,v*.8);return}const u=mode==='8'?.5:mode==='4'?1:.5;for(let i=0;i<l/u;i++){const p=mode==='M'?[0,null,0,0,7,null,0,0][i%8]:mode==='8'?[0,0,0,12,0,0,7,12][i%8]:0;if(p!=null)put('bass',q+i*u,r+(p===7?h.n[2]:p),u*.82,v*(i%2?.8:1))}}),
-  gt:(s,b,v)=>chords(s,b).forEach(([q,l,h])=>{const r=low(h.r,40);for(let i=0;i<l*2;i++){const k=[1,0,.55,.8,0,.75,.55,0][i%8];if(k)put('gtr',q+i*.5,r,k>.7?.42:.2,v*k)}}),
-  st:(s,b,v)=>chords(s,b).forEach(([q,l,h])=>{const T=[h.r,h.r+h.n[2],h.r+12,h.r+h.n[1]+12].map((n,i)=>low(h.r,57)+n-h.r);for(let i=0;i<l*4;i++)put('stac',q+i*.25,T[[0,2,1,2,3,2,1,2][i%8]],.2,v*(i%4===0?1:.68))}),
+ const chT=(s,b,L)=>chords(s,b).map(([q,l,h])=>[q,L||l,{r:(h.r+TR+12)%12,n:h.n}]);const P={key:k=>TR=k,ln:(i,s,b,v,tr=0)=>line(s,b,tr+TR).forEach(([q,m,l])=>put(i,q,m,l*.96,v*(q%4===0?1:q%1===0?.93:.86))),ch:(i,n,b,v)=>put(i,b,mid(n)+TR,1,v),
+  pad:(s,b,v,L)=>chT(s,b,L).forEach(([q,l,h])=>h.n.slice(0,3).forEach((n,i)=>put('pad',q,low(h.r+n,55),l,v))),
+  arp:(s,b,v,st)=>chT(s,b).forEach(([q,l,h])=>{const n=[0,1,2,3,4,3,2,1],T=k=>low(h.r,50)+h.n[k%3]+12*(k/3|0);for(let i=0;i<l/st;i++)put('harp',q+i*st,T(n[i%8]),st,v*(i?.8:1))}),
+  bs:(s,b,v,mode,L)=>chT(s,b,L).forEach(([q,l,h])=>{const r=low(h.r,33);if(mode==='L'){put('bass',q,r,l*.96,v*.8);return}const u=mode==='8'?.5:mode==='4'?1:.5;for(let i=0;i<l/u;i++){const p=mode==='M'?[0,null,0,0,7,null,0,0][i%8]:mode==='8'?[0,0,0,12,0,0,7,12][i%8]:0;if(p!=null)put('bass',q+i*u,r+(p===7?h.n[2]:p),u*.82,v*(i%2?.8:1))}}),
+  gt:(s,b,v,L)=>chT(s,b,L).forEach(([q,l,h])=>{const r=low(h.r,40);for(let i=0;i<l*2;i++){const k=[1,0,.55,.8,0,.75,.55,0][i%8];if(k)put('gtr',q+i*.5,r,k>.7?.42:.2,v*k)}}),
+  st:(s,b,v)=>chT(s,b).forEach(([q,l,h])=>{const T=[h.r,h.r+h.n[2],h.r+12,h.r+h.n[1]+12].map((n,i)=>low(h.r,57)+n-h.r);for(let i=0;i<l*4;i++)put('stac',q+i*.25,T[[0,2,1,2,3,2,1,2][i%8]],.2,v*(i%4===0?1:.68))}),
   dr:(k,bs_,v)=>bs_.forEach(b=>drum(k,b,v)),
-  beat:(b,n,k)=>{const pt={rock:{K:'x...x.x.x..xx...',S:'....x.......x...',H:'x.x.x.x.x.x.x.x.'},wide:{K:'x.....x.x.......',S:'....x.......x...',O:'x...x...x...x...',H:'..x...x...x...x.'},toms:{K:'x.......x.......'},march:{K:'x.......x.......',M:'x..xx.x.x..xx.xx',S:'....x.......x...'},march2:{K:'x...x...x...x...',M:'x.xxx.x.x.xxxxxx',S:'....x.......x...',O:'..x...x...x...x.'}}[k];
+  beat:(b,n,k)=>{const pt={rock:{K:'x...x.x.x..xx...',S:'....x.......x...',H:'x.x.x.x.x.x.x.x.'},drive:{K:'x...x...x...x.x.',S:'....x.......x..x',O:'..x...x...x...x.',H:'x.x.x.x.x.x.x.x.'},wide:{K:'x.....x.x.......',S:'....x.......x...',O:'x...x...x...x...',H:'..x...x...x...x.'},toms:{K:'x.......x.......'},march:{K:'x.......x.......',M:'x..xx.x.x..xx.xx',S:'....x.......x...'},march2:{K:'x...x...x...x...',M:'x.xxx.x.x.xxxxxx',S:'....x.......x...',O:'..x...x...x...x.'}}[k];
    for(let r=0;r<n;r++){const fill=r===n-1;for(const q in pt)[...pt[q]].forEach((c_,i)=>{if(c_==='x'&&!(fill&&i>=8&&q!=='K'))drum(q,b+r*4+i/4,(i%4===0?1:.72)*(q==='M'&&i%8?.75:1))});if(k==='toms')[0,3,6,8,11,14].forEach((i,j)=>drum('T',b+r*4+i/4,j%3?.7:1,[3,2,3,3,2,1][j]));if(fill)[8,9,10,11,12,13,14,15].forEach((i,j)=>drum(j<4?'S':'T',b+r*4+i/4,.55+j*.06,j<4?0:j-4))}}};
  S.write(P);const T0=.05;
  // くり返しのつなぎ目に、前の回の余韻が残るよう、頭の数秒をもう一度うしろに足す
  let sd=11;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;for(const e of ev){e[6]=e[5]?0:R()*.006;e[7]=R()}const tailB=span/B;for(const e of[...ev])if(e[0]>=S.intro&&e[0]<S.intro+tailB)ev.push([e[0]+loop,...e.slice(1)]);
  return{ls:T0+S.intro*B+span,le:T0+end*B+span,B,ev:ev.map(([b,k,m,l,v,d,j,q])=>[T0+b*B+(j||0),k,m,l*B,v,d,q]).sort((a,b)=>a[0]-b[0])}}
 // 9秒ずつ書き出して、余韻を重ねてつなぐ（1度に全部書き出すと、とても遅い）
-async function render(key,rate=32000,onPart){const S=SONG[key],span=3,{ev,ls,le}=plan(key,span),len=Math.ceil((le+.1)*rate),out=new AudioBuffer({numberOfChannels:2,length:len,sampleRate:rate}),D=[out.getChannelData(0),out.getChannelData(1)],W=9,TL=6;
- for(let a=0;a<le;a+=W){const c=new(window.OfflineAudioContext||webkitOfflineAudioContext)(2,Math.ceil((W+TL)*rate),rate),m=c.createGain();m.gain.value=S.vol;const lo=c.createBiquadFilter(),hi=c.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=130;lo.gain.value=-3.5;hi.type='highshelf';hi.frequency.value=2200;hi.gain.value=5.5;m.connect(lo);lo.connect(hi);hi.connect(c.destination);const{I,ch,seed}=kit(c,m),bus={},E=ev.filter(e=>e[0]>=a&&e[0]<a+W);for(const e of E){const n=e[5]?'dr':e[1];bus[n]=bus[n]||ch(...MIX[n])}for(const[t,k,x,l,v,d,q]of E)if(seed(q),d)I[k](bus.dr,t-a,v,x);else I[k](bus[k],t-a,x,l,v);
+async function render(key,rate=32000,onPart,part='main'){const S=SONG[key],span=3,{ev,ls,le}=plan(key,span,part),len=Math.ceil((le+.1)*rate),out=new AudioBuffer({numberOfChannels:2,length:len,sampleRate:rate}),D=[out.getChannelData(0),out.getChannelData(1)],W=9,TL=6;
+ for(let a=0;a<le;a+=W){await gate(key);const c=new(window.OfflineAudioContext||webkitOfflineAudioContext)(2,Math.ceil((W+TL)*rate),rate),m=c.createGain();m.gain.value=S.vol;const lo=c.createBiquadFilter(),hi=c.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=130;lo.gain.value=-3.5;hi.type='highshelf';hi.frequency.value=2200;hi.gain.value=5.5;m.connect(lo);lo.connect(hi);hi.connect(c.destination);const{I,ch,seed}=kit(c,m),bus={},E=ev.filter(e=>e[0]>=a&&e[0]<a+W);for(const e of E){const n=e[5]?'dr':e[1];bus[n]=bus[n]||ch(...MIX[n])}for(const[t,k,x,l,v,d,q]of E)if(seed(q),d)I[k](bus.dr,t-a,v,x);else I[k](bus[k],t-a,x,l,v);
   const b=await c.startRendering(),o=Math.round(a*rate);for(let q=0;q<2;q++){const s=b.getChannelData(q),d=D[q],n=Math.min(s.length,len-o);for(let i=0;i<n;i++)d[o+i]+=s[i]}if(onPart)onPart(out,Math.min(le,a+W),ls,le)}
  return{b:out,ls,le}}
 // ---- 流す ----：書き出しながら流し始め、できあがったら1本につなぎ替えて、くり返す
-const done={},parts={},wait={};let AC2=null,mg=null,cur=null,vol=.42,duckV=1;
-const make=k=>wait[k]||(wait[k]=render(k,32000,(b,to,ls,le)=>{parts[k]={b,to,ls,le};if(cur&&cur.k===k)cur.feed()}).then(r=>done[k]=r).catch(()=>{delete wait[k]}));
+const T0=.05,done={},parts={},wait={};let AC2=null,mg=null,cur=null,vol=.42,duckV=1;
+const PT_=k=>SONG[k].parts?Object.keys(SONG[k].parts):['main'];
+// 下ごしらえ：いま鳴らす曲を先に作る。ほかの曲は、それが終わるまで待つ
+const full=k=>PT_(k).every(p=>done[k+'/'+p]);
+const gate=async k=>{while(cur&&cur.k!==k&&!full(cur.k))await new Promise(r=>setTimeout(r,200))};
+const one=async(k,p)=>{const id=k+'/'+p;if(done[id])return;done[id]=await render(k,32000,p==='main'?(b,to,ls,le)=>{parts[k]={b,to,ls,le};if(cur&&cur.k===k)cur.feed()}:null,p);if(cur&&cur.k===k){if(p==='main')cur.feed();if(cur.pend===p)cue(p)}};
+// 山場は短い戦いでも要るので、中ほどより先に作る
+const make=k=>wait[k]||(wait[k]=(async()=>{await one(k,'main');for(const p of PT_(k).slice(1).reverse())await one(k,p)})().catch(e=>{console.warn('曲を作れなかった',e);delete wait[k]}));
 const setG=(t=.25)=>{if(mg)mg.gain.setTargetAtTime(vol*duckV,AC2.currentTime,t/3)};
-function stop(fade=.6){if(!cur)return;const c=cur,t=AC2.currentTime;cur=null;c.dead=1;c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,fade/4);c.src.forEach(s=>{try{s.stop(t+fade*1.6)}catch(e){}})}
+const fadeG=(q,t,d)=>{q.g.gain.cancelScheduledValues(t);q.g.gain.setTargetAtTime(0,t,d/4);q.src.forEach(s=>{try{s.stop(t+d*1.6)}catch(e){}})};
+function stop(fade=.6){if(!cur)return;const c=cur;cur=null;c.dead=1;fadeG(c,AC2.currentTime,fade)}
 function bgm(ac,k,re){if(!ac)return;if(!mg||AC2!==ac){AC2=ac;const l=ac.createDynamicsCompressor();l.threshold.value=-10;l.ratio.value=4;mg=ac.createGain();mg.gain.value=vol*duckV;mg.connect(l);l.connect(ac.lim||ac.destination)}
- if(cur&&cur.k===k&&!re)return;stop(k?.5:.9);if(!k)return;const o=cur={k,g:ac.createGain(),src:[],to:0,st:0,loop:0};o.g.connect(mg);const X=.03;
+ if(cur&&cur.k===k&&!re)return;stop(k?.5:.9);if(!k)return;const o=cur={k,p:'main',g:ac.createGain(),src:[],to:0,st:0,loop:0};o.g.connect(mg);const X=.03;
  const put=(b,from,till,ls,le)=>{const now=ac.currentTime;if(!o.st)o.st=now+.06;let at=o.st+from;if(at<now+.02){o.st+=now+.02-at;at=now+.02}const s=ac.createBufferSource(),g=ac.createGain();g.gain.setValueAtTime(from?0:1,at);if(from)g.gain.linearRampToValueAtTime(1,at+X);
   if(ls!=null){s.buffer=b;s.loop=true;s.loopStart=ls;s.loopEnd=le;s.start(at,from)}else{const r=b.sampleRate,i=Math.round(from*r),n=Math.min(b.length-i,Math.round((till-from+X)*r)),q=ac.createBuffer(2,n,r);for(let c=0;c<2;c++)q.getChannelData(c).set(b.getChannelData(c).subarray(i,i+n));s.buffer=q;g.gain.setValueAtTime(1,at+till-from);g.gain.linearRampToValueAtTime(0,at+till-from+X);s.start(at)}
   s.connect(g);g.connect(o.g);o.src.push(s)};
  // つぎ足し：音は、使う分だけ写してから渡す（書き出し中の音を、途中のまま使わないため）
- o.feed=()=>{if(o.dead||o.loop)return;const d=done[k],p=parts[k];if(d){o.loop=1;put(d.b,o.to,0,d.ls,d.le)}else if(p&&p.to>o.to){if(p.to>=p.le){return}put(p.b,o.to,p.to);o.to=p.to}};
- o.feed();if(!done[k])make(k).then(()=>o.feed())}
-return{SONG,render,plan,bgm,make,stop,get now(){return cur&&cur.k},setVol(v){vol=v;setG()},duck(v,t){if(v!==duckV){duckV=v;setG(t)}}}})();
+ o.feed=()=>{if(o.dead||o.loop)return;const d=done[k+'/main'],p=parts[k];if(d){o.loop=1;put(d.b,o.to,0,d.ls,d.le)}else if(p&&p.to>o.to&&p.to<p.le){put(p.b,o.to,p.to);o.to=p.to}};
+ o.feed();make(k)}
+// 曲の部分を切りかえる。ふつうは次の小節の頭で。now＝いますぐ（必殺技の着弾に、頭の一打を合わせる）
+function cue(p,now){const c=cur;if(c)c.pend=null;if(!c||(c.p===p&&!now)||!SONG[c.k].parts||!SONG[c.k].parts[p])return;const d=done[c.k+'/'+p];if(!d||!c.st){c.pend=p;return}c.pend=null;const t0=AC2.currentTime,bar=240/SONG[c.k].bpm,at=now?t0+.01:c.st+T0+Math.ceil((t0+.05-c.st-T0)/bar)*bar;
+ const old={g:c.g,src:c.src};c.g=AC2.createGain();c.g.connect(mg);c.src=[];c.loop=1;c.p=p;c.st=at-T0;const s=AC2.createBufferSource();s.buffer=d.b;s.loop=true;s.loopStart=d.ls;s.loopEnd=d.le;s.connect(c.g);s.start(at,T0-.004);c.src.push(s);fadeG(old,at,now?.12:.16)}
+return{SONG,render,plan,cue,get part(){return cur&&cur.p},get want(){return cur&&(cur.pend||cur.p)},bgm,make,stop,get now(){return cur&&cur.k},setVol(v){vol=v;setG()},duck(v,t){if(v!==duckV){duckV=v;setG(t)}}}})();
