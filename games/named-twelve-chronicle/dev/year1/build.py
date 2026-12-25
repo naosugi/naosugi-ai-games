@@ -2,7 +2,7 @@
 import os,json,base64,glob
 D=os.path.dirname(os.path.abspath(__file__));B=D+'/../battle2/';r=lambda f:open(f,encoding='utf-8').read();b64=lambda f:'data:image/webp;base64,'+base64.b64encode(open(f,'rb').read()).decode()
 s=r(B+'page.html');A=json.loads(r(B+'data.json'))
-for k in('giga','aoi','shion','maou'):A['F'].pop(k,None);A['B'].pop(k,None) # この年に出ない人の絵は入れない
+for k in('giga','aoi','shion','maou','shou','dos','tat'):A['F'].pop(k,None);A['B'].pop(k,None) # この年に出ない人の絵は入れない
 F={f'{p}_{e}':b64(f'{D}/../portrait2/faces/{p}_{e}.webp') for p in('toma','mio','moN','teB','gald','giN') for e in 'nswdao' if os.path.exists(f'{D}/../portrait2/faces/{p}_{e}.webp')}
 G={os.path.basename(f)[:-5]:b64(f) for f in glob.glob(D+'/bg/*.webp')}
 P=lambda f:r(D+'/'+f).split('if(typeof module')[0]+'\n'

@@ -53,13 +53,13 @@ def main():
         if front:
             for i,a,j in P:over(o,warp(i,T(G,T(rot(j,a),B0))))
         return o
-    F={'idle':[pose(sy=1,front=1),pose(sx=1.01,sy=.985,al=3,ar=-3,front=1),pose(sx=1.02,sy=.97,al=5,ar=-5,front=1),pose(sx=1.01,sy=.985,al=3,ar=-3,front=1)],
+    F={'wind':[pose(ar=-110,r=-8,glow=1,front=1),pose(ar=-122,r=-10,glow=1,front=1)],'slam':[pose(ar=-60,r=8,dx=10,front=1),pose(ar=-10,r=13,dx=14,front=1)],'idle':[pose(sy=1,front=1),pose(sx=1.01,sy=.985,al=3,ar=-3,front=1),pose(sx=1.02,sy=.97,al=5,ar=-5,front=1),pose(sx=1.01,sy=.985,al=3,ar=-3,front=1)],
      'run':[pose(r=q,al=a,ar=-a,dy=d,front=1) for q,a,d in((-4,14,0),(-2,6,-3),(0,0,-1),(4,-10,0),(2,-4,-3),(0,0,-1))],
      'atk':[pose(ar=-70,r=-6),pose(ar=-125,r=-10,glow=1,front=1),pose(ar=-90,r=4,dx=6,front=1),pose(ar=-25,r=13,dx=14,front=1,glow=1),pose(ar=10,r=8,dx=8,front=1)],
      'grd':[pose(al=35,ar=-35,sy=.95,front=1),pose(al=40,ar=-40,sy=.93,front=1)],'hit':[pose(r=-12,al=40,ar=-55,shut=1,dx=-6)],
      'cast':[pose(al=100,ar=-100,glow=1,front=1),pose(al=110,ar=-110,glow=2,front=1)],'push':[pose(al=60,ar=-60,sy=.92,sx=1.04),pose(al=20,ar=-60,r=10,dx=12,glow=1,front=1),pose(al=8,ar=-20,r=7,dx=8,front=1)],
      'ult':[pose(al=118,ar=-118,sy=1.04,glow=1,front=1),pose(al=128,ar=-128,sy=1.07,glow=2,front=1)],'stun':[pose(r=-6,al=10,ar=-10,shut=1,sy=.96,front=1),pose(r=6,al=10,ar=-10,shut=1,sy=.96,front=1)],'down':[pose(sy=.52,sx=1.22,al=28,ar=-28,shut=1,front=1)]}
-    A=json.load(open(D+'../battle2/data.json'));gi=A['B']['giga']['ix'];ix={};fr=[];n=0
+    A=json.load(open(D+'../battle2/data.json'));gi={**A['B']['giga']['ix'],'wind':[0,2],'slam':[0,2]};ix={};fr=[];n=0
     for k,(s,c) in gi.items():
         v=F.get(k,F['idle']);ix[k]=[n,c];fr+=[v[min(i,len(v)-1)] for i in range(c)];n+=c
     Z=3;x=y=rh=0;rc=[];SW=2100;pl=[]
@@ -70,8 +70,15 @@ def main():
     S=np.zeros((y+rh,SW,4),np.uint8)
     for a,c,p in pl:S[c:c+p.shape[0],a:a+p.shape[1]]=p
     from PIL import Image
-    im=Image.fromarray(cv2.cvtColor(S,cv2.COLOR_BGRA2RGBA)).quantize(64,method=2,dither=0);im.save(D+'sheet.png');A['B']['maou']={'ix':ix,'p':base64.b64encode(open(D+'sheet.png','rb').read()).decode(),'r':rc};A['F']['maou']={'n':base64.b64encode(open(D+'../portrait2/faces/maou_n.webp','rb').read()).decode()};json.dump(A,open(D+'../battle2/data.json','w'));print('動き',len(fr),'コマ',os.path.getsize(D+'sheet.png')//1024,'KB')
+    im=Image.fromarray(cv2.cvtColor(S,cv2.COLOR_BGRA2RGBA)).quantize(64,method=2,dither=0);im.save(D+'sheet.png');[A['B'].pop(k,None) for k in('maou','dos','tat')];A['B']['maou']={'of':'shou','t':[52,40,84,4]};A['B']['dos']={'of':'shou','t':[96,60,70,0]};A['B']['tat']={'of':'shou','t':[74,82,96,4]}
+    for k in('maou','dos','tat'):A['B'][k].update(ix=ix,r=rc)
+    A['B']['shou']={'ix':ix,'p':base64.b64encode(open(D+'sheet.png','rb').read()).decode(),'r':rc};print('動き',len(fr),'コマ',os.path.getsize(D+'sheet.png')//1024,'KB')
     # 立ち絵：ほかの人と同じ 354×384 の枠。ひとまわり大きく見せる
-    z=3;p=cv2.resize(f,None,fx=z,fy=z,interpolation=0);o=np.zeros((384,p.shape[1]+8,4),np.uint8);o[384-p.shape[0]:,4:4+p.shape[1]]=p;Image.fromarray(cv2.cvtColor(o,cv2.COLOR_BGRA2RGBA)).save(D+'../portrait2/faces/maou_n.webp',lossless=True)
+    z=3;p=cv2.resize(f,None,fx=z,fy=z,interpolation=0);o=np.zeros((384,p.shape[1]+8,4),np.uint8);o[384-p.shape[0]:,4:4+p.shape[1]]=p;Image.fromarray(cv2.cvtColor(o,cv2.COLOR_BGRA2RGBA)).save(D+'../portrait2/faces/shou_n.webp',lossless=True)
+    q=o.astype(float);m=(o[...,3]>0)&~((o[...,2]>150)&(o[...,1]<90))&~((o[...,2]>170)&(o[...,1]>150));l=(q[...,2]*.4+q[...,1]*.4+q[...,0]*.2)/95;d=o.copy()
+    for c,v in((2,52),(1,40),(0,84)):d[...,c][m]=np.clip(v*l+(5 if c==0 else 4),0,255)[m]
+    Image.fromarray(cv2.cvtColor(d,cv2.COLOR_BGRA2RGBA)).save(D+'../portrait2/faces/maou_n.webp',lossless=True)
+    for k in('shou','maou'):A['F'][k]={'n':base64.b64encode(open(D+f'../portrait2/faces/{k}_n.webp','rb').read()).decode()}
+    json.dump(A,open(D+'../battle2/data.json','w'))
     cols=[cv2.copyMakeBorder(q,0,0,0,0,cv2.BORDER_CONSTANT) for q in [F['idle'][0],F['run'][0],F['atk'][1],F['atk'][3],F['push'][1],F['ult'][1],F['hit'][0],F['stun'][0],F['down'][0]]];g=np.vstack([np.hstack(cols[i:i+3]) for i in(0,3,6)]);cv2.imwrite('/tmp/mpose.png',g)
 main()
