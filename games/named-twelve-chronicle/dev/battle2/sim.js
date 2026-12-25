@@ -1,7 +1,7 @@
 // 新しい戦闘のルール（画面なしでも動く）。ふつうの攻撃は3人とも自動。遊ぶ人は、気合いを使う技と、ねらう敵を選ぶ。
 // 遊びの芯：詠唱中のモサを、だれの技でどう守るか。気合い（技のゲージ）は3人で1つを分け合う。長さの単位は、画面の高さ340を1画面とした点
 const SK={ // c=気合い, h=効き目が出る秒, d=動きの長さ
- guard:{n:'受ける',nm:'竜鱗・絶対不動陣',c:1,h:.05,d:.4,col:'#ff9a3a',r:'守る',d1:'3秒、敵のねらいを自分に集め、きずを8割へらす。大きい攻撃を受けると、強く反撃する'},
+ guard:{n:'受ける',nm:'竜鱗・絶対不動陣',c:1,h:.05,d:.4,col:'#ff9a3a',r:'守る',d1:'3秒、仲間への攻撃を、テラノが全部引き受ける。きずは8割へる。大きい攻撃を受けると、強く反撃する'},
  hold:{n:'寸止め',nm:'置いとけ',c:2,h:.16,d:.5,col:'#ffe066',r:'止める',d1:'いちばん危ない敵1体に飛びこみ、大技を止める。3秒動けなくし、その間はきずが1.5倍'},
  dragon:{n:'一撃',nm:'終焉竜牙・真魔王断',ult:1,c:8,col:'#ff8a2e',r:'攻める',d1:'敵1体に、いちばん大きなきず。遠くへ吹き飛ばす'},
  snipe:{n:'狙う',nm:'本日の目玉',c:2,h:.24,d:.6,col:'#ff8ab0',r:'止める',d1:'ためている敵を遠くから射ぬき、大技を止める。きずも大きい'},
@@ -12,31 +12,31 @@ const SK={ // c=気合い, h=効き目が出る秒, d=動きの長さ
  zenrei:{n:'大魔法',nm:'前例なし',ult:1,c:9,cast:6.5,col:'#c890ff',r:'攻める',d1:'6.5秒の、いちばん長い詠唱。敵みんなに、いちばん強い魔法。とぎれても、使った気合いの6割がもどる'},
  maou:{nm:'すべては魔王のために',col:'#ffb03a'},
  maai:{n:'飛ばす',nm:'すべては間合いのために',c:2,h:.16,d:.5,col:'#6ae8e0',r:'はなす',d1:'近くの敵を遠くへ吹き飛ばし、戻ってくるまでの数秒をかせぐ。大技のためも止める'},
- cover:{n:'かばう',nm:'前に立て',c:1,h:.05,d:.4,col:'#6ab4ff',r:'守る',d1:'4秒、みんなのきずを7割へらし、よろけなくなる。詠唱も、とぎれなくなる。遠くからの攻撃や、止められない大技に'},
+ cover:{n:'かばう',nm:'前に立て',c:1,h:.05,d:.4,col:'#6ab4ff',r:'守る',d1:'4秒、仲間への攻撃を、ステゴが全部引き受ける。仲間は無傷で、詠唱もとぎれない。ステゴのきずも6割へり、この間は倒れない'},
  okari:{n:'一撃',nm:'お借りします',ult:1,c:7,col:'#ffd34a',r:'攻める',d1:'仲間の力を借りて、敵1体に大きなきず。立っている仲間が多いほど強い。遠くへ吹き飛ばす'},
  smoke:{n:'煙玉',nm:'煙に巻く',c:1,h:.22,d:.5,col:'#c0a8ff',r:'弱める',d1:'敵みんなを8秒、攻撃を半分に、足も半分の速さにする'},
  candy:{n:'回復',nm:'当店特製・元気の飴',c:2,h:.22,d:.5,col:'#7cf0a0',r:'回復',d1:'いちばん弱った仲間を、すぐに半分まで回復'},
- makasete:{n:'全快',nm:'まかせて！',ult:1,c:6,col:'#7cf0a0',r:'回復',d1:'みんなを大きく回復。倒れた仲間も起きる'},
+ makasete:{n:'全快',nm:'まかせて！',ult:1,c:6,col:'#7cf0a0',r:'回復',d1:'みんなを、いっぱいまで回復。倒れた仲間も起きる'},
  fire:{n:'火',nm:'火気使用届',c:3,cast:2.6,d:.6,col:'#ff8a3a',r:'攻める',d1:'2.6秒の詠唱。敵みんなを火柱で焼く'},
  bell:{n:'止める',nm:'おしまいの鐘',c:3,cast:3,d:.6,col:'#ffe08a',r:'止める',d1:'3秒の詠唱。敵みんなを4秒止める。その間はきずが1.5倍。大技のためも止める'},
  twelve:{n:'十二枚',nm:'十二枚つづり',ult:1,c:8,cast:4.5,col:'#ff9a7a',r:'攻める',d1:'4.5秒の詠唱。12枚そろうと、敵みんなに特大のきず。とぎれても、書けた枚数は飛び、残りは気合いに戻る'}};
 const UD={
- toma:{n:'ステゴ',hp:340,atk:10,rg:150,v:125,sk:['okari','maai','cover'],sw:1,ch:[{d:.3,h:.1,m:1},{d:.3,h:.1,m:1.1},{d:.95,h:.18,m:2.4,up:300,dn:1}]},
+ toma:{n:'ステゴ',hp:340,atk:10,rg:150,v:125,sk:['okari','maai','cover'],sw:1,ch:[{d:.3,h:.1,m:1},{d:.3,h:.1,m:1.1},{d:.75,h:.18,m:2.4,up:300,dn:1}]},
  mio:{n:'トリケラ',hp:240,atk:8,rg:330,v:115,back:190,sk:['makasete','smoke','candy'],bow:1,ch:[{d:.34,h:.16,m:1},{d:.34,h:.16,m:1},{d:1.05,h:.24,m:.9,x3:1,dn:1}]},
  rin:{n:'モサ',hp:210,atk:9,rg:370,v:105,back:280,sk:['twelve','fire','bell'],ch:[{d:.36,h:.16,m:1},{d:.36,h:.16,m:1},{d:1.1,h:.26,m:2.5,up:240,dn:1}]},
- teB:{n:'テラノ',hp:360,atk:12,rg:160,v:120,sk:['dragon','guard','hold'],sw:1,ch:[{d:.34,h:.13,m:1},{d:.34,h:.13,m:1.1},{d:1.05,h:.22,m:2.7,up:320,dn:1}]},
+ teB:{n:'テラノ',hp:360,atk:12,rg:160,v:120,sk:['dragon','guard','hold'],sw:1,ch:[{d:.34,h:.13,m:1},{d:.34,h:.13,m:1.1},{d:.82,h:.22,m:2.7,up:320,dn:1}]},
  aoi:{n:'パラサ',hp:250,atk:9,rg:340,v:115,back:190,sk:['shower','snipe','feed'],bow:1,ch:[{d:.34,h:.16,m:1},{d:.34,h:.16,m:1},{d:1.05,h:.24,m:.9,x3:1,dn:1}]},
  shion:{n:'プテラ',hp:220,atk:9,rg:370,v:105,back:280,sk:['zenrei','bolt','gust'],ch:[{d:.36,h:.16,m:1},{d:.36,h:.16,m:1},{d:1.1,h:.26,m:2.5,up:240,dn:1}]},
- goblin:{n:'養殖ゴブリン',hp:520,atk:16,rg:128,v:80,iv:1.5,big:{n:'飛びかかり',w:.75,m:3,cd:6},thr:{n:'石投げ',w:.85,m:1.7,cd:5,thr:1}},
- orc:{n:'養殖オーク',hp:1850,atk:23,rg:150,v:42,iv:2,hv:1,big:{n:'たたきつけ',w:1.05,m:3,cd:5}},
- mage:{n:'はぐれ魔導士',hp:800,atk:18,rg:420,v:40,iv:2.2,big:{n:'黒い火',w:1.4,m:2.2,cd:9,all:1}},
- slime:{n:'養殖スライム',hp:470,atk:11,rg:124,v:48,iv:1.8,big:{n:'体当たり',w:.7,m:2.4,cd:7}},
- hound:{n:'養殖オオカミ',hp:570,atk:14,rg:150,v:125,iv:1.5,big:{n:'かみつき',w:.65,m:2.6,cd:7},thr:{n:'遠ぼえ',w:.9,m:1.5,cd:5,thr:1,roar:1}},
- giga:{n:'ギガノ',hp:3900,atk:19,rg:150,v:58,iv:2.1,hv:1,boss:1,big:{n:'すべては間合いのために',w:.8,m:1.8,cd:7.5,sweep:1}}};
+ goblin:{n:'養殖ゴブリン',hp:760,atk:18,rg:128,v:80,iv:1.5,big:{n:'飛びかかり',w:.75,m:3,cd:6},thr:{n:'石投げ',w:.85,m:1.7,cd:5,thr:1}},
+ orc:{n:'養殖オーク',hp:2900,atk:26,rg:150,v:42,iv:2,hv:1,big:{n:'たたきつけ',w:1.05,m:3,cd:5}},
+ mage:{n:'はぐれ魔導士',hp:1200,atk:20,rg:420,v:40,iv:2.2,big:{n:'黒い火',w:1.4,m:2.2,cd:9,all:1}},
+ slime:{n:'養殖スライム',hp:680,atk:13,rg:124,v:48,iv:1.8,big:{n:'体当たり',w:.7,m:2.4,cd:7}},
+ hound:{n:'養殖オオカミ',hp:840,atk:16,rg:150,v:125,iv:1.5,big:{n:'かみつき',w:.65,m:2.6,cd:7},thr:{n:'遠ぼえ',w:.9,m:1.5,cd:5,thr:1,roar:1}},
+ giga:{n:'ギガノ',hp:6200,atk:21,rg:150,v:58,iv:2.1,hv:1,boss:1,big:{n:'すべては間合いのために',w:.8,m:1.8,cd:7.5,sweep:1}}};
 const ULT={dragon:{m:3.1,hits:[2.05,2.3]},shower:{m:3.1,hits:[...Array(16)].map((_,i)=>1.5+i*.07)},zenrei:{m:3.7,hits:[2.2,2.4,2.6,2.95]},okari:{m:2.9,hits:[1.75,2.12]},makasete:{m:2.7,hits:[1.6]},maou:{m:3.1,hits:[1.95]},twelve:{m:3.6,hits:[...Array(12)].map((_,i)=>1.5+i*.1).concat(2.95)}};
 const FIGHTS={trio:{t:'養殖魔物の群れ',w:[['goblin','goblin'],['orc','goblin','mage']]},giga:{t:'ギガノ',w:[['giga','slime','hound']]},third:{t:'3年目の3人',u:['teB','aoi','shion'],w:[['hound','goblin'],['orc','slime','mage']]}};let WAVES=FIGHTS.trio.w;
 // 強さの配分：きずの主役は詠唱（全体の約6割）。ふつうの攻撃は、気合いをためて詠唱の時間をかせぐ役
-const NAT=.6,SPELL=1.8,SPULT=1.35;
+const NAT=.5,SPELL=1.8,SPULT=1.35;
 // 間合い：「はなす」技で、敵が戻るまでの数秒（＝詠唱1回ぶん）をかせげるように、足はおそく、吹き飛びは遠く。飛ぶ距離は およそ kb÷6
 // 近くで戦う人も、ふだんは GAP だけ離れて立ち、攻撃の瞬間だけ踏みこむ（剣も体も敵に重なって見えたため）
 const GAP={goblin:122,slime:118,orc:144,hound:144,giga:144,mage:122},REACH=88,REACHF={goblin:98,slime:98,orc:112,hound:124,giga:108};
@@ -52,16 +52,18 @@ const foes=u=>G.u.filter(f=>f.s!==u.s&&!f.dead),al=s=>G.u.filter(u=>u.s===s&&!u.
 // ねらう敵：遊ぶ人が選んだ敵を、遠くから攻撃する人と、1体に当てる技がねらう。剣の人のふつうの攻撃は、いちばん近い敵
 function tgt(u,pick){const F=foes(u);if(!u.s&&(pick||u.d.rg>200)&&G.tg&&!G.tg.dead)return G.tg;return F.sort((p,q)=>Math.abs(p.x-u.x)-Math.abs(q.x-u.x))[0]}
 function later(t,f){G.late.push({t,f})}
+const keeper=()=>G.u.find(q=>!q.s&&!q.dead&&(q.gd>0||G.sh>0&&q.d.sk.includes('cover')));
 function hurt(to,by,dmg,o={}){if(to.dead)return;if(!to.s&&to.dn>0&&!o.all)return; // 倒れている味方は、ねらわれない
- const mine=!to.s?0:1;if(!mine&&o.big&&!o.all){const g=G.u.find(q=>q.gd>0&&!q.dead);if(g)to=g}if(to.s&&o.nat)dmg*=NAT; // 「受ける」の間は、ねらいを引きつける
+ const mine=!to.s?0:1;// 守っている間は、守る人が仲間のぶんを全部引き受ける（仲間は無傷、詠唱も続く）。まとめて来る攻撃（grp）は、守る人が自分のぶんだけ受ける
+ if(!mine){const g=o.grp?o.kp:keeper();if(g&&!g.dead&&g!==to){emit('safe',{u:to,g});if(o.grp)return;to=g}}if(to.s&&o.nat)dmg*=NAT; // 「受ける」の間は、ねらいを引きつける
 if(mine&&to.dn>0&&o.nat)return; // 倒れている敵に、ふつうの攻撃は当たらない
  // ダメージの合計に入れるのは、遊ぶ人が指示した技だけ（自動の攻撃まで出すと、ずっと数字が出てうるさい）
  const gk=!mine&&o.big?(to.gd>0?'guard':G.sh>0?'cover':0):0;
  const own=mine&&by&&(o.call||by.call>0&&!o.nat||G.cine);
- if(!mine){dmg*=G.mul?1/G.mul:1;if(by&&by.weak>0)dmg*=.5;if(G.sh>0)dmg*=.3;if(to.gd>0){dmg*=.2;if(o.big&&by&&!by.d.boss){to.gd=0;emit('counter',{u:to,to:by});brk(by,1.5,1);const b=by;later(.08,()=>hurt(b,to,to.d.atk*6.5,{kb:240,up:240,big:1,brk:1,call:1}))}}
+ if(!mine){dmg*=G.mul?1/G.mul:1;if(by&&by.weak>0)dmg*=.5;if(G.sh>0)dmg*=.4;if(to.gd>0){dmg*=.2;if(o.big&&by&&!by.d.boss){emit('counter',{u:to,to:by});brk(by,1.5,1);const b=by;later(.08,()=>hurt(b,to,to.d.atk*6.5,{kb:240,up:240,big:1,brk:1,call:1}))}}
   if(to.ca&&o.big&&!(G.sh>0)&&!(to.gd>0)){const a=to.ca;to.ca=null;to.st='hit';to.t=0;const n=a.k==='twelve'?Math.floor((1-a.t/a.m)*12):0;emit('caBreak',{u:to,n});
-   if(a.k==='zenrei')G.ki=Math.min(KI,G.ki+5);else if(a.k==='twelve'){G.ki=Math.min(KI,G.ki+SK.twelve.c*(12-n)/12);for(let i=0;i<n;i++)later(.12+i*.07,()=>{const F=al(1);if(F.length){const f=F[i%F.length];emit('slip',{u:to,to:f,i});later(.16,()=>hurt(f,to,to.d.atk*SPULT*3.6,{call:1}))}})}else G.ki=Math.min(KI,G.ki+1.5)}} // 書けた枚数だけ飛び、残りは気合いに戻る。ふつうの詠唱は、気合いが1つ戻る // 大きい攻撃を受けると、詠唱がとぎれる（かばっている間は、とぎれない）
- if(to.stun>0||to.frz>0)dmg*=to.tired?1.6:to.frz>0||to.opn>0?OPEN:1.25;dmg=Math.max(1,Math.round(dmg*(.93+Math.random()*.14)));to.hp-=dmg;if(own){G.cb+=dmg;G.cbT=.7;G.cbN=(G.cbN||0)+1;G.mx=Math.max(G.mx,G.cb)}
+   if(a.k==='zenrei')G.ki=Math.min(KI,G.ki+5);else if(a.k==='twelve'){G.ki=Math.min(KI,G.ki+SK.twelve.c*(12-n)/12);for(let i=0;i<n;i++)later(.12+i*.07,()=>{const F=al(1);if(F.length){const f=F[i%F.length];emit('slip',{u:to,to:f,i});later(.16,()=>hurt(f,to,to.d.atk*SPULT*7,{call:1}))}})}else G.ki=Math.min(KI,G.ki+1.5)}} // 書けた枚数だけ飛び、残りは気合いに戻る。ふつうの詠唱は、気合いが1つ戻る // 大きい攻撃を受けると、詠唱がとぎれる（かばっている間は、とぎれない）
+ if(to.stun>0||to.frz>0)dmg*=to.tired?1.6:to.frz>0||to.opn>0?OPEN:1.25;dmg=Math.max(1,Math.round(dmg*(.93+Math.random()*.14)));to.hp-=dmg;if(!mine&&(G.sh>0||to.gd>0))to.hp=Math.max(1,to.hp);if(own){G.cb+=dmg;G.cbT=.7;G.cbN=(G.cbN||0)+1;G.mx=Math.max(G.mx,G.cb)}
  emit('hit',{u:to,by,v:dmg,o,gk});if(gk){emit('block',{u:to,by,gk,ult:G.cine?1:0});if(G.t>(G.gT||0)){G.gT=G.t+.6;gain(KG)}}else if(!mine&&G.cine)emit('direct',{u:to});
  // 浮かせ続けられるのは7回まで（それを超えると、しばらくのけぞらない）。仲間の軽い攻撃では、のけぞらない
  const arm=mine&&!o.brk&&(to.big||to.jg>=5||(by!==me()&&!o.up)||(to.d.hv&&!o.up&&!o.big));
@@ -85,13 +87,13 @@ function skill(i,u=me()){if(G.over||G.cine||u.dead||u.ca||u.dn>0)return 0;const 
 function swap(j){if(G.over||G.cine||G.u[j].dead||j===G.c)return 0;G.c=j;G.tg=null;emit('swap',{u:me()});return 1}
 function cine(o){G.cine={t:0,i:0,to:o.to||tgt(o.u,1),...o};for(const f of foes(o.u)){if(f.big&&!f.big.hard){emit('shat',{u:f,b:f.big});f.big=null}f.bcd=Math.max(f.bcd,2.5)}G.pj=[];G.late=[];emit('cine',{c:G.cine});return 1}
 function cineHit(C,i){const L=i===C.hits.length-1,u=C.u,F=foes(u),p=u.d.atk;
- if(C.sk==='okari'){const t=C.to&&!C.to.dead?C.to:F[0];if(t)hurt(t,u,p*(L?12+10*al(0).length:6),{kb:L?1900:0,up:L?380:0,big:1,brk:1,bk:0});if(L)for(const f of F)if(f!==t)hurt(f,u,p*8,{kb:900,up:240,brk:1})}
- if(C.sk==='dragon'){const t=C.to&&!C.to.dead?C.to:F[0];if(t)hurt(t,u,p*(L?50:8),{kb:L?1900:0,up:L?400:0,big:1,brk:1})}
- if(C.sk==='shower'&&F.length)for(let j=0;j<2;j++)hurt(F[(i+j)%F.length],u,p*3.2,{up:j?0:90,brk:1,kb:20});
- if(C.sk==='zenrei')for(const f of F){hurt(f,u,p*SPULT*(L?44:6),{up:L?420:140,kb:L?1200:0,big:L,brk:1});if(L)f.frz=2}
- if(C.sk==='makasete'){for(const a of G.u.filter(a=>!a.s)){if(a.dead){a.dead=0;a.st='idle';emit('rise',{u:a})}const v=Math.round(a.mx*.65);a.hp=Math.min(a.mx,a.hp+v);emit('heal',{u:a,v})}}
- if(C.sk==='maou'){C.gk=G.sh>0?1:0;for(const f of F){const g=G.sh>0||f.gd>0;hurt(f,u,260,{big:1,kb:g?2600:1700,up:g?0:430,all:1});if(!f.dead){f.ca=null;if(!g)f.dn=2.8}}u.stun=7;u.tired=1;u.big=null;if(G.re&&u.ph===2&&!u.re2)u.cov=1.3;emit('tired',{u})}
- if(C.sk==='twelve'){if(L)for(const f of F){hurt(f,u,p*SPULT*(f.d.boss?40:32),{up:360,kb:900,big:1,brk:1});f.frz=2.5}else if(F.length)hurt(F[i%F.length],u,p*SPULT*4,{up:120,brk:1,i})}}
+ if(C.sk==='okari'){const t=C.to&&!C.to.dead?C.to:F[0];if(t)hurt(t,u,p*(L?30+27*al(0).length:14),{kb:L?1900:0,up:L?380:0,big:1,brk:1,bk:0});if(L)for(const f of F)if(f!==t)hurt(f,u,p*22,{kb:900,up:240,brk:1})}
+ if(C.sk==='dragon'){const t=C.to&&!C.to.dead?C.to:F[0];if(t)hurt(t,u,p*(L?120:16),{kb:L?1900:0,up:L?400:0,big:1,brk:1})}
+ if(C.sk==='shower'&&F.length)for(let j=0;j<2;j++)hurt(F[(i+j)%F.length],u,p*7,{up:j?0:90,brk:1,kb:20});
+ if(C.sk==='zenrei')for(const f of F){hurt(f,u,p*SPULT*(L?100:9),{up:L?420:140,kb:L?1200:0,big:L,brk:1});if(L)f.frz=2}
+ if(C.sk==='makasete'){for(const a of G.u.filter(a=>!a.s)){if(a.dead){a.dead=0;a.st='idle';emit('rise',{u:a})}const v=Math.round(a.mx-a.hp);a.hp=a.mx;emit('heal',{u:a,v})}}
+ if(C.sk==='maou'){C.gk=G.sh>0?1:0;const g=keeper();for(const f of F){hurt(f,u,260,{big:1,kb:g?900:1700,up:g?0:430,all:1,grp:1,kp:g});if(!f.dead&&!g){f.ca=null;f.dn=2.8}}u.stun=7;u.tired=1;u.big=null;if(G.re&&u.ph===2&&!u.re2)u.cov=1.3;emit('tired',{u})}
+ if(C.sk==='twelve'){if(L)for(const f of F){hurt(f,u,p*SPULT*(f.d.boss?84:68),{up:360,kb:900,big:1,brk:1});f.frz=2.5}else if(F.length)hurt(F[i%F.length],u,p*SPULT*8,{up:120,brk:1,i})}}
 // ---- 1コマ ----
 function fxSkill(u,k){const F=foes(u),p=u.d.atk;
  if(k==='maai')for(const f of F){if(f.x-u.x<250){brk(f,1);f.in=0;hurt(f,u,p*2.2,{kb:1900,up:230,big:1,brk:1})}}
@@ -135,15 +137,15 @@ function ally(u,dt){const c=u===me(),t=tgt(u);
  if(u.buf!=null)return unbuf(u);if(!t||G.over){u.st='idle';return}
  const a=t.x-u.x;
  const F=G.u.find(q=>!q.s&&!q.dead&&!q.d.back),px=u.d.back?cl((F&&F!==u?F.x+90:t.x-60)-u.d.back,70,t.x-150):t.x-u.d.rg+12,g=px-u.x;if(Math.abs(g)>(u.d.back?34:4)&&(u.d.back||a>u.d.rg)){u.st='run';u.x+=Math.sign(g)*Math.min(Math.abs(g),u.d.v*dt);u.dirx=Math.sign(g);if(!u.d.back||Math.abs(g)>90)return}else if(u.st==='run')u.st='idle';
- u.cd-=dt;if(u.cd<=0&&a<=u.d.rg+60){u.to=t;attack(u);u.cd=c?(u.n===2?1.5:.34):u.n===2?2.2:.5}}
+ u.cd-=dt;if(u.jp)return; /* 仲間の前へ飛び出している間は、攻撃しない */if(u.cd<=0&&a<=u.d.rg+60){u.to=t;attack(u);u.cd=u.d.sw?(u.n===2?.35:.05):u.n===2?2.2:.5}}
 function unbuf(u){const b=u.buf;u.buf=null;u.st='idle';skill(b,u)}
 // ギガノ：近づくと剣で吹き飛ばす。体力がへると必殺技（止められない）。
 // 撃ったあと7秒動けない＝大きな隙。 再戦の2回目だけ：その隙を「次の一撃のために」で打ち消し、ため直してもう一度撃つ。ためを止めれば、隙が戻る
 function boss(u){const r=u.hp/u.mx;u.ph=u.ph||0;if(u.big)return 0;if((u.ph===0&&r<.7)||(u.ph===1&&r<.38)){u.ph++;u.big={n:'すべては魔王のために',t:2.6,w0:2.6,hard:1,ult:1};u.st='wind';emit('ult',{u});return 1}return 0}
 function foe(u,dt){const t=tgt(u);if(!t)return;const d=u.d;if(d.boss&&boss(u))return;if(u.big){const b=u.big,p=b.t;b.t-=dt;if(b.to&&b.to.dead)b.to=t;if(p>FLASH&&b.t<=FLASH&&!b.hard)emit('flash',{u});if(b.t<=0){u.big=null;u.bcd=b.cd||6;u.st='slam';u.t=0;if(b.ult){cine({sk:'maou',u,nm:b.n,to:t,...ULT.maou});return}if(b.re){emit('again',{u});cine({sk:'maou',u,nm:'すべては魔王のために',to:t,...ULT.maou});return}
-   if(b.sweep){emit('sweep',{u});for(const f of al(0))if(u.x-f.x<270)hurt(f,u,d.atk*b.m,{big:1,kb:420,up:140,all:1});return}
+   if(b.sweep){const kp=keeper();emit('sweep',{u});for(const f of al(0))if(u.x-f.x<270)hurt(f,u,d.atk*b.m,{big:1,kb:420,up:140,all:1,grp:1,kp});return}
    if(b.thr){const q=b.to;emit(b.roar?'roar':'stone',{u,to:q});later(b.roar?.2:.3,()=>hurt(q,u,d.atk*b.m,{big:1,kb:60}));return}
-   emit('slam',{u,all:b.all});for(const f of al(0))if(b.all||u.x-f.x<195)hurt(f,u,d.atk*b.m,{big:1,kb:180,up:150,all:b.all})}return}
+   const kp=keeper();emit('slam',{u,all:b.all});for(const f of al(0))if(b.all||u.x-f.x<195)hurt(f,u,d.atk*b.m,{big:1,kb:180,up:150,all:b.all,grp:1,kp})}return}
  if((u.st==='slam'||u.st==='foeatk')&&u.t<.45)return;const a=u.x-t.x;u.bcd-=dt;const n=G.u.filter(f=>f!==u&&f.big&&!f.dead).length,ca=caster();
  if(d.thr&&ca&&u.bcd>.8&&u.aim!==ca.ca){u.aim=ca.ca;if(Math.random()<.65)u.bcd=.5+Math.random()*1.1} // 詠唱中の人をねらう。必ずではない（守らなくても、運がよければ唱えきれる）
  if(u.bcd<=0&&n<2){const th=d.thr&&(ca||Math.random()<.45),b=th?d.thr:d.big;if(th||a<=d.rg+14){const bk=al(0).filter(q=>q!==t);wind(u,b,th?ca||bk[Math.random()*bk.length|0]||t:0);return}}
