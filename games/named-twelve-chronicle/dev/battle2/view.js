@@ -120,8 +120,15 @@ function drawSP(){const S=SP,u=S.u,a=Math.min(1,S.t*14,(S.m-S.t)*12),col=SK[S.k]
  sprite(u,{});const p=cl(S.t/(S.big?.42:.3),0,1),L=(S.big?150:100)*Math.sin(p*3.14),X=u.x+(u.s?-1:1)*(S.big?-20:36),Y=u.y-(S.big?S.u.d.sw?128:104:46);if(L>2){x.save();x.globalCompositeOperation='lighter';x.translate(X,Y);x.rotate(p*.9);for(const[l,w,c]of[[L,10,hex(col,.9)],[L*.8,5,'#ffffff']])for(let i=0;i<4;i++){x.rotate(TAU/4);x.fillStyle=c;x.beginPath();x.moveTo(0,-w);x.lineTo(l*(i%2?.55:1),0);x.lineTo(0,w);x.fill()}x.restore()}}
 // ---- 勝った時：3人が集まって、その人らしく喜ぶ。操作していた人が真ん中で、ひとこと言う ----
 let WN=null;const WJ=[.8,1.48],WH={toma:[26,34],mio:[40,54],teB:[28,38],aoi:[24,34],rin:[0,0],shion:[0,8]},WE=4.6; // とぶ時刻（ファンファーレに合わせる）と高さ
-const WS={toma:'……足りました。みんなのおかげです。',mio:'ほらね。まかせてって、言ったでしょ！',rin:'……よし。',teB:'見たか！ これが、おれの真の力だ！',aoi:'さあさあ、勝者に大きな拍手を！',shion:'報告書は、一行で済みそうです。'};
-function winStart(){const m=me(),o=G.u.filter(u=>!u.s&&u!==m);WN={t:0,m,x0:new Map(G.u.map(u=>[u,u.x])),tx:new Map([[m,m.x],[o[0],m.x+104],[o[1],m.x-104]]),j:0,bx:m.x};G.sh=0;G.pj=[];NM=[];NUM=[];hintT=0;SP=null;slowT=stopT=0;for(const u of G.u)if(!u.s){u.ca=u.big=null;u.y=0;u.gd=0}}
+// 勝った時のひとこと：a＝1年目 b＝2年目から s＝ひとりで勝った時。主役の年では、2回に1回は主役が話し、ほかは仲間が順に話す（先頭の人だけが話していた。持ち主の指摘 2026-12-26）
+const WS={toma:{a:['……勝てた。ひざが、まだふるえてます。','ひとりじゃないから、足りました。','けがは、ないですか。'],b:['……足りました。みんなのおかげです。','だれも、欠けてませんね。よかった。','いまの、いい間合いでした。'],s:['……なんとか、足りた。','剣よ、ありがとう。']},
+mio:{a:['勝ちました！ ……勝ちましたよね！？','まかせてって、言ってみるものですね！','飴、いる人！'],b:['ほらね。まかせてって、言ったでしょ！','全員、いますね？ いますね！ よし！','本日の営業、終了です！'],s:['ひとりでも、できました！','店番、もどります！']},
+rin:{a:['……三名、全員います。','終わりました。記録は、あとで。','……息を、はけました。'],b:['……よし。','けがは、なし。欄は、空けておきます。','守ってくれて、ありがとう。'],s:['……ひとりでも、唱えられた。','終わりました。']},
+teB:{a:['見たか！'],b:['見たか！ これが、おれたちの力だ！','よし！ 腹へった！','まだまだ、いけるぞ！'],s:['立ってるほうが、勝ちだ！','……師匠、見てたか。']},
+aoi:{a:['さあさあ！'],b:['さあさあ、勝者に大きな拍手を！','いまのは、盛らずに話せます！','お代は、見てのお帰り！'],s:['ひとり舞台、これにて終演！','お客さん、いないけど。……拍手！']},
+shion:{a:['終わりました。'],b:['報告書は、一行で済みそうです。','全員、無事。これは、本当の話です。','次は、もう少し楽をしたいですね。'],s:['……だれも、見ていませんね。','追い風、という事で。']}};let WSn=0,WSl='';
+const wsPick=()=>{const A=G.u.filter(u=>!u.s&&!u.dead&&WS[u.id]);if(!A.length)return[me(),''];const H=A.find(u=>u.id===G.hr),O=A.filter(u=>u!==H),n=WSn++,m=H&&(n%2===0||!O.length)?H:O[(n>>1)%O.length]||A[0],w=WS[m.id],all=G.u.filter(u=>!u.s).length===1?w.s:(G.yr||1)>1?w.b:w.a,c=all.filter(q=>q!==WSl),q=c[Math.random()*c.length|0];WSl=q;return[m,G.mute?'':q]};
+function winStart(){const[m,say]=wsPick(),o=G.u.filter(u=>!u.s&&u!==m);WN={t:0,m,say,x0:new Map(G.u.map(u=>[u,u.x])),tx:new Map([[m,m.x],[o[0],m.x+104],[o[1],m.x-104]]),j:0,bx:m.x};G.sh=0;G.pj=[];NM=[];NUM=[];hintT=0;SP=null;slowT=stopT=0;for(const u of G.u)if(!u.s){u.ca=u.big=null;u.y=0;u.gd=0}}
 function winPose(u){const t=WN.t,a=WN.x0.get(u),b=WN.tx.get(u)??a,g=ez(cl(t/.5,0,1)),X=lerp(a,b,g),face=b>WN.bx+9?-1:1;
  if(t<.5&&Math.abs(a-b)>14)return{x:X,y:0,p:['run',RT*15%6|0],d:b<a?-1:1};
  let y=0,p=null;WJ.forEach((j,i)=>{const h=WH[u.id][i],q=(t-j+.06)/.46;if(h&&q>-.2&&q<0)p=['win',0];if(h&&q>=0&&q<1){p=['win',1];y=-h*4*q*(1-q)}});
@@ -134,7 +141,7 @@ function winTick(dt){const t=WN.t;WN.t+=dt;const at=s=>t<s&&WN.t>=s;if(at(.38))s
 const CF=[...Array(80)].map(()=>[Math.random(),Math.random(),Math.random(),Math.random()*5|0]),CFC=['#ffd34a','#ff6a8a','#6ad8ff','#7cf0a0','#ffffff'];
 function drawWin(){const t=WN.t;x.save();if(t>WJ[0]){const T=t-WJ[0];for(let i=0;i<(SOFT?34:80);i++){const[a,b,c_,k]=CF[i],fall=(T-c_*1.7)*(.3+b*.22)-.04;if(fall<-.04)continue;const X=(a*1.1-.05+Math.sin(T*(1.5+c_*2)+i)*.022)*CW,Y=(fall%1.15)*CH,w=6+c_*5;x.save();x.translate(X,Y);x.rotate(T*(2+c_*4)+i);x.scale(1,Math.cos(T*(5+c_*5)+i));x.fillStyle=CFC[k];x.fillRect(-w/2,-w*.32,w,w*.64);x.restore()}}
  const out=PAUSE?0:1;if(out){[...'勝利！'].forEach((s,i)=>{const q=cl((t-WJ[0]-i*.07)/.16,0,1);if(q<=0)return;const z=Math.min(66,CH*.17),b=t>WJ[1]?Math.max(0,1-(t-WJ[1])/.3)*.22:0;tx(s,CW*.5+(i-1)*z*1.12,CH*.2-Math.abs(Math.sin(t*3-i*.6))*3,z,'#ffd34a',{z:lerp(2.8,1,eo(q))+b,al:q,st:'#3a1040',lw:z*.26})});
-  const s=WS[WN.m.id],n=Math.floor((t-1.95)*22);if(n>0){const f=Math.min(21,(CW-90)/s.length),w=s.length*f+44,Y=CH-34,a=Math.min(1,(t-1.95)*8);x.globalAlpha=a;x.fillStyle='rgba(18,10,36,.86)';x.beginPath();x.roundRect(CW/2-w/2,Y-30,w,46,10);x.fill();x.strokeStyle='#ffd98a';x.lineWidth=2;x.stroke();x.globalAlpha=1;tx(WN.m.d.n,CW/2-w/2+16,Y-34,16,'#ffd98a',{a:'left',sk:0,al:a});tx(s.slice(0,n),CW/2-w/2+22,Y+1,f,'#fff',{a:'left',sk:0,lw:1})}}x.restore()}
+  const s=WN.say,n=Math.floor((t-1.95)*22);if(s&&n>0){const f=Math.min(21,(CW-90)/s.length),w=s.length*f+44,Y=CH-34,a=Math.min(1,(t-1.95)*8);x.globalAlpha=a;x.fillStyle='rgba(18,10,36,.86)';x.beginPath();x.roundRect(CW/2-w/2,Y-30,w,46,10);x.fill();x.strokeStyle='#ffd98a';x.lineWidth=2;x.stroke();x.globalAlpha=1;tx(WN.m.d.n,CW/2-w/2+16,Y-34,16,'#ffd98a',{a:'left',sk:0,al:a});tx(s.slice(0,n),CW/2-w/2+22,Y+1,f,'#fff',{a:'left',sk:0,lw:1})}}x.restore()}
 // ---- 結果をはっきり言う札 ----：金＝止めた、青・橙＝守れた、赤＝まともに受けた。色・形・音をそろえる
 let BN=[],SHT=[],bkT=-9;
 const banner=(v,s,u,kind,o={})=>{BN=BN.filter(b=>b.kind!==kind);BN.push({v,s,x:u.x,y:o.y??-226,kind,t:-(o.dl||0),m:o.m||1.25,big:o.big,cut:o.cut})};
