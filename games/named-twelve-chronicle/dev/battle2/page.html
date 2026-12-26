@@ -55,16 +55,18 @@ function pause(){if(PAUSE||G.over||TF)return;PAUSE=1;const b=(id,t,on)=>`<button
 let TU={},TF=0,TE=null;const TK='nt12_battle_tut3';try{TU=JSON.parse(localStorage.getItem(TK)||'{}')}catch(e){}const tuSave=()=>{try{localStorage.setItem(TK,JSON.stringify(TU))}catch(e){}};
 const idx=id=>G.u.findIndex(u=>u.id===id),btn=(id,i)=>$('L').querySelector(`[data-j="${idx(id)}"] ${i?'.c'+i:'.fc'}`);
 function teach(k,e,t,s){NUM=[];hintT=0;TF=k;TE=e;uiGo();const T=$('tg'),B=$('tt');requestAnimationFrame(()=>{const r=e.getBoundingClientRect();Object.assign(T.style,{display:'block',left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+10+'px'});B.innerHTML=t+(s?`<small>${s}</small>`:'');B.style.display='block';const w=B.offsetWidth,h=B.offsetHeight,L=r.left>CW/2;B.style.left=(L?r.left-w-26:Math.max(12,Math.min(CW-w-12,r.left)))+'px';B.style.top=(L?Math.max(8,Math.min(CH-h-8,r.top+r.height/2-h/2)):r.top-h-22)+'px'});snd('ready')}
-function untk(){if(!TF)return;const a=G.u[0];if(TF==='sk'||TF==='par'||TF==='guard'){a.st='idle';a.buf=null}if(TF==='sk'||TF==='cast')G.ki=Math.max(G.ki,3);if(TF==='guard')G.ki=Math.max(G.ki,1);if(TF==='cast'){G.u[2].st='idle';G.u[2].buf=null}if(TF==='ult'){me().st='idle';me().buf=null}G.tT=G.t;TU[TF]=1;tuSave();TF=0;TE=null;$('tg').style.display=$('tt').style.display='none'}
+function untk(){if(!TF)return;const a=G.u[0];if(TF==='sk'||TF==='par'||TF==='guard'){a.st='idle';a.buf=null}if(TF==='sk'&&HR_()==='mio'){G.u[1].st='idle';G.u[1].buf=null}if(TF==='sk'||TF==='cast')G.ki=Math.max(G.ki,3);if(TF==='guard')G.ki=Math.max(G.ki,1);if(TF==='cast'){G.u[2].st='idle';G.u[2].buf=null}if(TF==='ult'){me().st='idle';me().buf=null}G.tT=G.t;TU[TF]=1;tuSave();TF=0;TE=null;$('tg').style.display=$('tt').style.display='none'}
+// 遊ぶ人によって、教え方を変える（持ち主 2026-12-27「チュートリアルがステゴにしかない」）：自分の技は「自分の」、ほかの人は名札の名前でよぶ。トリケラは「回復」から
 function tutor(){if(AUTO||!(G.f==='trio'||G.tut)||G.over||G.cine||TF)return;const F=al(1);if(!F.length)return;const a=G.u[0],c=G.u[2],W=b=>{const f=tgt(a);if(f.y>=0&&!(f.dn>0)&&f.x-a.x<260&&(b||f.d.big)){f.stun=f.frz=f.vx=0;f.jg=9;f.jT=2;wind(f,b?f.d.thr||f.d.big:f.d.big,b);return f}};
  // 教え終わるまで、敵も味方も倒れない
  if(G.lock?!TU.cast:!TU.guard){for(const f of F)f.hp=Math.max(f.hp,170);for(const q of G.u)if(!q.s&&!q.dead)q.hp=Math.max(q.hp,q.mx*.5);for(const f of F)if(!f.big)f.bcd=Math.max(f.bcd,1)}
- if(!TU.sk){if(G.t>3&&F.some(f=>f.x-a.x<190))teach('sk',btn('toma',1),'技のボタンを押す','攻撃は自動です。技は、左下の「気合い」を使います。ボタンの数字は、使う量');return}
+ const H=HR_(),of=u=>u.id===H?'自分':u.d.n;
+ if(!TU.sk){if(G.t>3&&F.some(f=>f.x-a.x<190)){const s='攻撃は自動です。技は、左下の「気合い」を使います。ボタンの数字は、使う量';if(H==='mio'){a.hp=Math.min(a.hp,a.mx*.4);teach('sk',btn('mio',2),a.d.n+'が弱っている！ 「回復」を押す',s)}else teach('sk',btn('toma',1),H==='toma'?'技のボタンを押す':a.d.n+'の技を押す',H==='toma'?s:s+'。三人ぶん、全部あなたが押せます')}return}
  // いちばん近い敵に、必ず大技を出させる（のけぞらせていると、いつまでも来ないため）
- if(!TU.par){const b=F.find(q=>q.big);if(b){b.jg=9;b.jT=2;if(b.big.t<=FLASH*.75)teach('par',btn('toma',1),'敵が光った！ ステゴの技を押す','見切り：止めて反撃。気合いも大きくふえます')}else if(G.t>(G.tT||0)+2)W();return}
- if(!TU.cast){if(G.t>(G.tT||0)+2.2&&slowT<=0&&!F.some(f=>f.big))teach('cast',btn('rin',1),'モサに「火」をたのむ','唱え終わると、敵みんなに大ダメージ');return}
+ if(!TU.par){const b=F.find(q=>q.big);if(b){b.jg=9;b.jT=2;if(b.big.t<=FLASH*.75)teach('par',btn('toma',1),'敵が光った！ '+of(a)+'の技を押す','見切り：止めて反撃。気合いも大きくふえます')}else if(G.t>(G.tT||0)+2)W();return}
+ if(!TU.cast){if(G.t>(G.tT||0)+2.2&&slowT<=0&&!F.some(f=>f.big))teach('cast',btn('rin',1),H==='rin'?'自分の「火」を唱える':c.d.n+'に「火」をたのむ','唱え終わると、敵みんなに大ダメージ');return}
  if(G.lock)return;
- if(!TU.guard){if(!c.ca){if(G.t>(G.tT||0)+1)G.tT=G.t,delete TU.cast;return}c.ca.t=Math.max(c.ca.t,.9);const b=F.find(q=>q.big&&q.big.thr);if(!b)W(c);else{b.jg=9;b.jT=2;if(b.big.t<1)teach('guard',btn('toma',2),'モサがねらわれた！ かばう','大きな攻撃を受けると、詠唱がとぎれます')}return}
+ if(!TU.guard){if(!c.ca){if(G.t>(G.tT||0)+1)G.tT=G.t,delete TU.cast;return}c.ca.t=Math.max(c.ca.t,.9);const b=F.find(q=>q.big&&q.big.thr);if(!b)W(c);else{b.jg=9;b.jT=2;if(b.big.t<1)teach('guard',btn('toma',2),c.d.n+'がねらわれた！ かばう','大きな攻撃を受けると、詠唱がとぎれます')}return}
  if(G.t<(G.tT||0)+2.5||slowT>0||stopT>0||imp>0)return;if(!TU.ult&&!me().ca&&G.t>(G.tT||0)+5){G.ki=Math.max(G.ki,8);teach('ult',btn(me().id,0),'たまった！ 必殺技','気合いは3人で1つ。顔を押すと、その人の必殺技');return}
  if(TU.ult&&!TU.tap&&F.length>1&&G.w===1){if(G.tg){TU.tap=1;tuSave();hintT=0}else if(G.t>(G.tT||0)+3)hint('敵をタップすると、ねらう敵を選べます',.3)}}
 function uiGo(){ui()}
