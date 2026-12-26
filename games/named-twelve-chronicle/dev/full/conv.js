@@ -23,7 +23,8 @@ function doc(file,opt={}){const L=rd(file),Y={};let who='*',m=0,cur=null,ch=null
   if(/^- \*\*選択/.test(t)){const qq=/問い：(.+?)(?:\*\*|$)/.exec(t);ch={o:[]};if(qq)ch.q=qq[1];cur.l.push({ch});continue}
   if(/^  - /.test(t)&&ch){if(/　／　/.test(t)){for(const q of t.match(/「[^」]+」/g))ch.o.push({t:q,l:[['me',q.slice(1,-1),'']]});continue}const[a,...r]=t.slice(4).split(/　?→\s*/),lab=a.trim(),res=[];const q=/「([^」]+)」/.exec(lab),nm_=lab.replace(/　?「.*/,'').replace(/　$/,'');if(q)res.push(['me',q[1],'']);for(const part of r.join(' ').split(/　(?=\* |― |[^　「」]{1,14}(?:\([nswdao]\))?　「)/))if(part.trim())res.push(...parse(part.trim()));{const fx=FX((/（(.+?)）/.exec(lab)||[])[1]||''),f2=FX((lab.match(/【.+?】/g)||[]).join('　')),L_=lab.replace(/【.+?】/g,'');Object.assign(fx,f2);ch.o.push({t:L_.length>30&&nm_?nm_.replace(/【.+?】/g,''):L_.replace(/　/,' '),l:res,...(Object.keys(fx).length?{fx}:{})})};continue}
   if(cur.same){let a=/^- 「(.+?)」のあと　\* (.*)/.exec(t);if(a){cur.l.push(['*',a[2],'',a[1].replace(/……$/,'').replace(/[……。]+$/,'')]);continue}a=/^- (.+?)　\* (.*)/.exec(t);if(a&&!/^[*―]/.test(t.slice(2))){cur.l.push(['*',a[2],'',null]);continue}}
-  cur.l.push(...parse(t))}
+  // 1行に続けて書いた物（地の文→せりふ→心の声）は、分けて読む。条件は、全部に付ける
+  {const cm=/^- (（[^）]{1,24}）)/.exec(t),Q=t.slice(cm?cm[0].length:2).trim().split(/　(?=\* |― |[^　「」]{1,14}(?:\([nswdao]\))?　「)/);if(cm&&Q.length>1)for(const q of Q){if(q.trim())cur.l.push(...parse('- '+cm[1]+q.trim()))}else cur.l.push(...parse(t))}}
  return Y}
 const S={S1:doc('old/1-stego-line'),T1:doc('1-trikera'),M1:doc('1-mosa'),S2:doc('2-stego'),T2:doc('2-trikera'),M2:doc('2-mosa'),I3:doc('3-start'),C3:doc('3-common'),Y4:doc('4-common'),E4:doc('4-each'),L5:doc('5-last',{flat:1})};
 for(const b of S.L5['*'][0]){if(b.p==='町の外'||/負けた時/.test(b.p))b.bg='rift';if(b.p==='次の四月')b.bg='fort'}
