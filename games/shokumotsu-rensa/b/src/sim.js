@@ -1,15 +1,16 @@
-// 自動プレイ：でたらめ と 考えて置く の差を見る。 node sim.js
+// 自動プレイ：置き方と走らせ方で、クリア率がどう変わるかを見る。 node sim.js [落とせる数の倍率...]
 const fs=require('fs');new Function('process',fs.readFileSync(__dirname+'/core.js','utf8')+`
-const run=(w,s)=>{for(let i=0;i<s*60&&!w.over;i++)w.step(1/60);};
-const val=w=>{let v=w.home*8;for(const b of w.b){v-=b.r*b.r/300;v+=b.p*b.k*4;if(b.y-b.r<LINE+40)v-=25;}return w.over?-1e6:v;};
-
-const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
-const hot=w=>w.b.some(b=>!b.dash&&b.y-b.r<LINE+35&&w.t-b.born>1);
-// 走らせ方：すぐ＝満腹になったらすぐ / ためる＝あぶなくなるまでためて、いちばん多く運べる1ぴきを選ぶ
-const tryBest=w=>{let m=0,e;for(const b of w.b)if(b.p>=FULL&&!b.dash){const c=w.clone();c.launch(c.b.find(q=>q.i===b.i));run(c,2);const n=c.top===w.top&&c.march?0:(c.score-w.score);if(n>m){m=n;e=b;}}return e;};
-const test=(f,place,hoard,N,cap)=>{const D=[],S=[],M=[];for(let s=1;s<=N;s++){const w=new World(f,s*77);while(!w.over&&w.drops<cap){let x=w.rnd()*W;
-   if(place){let bv=-1e9;for(let i=0;i<9;i++){const X=20+i*40,c=w.clone();c.drop(X);run(c,1.5);const v=val(c);if(v>bv){bv=v;x=X;}}}
-   w.drop(x);run(w,.9);if(hoard?hot(w):1){const e=hoard?tryBest(w):w.b.find(b=>b.p>=FULL&&!b.dash);if(e){w.launch(e);run(w,1.6);}}}D.push(w.drops);S.push(w.score);M.push(w.top);}
- return 'おいた'+med(D)+' 点'+med(S)+' 最大行進'+med(M)+'('+Math.min(...M)+'〜'+Math.max(...M)+')';};
-for(const sc of process.argv[2]?[1,1.1,1.25,1.4]:[SCALE]){SCALE=sc;for(const f of FIELDS)console.log(sc,f.name,'| でたらめ・すぐ',test(f,0,0,20,100),'| でたらめ・ためる',test(f,0,1,12,100),'| 考える・ためる',test(f,1,1,5,100));}
+const run=(w,s)=>{for(let i=0;i<s*60&&!w.over&&!w.clear;i++)w.step(1/60);};
+const need=w=>Object.entries(w.f.goal).reduce((a,[k,v])=>a+Math.max(0,v-w.got[k])*(+k),0);
+const val=w=>{if(w.over==='full')return -1e6;let v=-need(w)*12+w.left*4;for(const b of w.b){v-=b.r*b.r/400;if(b.k)v+=Math.min(b.p,FULL)*(w.f.goal[b.k]?7:2);if(w.f.goal[b.k])v+=4;}return v;};
+const fulls=w=>w.b.filter(b=>b.p>=FULL&&!b.dash);
+// たくさん走る1ぴきを選ぶ
+const bestRun=w=>{let m=-1e9,e,n=0;for(const b of fulls(w)){const c=w.clone();c.launch(c.b.find(q=>q.i===b.i));let g=c.got.slice(),t0=c.left;run(c,2);const v=-need(c)*12+(c.left-t0)*6;if(v>m){m=v;e=b;n=c.left-t0;}}return{e,n};};
+const hot=w=>w.b.some(b=>!b.dash&&b.y-b.r<LINE+30&&w.t-b.born>1);
+const play=(f,place,wait,s)=>{const w=new World(f,s*77);let guard=0;while(!w.over&&!w.clear&&guard++<300){
+  if(w.left>0){let x=w.rnd()*W;if(place){let bv=-1e9;for(let i=0;i<9;i++){const X=20+i*40,c=w.clone();c.drop(X);run(c,1.6);const v=val(c);if(v>bv){bv=v;x=X;}}}w.drop(x);run(w,.9);}else run(w,1);
+  if(w.over||w.clear)break;const go=wait?bestRun(w):{e:fulls(w)[0],n:9};if(go.e&&(!wait||go.n>=3||hot(w)||w.left<=1)){w.launch(go.e);run(w,2);}}return w;};
+for(const m of process.argv.length>2?process.argv.slice(2).map(Number):[1])for(const f0 of FIELDS){const f={...f0,drops:Math.round(f0.drops*m)};let o=f.name+' '+f.drops+'こ';
+ for(const[n,p,h,N]of[['でたらめ・すぐ',0,0,40],['でたらめ・ためる',0,1,24],['考える・すぐ',1,0,16],['考える・ためる',1,1,16]]){let c=0,full=0,top=[];for(let s=1;s<=N;s++){const w=play(f,p,h,s);c+=w.clear;full+=w.over==='full';top.push(w.top);}
+  o+=' | '+n+' '+Math.round(100*c/N)+'% (あふれ'+Math.round(100*full/N)+'% 行進'+top.sort((a,b)=>a-b)[N>>1]+')';}console.log(o);}
 `)(process);
