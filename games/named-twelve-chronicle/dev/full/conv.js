@@ -1,11 +1,11 @@
 // 台本（script/*.md）→ 場面データ（scenes.json）。node conv.js
 // 1段目（全体を通す）用。2段目で1年ずつ書き直したら、その年は years/ の手書きの場面に置きかえる
 const fs=require('fs'),D=__dirname+'/../../script/',rd=f=>fs.readFileSync(D+f+'.md','utf8').split('\n');let warn=[];
-const BG=[[/夜明け$|^朝$/,'ending'],[/裂け目|夜明け前|合間|戦目/,'rift'],[/町の外。夜/,'nightroad'],[/町の外/,'field'],[/^朝$/,'ending'],[/研究施設|書庫|書類部屋|総務|広報|調査部|王立協会|協会。|試験場|まとめ役|ディプロの部屋|スピノの店|廊下|食事会/,'office'],[/地下|倉庫/,'labyrinth'],[/砦|鐘の塔|窓の下|丘/,'fort'],[/焼けた|仮の店/,'burnt'],[/よろ[ずす]屋|市場の通り/,'shop'],[/市場/,'market'],[/ギルド。夜|ギルド|酒場/,'guild'],[/小屋|石段/,'ending'],[/雪/,'festival'],[/草地|原っぱ|畑/,'field'],[/山道|森/,'forest'],[/観測所|夜|屋根/,'night'],[/街道|帰り道/,'nightroad']],bgOf=p=>(BG.find(b=>b[0].test(p))||[0,'street'])[1];
+const BG=[[/夜明け$|^朝$/,'ending'],[/裂け目|夜明け前|合間|戦目/,'rift'],[/町の外。夜/,'nightroad'],[/町の外/,'field'],[/^朝$/,'ending'],[/研究施設|書庫|書類部屋|総務|広報|調査部|王立協会|協会。|試験場|まとめ役|ディプロの部屋|スピノの店|廊下|食事会/,'office'],[/地下|倉庫/,'labyrinth'],[/砦|鐘の塔|窓の下|丘/,'fort'],[/焼けた|仮の店/,'burnt'],[/よろ[ずす]屋|市場の通り/,'shop'],[/市場/,'market'],[/ギルド。夜|ギルド|酒場/,'guild'],[/小屋|石段/,'ending'],[/雪/,'festival'],[/草地|原っぱ|畑/,'field'],[/山道|森/,'forest'],[/街道|帰り道/,'nightroad'],[/観測所|夜|屋根/,'night']],bgOf=p=>(BG.find(b=>b[0].test(p))||[0,'street'])[1];
 const BM=[['町の暮らし','town'],['鍋','nabe'],['協会','office'],['不穏','omen'],['心の声','heart'],['割れた町','split'],['ふつうの戦い','battle'],['一騎打ち','duel'],['ギガノ','giga'],['空の魔物','sky'],['魔王','maou'],['エンディング','ending'],['タイトル','title']],bmOf=t=>{const m=/曲：([^　]*)/.exec(t);if(!m)return'';if(/^(止まる|なし)/.test(m[1]))return'-';const a=m[1].split('→')[0];return(BM.find(b=>a.includes(b[0]))||[0,''])[1]};
 const MO=t=>{const m=/(\d+)月/.exec(t);if(!m)return 0;const n=+m[1];return n<4?n+12:n};
 // 1行を [話す人, 言葉, 条件] にする。''＝地の文、'*'＝心の声、'*テ' のように名前つきなら、その人が主役の時だけ
-const FX=s=>{const o={};for(const m of s.matchAll(/(金|体力|調子|力|目標|秘密|品)\s*([＋+−-])\s*(\d+)/g))o[m[1]]=(/[−-]/.test(m[2])?-1:1)*m[3];for(const m of s.matchAll(/印：([^　】]+)/g))o['印']=m[1];if(/言えた/.test(s))o['言えた']=1;return o};
+const FX=s=>{const o={};for(const m of s.matchAll(/(金|体力|調子|力|目標|秘密|品|信じる人|信じない人)\s*([＋+−-])\s*(\d+)/g))o[m[1]]=(/[−-]/.test(m[2])?-1:1)*m[3];for(const m of s.matchAll(/印：([^　】]+)/g))o['印']=m[1];if(/言えた/.test(s))o['言えた']=1;return o};
 let EN=0;function parse(t){let c='';t=t.replace(/^- /,'').trim();let m=/^\*\*([^*]+)\*\*　(.*)/.exec(t);if(m){return/・/.test(m[1])?parse(m[2]).map(l=>[l[0],l[1],'結'+(EN++)]):parse(m[2]).map(l=>[l[0],l[1],m[1]])}t=t.replace(/\*\*/g,'');m=/^（([^）]{1,24})）\s*/.exec(t);if(m){c=m[1]==='あと'||/^[一-龥]*[テプパ]$/.test(m[1])?'':m[1];t=t.slice(m[0].length)}
  t=t.replace(/　曲：[^　]*$/,'').replace(/（倒れる）$/,'');
  if((m=/^\* (?:（([^）]+)）)?(?:([テプパ])：)?(.*)/.exec(t)))return[['*'+(m[2]||(m[1]?{モサ:'モ'}[m[1]]||'':'')),m[3].trim(),c]];

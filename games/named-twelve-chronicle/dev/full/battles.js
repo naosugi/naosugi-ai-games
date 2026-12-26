@@ -1,0 +1,9 @@
+// 戦いの点検表：全部の戦いで、出る味方・敵の名前と数・曲を、台本の前後の文と並べて出す：node battles.js
+// 文で「だれと・何と・何頭」戦うと書いたかを読み、設定と合っているかを人が見る（持ち主 2026-12-26「設定ミスや、文との不自然な点を確認できていない」）
+const fs=require('fs'),S=require('./scenes.json'),U=require('../battle2/sim.js').UD;const Y=new Function(fs.readFileSync(__dirname+'/years.js','utf8').split('if(typeof module')[0]+';return{BT,T12,T3}')();
+const N={toma:'ステゴ',mio:'トリケラ',rin:'モサ',teB:'テラノ',aoi:'パラサ',shion:'プテラ'},ME={テラノ:'teB',プテラ:'shion',パラサ:'aoi'};
+const go=(y,h,M)=>{for(const m in M){if(!+m)continue;const L=[];let pl='';for(const b of M[m]){if(b.p)pl=b.p+'〔'+b.bg+'〕';for(const l of b.l){if(Array.isArray(l))L.push((l[2]?`（${l[2]}）`:'')+(l[0]?l[0]+'：':'')+l[1])}if(!b.bt)continue;const q=Y.BT.find(q=>q[0].test(b.bt)),B=q?q[1]:null;const u=B&&B.u||(/^[C]|I3/.test(y)?(+m<7?[ME[h]||'?']:Y.T3):Y.T12);const w=B?B.w.map(w=>w.map(k=>(B.fn&&B.fn[k])||U[k].n).join('・')).join(' → '):'設定なし！（おまかせの敵）';const k=M[m].indexOf(b),af=(M[m][k+1]||{l:[]}).l.filter(Array.isArray).slice(0,3).map(l=>(l[2]?`（${l[2]}）`:'')+l[1]);
+console.log(`\n■ ${y}${h==='*'?'':' '+h} ${m>12?m-12:m}月「${b.bt}」${q?'':'  ★設定なし'} 設定=${q?q[0]:''}\n   味方：${B&&B.six?'6人（組がえ）':B&&B.other?'控えの3人':u.map(x=>N[x]||x).join('・')}\n   場所：${pl}\n   敵：${w}${B&&B.six&&!B.one?'（2回）':''}\n   前：${L.slice(-4).join(' ／ ')}\n   後：${af.join(' ／ ')}`)}}};
+if(process.argv[2]!=='-n'){for(const y in S)for(const h in S[y])if(y!=='L5')go(y,h,S[y][h]);go('L5','*',{99:S.L5['*'][0]});console.log('\n（S1 の「設定なし」は、year1/rule.js の FT_ を使うので問題ない）');
+// 見出しのカッコ書き（「1人」「テラノと2人」など）は変換で落ちる。だれと戦うかの決め事はここに書いてあるので、上の「味方」と見くらべる
+for(const f of fs.readdirSync(__dirname+'/../../script'))if(/^[1-5]-(?!.*plan).*\.md$/.test(f))for(const l of fs.readFileSync(__dirname+'/../../script/'+f,'utf8').split('\n'))if(/^### (戦闘|.戦目).*（/.test(l))console.log(f,l.slice(4))}

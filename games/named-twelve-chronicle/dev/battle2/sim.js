@@ -39,7 +39,7 @@ UD.maou={...UD.giga,n:'本当の魔王',hp:5200,atk:21,v:44,rg:390,iv:3,big:{n:'
 UD.dos={n:'よみがえった戦士',hp:2700,atk:21,rg:170,v:58,iv:2.2,hv:1,big:{n:'ぶちかまし',w:.95,m:2.8,cd:8}};
 UD.tat={n:'お供の盾',hp:2900,atk:15,rg:170,v:52,iv:2.8,hv:1,big:{n:'ぶちかまし',w:.95,m:2.2,cd:11}};
 // 人の相手（絵は portrait2/extra.py）と、空から来た敵。強さは元の魔物と同じ（年ごとの調整は years.js）
-for(const[k,b,n,o]of[['ban','goblin','山賊'],['yoj','goblin','用心棒'],['mac','slime','怒った町の人'],['mab','slime','怒った町の人'],['gald','orc','アンキロ',{v:70}],['aro','orc','師匠アロ',{v:80}],['etoma','orc','ステゴ',{v:90}],['eteB','orc','テラノ',{v:85}],['elza','mage','ディプロ',{bow:1,big:{n:'ねらいうち',w:1.4,m:2.2,cd:9}}],['val','mage','オビラ',{big:{n:'光の判決',w:1.4,m:2.2,cd:9,all:1}}],['kai','orc','本物の怪物'],['kam','mage','本物の怪物'],['kag','goblin','空の魔物'],['kah','hound','空の獣'],['sho','orc','異界の将'],['kyo','orc','虚ろの巨兵'],['kon','orc','魔王の近衛']])UD[k]={...UD[b],n,...o};
+for(const[k,b,n,o]of[['ban','goblin','山賊'],['yoj','goblin','用心棒'],['mac','slime','怒った町の人'],['mab','slime','怒った町の人'],['gald','orc','アンキロ',{v:70}],['aro','orc','師匠アロ',{v:80}],['etoma','orc','ステゴ',{v:90}],['eteB','orc','テラノ',{v:85}],['elza','mage','ディプロ',{bow:1,big:{n:'ねらいうち',w:1.4,m:2.2,cd:9}}],['val','mage','オビラ',{big:{n:'光の判決',w:1.4,m:2.2,cd:9,all:1}}],['kai','orc','本物の怪物'],['kam','mage','空の魔術師'],['kag','goblin','空の魔物'],['kah','hound','空の獣'],['sho','orc','異界の将'],['kyo','orc','虚ろの巨兵'],['kon','orc','魔王の近衛']])UD[k]={...UD[b],n,...o};
 for(const k of['ban','yoj'])UD[k].thr={...UD.goblin.thr,n:'石投げ'};
 for(const k of['mac','mab'])UD[k].big={...UD.slime.big,n:'ふりおろし'};for(const k of['gald','aro','etoma','eteB'])UD[k].big={...UD.orc.big,n:{gald:'大岩割り',aro:'置いとけ',etoma:'大ぶり',eteB:'竜牙'}[k]};
 const KIN={shou:1,maou:1,dos:1,tat:1},SONG_={n:'いやしのうた',w:3,cd:6,song:1};

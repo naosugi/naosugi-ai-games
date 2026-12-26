@@ -25,7 +25,7 @@ const cVal=s=>s.stock?s.fl.sum||0:s.id==='M1'?s.res+CLU*(s.clue||0):s.res||0;
 // いま気にする次の期限：[月, いる数, 2回目か]
 const nextChk=s=>{const c=CHK[s.id];if(!c)return null;const K=Object.keys(c.t).map(Number),F=m=>!s.fl['q'+m]&&m>=s.m,late=s.fl.qlate;if(late&&late<15&&!s.fl['q'+(K.find(m=>m>late)||late+1)]){const m=K.find(m=>m>late)||late+1;return[m,c.t[m]||c.t[late],1]}const m=K.find(F);return m?[m,c.t[m],0]:null};
 const chkPl=s=>{const c=CHK[s.id],q=nextChk(s);if(!c||s.stock||s.id==='S2'||s.id==='Y4')return[];/* この4つは、予定の行に入りきらない。目標の下の札だけに出す */const O=q?[[q[0],`${c.n} ${q[1]}${c.u}`]]:[];return O};
-const chkTag=s=>{const c=CHK[s.id],q=nextChk(s);if(!q||s.id==='S2'&&s.m<9)return'';return`<b class="iv${cVal(s)<q[1]?' no':''}">${ML2(q[0])}月までに ${c.lb||''}${q[1]}${c.u}${s.stock?`（いま ${cVal(s)}）`:''}${q[2]?'（次はない）':''}</b>`};
+const chkTag=s=>{const c=CHK[s.id],q=nextChk(s);if(!q||s.id==='S2'&&s.m<9)return'';return`<b class="iv${cVal(s)<q[1]?' no':''}">${ML2(q[0])}月${s.id==='S2'?'に':'までに'} ${c.lb||''}${q[1]}${c.u}${s.id==='S2'?'以上':''}${s.stock?`（いま ${cVal(s)}）`:''}${q[2]?'（次はない）':''}</b>`};
 function gameover(bg,t,h){const id=st.id,he=st.hero;rm(CK);MUSIC.stop(1.2);show2(`<div class="fi go" style="background-image:linear-gradient(rgba(16,10,30,.74),rgba(16,10,30,.74)),url(${BGS[bg]})"><h1>ゲームオーバー</h1><p>${t}</p><p>${h}</p><button id="yag">もう一度、四月から</button><button id="ygh">はじめにもどる</button></div>`);$$('#yag').onclick=()=>{snd('ok');begin(id,he)};$$('#ygh').onclick=()=>{snd('ok');home()};return 1}
 async function check(){const s=st,c=CHK[s.id],q=nextChk(s);if(!q||q[0]!==s.m)return 0;const L=A=>A.map(x=>Array.isArray(x)?x:['',x]);s.fl['q'+s.m]=1;
  if(cVal(s)>=q[1]){s.fl.qlate=0;if(c.ok)await scene({bg:c.bg,bgm:'town',l:L(c.ok)});return 0}
