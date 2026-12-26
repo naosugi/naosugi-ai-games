@@ -79,7 +79,7 @@ Y4:{h:['<b>そなえ</b>た物が、最後の戦いで効く','<b>支える人</
 // ほかの人の年の答えを言わない（モサの兄の居場所など）。遊ぶ順番は自由で、まだ1年目の別の人を遊んでいないかもしれない。題（YR の t・Y4T）は裏の主題なので、遊び終わるまで出さない
 const AP={S1:['父の借金 金1100を返す','父の借金は、一年で返します。……足ります。たぶん','g'],
 T1:['自分の店を続ける','来週、わたしのお店が開くんです！ ……品物は、これから仕入れます！','m'],
-M1:['消えた兄を見つける','兄は、この役所に入って、消えた。……だから、わたしも入る','o'],
+M1:['消えた兄を見つける','兄は、この協会に入って、消えた。……だから、わたしも入る','o'],
 S2:['協会の秘密をさぐる','砦の門番に、なりました。……奥に、見たい物があるんです','go'],
 T2:['店を大きくする','協会から、大口の注文です！ 今年は、お店を大きくします！','m'],
 M2:['兄を家へ連れて帰る','兄の居場所が、分かった。……連れて帰る。書類を、そろえて','o'],
@@ -99,5 +99,5 @@ const relMap=(y,me)=>{const R=REL[y],C=['#ff8a70','#cbbfe0','#8fe0a0'],on=k=>me.
  IC={o:'<path d="M-7-9h11l4 4V9H-7z" fill="#fff"/><path d="M-4-3h8M-4 1h8M-4 5h4" stroke="#6a3aa0" stroke-width="1.8"/><circle cx="4.500" cy="5.500" r="3" fill="#e0483c"/>',g:'<path d="M0-11l3 4V4h-6V-7z" fill="#fff"/><path d="M-7 4H7v3H-7z" fill="#ffd34a"/><path d="M-1.500 7h3v5h-3z" fill="#fff"/>',m:'<path d="M-9-2l2-7H7l2 7z" fill="#ff7a5a"/><path d="M-3-9h3v7h-4zM3-9h4l2 7H4z" fill="#fff"/><path d="M-7-1H7V9H-7z" fill="#fff"/><path d="M-2 2h4v7h-4z" fill="#8a5a30"/>'},
  N=(k,x,y_,n,d)=>`<g class="${on(k)?'me':''}"><rect x="${x-20}" y="${y_-21}" width="${k==='o'?184:144}" height="42" rx="12"/><circle cx="${x}" cy="${y_}" r="15" fill="${{o:'#6a4ab0',g:'#2a7a5a',m:'#b06a20'}[k]}"/><g transform="translate(${x} ${y_})">${IC[k]}</g><text x="${x+21}" y="${y_-3}" class="n">${n}</text><text x="${x+21}" y="${y_+13}">${d}</text></g>`,
  L=(i,x1,y1,x2,y2,x,y_)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${C[R[i][1]+1]}" stroke-width="3" ${R[i][1]<0?'stroke-dasharray="5 5"':''}/><text x="${x}" y="${y_}" text-anchor="middle" class="r" style="fill:${C[R[i][1]+1]}">${R[i][0]}</text>`;
- return`<svg class="rel" viewBox="0 0 312 150" role="img" aria-label="三つの集まりの関係">${L(0,96,46,66,104,42,80)}${L(1,216,46,246,104,272,80)}${L(2,146,126,166,126,156,97)}${N('o',84,23,'王立協会','魔物の日を知らせる役所')}${N('g',22,126,'ギルド','剣で魔物をたおす')}${N('m',186,126,'市場','商人たちの店')}</svg>`};
+ return`<svg class="rel" viewBox="0 0 312 150" role="img" aria-label="三つの集まりの関係">${L(0,96,46,66,104,42,80)}${L(1,216,46,246,104,272,80)}${L(2,146,126,166,126,156,97)}${N('o',84,23,'王立協会','魔物の出る日を知らせる')}${N('g',22,126,'ギルド','剣で魔物をたおす')}${N('m',186,126,'市場','商人たちの店')}</svg>`};
 if(typeof module!=='undefined')module.exports={SPOT,TOWN,HOUSE,PROOF,WINT,SPK,READY,VS,CAME,UL,INTRO};
