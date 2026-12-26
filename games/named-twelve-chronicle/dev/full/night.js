@@ -1,6 +1,6 @@
 // 最後の夜だけを、指の操作で通す：node night.js [主役 S T M K P A] [win か lose]。lose は、二戦目で「朝まで、持ちこたえる」を選ぶ
 const {chromium}=require('/opt/npm-tools/node_modules/playwright'),fs=require('fs');(async()=>{const h=process.argv[2]||'S',mode=process.argv[3]||'win',W=+process.argv[4]||568,H=+process.argv[5]||320;
-fs.writeFileSync('/tmp/night.html',fs.readFileSync(__dirname+'/index.html','utf8').replace('return{home,wS1,reach','return{fin,home,wS1,reach'));
+fs.writeFileSync('/tmp/night.html',fs.readFileSync(__dirname+'/index.html','utf8').replace('return{roll,home,wS1,reach','return{fin,roll,home,wS1,reach'));
 const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}),p=await(await b.newContext({viewport:{width:W,height:H},isMobile:true,hasTouch:true})).newPage(),E=[];p.on('pageerror',e=>E.push(e.stack.slice(0,300)));await p.goto('file:///tmp/night.html');await p.waitForTimeout(900);
 const st=await p.evaluate(h=>{setBG(0);SND=0;AUTO=1;SPD=3;localStorage.nt12_open=1;F.begin('Y4',h);return''},h);if(st)console.log(st);await p.waitForTimeout(500);
 await p.evaluate(()=>{const s=F.st;s.m=15;s.over=['S','T','M','K','P','A'];s.lv={b:9,a:9,t:9};window._f=1;document.querySelector('#y').innerHTML='';F.fin().then(()=>window._d=1)});
