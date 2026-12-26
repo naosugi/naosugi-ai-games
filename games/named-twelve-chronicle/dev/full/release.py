@@ -6,6 +6,7 @@ D=os.path.dirname(os.path.abspath(__file__));s=open(D+'/index.html',encoding='ut
 assert s.count('const DEV=1,')==1;s=s.replace('const DEV=1,','const DEV=0,')
 s=s.replace('<title>すべては魔王のために（試作）</title>','<title>すべては魔王のために</title>');s=re.sub(r'<meta name="claude:search"[^>]*>','',s)
 assert s.count('<body>')==1;s=s.replace('<body>','<body><p style="position:fixed;inset:0;margin:auto;height:2em;text-align:center;color:#ffe07a">読みこみ中……</p>')
+s=s.replace('<title>','<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="魔王のために"><meta name="theme-color" content="#120a22"><link rel="apple-touch-icon" href="icon.png"><title>',1)
 c=[0]
 def f(m):
     b=base64.b64decode(m[0]);
@@ -15,4 +16,4 @@ def f(m):
     if len(o.getvalue())>=len(b):return m[0]
     c[0]+=1;return base64.b64encode(o.getvalue()).decode()
 s=re.sub(r'(?<=")iVBORw0KGgo[A-Za-z0-9+/=]+(?=")',f,s)
-os.makedirs(sys.argv[1],exist_ok=True);open(sys.argv[1]+'/index.html','w',encoding='utf-8').write(s);print('詰めた絵',c[0],n0//1024,'→',len(s)//1024,'KB')
+os.makedirs(sys.argv[1],exist_ok=True);__import__('shutil').copy(D+'/title/icon.png',sys.argv[1]);open(sys.argv[1]+'/index.html','w',encoding='utf-8').write(s);print('詰めた絵',c[0],n0//1024,'→',len(s)//1024,'KB')
