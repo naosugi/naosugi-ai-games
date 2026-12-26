@@ -23,14 +23,14 @@ M2:[['兄を帰すための申請書','三十六枚の、つづき',{g:6}],['申
 // 戦い。u＝出る人（省くと年の3人）、w＝敵の波、fn＝仮の名前（全身の絵がまだない相手）、e・a＝敵の体力と攻撃
 const T12=['toma','mio','rin'],T3=['teB','aoi','shion'];
 const BT=[[/講習/,{w:[['slime','slime']],e:.5,a:1}],[/養殖魔物の群れ/,{w:[['goblin','goblin'],['goblin','slime','goblin']],e:.55,a:1.7}],[/怒った山賊/,{w:[['ban','goblin'],['hound','ban','ban']],e:.6,a:2}],[/荷車をねらう/,{u:['toma','mio'],w:[['hound'],['hound','goblin']],e:.5,a:1.9}],[/襲撃/,{w:[['goblin','hound','goblin'],['orc','goblin','mage']],e:.55,a:1.6}],
-[/札のある/,{w:[['orc']],e:.7,a:1.2,fn:{orc:'407番'}}],[/テラノ/,{u:['toma'],w:[['eteB']],e:.4,a:.7,duel:1}],[/止まらない魔物（一/,{u:['toma','teB'],w:[['goblin','hound'],['orc']],e:.6,a:1.2}],[/止まらない/,{w:[['hound','goblin','hound'],['orc','mage']],e:.7,a:1.4}],
-[/檻から逃げた/,{u:['shion'],w:[['slime'],['hound']],e:.35,a:.7}],[/饅頭/,{u:['aoi'],w:[['ban'],['ban']],e:.4,a:.6}],[/山賊/,{w:[['ban','ban'],['ban','hound']],e:.6,a:1.5}],[/用心棒から/,{w:[['yoj'],['yoj']],e:.4,a:.8}],[/用心棒/,{w:[['yoj'],['yoj','yoj']],e:.5,a:1}],[/アロ/,{w:[['aro']],e:.45,a:.7,duel:1}],[/怒った町|石を持った/,{w:[['mac'],['mab','mac']],e:.4,a:.6}],
-[/^本物の怪物/,{u:['teB'],w:[['kai']],e:.5,a:.75,bgm:'sky'}],[/起きた怪物/,{w:[['kai','kam']],e:.65,a:.9,bgm:'sky'}],[/目を覚ました/,{w:[['kai','kam']],e:.75,a:.95,bgm:'sky'}],[/つかみ合い/,{w:[['mac','mab'],['mab','mac','mab']],e:.6,a:.8}],[/回想/,{u:['teB'],w:[['etoma']],e:.4,a:.7,duel:1}],[/ステゴと再戦/,{u:['teB'],w:[['etoma']],e:.5,a:.8,duel:1}],
-[/アンキロ/,{w:[['gald']],e:1,a:1,duel:1}],[/ディプロ/,{w:[['elza']],e:1.6,a:1,duel:1}],[/オビラ/,{w:[['val']],e:1.8,a:1.1,duel:1}],[/ギガノ/,{w:[['giga']],e:.7,a:.9,bgm:'giga'}],
-[/初陣/,{six:1,w:[['kah','kah'],['kah','kah','kah']],e:.8,a:1.2,bgm:'sky'}],[/獣/,{six:1,one:1,w:[['kah','kah','kah'],['kah','kah','kah']],e:1,a:1.3,bgm:'sky'}],[/大群/,{six:1,w:[['kag','kag','kah'],['kah','kam','kah']],e:.9,a:1.2,bgm:'sky'}],[/将/,{six:1,one:1,w:[['sho']],e:1.5,a:1.2,bgm:'sky'}],
-[/術者/,{six:1,one:1,w:[['kam','kam'],['kam','kam','kam']],e:.8,a:1.3,bgm:'sky'}],[/巨兵/,{six:1,one:1,w:[['kyo','kyo']],e:1.1,a:1.4,bgm:'sky'}],[/近衛/,{six:1,one:1,w:[['kon','kam','kon']],e:1,a:1.5,bgm:'maou'}],[/本当の魔王/,{six:1,one:1,w:[['dos','tat','maou']],e:1.1,a:2.2,bgm:'maou'}],[/魔王/,{other:1,w:[['shou']],e:.3,a:.55,bgm:'maou'}]];
+[/札のある/,{w:[['orc']],e:.7,a:1.2,fn:{orc:'407番'}}],[/テラノ/,{u:['toma'],w:[['eteB']],e:.45,a:.95,duel:1}],[/止まらない魔物（一/,{u:['toma','teB'],w:[['goblin','hound'],['orc']],e:.6,a:1.2}],[/止まらない/,{w:[['hound','goblin','hound'],['orc','mage']],e:.7,a:1.4}],
+[/檻から逃げた/,{u:['shion'],w:[['slime'],['hound']],e:.35,a:.7}],[/饅頭/,{u:['aoi'],w:[['ban'],['ban']],e:.4,a:.6}],[/街道の山賊/,{w:[['ban','ban'],['ban','hound']],e:.24,a:.35}],[/山賊/,{w:[['ban','ban'],['ban','hound']],e:.6,a:1.5}],[/用心棒から/,{w:[['yoj'],['yoj']],e:.7,a:1.2}],[/用心棒/,{w:[['yoj'],['yoj','yoj']],e:.5,a:1}],[/アロ/,{w:[['aro']],e:.45,a:.7,duel:1}],[/怒った町|石を持った/,{w:[['mac'],['mab','mac']],e:.5,a:.68}],
+[/^本物の怪物/,{u:['teB'],w:[['kai']],e:.5,a:.75,bgm:'sky'}],[/起きた怪物/,{w:[['kai','kam']],e:.65,a:.9,bgm:'sky'}],[/目を覚ました/,{w:[['kai','kam']],e:.75,a:.95,bgm:'sky'}],[/つかみ合い/,{w:[['mac','mab'],['mab','mac','mab']],e:1.1,a:2}],[/回想/,{u:['teB'],w:[['etoma']],e:.4,a:.7,duel:1}],[/ステゴと再戦/,{u:['teB'],w:[['etoma']],e:.5,a:.8,duel:1}],
+[/アンキロ/,{w:[['gald']],e:1,a:1,duel:1}],[/ディプロ/,{w:[['elza']],e:1.6,a:1,duel:1}],[/オビラ/,{w:[['val']],e:1.8,a:1.1,duel:1}],[/ギガノ・再戦/,{w:[['giga']],e:1.61,a:2.7,bgm:'giga'}],[/ギガノ・本気/,{w:[['giga']],e:1.33,a:2.52,bgm:'giga'}],[/ギガノ/,{w:[['giga']],e:1.1,a:2.3,bgm:'giga'}],
+[/初陣/,{six:1,w:[['kah','kah'],['kah','kah','kah']],e:1.92,a:7.2,bgm:'sky'}],[/獣/,{six:1,one:1,w:[['kah','kah','kah'],['kah','kah','kah']],e:2.2,a:7.8,bgm:'sky'}],[/大群/,{six:1,w:[['kag','kag','kah'],['kah','kam','kah']],e:1.35,a:3.84,bgm:'sky'}],[/将/,{six:1,one:1,w:[['sho']],e:3,a:5.28,bgm:'sky'}],
+[/術者/,{six:1,one:1,w:[['kam','kam'],['kam','kam','kam']],e:1.04,a:2.95,bgm:'sky'}],[/巨兵/,{six:1,one:1,w:[['kyo','kyo']],e:1.54,a:4.31,bgm:'sky'}],[/近衛/,{six:1,one:1,w:[['kon','kam','kon']],e:1.3,a:4.05,bgm:'maou'}],[/本当の魔王/,{six:1,one:1,w:[['dos','tat','maou']],e:1.49,a:5.4,bgm:'maou'}],[/魔王/,{other:1,w:[['shou']],e:.3,a:.55,bgm:'maou'}]];
 // 主役の武器ごとの、力の効き目と、3・6・10で身につく事（剣は dev/year1/rule.js の ST と同じ。sim.js の TR）
-const pc=(v,s)=>Math.round((1+s*(v-1))*100)+'%';
+const pc=(v,s)=>Math.round((1+s*(EFL(v)-1))*100)+'%';
 const STB={n:'丈夫さ',c:'#6ae09a',e:v=>'たおれにくさ '+pc(v,.15)},STA={n:'攻撃',c:'#ffb050',e:v=>'攻撃の強さ '+pc(v,.1625)},STT={n:'速さ',c:'#7ad0ff',e:v=>'動きの速さ '+pc(v,.07)};
 const GUT=['ふんばり','戦いで1回だけ、倒れずに立ち続ける'],RST=['息をととのえる','敵の群れを倒すと、体力が回復する'],SEN=['先手','戦いの始めから、気合いが多い'];
 const TW={sw:{b:[['守りの構え','「かばう」「受ける」が、長く続く'],GUT,RST],a:[['大ぶり','三回目の剣が、大きく強くなる'],['ふき飛ばし','三回目の剣で、敵をまとめてふき飛ばす'],['飛ぶ斬撃','三回目の剣が、遠くの敵にも届く']],t:[['見切り上手','敵の大技を、見切りやすくなる'],['二連斬り','二回目の剣が、2回当たる'],SEN]},
@@ -39,8 +39,17 @@ rod:{b:[['集中','詠唱が、1回だけとぎれなくなる'],GUT,RST],a:[['�
 const WP={S:'sw',T:'bow',M:'rod',K:'sw',P:'rod',A:'bow'},STX=h=>{const w=TW[WP[h]];return{b:{...STB,t:w.b},a:{...STA,t:w.a},t:{...STT,t:w.t}}};
 const EF=[0,1,1.7,1.75,2.7],AF_=[0,1,1.6,1.75,2.7]; // 年ごとの敵の体力と攻撃。node bal.js で測って決めた
 // 支える人との一対一：挑む人ごとの、相手の体力と攻撃の倍率。主役でない人でも、必殺技を覚える前でも、数か月のうちに勝てるようにする（node duel.js で測る）
-const DU={toma:[.25,.36],teB:[.28,.4],rin:[.34,.3],mio:[.26,.75],aoi:[.45,.8],shion:[.6,.6]};
+const DU={toma:[.25,.36],teB:[.28,.4],rin:[.85,.42],mio:[1.17,3],aoi:[1.08,1.4],shion:[1.32,.69]};
 // 2つ目の技は、教わった場面のあとから使える（持ち主 2026-12-26「年の始めに開いているのは違和感。理由が欲しい」）。[技, 使える月]
 const LEARN={cover:6,smoke:6,bell:8,hold:6,gust:6,feed:6},lkOf=(y,m)=>LK[y].filter(k=>y>3||!LEARN[k]||m>=LEARN[k]);
 const LK={1:['maai','candy','fire','guard'],2:['maai','cover','smoke','candy','fire','bell','guard'],3:['guard','hold','snipe','feed','bolt','gust'],4:['maai','cover','okari','smoke','candy','makasete','fire','bell','twelve','guard','hold','dragon','snipe','feed','shower','bolt','gust','zenrei']};
-if(typeof module!=='undefined')module.exports={lkOf,YR,HR,DEED,BT};
+// 3年目の冬に、3人がかりで挑む3人。4年目の一対一と同じ敵なので、3年目だけ強くする
+const Y3X={'アンキロ':[1.2,1.45],'ディプロ':[1.9,3],'オビラ':[1.9,1.9]};
+// 力が戦いにどう効くか。10までは今までどおり、その先は効きにくい（1上がるごとに SOFT 倍）。
+// 理由：4年目には、稽古の多い人の力が、仕事の多い人の3倍になる。そのままだと、最後の夜を稽古だけで決められる（持ち主「稽古ばかりを最適にしたくない」）。
+// 稽古の伸びそのものは弱くしない（STORY.md「続きと鍛え直し」）。線は career.js と career-sim.js で測る
+const SOFT=.25,EFL=v=>v<=10?v:10+(v-10)*SOFT;
+const PWR={hp:r=>.8+.12*(EFL(r.b)-1)+.2*(r.ar||0),atk:r=>.8+.13*(EFL(r.a)-1)+.22*(r.w||0),kt:t=>.95+.06*(EFL(t)-1),ct:t=>1/(1+.04*(EFL(t)-1)),q:t=>Math.min(1.8,1+.07*(EFL(t)-1))};
+// 町のそなえ（0〜8）が、最後の戦いに効く割合：武器・種と水・逃げ道
+const RDY={w:.04,f:.04,r:.025};
+if(typeof module!=='undefined')module.exports={PWR,RDY,EFL,lkOf,YR,HR,DEED,BT};
