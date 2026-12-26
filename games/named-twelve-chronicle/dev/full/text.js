@@ -1,0 +1,4 @@
+// 台本の全文を、条件つきのまま月の順に出す（途中で切れない）：node text.js S2 [月から] [月まで]
+const S=JSON.parse(require('fs').readFileSync(__dirname+'/scenes.json'))[process.argv[2]]['*'],a=+process.argv[3]||4,z=+process.argv[4]||15,p=l=>'  '+(l[2]?'〈'+l[2]+'〉':'')+(l[0]||'―')+'　'+l[1],A=S.act||{};
+if(a===4)for(const k in A)if(!/^[1-9]/.test(k))for(const b of A[k]){console.log('# ［'+k+'］'+b.p);b.l.forEach(l=>console.log(Array.isArray(l)?p(l):JSON.stringify(l)))}
+for(let m=a;m<=z;m++){console.log('\n## '+m+'月 '+(S.t&&S.t[m]||''));for(const b of[...['仕事','稽古','休む','その月'].flatMap(k=>(A[m+k]||[]).map(b=>({...b,p:'［'+k+'］'+b.p}))),...(S[m]||[])]){console.log('# '+b.p);for(const l of b.l){if(l.ch){console.log('  ？'+l.ch.q);for(const o of l.ch.o){console.log('   ▶'+o.t);o.l.forEach(q=>console.log('    '+p(q)))}}else if(l.fx)console.log('  效 '+JSON.stringify(l.fx)+(l.c||''));else console.log(p(l))}if(b.bt)console.log('  【戦い】'+b.bt)}}
