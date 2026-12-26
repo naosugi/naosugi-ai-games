@@ -9,4 +9,4 @@
 
 `index.html` は書き出したもの。**直接編集しない。** 元のコードと台本は、結末まで書いてあるので、ブランチ `named-twelve-chronicle` の `games/named-twelve-chronicle/` に置いてある。直したら、そこで `dev/full/release.py` を実行して書き出す。
 
-外部のライブラリ・素材・通信は使っていない。題字の文字の形は Noto Serif CJK（SIL Open Font License 1.1）から画像にした。
+外部のライブラリと通信は使っていない。立ち絵の下絵は、持ち主が画像生成AIで作ったもの。ほかの絵・音楽・効果音はコードで作った。題字の文字の形は Noto Serif CJK（SIL Open Font License 1.1）から画像にした。
