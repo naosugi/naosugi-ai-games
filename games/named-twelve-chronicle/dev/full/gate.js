@@ -4,7 +4,11 @@
 // t＝[月, いる数]。r＝1回目に足りなかった次の月に、もう一度見る。S2 はへっていく物なので、1月から毎月見る
 const C3_={n:'町の寄り合い',u:'人',t:{10:100,13:200},ok:['広場で、町の寄り合いがあった。話を聞きに来た人が、輪になって座った。',['@町の人','聞くだけなら、聞くよ。……で、空の話ってのは']],
  no:['広場で、町の寄り合いがあった。話しだすと、一人、また一人と、席を立った。',['@町の人','あんたの話を聞きたい人が、もっと、いなきゃな。次の寄り合いまで、待つよ。一度だけだ']],
- end:['広場の寄り合いで、町の人が決めた。この町を、捨てる。',['@町の人','ここにいろと言うなら、わけを聞く人が、もっと要ったよ。……悪いね'],'荷車の列が、一日じゅう、門を出ていった。最後の一台が、少しだけ止まって、また動きだした。',['*','だれも、おそわれていない。なのに、町が、なくなった。']],bg:'street',h:'信じてくれる人をふやそう。同じ人に、くり返し会うほど、話は伝わる。'};
+ end:['広場の寄り合いで、町の人が決めた。この町で、空の話は、もう、しない事。',['@町の人','市場が焼けてから、みんな、よく眠れないんだ。……聞く人のいない話は、もう、しまいにしてくれ'],'次の朝、空の布告が、一枚のこらず、はがされていた。空を見上げる人は、ひとりも、いない。',['*','空の線は、今日も、のびている。それを知っている人は、町に、三人しかいない。']],
+ // 1〜2月の寄り合い：町はもう信じていて、こわくて止まっている。「聞くだけなら、聞くよ」では合わない
+ w:{ok:['ギルドの前で、寄り合いがあった。来た人は、少ない。でも、だれも、途中で帰らなかった。',['@町の人','何をすればいいのか、まだ分からないけどね。……ひとりで家にいるより、いいよ']],
+ no:['寄り合いの日だ。広場に来たのは、三人だけだった。',['@町の人','みんな、戸を閉めて、荷物をまとめてるよ。……来月もこうなら、町を捨てる話になる']],h:'止まった町の人と、いっしょに動こう。こわい話より、する事が一つあるほうが、人は動ける。',
+ end:['広場の寄り合いで、町の人が決めた。この町を、捨てる。',['@町の人','ここにいろと言うなら、動く人が、もっと要ったよ。……悪いね'],'荷車の列が、一日じゅう、門を出ていった。最後の一台が、少しだけ止まって、また動きだした。',['*','だれも、おそわれていない。なのに、町が、なくなった。']]},bg:'street',h:'信じてくれる人をふやそう。同じ人に、くり返し会うほど、話は伝わる。'};
 const MW='@見回りの人',TG=b=>({n:'市場の見回り',u:'',lb:'売り上げ ',t:{10:900,13:1700},bg:b,ok:['市場の見回りの日だ。四月からの帳面を、見回りの人が、指でなぞっていく。',[MW,'よく開けてるね。場所は、このまま使っていいよ']],
  no:['市場の見回りの日だ。四月からの帳面を、見回りの人が、二回めくった。白い所が、多い。',[MW,'戸が閉まってる日が、多いね。場所を待ってる人が、ほかにもいるんだ。……次の見回りまでだよ']],
  end:['市場の見回りの日だ。見回りの人は、帳面を、もう開かなかった。',[MW,'すまないね。この場所は、毎日開ける人に、わたす事になった'],'立てかけた看板を、荷車にのせた。となりの店の人が、だまって、縄をかけてくれた。',['*','お客さんが来た日に、わたしが、いなかったんだ。','d']],h:'品物を仕入れて、店に立とう。稽古をした月は、店を早く閉めるので、あまり売れない。'});
@@ -27,8 +31,8 @@ const nextChk=s=>{const c=CHK[s.id];if(!c)return null;const K=Object.keys(c.t).m
 const chkPl=s=>{const c=CHK[s.id],q=nextChk(s);if(!c||s.stock||s.id==='S2'||s.id==='Y4')return[];/* この4つは、予定の行に入りきらない。目標の下の札だけに出す */const O=q?[[q[0],`${c.n} ${q[1]}${c.u}`]]:[];return O};
 const chkTag=s=>{const c=CHK[s.id],q=nextChk(s);if(!q||s.id==='S2'&&s.m<9)return'';return`<b class="iv${cVal(s)<q[1]?' no':''}">${ML2(q[0])}月${s.id==='S2'?'に':'までに'} ${c.lb||''}${q[1]}${c.u}${s.id==='S2'?'以上':''}${s.stock?`（いま ${cVal(s)}）`:''}${q[2]?'（次はない）':''}</b>`};
 function gameover(bg,t,h){const id=st.id,he=st.hero;rm(CK);MUSIC.stop(1.2);show2(`<div class="fi go" style="background-image:linear-gradient(rgba(16,10,30,.74),rgba(16,10,30,.74)),url(${BGS[bg]})"><h1>ゲームオーバー</h1><p>${t}</p><p>${h}</p><button id="yag">もう一度、四月から</button><button id="ygh">はじめにもどる</button></div>`);$$('#yag').onclick=()=>{snd('ok');begin(id,he)};$$('#ygh').onclick=()=>{snd('ok');home()};return 1}
-async function check(){const s=st,c=CHK[s.id],q=nextChk(s);if(!q||q[0]!==s.m)return 0;const L=A=>A.map(x=>Array.isArray(x)?x:['',x]);s.fl['q'+s.m]=1;
- if(cVal(s)>=q[1]){s.fl.qlate=0;if(c.ok)await scene({bg:c.bg,bgm:'town',l:L(c.ok)});return 0}
- if(q[2]){await scene({bg:c.bg,bgm:'omen',l:L(c.end)});return gameover(c.bg,`${c.n}に、二回続けて、届かなかった。（いる数 ${q[1]}${c.u}　いまは ${cVal(s)}${c.u}）`,c.h)}
- if(s.m===15){s.fl.qlate=0}else s.fl.qlate=s.m;await scene({bg:c.bg,bgm:'omen',l:[...L(c.no),['!',`${c.n}　${q[1]}${c.u}に、届かなかった`]]});save();return 0}
+async function check(){const s=st,c=CHK[s.id],q=nextChk(s);if(!q||q[0]!==s.m)return 0;const L=A=>A.map(x=>Array.isArray(x)?x:['',x]),V=k=>s.m>11&&c.w&&c.w[k]||c[k];s.fl['q'+s.m]=1;
+ if(cVal(s)>=q[1]){s.fl.qlate=0;if(c.ok)await scene({bg:c.bg,bgm:'town',l:L(V('ok'))});return 0}
+ if(q[2]){await scene({bg:c.bg,bgm:'omen',l:L(V('end'))});return gameover(c.bg,`${c.n}に、二回続けて、届かなかった。（いる数 ${q[1]}${c.u}　いまは ${cVal(s)}${c.u}）`,V('h'))}
+ if(s.m===15){s.fl.qlate=0}else s.fl.qlate=s.m;await scene({bg:c.bg,bgm:'omen',l:[...L(V('no')),['!',`${c.n}　${q[1]}${c.u}に、届かなかった`]]});save();return 0}
 if(typeof module!=='undefined')module.exports={CHK};
