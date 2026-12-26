@@ -180,6 +180,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#140c24;color:#fff;fon
 @media(max-height:430px){#y .ch:has(button:nth-child(4)){grid-template-columns:1fr 1fr;width:min(640px,94vw)}#y .ch:has(button:nth-child(3)){gap:8px}}
 #y .tp #nt{margin-left:auto}
 #y .md:has(.hw2) p:last-of-type{margin-bottom:16px}
+/* 始める前の札：本人のひとこと・三つの集まりの関係図・目標 */
+#y .kb.nw_{justify-content:space-evenly}#y .kd .say{font-size:clamp(16px,4.9vh,28px);line-height:1.5;font-weight:900}#y .rel{display:block;width:100%;max-height:52vh;flex:0 1 auto;min-height:0}#y .rel text{font-size:12px;fill:#e6dcf6;font-weight:700}#y .rel .n{font-size:15px;font-weight:900;fill:#fff}#y .rel .r{font-size:13.5px;font-weight:900}#y .rel rect{fill:rgba(255,255,255,.07)}#y .rel .me rect{fill:#ffd34a}#y .rel .me text{fill:#3a1c30}#y .rel{max-height:58vh}#y .rg .rp h4 small{background:#ffd34a;color:#3a1c30;border-radius:6px;padding:1px 7px;margin-right:7px;font-size:12px;vertical-align:2px;text-shadow:none}
 </style></head><body><div id="f"><canvas id="c"></canvas></div><div id="hud" class="h"><div id="gl">気合い<b id="gp"></b></div><div id="gz"><u></u><i></i></div><div id="L"></div><button id="rl" class="b" aria-label="控えの3人と交代する"><i></i><span>交代</span></button><button id="ps" class="b" aria-label="止める"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div><div id="ab"></div><div id="tg"></div><div id="tt"></div><div class="o" id="m"></div><div class="o" id="d" style="display:none;z-index:8"></div><div class="o" id="rot">スマホを横にしてください</div>
 <script>
 // 新しい戦闘のルール（画面なしでも動く）。ふつうの攻撃は3人とも自動。遊ぶ人は、気合いを使う技と、ねらう敵を選ぶ。
@@ -1484,33 +1486,41 @@ const CAME={'雨もりの家の代金をまけた':['雨もりを直してもら
 '師匠を連れに来た人を、傷つけずに帰した':['元・用心棒の人','「いもの礼だ。子供が三人、あんたらのまねをしてるよ」'],'怪物から、笑った人たちも守った':['饅頭の店で笑っていた人','「笑って、悪かった。おれの家の前まで、見回ってくれたんだってな」'],'布告に、自分の名前を書きそえた':['書類係の人','「名前を書く欄、作ったんです。布告の、いちばん下に」'],'正体を知られても、市場の人を守った':['市場の八百屋','「かぶ、食べな。稽古には、かぶだよ」'],'トリケラに、人前であやまった':['市場のお客さんたち','「あやまる口上なんて、初めて聞いたからね。気になって、見に来た」'],'丁稚のために、だまっていた':['丁稚だった子','「おれ、番頭になったんだ。……見習いのだけど」'],
 'ステゴと和解した':['広場で見ていた人','「止まった剣を、見たよ。今度は、ちゃんと、振ってるところを見せてくれ」'],'町の人に、やる事を配った':['くぎの人','「くぎなら、まっすぐ打てる。稽古場の床、直しておいたよ」']};
 // 年のはじめに出す1枚：遊び方（h）。だれの、どんな一年かは AP（年と人を選ぶ画面でも使う）。手帳からも読める
-const INTRO={T1:{h:['「仕入れ」で品物を買い、「店に立つ」で売る。来月、何が売れるかを見て、仕入れよう','家賃が、毎月 金85。つけは、10月と1月に払う']},
-M1:{h:['「書類を片づける」では、4枚から2枚を選ぶ。評定を上げるか、待っている人を助けるか、変な数字を調べるか','変な数字の手がかりは、二月の昇格試験で役に立つ','給金は、宿舎と食事の分を引いて、毎月 金50。書類を片づけない月も出る']},
-S2:{h:['町の人の所を回る。協会を信じる人と、信じない人。低いほうの気持ちが、町のまとまりになる','町のまとまりは、毎月、少しずつへっていく'],
-gate:['協会の職員なので、毎月の仕事は門番だけ。門に立ちながら、何をするかを選ぶ','まじめに立つと、信用が上がる。信用されるほど、砦の奥をさぐれる']},
-T2:{h:['去年と同じく、仕入れて、売る。毎月、えさの代金も入る','家賃が、毎月 金85。つけは、10月と1月に払う']},
-M2:{h:['「書類を片づける」で、申請書を進める。待っている人の書類も、机にのっている','三十六枚そろうと、兄を家へ帰してよい事になる']},
-K3:{h:['町の人を手伝って、信じてくれる人をふやす。同じ家へ通うほど、深く信じてくれる','300人に、信じてもらえるか。10月と1月に、町の寄り合いがある']},
-P3:{h:['証拠を集めて、信じてくれる人をふやす。同じ話の証拠が3つそろうと、一度に大きくふえる','300人に、信じてもらえるか。10月と1月に、町の寄り合いがある']},
-A3:{h:['広場で話して、信じてくれる人をふやす。盛るほど集まるが、うそだとばれる事がある','そのまま話すのは、はじめは弱い。でも、続けるほど伝わる']},
-Y4:{w:'空の線が、太くなっている。いつ来るのかは、だれにも分からない。だから、いま、六人でそなえる。',h:['「町でそなえる」で用意した物が、最後の戦いで効く','「支える人に挑む」で勝ち、本音を言えたら、必殺技','助けた人が多いほど、稽古や、人に会った月に強くなる']}};
-// 四月のその人の [いまの事情, 目標, どうやって]。四月に本人が知っている事だけを書く。題（YR の t・Y4T）は裏の主題なので、遊び終わるまで出さない（持ち主 2026-12-26）
-const AP={S1:['村から三日歩いて、大きな町に着いた。','父の借金 金1100を返す','ギルドで仕事を受けて、金をかせぐ'],
-T1:['来週、市場のはしっこに、小さな店を開く。','自分の店を続ける','品物を仕入れて売り、年会費 金1000をためる'],
-M1:['二年前、兄が、役所「王立協会」に入ったまま、消えた。','消えた兄を見つける','協会で働いて、兄の書類を見る資格を取る'],
-S2:['三月に、協会のあやしい書類を拾った。','協会の秘密をさぐる','協会の砦の門番になり、信用されて、奥へ入る'],
-T2:['協会から、えさの大口の注文が来た。','店を大きくする','協会にえさを納めながら、金をためる'],
-M2:['消えた兄は、協会の砦の地下で、働いていた。','兄を家へ連れて帰る','砦の書類係になり、申請書を36枚通す'],
-K3:['剣の師匠が、昔の罪で、町を追い出されそうだ。','師匠を守る','町の人を手伝って、信じてくれる人をふやす'],
-P3:['「空から、敵が来る」とだけ書いた、古い書類が出てきた。','空の敵が本当か、たしかめる','証拠を集めて、町の人に見せる'],
-A3:['市場の口上役。名人だった先代と、いつも、くらべられる。','先代のような口上役になる','広場で話して、お客を集める'],
-S4:['新人講習の先生に、名前を書かれていた。','新人に戦い方を教える','自分が教わった事を、そのまま伝える'],
-T4:['市場で焼けた店が、やっと、建て直った。','建て直した店を続ける','古いつけは取り立てず、返しに来るのを待つ'],
-M4:['兄が、夜だけ、家に帰ってくるようになった。','兄とふつうに暮らす','ばんごはんを、二人ぶん作る'],
-K4:['剣の師匠と、町はずれの小屋で暮らしている。','師匠より強くなる','大剣の稽古を、続ける'],
-P4:['十年いた、協会の調査部が、なくなった。','本当の名前で働く','変装をやめて、次の居場所をさがす'],
-A4:['先代の帽子は、大きすぎて、前が見えない。','自分の名前をおぼえてもらう','先代のまねではない、口上をさがす']};
-const apOf=k=>k==='T2'&&!shopOK()?['年会費を払えず、道ばたで商売をしている。協会から、えさの大口の注文が来た。','屋根のある店にもどる',AP.T2[2]]:AP[k];
+const INTRO={T1:{h:['<b>仕入れる</b> → <b>店に立つ</b>。来月、何が売れるかを読む','家賃は、毎月 金85。つけは、10月と1月に払う']},
+M1:{h:['書類は、4枚から<b>2枚</b>を選ぶ','評定を上げるか、人を助けるか、変な数字を追うか','給金は、毎月 金50']},
+S2:{h:['町の家を回って、<b>町のまとまり</b>を保つ','協会を信じる人と、信じない人。低いほうに引っぱられる','まとまりは、毎月へっていく'],
+gate:['門に立ちながら、する事を選ぶ','信用が上がるほど、<b>砦の奥</b>へ入れる']},
+T2:{h:['<b>仕入れる</b> → <b>店に立つ</b>。えさの代金も、毎月入る','家賃は、毎月 金85。つけは、10月と1月に払う']},
+M2:{h:['申請書を<b>36枚</b>通すと、兄を家へ帰せる','机には、待っている人の書類ものっている']},
+K3:{h:['町の家を回って、信じてくれる人を<b>300人</b>に','同じ家へ通うほど、深く信じてくれる','10月と1月に、町の寄り合いがある']},
+P3:{h:['証拠を集めて、信じてくれる人を<b>300人</b>に','同じ話の証拠が<b>3つ</b>そろうと、大きくふえる','10月と1月に、町の寄り合いがある']},
+A3:{h:['広場で話して、信じてくれる人をふやす','<b>盛る</b>と集まる。でも、ばれる事がある','<b>そのまま</b>話すのは、続けるほど伝わる']},
+Y4:{h:['<b>そなえ</b>た物が、最後の戦いで効く','<b>支える人</b>に勝ち、本音を言えたら、必殺技','助けた人が多いほど、強くなる']}};
+// 始める前に見せるもの [目標, 本人のひとこと, 所属]。説明文にせず、その人の声で（持ち主 2026-12-27「文字ばかりで読みにくい」）
+// ほかの人の年の答えを言わない（モサの兄の居場所など）。遊ぶ順番は自由で、まだ1年目の別の人を遊んでいないかもしれない。題（YR の t・Y4T）は裏の主題なので、遊び終わるまで出さない
+const AP={S1:['父の借金 金1100を返す','父の借金は、一年で返します。……足ります。たぶん','g'],
+T1:['自分の店を続ける','来週、わたしのお店が開くんです！ ……品物は、これから仕入れます！','m'],
+M1:['消えた兄を見つける','兄は、この役所に入って、消えた。……だから、わたしも入る','o'],
+S2:['協会の秘密をさぐる','砦の門番に、なりました。……奥に、見たい物があるんです','go'],
+T2:['店を大きくする','協会から、大口の注文です！ 今年は、お店を大きくします！','m'],
+M2:['兄を家へ連れて帰る','兄の居場所が、分かった。……連れて帰る。書類を、そろえて','o'],
+K3:['師匠を守る','師匠が、町を追い出されそうなんだ。……おれが、守る！','g'],
+P3:['空の敵が本当か、たしかめる','『空から、敵が来る』。古い紙に、それだけ。……しらべてみます','o'],
+A3:['先代のように話す','さあさあ、お立ち会い！ ……先代なら、もっと集まるのに','m'],
+S4:['新人に戦い方を教える','今度は、おれが、教える番だそうです。……足りますかね','g'],
+T4:['建て直した店を続ける','お店、建て直しました！ つけのお客さんは、ゆっくり待ちます！','m'],
+M4:['ふつうの毎日をおくる','今夜の、ばんごはん。……二人ぶん、作ってみる','o'],
+K4:['師匠より強くなる','今年こそ、師匠より強くなる！ 背も、のびたしな！','g'],
+P4:['本当の名前で働く','本当の名前で、はたらく事にしました。……まだ、慣れません','o'],
+A4:['自分の名前をおぼえてもらう','先代の帽子は、大きすぎました！ これからは、わたしの口上です！','m']};
+const apOf=k=>k==='T2'&&!shopOK()?['屋根のある店にもどる','お店は、なくしました。でも、品物なら、ここにあります！','m']:AP[k];
+// 三つの集まりと、年ごとの仲。[協会とギルド, 協会と市場, ギルドと市場]、1=よい 0=ふつう -1=わるい
+const REL={1:[['正反対',0],['お得意様',1],['なじみ',1]],2:[['うたがう',-1],['お得意様',1],['なじみ',1]],3:[['ゆるせない',-1],['うたがう',-1],['なじみ',1]],4:[['手をくむ',1],['手をくむ',1],['手をくむ',1]]};
+const relMap=(y,me)=>{const R=REL[y],C=['#ff8a70','#cbbfe0','#8fe0a0'],on=k=>me.includes(k),
+ IC={o:'<path d="M-7-9h11l4 4V9H-7z" fill="#fff"/><path d="M-4-3h8M-4 1h8M-4 5h4" stroke="#6a3aa0" stroke-width="1.8"/><circle cx="4.500" cy="5.500" r="3" fill="#e0483c"/>',g:'<path d="M0-11l3 4V4h-6V-7z" fill="#fff"/><path d="M-7 4H7v3H-7z" fill="#ffd34a"/><path d="M-1.500 7h3v5h-3z" fill="#fff"/>',m:'<path d="M-9-2l2-7H7l2 7z" fill="#ff7a5a"/><path d="M-3-9h3v7h-4zM3-9h4l2 7H4z" fill="#fff"/><path d="M-7-1H7V9H-7z" fill="#fff"/><path d="M-2 2h4v7h-4z" fill="#8a5a30"/>'},
+ N=(k,x,y_,n,d)=>`<g class="${on(k)?'me':''}"><rect x="${x-20}" y="${y_-21}" width="${k==='o'?184:144}" height="42" rx="12"/><circle cx="${x}" cy="${y_}" r="15" fill="${{o:'#6a4ab0',g:'#2a7a5a',m:'#b06a20'}[k]}"/><g transform="translate(${x} ${y_})">${IC[k]}</g><text x="${x+21}" y="${y_-3}" class="n">${n}</text><text x="${x+21}" y="${y_+13}">${d}</text></g>`,
+ L=(i,x1,y1,x2,y2,x,y_)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${C[R[i][1]+1]}" stroke-width="3" ${R[i][1]<0?'stroke-dasharray="5 5"':''}/><text x="${x}" y="${y_}" text-anchor="middle" class="r" style="fill:${C[R[i][1]+1]}">${R[i][0]}</text>`;
+ return`<svg class="rel" viewBox="0 0 312 150" role="img" aria-label="三つの集まりの関係">${L(0,96,46,66,104,42,80)}${L(1,216,46,246,104,272,80)}${L(2,146,126,166,126,156,97)}${N('o',84,23,'王立協会','魔物の日を知らせる役所')}${N('g',22,126,'ギルド','剣で魔物をたおす')}${N('m',186,126,'市場','商人たちの店')}</svg>`};
 
 // つながりが届く場面。[地の文, 話す人, 言葉, 背景]。並びは links.js の L と同じ。話す人は、自分が見た事・された事だけを話す（だれの年かは、そのあとの札で分かる）
 const AR=[['店の前で、女の人が、棚をのぞいている。','雨もりの家の人','「うちの屋根を、安く直してくれた人がいてね。浮いたお金で、買い物に来たのよ」','shop'],
@@ -1622,12 +1632,12 @@ function ring(y,k0,dt0){bgm('title');const r=recs(),K=YM[y],N=K.length,my=++RG;l
  const ttl=k=>yr(k)===4?Y4T[k[0]]:YR[k].t,got=v=>v.good||(v.fl||{}).paid;
  const chips=k=>{const v=r[k],sv=svOf(k);return`<div class="rc">${sv?`<i class="a">つづき ${ML2(sv.m)}月</i>`:''}${v?`<i class="b">遊んだ</i>${got(v)?'<i class="c">目標にとどいた</i>':''}`:'<i>まだ遊んでいない</i>'}${wDiff(k).length?'<i class="d">世界が変わった</i>':''}</div>`};
  // 立ち絵は、手前の人が変わるたびに入れかわる。目標にとどいた人は、笑っている
- const panel=dir=>{const k=K[sel];bgA=bgB||bgI(k);bgB=bgI(k);bgT=0;const v=$$('.rv');v.innerHTML=`<img src="${Y.api.img(HR[k[0]].id,r[k]&&got(r[k])?'s':'n')}" alt="" draggable="false" style="--f:${(dir||0)*46}px">`;box.querySelector('.rp').innerHTML=`<h2>${HR[k[0]].n}</h2><h4>${apOf(k)[1]}</h4>${chips(k)}`};
+ const panel=dir=>{const k=K[sel];bgA=bgB||bgI(k);bgB=bgI(k);bgT=0;const v=$$('.rv');v.innerHTML=`<img src="${Y.api.img(HR[k[0]].id,r[k]&&got(r[k])?'s':'n')}" alt="" draggable="false" style="--f:${(dir||0)*46}px">`;box.querySelector('.rp').innerHTML=`<h2>${HR[k[0]].n}</h2><h4><small>目標</small>${apOf(k)[0]}</h4>${chips(k)}`};
  // 押した人の、くわしい札。遊んだ人は前の一年の結果、まだの人は始める時の力を見せて、始めるかを決める（持ち主 2026-12-26）
  const card=()=>{if($$('.kd'))return;const k=K[sel],h=k[0],v=r[k],ap=apOf(k),sv=svOf(k),Q=YR[rid2(k)[0]],w=WN[WP[h]],p=sum(h,y-1),b0=[0,0,3,4,8][y],s0=p.n?p:{b:1+b0,a:1+b0,t:1+b0,w:0,ar:0},L1=v?v.lv:s0,L0=v?v.lv0||{b:1,a:1,t:1}:0,eq=v?v.eq||{w:0,ar:0}:s0,mx=Math.max(12,L1.b,L1.a,L1.t),H_=v&&v.hist||[],c=(...a)=>H_.filter(x=>a.includes(x)).length;
   const row=(q,n)=>`<div class="sr"><span>${n}</span><u><i style="width:${L1[q]/mx*100}%"></i>${L0?`<s style="width:${Math.min(L0[q],L1[q])/mx*100}%"></s>`:''}</u><b>${L1[q]}${L0&&L1[q]>L0[q]?`<em>＋${L1[q]-L0[q]}</em>`:''}</b></div>`;
   const num=!v?'':k==='T2'?`店の金 ${v.gold} / ${v.goal2||1000}`:Q.rn&&k!=='M1'&&v.res!==undefined?`${Q.rn} ${Math.round(v.res)}${Q.goal?' / '+Q.goal:''}`:'';
-  const d=document.createElement('div');d.className='kd';d.innerHTML=`<div class="kb">${wDiff(k).length?'<p class="wd">ほかの人の選択で、世界が変わった。前とちがう場面が見られる。</p>':v?'':`<p>${ap[0]}</p>`}${v?'':`<dl class="ov"><dt>目標</dt><dd>${ap[1]}</dd><dt>どうやって</dt><dd>${ap[2]}</dd>${y===4?`<dt>六人では</dt><dd>${Q.g}</dd>`:''}</dl>`}${v?`<p class="thm">この一年の題「${ttl(k)}」</p>`:''}<h5>${v?'前の一年の、終わりの力':'始める時の力'}</h5><div class="st3">${row('b','丈夫さ')}${row('a','攻撃')}${row('t','速さ')}</div><dl><dt>そうび</dt><dd>${w[eq.w]}・鎧 ${AN[eq.ar]}</dd>${v?`<dt>過ごし方</dt><dd>仕事 ${c('job')}回・稽古 ${c('train')}回・休み ${c('pot')}回</dd>`:''}${v?`<dt>目標</dt><dd>${Q.g}`:''}${v?`<br><b class="${got(v)?'ok':'ng'}">${got(v)?'とどいた':'とどかなかった'}</b>`:''}${num?`<small>${num}</small>`:''}${v?'</dd>':''}</dl>${v?'<p class="kn">遊び終わったら、前と今、残すほうを選べる。</p>':''}</div><div class="rgo"><button id="r0">やめる</button>${v?'<button id="r3">した事</button>':''}${sv?'<button id="r2">四月から</button><button class="y" id="r1">つづきから</button>':`<button class="y" id="r2">${v?'もう一度 遊ぶ':'はじめる'}</button>`}</div>`;
+  const d=document.createElement('div');d.className='kd';d.innerHTML=`<div class="kb ${v?'':'nw_'}">${wDiff(k).length?'<p class="wd">ほかの人の選択で、世界が変わった。前とちがう場面が見られる。</p>':''}${v?`<p class="thm">この一年の題「${ttl(k)}」</p><h5>前の一年の、終わりの力</h5><div class="st3">${row('b','丈夫さ')}${row('a','攻撃')}${row('t','速さ')}</div><dl><dt>そうび</dt><dd>${w[eq.w]}・鎧 ${AN[eq.ar]}</dd><dt>過ごし方</dt><dd>仕事 ${c('job')}回・稽古 ${c('train')}回・休み ${c('pot')}回</dd><dt>目標</dt><dd>${Q.g}<br><b class="${got(v)?'ok':'ng'}">${got(v)?'とどいた':'とどかなかった'}</b>${num?`<small>${num}</small>`:''}</dd></dl><p class="kn">遊び終わったら、前と今、残すほうを選べる。</p>`:`<p class="say">「${ap[1].replace(/(.)(……)/,'$1<br>$2')}」</p>${relMap(y,ap[2])}`}</div><div class="rgo"><button id="r0">やめる</button>${v?'<button id="r3">した事</button>':''}${sv?'<button id="r2">四月から</button><button class="y" id="r1">つづきから</button>':`<button class="y" id="r2">${v?'もう一度 遊ぶ':'はじめる'}</button>`}</div>`;
   box.appendChild(d);box.classList.add('op');drag=null;d.querySelector('#r0').onclick=()=>{snd('ok');shut()};d.querySelector('#r2').onclick=start;const a=d.querySelector('#r1'),e=d.querySelector('#r3');if(a)a.onclick=()=>resume(k);if(e)e.onclick=()=>{snd('ok');chron(y,{back:()=>ring(y,k,1)})}},shut=()=>{const d=$$('.kd');if(d){d.remove();box.classList.remove('op')}};
  const at=i=>{const a=rot+i*TAU/N,W=cv_.clientWidth,H=cv_.clientHeight,d=(Math.cos(a)+1)/2;return{x:W*.72+Math.sin(a)*W*(N>3?.235:.2),y:H*.60+Math.cos(a)*H*.215,d,z:lerp(.56,1.12,d)*H/320}};
  let lt=performance.now();const fr=now=>{if(my!==RG||!cv_.isConnected)return;requestAnimationFrame(fr);const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;if(!drag)rot+= (to-rot)*(1-Math.exp(-dt*30));bgT=Math.min(1,bgT+dt*2.2);
@@ -1748,7 +1758,7 @@ let LG0=1;
 const FSE=()=>document.fullscreenElement||document.webkitFullscreenElement,FSI=/iPhone|iPod/.test(navigator.userAgent),FSA=!!(navigator.standalone||matchMedia('(display-mode:standalone)').matches),FSO=!FSA&&(FSI||!!(document.fullscreenEnabled||document.webkitFullscreenEnabled));
 const FSH=`<h3 class="hw2">iPhone で、画面いっぱいに遊ぶ</h3><p>1. Safari の<b>共有ボタン</b>（四角から上向きの矢印）を押す。</p><p>2. <b>「ホーム画面に追加」</b>を選ぶ。</p><p>3. ホーム画面にできた絵から開く。</p><p>※ ここまでの記録は、引きつがれない。はじめる前に追加するのが、おすすめ。</p>`;
 async function fscr(){if(FSI)return modal(FSH);try{if(FSE())return void await(document.exitFullscreen||document.webkitExitFullscreen).call(document);const e=document.documentElement;await(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
-const HOWT=`<h3 class="hw2">あそびかた</h3><p>・六人から一人を選び、四月から次の三月まで、一年を生きる。</p><p>・毎月、する事を<b>一つ</b>選ぶ。目標にとどくかは、選び方しだい。</p><p>・会話で選んだ事は、<b>ほかの人の年</b>にも届く。遊び直すと、町が変わる。</p><p>・戦いは、自動で進む。技と、大技の直前に押す「見切り」が、流れを変える。</p><p>・前の年を、だれか一人分 遊ぶと、次の年が開く。</p><p>・記録は、自動で残る。</p>`;
+const HOWT=`<h3 class="hw2">あそびかた</h3><p>・一人を選んで、四月から次の三月まで、一年を生きる。</p><p>・毎月、する事を<b>一つ</b>選ぶ。目標にとどくかは、選び方しだい。</p><p>・会話で選んだ事は、<b>ほかの人の年</b>にも届く。遊び直すと、町が変わる。</p><p>・戦いは、自動で進む。技と、大技の直前に押す「見切り」が、流れを変える。</p><p>・前の年を、だれか一人分 遊ぶと、次の年が開く。</p><p>・記録は、自動で残る。</p>`;
 function home(){Y.api.stop();setHero(HR.S);bgm('title');const ck=jp(CK,null),c=ck&&HR[ck.hero]&&ck.id?ck:null,y_=jp('nt12_y1_save',null),y1=y_&&y_.v===2?y_:null,r=recs(),any=Object.keys(r).length,cl=jp('nt12_clear',0),B=[];
  if(c)B.push(['hc',`つづきから<small>${HR[c.hero].n}　${yr(c.id)}年目 ${ML2(Math.min(15,c.m))}月</small>`]);if(y1)B.push(['hs',`つづきから<small>ステゴ　1年目 ${ML2(y1.m+4)}月</small>`]);B.push(['hn',any||c||y1?'年と人を選ぶ':'はじめる']);
  const S=[...(any?[['ht','年表']]:[]),['hw','あそびかた']];
@@ -1952,8 +1962,8 @@ const save=()=>wr(CK,st);
 // つけ：10月・1月に払う。足りなければ、一度だけ次の回（10月→1月、1月→2月）まで待ってもらえる。続けて2回で終わり
 const duM=s=>s.m<10?10:s.m<13?13:s.m+1;
 async function due(){const s=st;if(!s.debt||![10,13,14,15].includes(s.m))return 0;snap();const M=ML2(s.m)+'月',D0=s.debt;if(s.gold>=D0){s.gold-=D0;s.debt=0;s.fl.late=0;await scene({bg:'shop',bgm:'omen',l:[['',`${M}の初め。つけの支払いの日だ。金${D0}を払った。`]]})}else if(!s.fl.late){if(s.m===15)return 0;s.fl.late=1;await scene({bg:'shop',bgm:'omen',l:[['',`${M}の初め。たまったつけ、金${D0}を払う日だ。金が足りない。`],['@問屋',`一度だけですよ。${ML2(duM(s))}月には、かならず全部払ってください`]]})}else{await scene({bg:'shop',bgm:'split',l:[['',`${M}の初め。つけを、続けて払えなかった。問屋が、店の品を運び出していく。`],['me','だいじょうぶです。……まかせて、ください','w'],['*','父さんと、同じだ。だれにも「たすけて」と言えないまま、店をつぶした。']]});return gameover('shop',`つけを、二回続けて払えなかった。（つけ 金${D0}　持っていた金 ${s.gold}）`,'売れそうな品を仕入れて、店に立とう。家賃が払えない月は、つけになる。')}await res('つけの支払い');return 0}
-const how=()=>{const I0=INTRO[st.id],I=GATE(st)?{...I0,h:I0.gate}:I0,Q=goalOf(st);return`<div class="hw"><p>${I.w||apOf(st.id)[0]+apOf(st.id)[2]+'。'}</p><p class="gl"><b>目標</b>${Q.g}</p>${I.h.map(q=>`<p class="li">${q}</p>`).join('')}${st.id==='Y4'&&goodY().length?`<p class="li">目標にとどいた年 <b>${goodY().length}</b>。そのぶん、そなえが進んでいる</p>`:''}${YR[st.id].sys==='shop'?'<p class="li">「市場の見回り」の売り上げか、つけの支払いに、2回続けて届かないと、<b>ゲームオーバー</b></p>':CHK[st.id]&&!GATE(st)?`<p class="li">「${CHK[st.id].n}」に2回続けて届かないと、<b>ゲームオーバー</b></p>`:''}</div>`};
-async function intro(){show2(`<div class="fi itr" style="background-image:url(${BGS[MB[4]]})"><img src="${Y.api.img(HR[st.hero].id,'n')}" alt=""><div><small>${HR[st.hero].n}　${yr(st.id)}年目</small><h1>${apOf(st.id==='Y4'?st.hero+'4':st.id)[1]}</h1>${how()}<button id="yag">はじめる</button></div></div>`);await new Promise(ok=>$$('#yag').onclick=()=>{snd('ready');ok()});st.fl.itr=1}
+const how=()=>{const I0=INTRO[st.id],I=GATE(st)?{...I0,h:I0.gate}:I0,Q=goalOf(st);return`<div class="hw"><p class="gl"><b>目標</b>${Q.g}</p>${I.h.map(q=>`<p class="li">${q}</p>`).join('')}${st.id==='Y4'&&goodY().length?`<p class="li">目標にとどいた年 <b>${goodY().length}</b>。そのぶん、そなえが進んでいる</p>`:''}${YR[st.id].sys==='shop'?'<p class="li">「市場の見回り」の売り上げか、つけの支払いに、2回続けて届かないと、<b>ゲームオーバー</b></p>':CHK[st.id]&&!GATE(st)?`<p class="li">「${CHK[st.id].n}」に2回続けて届かないと、<b>ゲームオーバー</b></p>`:''}</div>`};
+async function intro(){show2(`<div class="fi itr" style="background-image:url(${BGS[MB[4]]})"><img src="${Y.api.img(HR[st.hero].id,'n')}" alt=""><div><small>${HR[st.hero].n}　${yr(st.id)}年目</small><h1>${apOf(st.id==='Y4'?st.hero+'4':st.id)[0]}</h1>${how()}<button id="yag">はじめる</button></div></div>`);await new Promise(ok=>$$('#yag').onclick=()=>{snd('ready');ok()});st.fl.itr=1}
 // 月の順番：ふつうは「過ごし方を選ぶ→出来事」。4月は、店を開く・働きはじめる場面のあとに選ぶ（まだ始まっていない仕事を、させないため）
 // 3年目の5・6・2月も出来事が先。その月の行動の場面が「あやまったあと」「正体を知られたあと」「一人に一つを始めたあと」の話で、逆だと順番がおかしい
 const late=s=>s.m===4||yr(s.id)===3&&[5,6,14].includes(s.m);
