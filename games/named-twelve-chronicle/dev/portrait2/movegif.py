@@ -1,7 +1,7 @@
 # 前の絵と今の絵を、上下に並べて動かす画像を作る（持ち主に見せる用）：python3 movegif.py 人 前のdata.json 出力.gif
 import sys,json,base64,io
 from PIL import Image
-k,old,out=sys.argv[1:4];BOW=k in('mio','aoi')
+k,old,out=sys.argv[1:4];BOW=k in('mio','aoi','rin','shion')
 def load(f):
     q=json.load(open(f))['B'][k];s=Image.open(io.BytesIO(base64.b64decode(q['p']))).convert('RGBA');o={}
     for a,(i,n) in q['ix'].items():
