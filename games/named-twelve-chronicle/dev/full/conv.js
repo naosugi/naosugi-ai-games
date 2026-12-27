@@ -1,7 +1,11 @@
 // 台本（script/*.md）→ 場面データ（scenes.json）。node conv.js
 // 1段目（全体を通す）用。2段目で1年ずつ書き直したら、その年は years/ の手書きの場面に置きかえる
 const fs=require('fs'),D=__dirname+'/../../script/',rd=f=>fs.readFileSync(D+f+'.md','utf8').split('\n');let warn=[];
-const BG=[[/夜明け$|^朝$/,'ending'],[/裂け目|夜明け前|合間|戦目/,'rift'],[/町の外。夜/,'nightroad'],[/町の外/,'field'],[/^朝$/,'ending'],[/研究施設|書庫|書類部屋|総務|広報|調査部|王立協会|協会。|試験場|まとめ役|ディプロの部屋|スピノの店|廊下|食事会/,'office'],[/地下|倉庫/,'labyrinth'],[/砦|鐘の塔|窓の下|丘/,'fort'],[/焼けた|仮の店/,'burnt'],[/よろ[ずす]屋|市場の通り/,'shop'],[/市場/,'market'],[/ギルド。夜|ギルド|酒場/,'guild'],[/小屋|石段/,'ending'],[/雪/,'festival'],[/草地|原っぱ|畑/,'field'],[/山道|森/,'forest'],[/街道|帰り道/,'nightroad'],[/観測所|夜|屋根/,'night']],bgOf=p=>(BG.find(b=>b[0].test(p))||[0,'street'])[1];
+const BG=[[/夜明け$|^朝$/,'ending'],[/宿場/,'tavern'],[/宿舎|^宿$/,'inn'],[/芝居小屋|食堂/,'tavern'],[/町の東門/,'street'],[/焼けた/,'burnt'],[/砦の裏口/,'fort'],[/店の奥/,'shop'],[/よろず屋の前/,'street'],[/協会の門|裏口$|裏口。/,'street'],[/門の(前|内側|上|窓)|門。/,'fort'],[/(広場|祭り).*雪/,'festival'],[/(街道|原っぱ|畑|草地|丘).*雪/,'field'],[/^(?!.*(ギルド|よろず屋)).*雪/,'street'],[/裂け目|夜明け前|合間|戦目/,'rift'],[/町の外。夜/,'nightroad'],[/町の外/,'field'],[/^朝$/,'ending'],[/研究施設|書庫|書類部屋|総務|広報|調査部|王立協会|協会。|試験場|まとめ役|ディプロの部屋|スピノの店|廊下|食事会/,'office'],[/地下|倉庫/,'labyrinth'],[/砦|鐘の塔|窓の下|丘/,'fort'],[/焼けた|仮の店/,'burnt'],[/よろ[ずす]屋|市場の通り/,'shop'],[/市場/,'market'],[/ギルド。夜|ギルド|酒場/,'guild'],[/小屋|石段/,'ending'],[/草地|原っぱ|畑/,'field'],[/山道|森/,'forest'],[/街道|帰り道/,'field'],[/観測所|見張り台/,'night'],[/屋根/,'street']],
+// 時刻（持ち主 2026-12-27「屋根の上だと夜なのに降りると昼になってる」）：見出しの「夜・夕方・日暮れ・朝・昼・雪」か、〔時：夜〕の印で、背景の絵を変える。書いていない時は昼。絵は year1/bg_src/times.py。砦は元の絵が夕方、師匠の小屋（ending）も夕方
+TMV={market:'en',street:'ens',field:'ens',yard:'en',guild:'en',office:'en',shop:'en',fort:'dn',ending:'n',inn:'d',burnt:'n'},
+tmOf=(p,h)=>{const x=/〔時：(.)/.exec(h||'');if(x)return{夜:'n',夕:'e',昼:'d',朝:'d',雪:'s'}[x[1]];return/夜明け/.test(p)?'':/夜/.test(p)?'n':/夕|日暮れ/.test(p)?'e':/雪/.test(p)?'s':'d'},
+bgOf=(p,h)=>{const b=(BG.find(b=>b[0].test(p))||[0,'street'])[1],t=tmOf(p,h);if(t==='n'){if(b==='field')return'nightroad';if(b==='street'&&/広場|町の通り|見張り/.test(p))return'night'}return(TMV[b]||'').includes(t)&&t?b+'_'+t:b};
 const BM=[['町の暮らし','town'],['鍋','nabe'],['協会','office'],['不穏','omen'],['心の声','heart'],['割れた町','split'],['ふつうの戦い','battle'],['一騎打ち','duel'],['ギガノ','giga'],['空の魔物','sky'],['魔王','maou'],['エンディング','ending'],['タイトル','title']],bmOf=t=>{const m=/曲：([^　]*)/.exec(t);if(!m)return'';if(/^(止まる|なし)/.test(m[1]))return'-';const a=m[1].split('→')[0];return(BM.find(b=>a.includes(b[0]))||[0,''])[1]};
 const MO=t=>{const m=/(\d+)月/.exec(t);if(!m)return 0;const n=+m[1];return n<4?n+12:n};
 // 1行を [話す人, 言葉, 条件] にする。''＝地の文、'*'＝心の声、'*テ' のように名前つきなら、その人が主役の時だけ
@@ -16,8 +20,8 @@ function doc(file,opt={}){const L=rd(file),Y={};let who='*',m=0,cur=null,ch=null
  for(let i=0;i<L.length;i++){const t=L[i];let x;if((x=/^# (.+?)：/.exec(t))&&!/^# 台本/.test(t)){who=x[1];m=0;continue}if(/^# 支える/.test(t))break;if((x=/^## /.exec(t))){m=MO(t);cur=null;const ti=t.replace(/^## \d+月：/,'');(Y[who]=Y[who]||{}).t=Object.assign(Y[who].t||{},{[m]:ti});continue}
   if((x=/^\*\*(\d+月)　(.+?)\*\*/.exec(t))){m=MO(x[1]);put({p:x[2],bg:bgOf(x[2]),bm:bmOf(t),l:[]});continue}
   if((x=/^\*\*(.+?)（.*戦い）\*\*/.exec(t))){put({p:x[1],bg:'yard',bm:'duel',sub:x[1],l:[]});continue}
-  if(/^### ＠/.test(t)){const x=/^### ＠(\S+?)(\d*)(?:　(.*))?$/.exec(t.replace(/　曲：.*/,'')),A=((Y[who]=Y[who]||{}).act=Y[who].act||{}),k=x[2]?x[1]+x[2]:m?m+x[1]:'0'+x[1];cur={p:x[3]||'',bg:bgOf(x[3]||''),bm:bmOf(t),l:[]};ch=null;(A[k]=A[k]||[]).push(cur);continue}
-  if(/^### /.test(t)){EN=0;const h=t.slice(4),s=/〔(.+?)(\d+)月と同じ場面〕/.exec(h),b=/戦闘：([^（　]+)/.exec(h),p=h.replace(/　?戦闘：.*|　曲：.*|〔.*/g,'');if(opt.flat)m=0;put({p,bg:bgOf(p),bm:bmOf(h),l:[]});if(s)cur.same=[s[1],MO(s[2]+'月')];if(b)cur.bt=b[1];else if(opt.flat&&(x=/^([一二三四五六])戦目：([^（　]+)/.exec(h)))cur.bt=x[2];continue}
+  if(/^### ＠/.test(t)){const x=/^### ＠(\S+?)(\d*)(?:　(.*))?$/.exec(t.replace(/　曲：.*/,'')),A=((Y[who]=Y[who]||{}).act=Y[who].act||{}),k=x[2]?x[1]+x[2]:m?m+x[1]:'0'+x[1];cur={p:(x[3]||'').replace(/〔.*/,''),bg:bgOf((x[3]||'').replace(/〔.*/,''),t),bm:bmOf(t),l:[]};ch=null;(A[k]=A[k]||[]).push(cur);continue}
+  if(/^### /.test(t)){EN=0;const h=t.slice(4),s=/〔(.+?)(\d+)月と同じ場面〕/.exec(h),b=/戦闘：([^（　]+)/.exec(h),p=h.replace(/　?戦闘：.*|　曲：.*|〔.*/g,'');if(opt.flat)m=0;put({p,bg:bgOf(p,h),bm:bmOf(h),l:[]});if(s)cur.same=[s[1],MO(s[2]+'月')];if(b)cur.bt=b[1];else if(opt.flat&&(x=/^([一二三四五六])戦目：([^（　]+)/.exec(h)))cur.bt=x[2];continue}
   {const e=/^- (?:（([^）]+)）)?【効果】(.*)/.exec(t);if(e&&cur){cur.l.push({fx:FX(e[2]),c:e[1]||''});continue}}
   if(!cur||!/^\s*- /.test(t))continue;
   if(/^- \*\*選択/.test(t)){const qq=/問い：(.+?)(?:\*\*|$)/.exec(t);ch={o:[]};if(qq)ch.q=qq[1];cur.l.push({ch});continue}
