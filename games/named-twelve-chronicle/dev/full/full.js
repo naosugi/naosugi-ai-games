@@ -198,8 +198,8 @@ async function act(){
 async function story(){if(st.fl['e'+st.m])return;
 const B=blocks(st);let i=0;if(st.id==='T1'&&st.m===14)st.fl.fee=st.gold>=1000?1:0;for(const b of B){if(st.id==='M1'&&st.m===14)st.fl.fee=st.res+CLU*(st.clue||0)>=YR.M1.goal?1:0; /* 試験の答えの点も入れてから、合否を決める */if(b.bt&&/回想/.test(b.bt)&&st.hero!=='K')continue;if(b.sub){if(!SIM(b.sub))continue;b.bt=b.sub}await block({...b,tag:i++?'':`${ML2(st.m)}月　${title(st)}`});if(st.id==='T1'&&st.m===14&&st.fl.fee&&!st.fl.paid2){st.fl.paid2=1;st.gold-=1000}}
   st.fl['e'+st.m]=1;save()}
-async function run(){setHero(HR[st.hero]);Y.api.LOG.length=0;Y.api.use(st);if(!st.fl.itr&&st.m===4)await intro();for(;;){save();if(st.m>15)return fin();snap();show2(`<div class="mo" style="background-image:url(${BGS[MB[st.m]]})"></div>`);await arrive(st.id,st,st.m);if(await due()||await check())return;snap();
-  if(late(st)){await story();await act()}else{await act();await story()}
+async function run(){setHero(HR[st.hero]);Y.api.LOG.length=0;Y.api.use(st);if(!st.fl.itr&&st.m===4){await intro();if(yr(st.id)>1)await people(1)}for(;;){save();if(st.m>15)return fin();snap();show2(`<div class="mo" style="background-image:url(${BGS[MB[st.m]]})"></div>`);await arrive(st.id,st,st.m);if(await due()||await check())return;snap();
+  if(late(st)){await story();if(st.m===4&&yr(st.id)===1&&!st.fl.ppl){st.fl.ppl=1;await people(1)}await act()}else{await act();await story()}
   if(st.id==='S2'&&st.m>=9&&!st.fl['d'+st.m]){await drift();st.fl['d'+st.m]=1}
   st.m++;st.hp=Math.min(100,st.hp+5)}}
 // 割れた町：毎月、両方の気持ちが DR ずつはなれる。だまって引くと、何が起きたのか分からない（持ち主 2026-12-26）ので、月の終わりに必ず動きを見せる
@@ -224,5 +224,5 @@ function begin(id,h){if(id==='S1')return Y.api.fresh();const r=recs(),Q=YR[id],y
 // ステゴの1年目は別のつくりなので、保存のたびに、した事がふえたかを見る
 const wS1=s=>{const n=deeds('S1',s).length;if(s.fl.wn===undefined)s.fl.wn=n;else if(n>s.fl.wn){s.fl.wn=n;wTag('世界が、少し動いた','この選択は、ほかの人の年を変える')}};
 menuInit();
-return{roll,home,wS1,reach,begin,years,ring,chron,deeds,arrive,has,pick,get st(){return st},recs,intro1}})();
+return{roll,home,wS1,reach,begin,years,ring,chron,deeds,arrive,has,pick,get st(){return st},recs,intro1,people}})();
 YT=F.home;
