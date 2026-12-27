@@ -13,9 +13,10 @@ function resize(){
   else{const y=R.y+R.h+22;px('#text',{left:W*.06,width:W*.88,top:y,bottom:'auto',fontSize:clamp(W*.047,16.5,30)});px('#words',{left:0,width:W,top:R.y+10,right:'auto'});px('#next',{right:14,bottom:8,width:Math.min(112,H*.135),height:Math.min(112,H*.135),fontSize:Math.min(24,H*.03)});px('#prev',{left:14,bottom:20});R.ww=W}
   // 本だな
   const h1=$('#shelf h1');if(land){px('#shelf h1',{left:0,right:0,top:8,fontSize:Math.min(W*.034,H*.075)})}else px('#shelf h1',{left:0,right:0,top:46,fontSize:Math.min(W*.075,H*.036)});
-  const top=land?H*.27:46+h1.offsetHeight+12,bot=H-58,g0=land?18:14;covers=STORY.map((s,i)=>land?{x:W*.05+i*(W*.9+g0)/3,y:top,w:(W*.9-2*g0)/3,h:bot-top}:{x:Math.max(W*.06,W/2-300),y:top+i*(bot-top+g0)/3,w:Math.min(W*.88,600),h:(bot-top-2*g0)/3});
-  document.querySelectorAll('.bk').forEach((b,i)=>{const c=covers[i],e=b.firstChild;Object.assign(b.style,{left:c.x+'px',top:c.y+'px',width:c.w+'px',height:c.h+'px'});
-    Object.assign(e.style,land?{left:'8%',right:'2%',top:'5%',fontSize:Math.min(c.w*.105,c.h*.13)+'px'}:{left:'9%',top:'14%',fontSize:Math.min(c.w*.07,c.h*.2)+'px'})});
+  // 10冊を1画面に。縦は2列×5、横は5列×2
+  const nc=land?5:2,nr=Math.ceil(STORY.length/nc),gp=land?12:10,top=land?H*.075*2.75+12:46+h1.offsetHeight+10,bot=H-54,tw=Math.min(W*.94,land?1200:640),x0=(W-tw)/2,cw=(tw-gp*(nc-1))/nc,ch=(bot-top-gp*(nr-1))/nr;
+  covers=STORY.map((_,i)=>({x:x0+(i%nc)*(cw+gp),y:top+(i/nc|0)*(ch+gp),w:cw,h:ch}));
+  document.querySelectorAll('.bk').forEach((b,i)=>{const c=covers[i];Object.assign(b.style,{left:c.x+'px',top:c.y+'px',width:c.w+'px',height:c.h+'px'});Object.assign(b.firstChild.style,{left:c.w*.1+'px',top:c.h*.055+'px',fontSize:Math.min(c.w*.093,c.h*.155)+'px'})});
   sayFit();
 }
 const sayFit=()=>{const len=[...wordNow].reduce((a,s)=>a+(s===' '?.3:1),0)||1;$('#words').style.fontSize=Math.min(R.ww*.9/len,H*(L.land?.13:.062))+'px'};
@@ -61,9 +62,9 @@ function drawRead(){
 function drawBadge(){const c=STORY[B.s].pages.find(p=>p.sides);if(!c||B.pick===null)return;const r=21,x=W-r-12,y=r+5;ell(x,y,r,r);fill(c.sides[B.pick].c);g.save();ell(x,y,r,r);g.clip();g.translate(x,y);g.scale(1.05,1.05);c.sides[B.pick].icon();g.restore();ell(x,y,r,r);line('#D9302A',4)}
 function drawShelf(){
   g.fillStyle='#24505A';g.fillRect(0,0,W,H);
-  covers.forEach((c,i)=>{const s=STORY[i],land=L.land;SH(4);leaf(s.dk,c.x,c.y,c.w,c.h,10);noSH();leaf('#FFFDF6',c.x+8,c.y+4,c.w-10,c.h-8,6);SH(1);leaf(s.col,c.x+(land?6:14),c.y,c.w-(land?6:14),c.h-5,10);noSH();if(!land){g.fillStyle=s.dk;g.fillRect(c.x+6,c.y,10,c.h-4)}
-    const a=land?{x:c.x+c.w*.08,y:c.y+c.h*.36,w:c.w*.86,h:c.h*.56}:{x:c.x+c.w*.47,y:c.y+c.h*.09,w:c.w*.49,h:c.h*.78};g.save();g.beginPath();g.roundRect?g.roundRect(a.x,a.y,a.w,a.h,8):g.rect(a.x,a.y,a.w,a.h);g.clip();g.translate(a.x+a.w/2,a.y+a.h/2);const k=Math.min(a.w/54,a.h/54);g.scale(k,k);SH(1);s.cover();noSH();g.restore();
-    if(conf2.read.includes(s.id)){g.save();g.translate(land?c.x+c.w*.88:c.x+c.w*.2,land?c.y+c.h*.13:c.y+c.h*.78);g.rotate(-.2);SH(1);shape(2,Math.min(W,H)*.045);fill('#FFD633');noSH();g.restore()}});
+  covers.forEach((c,i)=>{const s=STORY[i],sp=c.w*.055,th=Math.min(c.w*.093,c.h*.155)*2.5+c.h*.1;SH(3);leaf(s.dk,c.x,c.y,c.w,c.h,8);leaf(s.col,c.x+sp,c.y,c.w-sp,c.h-4,8);noSH();
+    const a={x:c.x+sp+5,y:c.y+th,w:c.w-sp-10,h:c.h-th-9};g.save();g.beginPath();g.roundRect?g.roundRect(a.x,a.y,a.w,a.h,6):g.rect(a.x,a.y,a.w,a.h);g.clip();g.translate(a.x+a.w/2,a.y+a.h/2);const k=Math.min(a.w/62,a.h/46);g.scale(k,k);SH(.7);s.cover();noSH();g.restore();
+    if(conf2.read.includes(s.id)){g.save();g.translate(c.x+c.w-13,c.y+13);g.rotate(-.2);SH(1);shape(2,11);fill('#FFD633');noSH();g.restore()}});
 }
 function drawStamps(){stamps=stamps.filter(s=>V-s.t<.7);for(const s of stamps){const k=(V-s.t)/.7;g.save();g.globalAlpha=1-k;g.translate(s.x,s.y);shape(s.k,Math.min(W,H)*.03*(1+k));line('#fff',3);g.restore()}}
 function drawBits(){bits=bits.filter(b=>V-b.t<1.3);for(const b of bits){const k=V-b.t,d=b.R*(.6+b.v*1.5*out(k/.9));g.save();g.globalAlpha=1-ease((k-.8)/.5);g.translate(b.x+cos(b.a)*d,b.y+sin(b.a)*d+k*k*b.R*.7);g.rotate(b.a+k*4);shape(b.k,b.R*b.s);fill(b.c);g.restore()}}
