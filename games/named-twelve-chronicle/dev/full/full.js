@@ -229,5 +229,5 @@ function begin(id,h){if(id==='S1')return Y.api.fresh();const r=recs(),Q=YR[id],y
 // ステゴの1年目は別のつくりなので、保存のたびに、した事がふえたかを見る
 const wS1=s=>{const n=deeds('S1',s).length;if(s.fl.wn===undefined)s.fl.wn=n;else if(n>s.fl.wn){s.fl.wn=n;wTag('世界が、少し動いた','この選択は、ほかの人の年を変える')}};
 menuInit();
-return{roll,home,wS1,reach,begin,years,ring,chron,deeds,arrive,has,pick,get st(){return st},recs,intro1,people,opening}})();
+return{roll,home,wS1,reach,begin,years,ring,chron,deeds,arrive,has,pick,get st(){return st},recs,intro1,people,opening,sideOf}})();
 YT=F.home;

@@ -47,3 +47,5 @@ function k2(y){return'T1M1T2M2'.includes(y)}
 fs.writeFileSync(__dirname+'/scenes.json',JSON.stringify(S));
 let n=0,b=0,c=0,sp={},co={},lg=0;for(const y in S)for(const w in S[y])for(const m in S[y][w])if(m!=='t'&&m!=='act')for(const q of S[y][w][m]){n++;if(q.bt)b++;for(const l of q.l){if(l.ch){c++;continue}if(l.fx)continue;sp[l[0]]=(sp[l[0]]||0)+1;if(l[2])co[l[2]]=(co[l[2]]||0)+1;if(l[1].length>60)lg++;if(/^（(した|しない|去年|[^）]*・(した|しない))/.test(l[1]))console.log('× 条件が読めていない：'+l[1])}}
 console.log('場面',n,'戦闘',b,'選択',c,'長い行',lg,'場所を推した心の声',miss,warn);console.log(Object.entries(sp).sort((a,b)=>b[1]-a[1]).map(q=>q.join(':')).join(' '));console.log('条件',Object.keys(co).join('／'));
+// 居るのにだまったままの人・説明のない人・だれか分からない「三人」が無いかを、変換のたびに見る（わけは cast-check.js の頭）
+process.exitCode=require('child_process').spawnSync('node',[__dirname+'/cast-check.js'],{stdio:'inherit'}).status;

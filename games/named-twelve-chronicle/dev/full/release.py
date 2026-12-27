@@ -2,7 +2,9 @@
 import sys,re,io,base64,os
 import numpy as np
 from PIL import Image
-D=os.path.dirname(os.path.abspath(__file__));s=open(D+'/index.html',encoding='utf-8').read();n0=len(s)
+D=os.path.dirname(os.path.abspath(__file__));
+if __import__('subprocess').run(['node',D+'/cast-check.js']).returncode:sys.exit('台本に、だまったままの人・説明のない人があるので、公開用は作らない（cast-check.js）')
+s=open(D+'/index.html',encoding='utf-8').read();n0=len(s)
 assert s.count('const DEV=1,')==1;s=s.replace('const DEV=1,','const DEV=0,')
 s=s.replace('<title>すべては魔王のために（試作）</title>','<title>すべては魔王のために</title>');s=re.sub(r'<meta name="claude:search"[^>]*>','',s)
 assert s.count('<body>')==1;s=s.replace('<body>','<body><p style="position:fixed;inset:0;margin:auto;height:2em;text-align:center;color:#ffe07a">読みこみ中……</p>')
