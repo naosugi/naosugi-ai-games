@@ -160,10 +160,13 @@ const wsPick=()=>{const A=G.u.filter(u=>!u.s&&!u.dead&&WS[u.id]);if(!A.length)re
 function winStart(){const[m,say]=wsPick(),o=G.u.filter(u=>!u.s&&u!==m);WN={t:0,m,say,x0:new Map(G.u.map(u=>[u,u.x])),tx:new Map([[m,m.x],[o[0],m.x+104],[o[1],m.x-104]]),j:0,bx:m.x};G.sh=0;G.pj=[];NM=[];NUM=[];hintT=0;SP=null;slowT=stopT=0;for(const u of G.u)if(!u.s){u.ca=u.big=null;u.y=0;u.gd=0}}
 function winPose(u){const t=WN.t,a=WN.x0.get(u),b=WN.tx.get(u)??a,g=ez(cl(t/.5,0,1)),X=lerp(a,b,g),face=b>WN.bx+9?-1:1;
  if(t<.5&&Math.abs(a-b)>14)return{x:X,y:0,p:['run',RT*15%6|0],d:b<a?-1:1};
- let y=0,p=null;WJ.forEach((j,i)=>{const h=WH[u.id][i],q=(t-j+.06)/.46;if(h&&q>-.2&&q<0)p=['win',0];if(h&&q>=0&&q<1){p=['win',1];y=-h*4*q*(1-q)}});
- if(u.id==='rin'){const q=(t-2.35)/.34;if(t<2.2)p=['idle',RT*5%4|0];else if(q<0)p=['win',0];else if(q<1){p=['win',1];y=-15*4*q*(1-q)}} // モサは、少しおくれて小さくとぶ
- if(!p){if(t<WJ[0]-.1)p=['idle',RT*5%4|0];else p=['win',2+(t*(u.id==='mio'||u.id==='aoi'?6.5:3)%2|0)];if(u.id==='mio'&&t>2)y=-Math.abs(Math.sin(t*7))*11}
+ // 戦いの姿 → しゃがむ → 武器をかかげてとぶ → もう一度しゃがむ → とびながら決めポーズ → 着地。前は、かまえから決めポーズへ一瞬で替わっていた（持ち主の指摘 2026-12-27）。cheer の絵は portrait2/winart.py
+ let y=0,p=null;const calm=u.id==='rin'||u.id==='shion';WJ.forEach((j,i)=>{const h=WH[u.id][i],q=(t-j+.06)/.46;if(!h)return;if(q>-.22&&q<0)p=['cheer',i&&!calm?2:0];else if(q>=0&&q<1){p=!calm&&(!i||q<.3)?['cheer',1]:['win',1];y=-h*4*q*(1-q)}else if(i&&q>=1&&q<1.2)p=['win',0]});
+ if(u.id==='rin'){const q=(t-2.35)/.34;if(t<2.2)p=['idle',RT*5%4|0];else if(q<0)p=['cheer',0];else if(q<1){p=['win',1];y=-15*4*q*(1-q)}else if(q<1.25)p=['win',0]} // モサは、少しおくれて小さくとぶ
+ if(!p){p=t<WJ[0]-.1||u.id==='shion'&&t<WJ[1]?['idle',RT*5%4|0]:t<WJ[1]?['cast',0]:['win',2+(t*(u.id==='mio'||u.id==='aoi'?6.5:3)%2|0)];if(u.id==='mio'&&t>2)y=-Math.abs(Math.sin(t*7))*11}
  return{x:X,y,p,d:face}}
+// 選ぶ画面・トップの、たまに決めポーズを取る動き。b＝その人の絵、q＝始めてからの秒、L＝長さ。しゃがむ→かかげる→決めポーズ→しゃがんで、かまえへもどる
+const joy=(id,q,L,T)=>{const calm=id==='rin'||id==='shion';return q<.13?['cheer',0]:q<.36?(calm?['win',1]:['cheer',1]):q<.46||q>L-.12?['win',0]:['win',2+(T*4%2|0)]};
 function winCam(dt){const k=1-Math.exp(-dt*6),z=PAUSE?Math.min(1.3,CW*.55/(S0*325)):1.34+Math.min(.1,WN.t*.025);const tx_=PAUSE?WN.bx+CW*.19/(S0*z):WN.bx-CW*.03/(S0*z);cam.x=lerp(cam.x,tx_,PAUSE?k*.6:k);cam.y=lerp(cam.y,-83,k);cam.z=lerp(cam.z,z,k);cam.r=lerp(cam.r,0,k)}
 function winTick(dt){const t=WN.t;WN.t+=dt;const at=s=>t<s&&WN.t>=s;if(at(.38))snd('win');WJ.forEach((j,i)=>{if(at(j)){punch(i?.09:.05,i?7:4);flash(i?.3:.16,'#fff0c0');for(const u of G.u)if(!u.s){const X=WN.tx.get(u);pt(i?14:8,X,-30,{c:GOLD,a:-1.57,w:2.2,v:420,s:3.6,k:'+',m:1})}}if(at(j+.42))for(const u of G.u)if(!u.s&&WH[u.id][i]>20)pt(6,WN.tx.get(u),0,{c:['#c8a090','#8a6070'],a:-1.57,w:2.6,v:90,g:0,s:8,k:'sm',m:.5})});if(at(WE))end(1)}
 // 紙ふぶきと「勝利！」と、ひとこと（画面の座標）

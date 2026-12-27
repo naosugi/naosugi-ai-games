@@ -23,16 +23,17 @@ ART={'toma':dict(Z=.78,C=[(226,308),(606,310),(992,311),(1372,314),(231,646),(55
  'aoi':dict(Z=.8,thin=2,front=1,C=[(193,320),(590,325),(965,314),(1362,328),(188,664),(546,665),(951,664),(1336,663),(190,997),(590,994),(936,996),(1320,999)],hip=[275,0,0,0,620,620,620,620,952,0,952,0],
   L={0:((265,154),(214,278)),1:((674,152),(618,269)),2:((1060,134),(1002,259)),3:((1453,157),(1384,290)),6:((1043,480),(1019,614)),7:((1431,487),(1402,622)),8:((265,838),(217,958)),9:((644,788),(651,915)),10:((1040,826),(967,950))},bow={4:((261,472),(247,617),(188,538)),5:((639,471),(621,616),(550,538))},
   gap=[(204,176,262,210,20),(241,243,256,258),(608,160,682,222,200),(626,245,655,275),(1000,150,1066,205,60),(1010,225,1037,250),(1388,158,1460,222,200),(1378,245,1434,292),(228,486,282,538,100),(226,568,274,618,60),(604,487,655,534,100),(588,565,650,620,60),(1008,575,1042,616),(1384,482,1438,552,60),(1396,585,1434,624),(206,856,272,896,200),(242,924,258,942),(582,834,627,860,30),(640,798,667,846,60),(640,868,668,902),(990,922,1008,938),(209,524,219,532)])}
-def rehead(k,i,b):
-    import cv2;A=ART[k];Z=A['Z'];L,R,T,f=A['head'][i];L,R,T=(np.array(q,float)*Z for q in(L,R,T));H=np.array(Image.open(D+f'/head_{k}.png'))[:,f*330:f*330+330].astype(np.float32);l,rr,t=(np.array(q,float) for q in((5,118),(325,115),(162,1)))
+def rehead(k,i,b,at=None,Z=None,rod=None,wide=0,gap=5.3): # at・Z・rod：勝った時の姿（winart.py）から使う時の、場所と大きさ
+    import cv2;A=ART[k];Z=Z or A['Z'];L,R,T,f=at or A['head'][i];L,R,T=(np.array(q,float)*Z for q in(L,R,T));H=np.array(Image.open(D+f'/head_{k}.png'))[:,f*330:f*330+330].astype(np.float32);l,rr,t=(np.array(q,float) for q in((5,118),(325,115),(162,1)))
     an=np.arctan2(*(R-L)[::-1])-np.arctan2(*(rr-l)[::-1]);S=A['hs'];c,s=np.cos(an)*S,np.sin(an)*S;M=np.array([[c,-s],[s,c]]);o=(L+R+T)/3-M@((l+rr+t)/3);M=np.c_[M,o];h,w=b.shape[:2]
     # 新しい頭を消す：前の頭の座標で、少し外まで囲んだ形。首から下は残す
-    P=np.array([(162,-14),(345,96),(345,134),(322,168),(306,162),(306,246),(268,280),(232,272),(205,262),(118,262),(92,268),(66,262),(38,236),(40,160),(6,168),(-16,134),(-16,96)],float);m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[np.round(P@M[:,:2].T+o).astype(np.int32)],1);n=b.copy();n[m>0]=0
+    P=np.array([(162,-14),(345,96),(345,134),(322,168),(306,162),(306,246),(268,280),(232,272),(205,262),(118,262),(92,268),(66,262),(38-wide,236),(40-wide,160),(6,168),(-16,134),(-16,96)],float);m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[np.round(P@M[:,:2].T+o).astype(np.int32)],1);n=b.copy();n[m>0]=0
     H[...,:3]*=H[...,3:]/255;H=cv2.GaussianBlur(H,(0,0),.72);r=cv2.warpAffine(H,M,(w,h),flags=cv2.INTER_LINEAR);q=r[...,3]>118;r[...,:3]=np.where(q[...,None],r[...,:3]/np.maximum(r[...,3:]/255,.01),0);r=np.clip(r,0,255);bl=cv2.GaussianBlur(r[...,:3],(0,0),1);r[...,:3]=np.clip(r[...,:3]*1.7-bl*.7,0,255);n[q,:3]=r[q,:3].astype(np.uint8);n[q,3]=255
     # 頭と体の間の細いすきまは、ふち線の色でうめる
-    P=np.array([(30,215),(306,215),(300,300),(30,300)],float);m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[np.round(P@M[:,:2].T+o).astype(np.int32)],1);v=n[...,3]>0;u=np.pad(v,12);v2=ni.binary_closing(u,np.hypot(*np.mgrid[-5:6,-5:6])<5.3)[12:-12,12:-12]&~v&(m>0);n[v2]=(17,15,22,255)
-    if i in A.get('rod',{}): # 杖は頭の手前
-        g,e,hd=(tuple(int(round(v*Z)) for v in p) for p in A['rod'][i]);m=np.zeros((h,w),np.uint8);cv2.line(m,g,e,1,round(24*Z));cv2.circle(m,g,round(33*Z),1,-1);cv2.circle(m,hd,round(21*Z),1,-1);m=(m>0)&(b[...,3]>0);n[m]=b[m]
+    P=np.array([(30,215),(306,215),(300,300),(30,300)],float);m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[np.round(P@M[:,:2].T+o).astype(np.int32)],1);v=n[...,3]>0;u=np.pad(v,12);v2=ni.binary_closing(u,np.hypot(*np.mgrid[-5:6,-5:6])<gap)[12:-12,12:-12]&~v&(m>0);n[v2]=(17,15,22,255)
+    rod=rod or (None if at else A.get('rod',{}).get(i))
+    if rod: # 杖は頭の手前
+        g,e,hd=(tuple(int(round(v*Z)) for v in p) for p in rod);m=np.zeros((h,w),np.uint8);cv2.line(m,g,e,1,round(24*Z));cv2.circle(m,g,round(33*Z),1,-1);cv2.circle(m,hd,round(21*Z),1,-1);m=(m>0)&(b[...,3]>0);n[m]=b[m]
     lb,c=ni.label(n[...,3]>0);n[lb!=1+np.argmax(ni.sum(n[...,3]>0,lb,range(1,c+1)))]=0;return n
 def prep(k,a):
     from PIL import ImageDraw
