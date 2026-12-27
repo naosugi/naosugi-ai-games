@@ -1,7 +1,7 @@
 /* ───────── 本の仕組み ───────── */
 let conf2={read:[]};try{Object.assign(conf2,JSON.parse(localStorage.getItem(GAME_ID+'_read')||'{}'))}catch(e){}
 const saveRead=()=>{try{localStorage.setItem(GAME_ID+'_read',JSON.stringify(conf2))}catch(e){}};
-const B={scr:'shelf',s:0,p:0,n:0,t:-9,open:-9,done:false,doneAt:-9,old:null,dir:1,q:0};
+const B={scr:'shelf',s:0,p:0,n:0,t:-9,open:-9,done:false,doneAt:-9,old:null,dir:1,q:0,pick:null};
 const page=()=>STORY[B.s].pages[B.p],col=(c,q)=>typeof c==='function'?c(q):c;
 let R={},covers=[];
 function resize(){
@@ -34,7 +34,7 @@ function drawFloor(pg,q,u,d,n,ky=1){const m=R.u*1.6,b=R.y+R.h;g.save();g.transla
   if(ky<1){g.fillStyle=`rgba(43,33,64,${.3*(1-ky)})`;g.fillRect(R.x,R.sp,R.w,(b-R.sp)*ky)}}
 function drawPops(pg,q,u,d,n,rise){g.save();g.beginPath();g.rect(R.x,0,R.w,H);g.clip();
   [...pg.pop].sort((a,b)=>a[1]-b[1]).forEach(([x,y,fn],i)=>{const k=rise(y);if(k<=.01)return;g.save();g.translate(R.cx+x*R.u,R.sp+y*R.u);g.scale(R.u,R.u*k);SH(1);fn(q,u,d,n);g.restore()});noSH();g.restore()}
-function gimmick(pg,q,u,d){ // 赤いつまみ・回転盤・めくる紙。進むと動き、止まるとゆれて誘う
+function gimmick(pg,q,u,d){if(pg.gim==='choice')return; // 赤いつまみ・回転盤・めくる紙。進むと動き、止まるとゆれて誘う
   const ready=V-B.open>1.5&&!d,b=ready&&V-B.t>1.4?abs(sin(V*3.4)):0,s=R.u*(L.land?1.25:1),pull=u<.4?sin(u/.4*Math.PI):0;let x,y;g.save();
   if(pg.gim==='wheel'){x=R.x+R.w-1*s;y=R.sp+R.u*12;g.translate(x,y);g.scale(1+b*.08,1+b*.08);g.rotate(q*TAU*.75+(u<.4?ease(u/.4)-1:0)*.5);SH(1);g.beginPath();for(let i=0;i<48;i++){const a=i/48*TAU,r=s*(10.5+(i%6<3?1.3:0));g.lineTo(cos(a)*r,sin(a)*r)}g.closePath();fill('#D9302A');noSH();ell(0,0,s*7.4,s*7.4);fill('#FFD633');for(let i=0;i<3;i++){g.save();g.rotate(i*TAU/3);poly([[-s*5.6,-s*2],[-s*5.6,s*2],[-s*2.6,0]],'#D9302A');g.restore()}x-=6*s}
   else if(pg.gim==='flap'){x=R.x+R.w-13*s;y=R.y+R.h-9*s;g.translate(x+8*s,y+6*s);SH(1);g.fillStyle='#FFFDF6';g.beginPath();g.moveTo(3*s,3*s);const f=(b*.25+pull*.9)*s*8;g.lineTo(3*s-16*s-f*.3,3*s);g.quadraticCurveTo(-7*s-f*.4,-6*s-f*.5,3*s,-13*s-f*.3);g.closePath();g.fill();g.fillStyle='#D9302A';g.beginPath();g.moveTo(3*s-16*s-f*.3,3*s);g.quadraticCurveTo(-3*s-f,-3*s-f,3*s,-13*s-f*.3);g.quadraticCurveTo(-7*s-f*.8,-8*s-f*.8,3*s-16*s-f*.3,3*s);g.fill();noSH()}
@@ -55,8 +55,10 @@ function drawRead(){
   g.beginPath();g.moveTo(R.x,R.sp);g.lineTo(R.x+R.w,R.sp);line('rgba(43,33,64,.25)',1.4);
   drawPops(pg,q,u,d,n,y=>{const z=e-(B.old?.85:.2)-y*.012;return z<=0?0:1-spring(z,2.1,5.2)});
   if(e>1.1)gimmick(pg,q,u,d);
-  drawBits();drawStamps();
+  drawBadge();drawBits();drawStamps();
 }
+// 選んだほうの印。お話の間ずっと右上に出しておく
+function drawBadge(){const c=STORY[B.s].pages.find(p=>p.sides);if(!c||B.pick===null)return;const r=21,x=W-r-12,y=r+5;ell(x,y,r,r);fill(c.sides[B.pick].c);g.save();ell(x,y,r,r);g.clip();g.translate(x,y);g.scale(1.05,1.05);c.sides[B.pick].icon();g.restore();ell(x,y,r,r);line('#D9302A',4)}
 function drawShelf(){
   g.fillStyle='#24505A';g.fillRect(0,0,W,H);
   covers.forEach((c,i)=>{const s=STORY[i],land=L.land;SH(4);leaf(s.dk,c.x,c.y,c.w,c.h,10);noSH();leaf('#FFFDF6',c.x+8,c.y+4,c.w-10,c.h-8,6);SH(1);leaf(s.col,c.x+(land?6:14),c.y,c.w-(land?6:14),c.h-5,10);noSH();if(!land){g.fillStyle=s.dk;g.fillRect(c.x+6,c.y,10,c.h-4)}
@@ -77,20 +79,21 @@ async function audioOn(){
   if(ac.state!=='running')silent=true;if(!silent)V=G=ac.currentTime; // 音が出せない環境でも、お話は止めない
 }
 let lock=null;const keepAwake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
-const showText=()=>{const p=page(),t=$('#text');t.innerHTML='';for(const x of[p.t,B.done?p.a:'']){if(!x)continue;const i=document.createElement('i');i.textContent=x;t.append(i)}};
+const showText=()=>{const p=page(),t=$('#text');t.innerHTML='';for(const x of[p.t,B.done?(typeof p.a==='function'?p.a():p.a):'']){if(!x)continue;const i=document.createElement('i');i.textContent=x;t.append(i)}};
 function openPage(p,dir=1,first){
-  B.old=first?null:{pg:page()};B.p=p;B.dir=dir;B.n=0;B.q=0;B.t=-9;B.done=false;B.open=V;queue=[];stamps=[];bits=[];if(S)S.newBus();
+  B.old=first?null:{pg:page()};B.p=p;B.dir=dir;if(page().sides)B.pick=null;B.n=0;B.q=0;B.t=-9;B.done=false;B.open=V;queue=[];stamps=[];bits=[];if(S)S.newBus();
   put('');showText();$('#next').hidden=true;$('#prev').hidden=p===0;play('page',now()+.05);if(!first)play('page',now()+.4);
   const t=now()+(first?.25:.9);[0,1,2].forEach(i=>play('mokkin',t+i*.09,note([0,3,7][i]+p),.26));play('boing',t,190,.35,.16);
 }
 let busy=false;
-async function openBook(i){if(busy)return;busy=true;try{document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})}catch(e){}await audioOn();keepAwake();busy=false;B.s=i;B.p=0;B.scr='read';$('#shelf').hidden=true;$('#read').hidden=false;openPage(0,1,true)}
+async function openBook(i){if(busy)return;busy=true;try{document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})}catch(e){}await audioOn();keepAwake();busy=false;B.s=i;B.p=0;B.pick=null;B.scr='read';$('#shelf').hidden=true;$('#read').hidden=false;openPage(0,1,true)}
 function closeBook(){B.scr='shelf';queue=[];stamps=[];bits=[];if(S)S.newBus();$('#shelf').hidden=false;$('#read').hidden=true;$('#tip').hidden=true;resize();play('page',now()+.05);try{lock?.release()}catch(e){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
 function tap(x,y){
   if(V-B.open<(B.old?1.25:.7))return;stamps.push({x,y,t:V,k:Math.random()*4|0});const p=page();
+  if(p.sides){const i=x<R.cx?0:1;if(i===B.pick||V-B.t<.42)return;const first=B.pick===null;B.pick=i;put(p.w[i]);if(!first){B.t=V;p.hit();showText();return}} // 「つぎへ」を押すまでは選び直せる
   if(B.done){play('squeak',now(),note(pick([0,3,5,7,12])),.14);if(p.end){B.t=V;put(p.w[p.n-1])}return}
   if(V-B.t<.42)return; // 1回ごとの動きが見えるよう、連打は少しだけ待つ
-  B.n++;B.t=V;p.hit(B.n);put(p.w[B.n-1]);
+  B.n++;B.t=V;p.hit(B.n);if(!p.sides)put(p.w[B.n-1]);
   if(B.n===p.n){const id=B.open;later(1,()=>{if(B.open!==id)return;B.done=true;B.doneAt=V;showText();if(p.end){burst(R.cx,R.sp-R.u*20,R.u*24);play('tag',now()+.1);const k=STORY[B.s].id;if(!conf2.read.includes(k)){conf2.read.push(k);saveRead()}}
     later(p.end?1.6:.7,()=>{const b=$('#next');b.textContent=p.end?'おしまい':'つぎへ';b.hidden=false;B.nextAt=performance.now()+350})})}
 }
@@ -104,7 +107,8 @@ document.querySelectorAll('.bk').forEach(b=>b.addEventListener('click',()=>openB
 $('#next').addEventListener('click',()=>{if(performance.now()<B.nextAt)return;play('pop',now(),.35);page().end?closeBook():openPage(B.p+1,1)});
 $('#prev').addEventListener('click',()=>{if(B.p>0&&V-B.open>1)openPage(B.p-1,-1)});
 $('#app').addEventListener('pointerdown',e=>{if(e.target.closest('button,a,#panel'))return;e.preventDefault();if(ac&&!silent&&ac.state!=='running')ac.resume();if(B.scr==='read')tap(e.clientX,e.clientY)});
-addEventListener('keydown',e=>{if(e.repeat||B.scr!=='read'||!$('#panel').hidden)return;if((e.key===' '||e.key==='Enter')&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();tap(R.cx,R.sp)}});
+addEventListener('keydown',e=>{if(e.repeat||B.scr!=='read'||!$('#panel').hidden)return;if((e.key===' '||e.key==='Enter')&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();tap(R.cx-1,R.sp)}
+  if(page().sides&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))tap(e.key==='ArrowLeft'?R.x+9:R.x+R.w-9,R.sp)});
 addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('touchstart',e=>{if(!e.target.closest('button,a,#panel')&&e.cancelable)e.preventDefault()},{passive:false});
 { // やめるのは長押し

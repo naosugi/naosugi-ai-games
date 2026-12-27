@@ -7,6 +7,13 @@ const walkSnd=i=>{play('toko',now(),.3+i*.1,.35);play('toko',now()+.18,.5+i*.1,.
 const sky=(c)=>{g.fillStyle=c;g.fillRect(-200,-300,400,320)};
 const mix=(a,b,k)=>{const h=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16)),A=h(a),B=h(b);return`rgb(${A.map((x,i)=>Math.round(lerp(x,B[i],k))).join()})`};
 const path=(c,x0=-200,x1=200)=>{box(x0,17,x1-x0,17,0,c)};
+// 予想のページ。左右どちらかを選ぶ。正解・不正解とは言わず、選んだほうを応援する
+const choice=(t,skyc,land,sides)=>({t,a:()=>sides[B.pick].say,n:1,gim:'choice',sides,w:sides.map(s=>s.w),hit(){sides[B.pick].snd();[0,3,7].forEach((n,i)=>play('mokkin',now()+.15+i*.09,note(n+B.pick*2),.3))},sky:skyc,land,
+  back(){hillBack(-9,'#8CC98F');cloud(0,-56,1)},floor(){for(const s of[-1,1]){ell(s*24,22,21,9);fill(sides[s<0?0:1].c)}},
+  pop:[[0,12,()=>{if(B.pick!==null)return;g.translate(0,-40+sin(V*3));g.beginPath();M(-4.6,-9);Q(-4,-15,1,-15);Q(7,-14,5.4,-8.6);Q(4,-5,.6,-3.6);Ln(.6,0);line('#D9302A',3.4);ell(.6,5.4,2.1,2.1);fill('#D9302A')}],
+   ...[0,1].map(i=>[i?24:-24,24,(q,u)=>{const on=B.pick===i,none=B.pick===null,b=none?abs(sin(V*2.6+i*1.57)):on?abs(sin(V*5)):0;
+     if(on){g.save();g.translate(i?15:-15,0);g.rotate(sin(V*6)*.12);g.beginPath();M(0,0);Ln(0,-42);line('#8A5A2B',1.2);poly([[0,-42],[i?-15:15,-37],[0,-31]],'#D9302A');g.restore()}
+     g.translate(0,-b*3.4);const k=on?1.12:1;g.scale(k,k);sides[i].draw(on)}])]});
 const STORY=[
 {id:'kaze',title:['きたかぜと','たいよう'],col:'#8FC3E8',dk:'#2F6F9E',
  cover(){sky('#BFE0F2');g.save();g.translate(13,-9);wind(mood('normal','pucker',.4,{pk:-1}),1);g.restore();g.save();g.translate(-13,8);sun(mood('happy','smile'),1,8);g.restore()},
@@ -14,6 +21,9 @@ const STORY=[
  {t:'さむい みち。たびびとが てくてく あるいてきました。',a:'あったかい コートを きています。',n:3,gim:'tab',w:['てく てく','てく てく てく','てくてく てくてく'],hit:walkSnd,sky:'#C9DDEA',land:'#B9C9A5',
   back(){hillBack(-10,'#A9C3B4');cloud(-26,-52,1.1);cloud(24,-44,.9)},floor(){path('#D8C7A3')},
   pop:[[-34,4,()=>pine(1.5)],[36,6,()=>pine(1.2)],[18,3,()=>pine(.9,'#55A088')],[0,26,(q,u,d)=>{g.translate(lerp(-34,2,q),0);traveler({coat:1,walk:u<.6?V*14:undefined,pose:mood('normal','smile')})}],[40,38,()=>bush(.9,'#7FA88A')]]},
+ choice('どっちが コートを ぬがせるかな？ さわって えらんでね。','#CFE4F0','#A9D37C',[
+   {w:'きたかぜ！',say:'きたかぜを おうえんするんだね。',c:'#CFE2F3',snd(){play('zaa',now(),.7)},draw(on){g.beginPath();M(0,0);Ln(0,-16);line('#fff',1);g.translate(-1,-27);g.scale(.95,.95);wind(on?mood('happy','smile'):mood('normal','smile'),0)},icon(){wind(mood('normal','smile'),0)}},
+   {w:'たいよう！',say:'たいようを おうえんするんだね。',c:'#FFE27A',snd(){play('hoshi',now(),note(12),.22)},draw(on){g.beginPath();M(0,0);Ln(0,-16);line('#fff',1);g.translate(0,-27);sun(on?mood('happy','laugh',.4):mood('normal','smile'),1,11)},icon(){sun(mood('normal','smile'),1,13)}}]),
  {t:'きたかぜが いいました。「あの コートを ふきとばして みせるぞ」',a:'いくら ふいても ぎゅうっ。コートは ぬげません。',n:4,gim:'tab',w:['ぴゅう','ぴゅう ぴゅう','びゅうう','びゅうううう！'],hit(i){play('zaa',now(),1.1+i*.15);play('slide',now(),500+i*90,240,.9,.16);if(i===4)play('squeak',now()+.8,500,.2)},sky:'#A9BFD3',land:'#A9B99B',
   back(){hillBack(-8,'#8FAAA3');cloud(-30,-56,1,'#D5E0EA')},floor(){path('#C9BA98')},
   pop:[[-38,4,(q,u)=>pine(1.5,'#3F8F76',u<1?-.35*sin(clamp(u)*Math.PI):0)],[-4,3,(q,u)=>tree(1,'#5E9E72',u<1?-.4*sin(clamp(u)*Math.PI):0)],
@@ -29,7 +39,7 @@ const STORY=[
   pop:[[-34,5,(q,u,d)=>{tree(1.9);if(q>.7){g.save();g.translate(11,-23);g.rotate(sin(V*2)*.06);g.scale(clamp((q-.7)*4),clamp((q-.7)*4));P(()=>{M(-6,0);Ln(6,0);Q(9,8,10,16);Q(0,18,-10,16);Q(-9,8,-6,0)},'#3F6FB5');for(const y of[4,8,12]){ell(0,y,.9,.9);fill('#FFD633')}g.restore()}if(q>.25){g.save();g.translate(-10,-31);ell(0,0,9,2);fill('#7B4FA0');P(()=>{M(-5,0);Q(-4,-6,0,-6);Q(4,-6,5,0)},'#8F61B8');g.restore()}}],
    [8,28,(q,u,d)=>{if(d&&u<9)g.translate(0,-abs(sin(V*4))*2);traveler({hat:q>.25?0:1,coat:q>.72?0:q>.4?1-clamp((q-.4)*3):1,scarf:q>.72?0:1,sweat:!d,up:d?1:0,pose:d?mood('happy','laugh',.5):mood('x','o',.3)})}],
    [36,36,(q,u,d)=>flower('#FF7A8A',1)],[-18,40,(q,u,d)=>flower('#fff',d?1:.7)],[28,40,(q,u,d)=>flower('#FFD633',d?1:0)]]},
- {t:'つよく ふくより、やさしく ぽかぽか。みんな にこにこ。',a:'おしまい。',n:3,gim:'tab',end:1,w:['ぱっ','ぱっ ぱっ','ぱあっ！'],hit(i){play('chin',now(),.2);[0,3,7].forEach((n,j)=>play('mokkin',now()+j*.1,note(n+i*2),.3))},sky:'#BFE6F5',land:'#A9D37C',
+ {t:'つよく ふくより、やさしく ぽかぽか。みんな にこにこ。',a:()=>B.pick===0?'きたかぜも がんばったね。おしまい。':'たいようの かち、よそう どおり！ おしまい。',n:3,gim:'tab',end:1,w:['ぱっ','ぱっ ぱっ','ぱあっ！'],hit(i){play('chin',now(),.2);[0,3,7].forEach((n,j)=>play('mokkin',now()+j*.1,note(n+i*2),.3))},sky:'#BFE6F5',land:'#A9D37C',
   back(q){hillBack(-9,'#7FC08A');const c=['#FF7A6B','#FFB04D','#FFE15C','#6FCB7C','#5BB4EE','#A58BE0'];c.forEach((x,i)=>{if(q<=0)return;g.beginPath();g.arc(0,2,46-i*3,Math.PI,Math.PI*(1+q));g.strokeStyle=x;g.lineWidth=3.2;g.lineCap='butt';g.stroke()})},floor(){path('#EBD9A8')},
   pop:[[-26,8,()=>{g.beginPath();M(0,0);Ln(0,-30);line('#fff',.8);g.translate(0,-36+sin(V*2)*1.5);sun(mood('happy','laugh',.4),1,10)}],[27,8,()=>{g.beginPath();M(0,0);Ln(0,-26);line('#fff',.8);g.translate(0,-34+cos(V*2)*1.5);g.scale(.85,.85);wind(mood('happy','smile'),0)}],[0,28,()=>{g.translate(0,-abs(sin(V*3))*2);traveler({hat:1,coat:0,scarf:0,up:1,pose:mood('happy','laugh',.5)})}],
    ...[[-40,36,'#FF7A8A',.1],[-26,40,'#fff',.4],[26,40,'#FFD633',.4],[41,36,'#FF7A8A',.75],[-14,43,'#FFD633',.75],[13,43,'#fff',.1]].map(([x,y,c,k])=>[x,y,q=>flower(c,.4+.9*clamp((q-k)*4))])]}]},
@@ -37,7 +47,10 @@ const STORY=[
 {id:'usagi',title:['うさぎと','かめ'],col:'#A9D37C',dk:'#4E8A3A',
  cover(){sky('#D9EEB9');g.save();g.translate(-12,14);g.scale(.85,.85);hare({pose:mood('normal','laugh',.4)});g.restore();g.save();g.translate(12,15);tortoise({pose:mood('normal','smile')});g.restore()},
  pages:[
- {t:'うさぎと かめが、おかの うえまで かけっこ。よーい…',a:'どん！ うさぎは びゅーんと とびだしました。',n:2,gim:'tab',w:['よーい','どん！'],hit(i){if(i<2)play('squeak',now(),500,.25);else{play('don',now(),.8);play('slide',now()+.1,300,1200,.5,.25)}},sky:'#BFE6F5',land:'#A9D37C',
+ choice('うさぎと かめが かけっこを します。どっちが かつかな？ さわって えらんでね。','#BFE6F5','#A9D37C',[
+   {w:'うさぎ！',say:'うさぎを おうえんするんだね。',c:'#F7ECCB',snd(){play('slide',now(),500,1200,.3,.25)},draw(on){g.scale(1.1,1.1);hare({up:on,pose:on?mood('happy','laugh',.5):mood('normal','smile')})},icon(){g.translate(-2,30);hare({pose:mood('normal','smile')})}},
+   {w:'かめ！',say:'かめを おうえんするんだね。',c:'#F5D3A0',snd(){play('toko',now(),.2,.4);play('toko',now()+.2,.3,.4)},draw(on){g.scale(1.15,1.15);tortoise({up:on,pose:on?mood('happy','laugh',.5):mood('normal','smile')})},icon(){g.scale(1.9,1.9);g.translate(-13,10);tortoise({pose:mood('normal','smile')})}}]),
+ {t:'おかの うえまで かけっこ。よーい…',a:'どん！ うさぎは びゅーんと とびだしました。',n:2,gim:'tab',w:['よーい','どん！'],hit(i){if(i<2)play('squeak',now(),500,.25);else{play('don',now(),.8);play('slide',now()+.1,300,1200,.5,.25)}},sky:'#BFE6F5',land:'#A9D37C',
   back(){hillBack(-10,'#8CC98F');cloud(-22,-50,1);P(()=>{M(20,-11);Q(34,-40,50,-14);Ln(50,0);Ln(20,0)},'#6FB878')},floor(){path('#EBD9A8');for(let i=0;i<4;i++)box(-9,17+i*4.4,2,2.2,0,'#fff')},
   pop:[[36,5,()=>{g.beginPath();M(0,0);Ln(0,-22);line('#8A5A2B',1);poly([[0,-22],[11,-18.5],[0,-15]],'#D9302A')}],[-38,6,()=>tree(1.5)],
    [8,12,q=>{g.beginPath();M(0,0);Ln(0,-18);line('#8A5A2B',1.2);g.translate(0,-18);g.rotate(lerp(1.1,-.9,ease(q*2-1)));poly([[0,0],[13,-3],[13,5],[0,8]],'#FFD633')}],
@@ -53,7 +66,7 @@ const STORY=[
  {t:'そのあいだも、かめは やすまず のそ のそ のそ。しーっ。',a:'そうっと おいこしました。',n:5,gim:'tab',w:['のそ','のそ のそ','しーっ','のそ のそ のそ','そうっと…'],hit(i){play('toko',now(),.1,.26);play('toko',now()+.35,.2,.26);play('mokkin',now(),note(PENTA[4+i]),.18)},sky:'#CFEBD8',land:'#A9D37C',
   back(){hillBack(-9,'#8CC98F');cloud(18,-54,1)},floor(){path('#EBD9A8')},
   pop:[[14,6,()=>tree(3,'#4E9F6B')],[0,18,(q)=>{hare({lie:1,pose:mood('closed','sleep',.5+.5*sin(V*1.6),{})});const b=.5+.5*sin(V*1.6);ell(13,-9,1+b*3,1+b*3);g.globalAlpha=.8;fill('#CDEEFF');g.globalAlpha=1}],[0,40,(q,u,d)=>{g.translate(lerp(-40,34,q),0);tortoise({walk:u<.8?V*6:undefined,pose:d?mood('happy','smile'):mood('normal','flat',.3,{look:[0,-1]})})}]]},
- {t:'おかの うえが みえました。あと ちょっと！',a:'ゴール！ こつこつ あるいた かめさんの かち。おしまい。',n:3,gim:'tab',end:1,w:['のそ のそ','のそ のそ のそ','ゴール！'],hit(i){if(i<3){play('toko',now(),.2,.35);play('toko',now()+.3,.3,.35);play('mokkin',now(),note(PENTA[6+i]),.25)}else{[0,3,7,12].forEach((n,j)=>play('mokkin',now()+j*.12,note(n),.4));play('don',now()+.48,.7);play('chin',now()+.5,.3)}},sky:'#BFE6F5',land:'#A9D37C',
+ {t:'おかの うえが みえました。あと ちょっと！',a:()=>B.pick===0?'ゴール！ なんと かめの かち。びっくりだね！ おしまい。':'ゴール！ かめの かち。よそう どおりだね！ おしまい。',n:3,gim:'tab',end:1,w:['のそ のそ','のそ のそ のそ','ゴール！'],hit(i){if(i<3){play('toko',now(),.2,.35);play('toko',now()+.3,.3,.35);play('mokkin',now(),note(PENTA[6+i]),.25)}else{[0,3,7,12].forEach((n,j)=>play('mokkin',now()+j*.12,note(n),.4));play('don',now()+.48,.7);play('chin',now()+.5,.3)}},sky:'#BFE6F5',land:'#A9D37C',
   back(q,u,d){hillBack(-14,'#8CC98F',14);cloud(-28,-52,1);if(d)for(let i=0;i<9;i++){const x=-44+i*11;poly([[x,-60],[x+8,-60],[x+4,-52]],COL[1+i%4])}},floor(){path('#EBD9A8')},
   pop:[[18,12,()=>{for(const x of[-13,13])box(x-1,-34,2,34,0,'#D9302A');box(-16,-41,32,9,2,'#fff');for(let i=0;i<8;i++)box(-14.4+i*3.6,i%2?-40:-36.4,3.6,3.6,0,INK)}],[-38,6,()=>tree(1.4)],
    [0,32,(q,u,d)=>{g.translate(lerp(-34,18,q),d?-abs(sin(V*4))*3:0);g.scale(1.15,1.15);tortoise({walk:u<.8&&!d?V*6:undefined,up:d,medal:d,pose:d?mood('happy','laugh',.5):mood('normal','smile')})}],
