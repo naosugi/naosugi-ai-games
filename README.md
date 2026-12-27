@@ -48,6 +48,14 @@
 | [ウォンバット☆多摩防衛隊（試作中）](games/wombat-tama-nushi/) | 多摩の「ぬし」とみんなでなかなおりする協力すごろく。もやもやをはらい、名物を集めて寝床へとどける |
 | [ROSE GARDEN MAZE（試作中）](games/rose-garden-maze/) | バラ園の生垣迷路を一人称3Dで歩く迷路ゲーム。地図は自分で書き込み、鍵で門を開けて少ない歩数を目指す。迷路づくりつき |
 
+## 赤ちゃんコーナー
+
+2歳ごろの小さな子と、おとなが一緒に楽しめるゲームです。
+
+| ゲーム | 内容 |
+|---|---|
+| [さいごは ぷ！](games/saigo-wa-pu/) | 歌に合わせてにらめっこをする音あそび。最後の「ぷ！」を子どもがタップで鳴らす。おとなと一緒・ひとりの2モード |
+
 ## 構成
 
 ```
@@ -58,13 +66,15 @@ assets/fonts/                 見出し用のドット文字（DotGothic16 か�
 assets/collection.js          一覧ページ・印刷用QRシートの表示処理（同じフォルダの games.json を読む）
 tools/build.py                各一覧ページの index.html / print.html とQRコード画像を書き出す
 
-samples/                      サンプルゲームの一覧（講座の講師が作った見本）。一番下に試作中の一覧への入口（games.json の links）
+samples/                      サンプルゲームの一覧（講座の講師が作った見本）。一番下に赤ちゃんコーナーと試作中の一覧への入口（games.json の links）
   games.json                  一覧情報とゲームの登録
   index.html, print.html      tools/build.py が書き出す（直接編集しない）
   qr/                         QRコード画像（_page.png は一覧ページ、<id>.png は各ゲーム）
 games/<id>/index.html         サンプルゲーム本体（1ファイル完結）。URLを変えないため場所はそのまま
 
 trial/                        試作中のゲームの一覧（samples/ と同じ作り。ゲーム本体は games/<id>/ に置く）。トップには出さず（hidden）、サンプル一覧から入る。上の戻るリンクはサンプル一覧へ（games.json の back）
+
+baby/                         赤ちゃんコーナーの一覧（trial/ と同じ作り。ゲーム本体は games/<id>/ に置く）。トップには出さず（hidden）、サンプル一覧から入る
 
 events/<番号>/         イベントで作られたゲームの一覧（samples/ と同じ作り）
   games/<id>/index.html       イベントのゲーム本体
@@ -122,6 +132,7 @@ QRコードの生成には [segno](https://github.com/heuer/segno)（BSD 3-Claus
 同梱しているフォント:
 
 - **DotGothic16**（SIL Open Font License 1.1, Copyright 2020 The DotGothic16 Project Authors）— `assets/fonts/` に、使う文字を抜き出して同梱（トップと一覧ページの見出し）。ライセンス全文は `assets/fonts/OFL.txt`。
+- **Potta One**（SIL Open Font License 1.1, Copyright 2020 The Potta Project Authors）・**Zen Maru Gothic**（SIL Open Font License 1.1, Copyright 2021 The Zen Maru Gothic Authors）— `games/saigo-wa-pu/index.html` に、使う文字を抜き出して埋め込み。ライセンス全文は `games/saigo-wa-pu/src/OFL.txt`。
 
 同梱しているサードパーティ製ソフトウェア:
 
