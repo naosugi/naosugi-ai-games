@@ -50,3 +50,5 @@ console.log('場面',n,'戦闘',b,'選択',c,'長い行',lg,'場所を推した�
 // 居るのにだまったままの人・説明のない人・だれか分からない「三人」が無いかを、変換のたびに見る（わけは cast-check.js の頭）
 process.exitCode=require('child_process').spawnSync('node',[__dirname+'/cast-check.js'],{stdio:'inherit'}).status;
 if(require('child_process').spawnSync('node',[__dirname+'/cond-check.js'],{stdio:'inherit'}).status)process.exitCode=1;
+// 文書（STORY.md など）の点検。台本を直している途中では必ず出るので、ここでは止めない。公開用を作る時（release.py）に止める
+require('child_process').spawnSync('node',[__dirname+'/doc-check.js'],{stdio:'inherit'});

@@ -1,7 +1,7 @@
-// 画面を指で押すだけで、戦いも飛ばさず1年を通す：node touch.js T1 M1 …（プログラムから直接ボタンを押す試験では、画面が隠れたまま止まる不具合を見のがした）
+// 画面を指で押すだけで、戦いも飛ばさず1年を通す：node touch.js T1 M1 Y4:T …（4年目は人を付ける。前の年の記録は REC='{…}'）（プログラムから直接ボタンを押す試験では、画面が隠れたまま止まる不具合を見のがした）
 const {chromium}=require('/opt/npm-tools/node_modules/playwright');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
-for(const id of process.argv.slice(2)){const p=await(await b.newContext({viewport:{width:667,height:375},isMobile:true,hasTouch:true})).newPage();const E=[];p.on('pageerror',e=>E.push(e.stack.slice(0,300)));await p.goto('file://'+__dirname+'/index.html');await p.waitForTimeout(900);
-const ok=await p.evaluate(id=>{setBG(0);SND=0;AUTO=1;SPD=3;try{localStorage.nt12_open=1}catch(e){}F.begin(id,id==='Y4'?'S':id[0]);return 1},id);
+for(const arg of process.argv.slice(2)){const[id,hero]=arg.split(':');const p=await(await b.newContext({viewport:{width:667,height:375},isMobile:true,hasTouch:true})).newPage();const E=[];p.on('pageerror',e=>E.push(e.stack.slice(0,300)));await p.goto('file://'+__dirname+'/index.html');await p.waitForTimeout(900);
+const ok=await p.evaluate(q=>{setBG(0);SND=0;AUTO=1;SPD=3;try{localStorage.nt12_open=1}catch(e){}if(q.rec)localStorage.nt12_rec=q.rec;F.begin(q.id,q.hero||(q.id==='Y4'?'S':q.id[0]));return 1},{id,hero,rec:process.env.REC||''});
 let t0=Date.now(),wins=0,loss=0,inB=0,same=0,pre='',end='',n=0;while(ok&&Date.now()-t0<900000){const s=await p.evaluate(()=>{const y=document.querySelector('#y');if(Y.s&&Y.s.fl&&!F.st)Y.s.gold=Math.max(Y.s.gold,220); /* ステゴ1年目の利息 */ /* でたらめに押すと途中でゲームオーバーになり、後半を通れない。目標の数だけは足しておく（2026-12-27） */{const g=F.st;if(g){g.gold=Math.max(g.gold,400);g.debt=0;if(g.res!==undefined&&!(g.id==='S2'&&g.m<9))g.res=Math.max(g.res,g.id==='M2'?30:/3$/.test(g.id)?260:g.id==='M1'?120:80);if(g.sd){g.sd.k=Math.max(g.sd.k,70);g.sd.g=Math.max(g.sd.g,70)}if(g.stock)g.fl.sum=Math.max(g.fl.sum||0,1800)}}if(!YON){if(!WN&&!G.over)for(const f of al(1))f.hp=Math.min(f.hp,f.mx*.12);return{b:WN?2:1}}
 const vis=e=>{const r=e.getBoundingClientRect();if(r.width<8)return 0;const X=r.x+r.width/2,Y=r.y+r.height/2;if(X<0||Y<0||X>innerWidth||Y>innerHeight)return 0;const t=document.elementFromPoint(X,Y);return t&&e.contains(t)?[X,Y]:0};
 const B=[...document.querySelectorAll('#y button')].filter(e=>!e.disabled&&!/設定|やめ|一覧|記録|もう一度|はじめから|メニュー|シナリオ選択|手帳/.test(e.innerText)&&!e.matches('.lg,.at,.me,.st')).map(e=>[e.innerText.slice(0,14).replace(/\n/g,' '),vis(e)]).filter(a=>a[1]);
@@ -11,4 +11,4 @@ if(s.hid){end='見えない画面で止まった';break}
 if(s.fin&&n>30){end=/ゲームオーバー/.test(s.t)?'ゲームオーバー':'最後まで';break}
 same=s.sig===pre?same+1:0;pre=s.sig;if(same>60){end='同じ画面のまま: '+s.t+' / '+s.B.map(a=>a[0]).join('|');break}
 n++;const r=s.B.filter(a=>!/スキップ|とばす/.test(a[0])),sk=s.B.find(a=>/スキップ|とばす/.test(a[0]));let pt=same%5===4?[330,60]:sk&&n%2?sk[1]:r.length?r[Math.floor(Math.random()*r.length)][1]:[330,330];await p.touchscreen.tap(pt[0],pt[1]);await p.waitForTimeout(110)}
-console.log(id,ok?end||'時間切れ '+pre.slice(0,50):'開けない','勝',wins,'押',n,E.slice(0,2));await p.screenshot({path:`/tmp/t_${id}.png`});await p.close()}await b.close()})()
+console.log(arg,ok?end||'時間切れ '+pre.slice(0,50):'開けない','勝',wins,'押',n,E.slice(0,2));await p.screenshot({path:`/tmp/t_${id}.png`});await p.close()}await b.close()})()
