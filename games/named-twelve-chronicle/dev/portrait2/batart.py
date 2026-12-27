@@ -7,18 +7,57 @@ from scipy import ndimage as ni
 D=os.path.dirname(os.path.abspath(__file__));F=D+'/../battle2/data.json'
 AX,AY,W0,H0,UP=276,370,552,410,40 # 足もとのまん中と、紙の大きさ。上に40だけ広い
 # Z＝大きさ。C＝12の姿それぞれの、足もとのまん中（絵の中の位置）。hand＝横にふりぬく姿の、にぎっている手
-ART={'toma':dict(Z=.78,C=[(226,308),(606,310),(992,311),(1372,314),(231,646),(552,641),(945,640),(1361,648),(217,989),(596,988),(993,988),(1345,1000)],hand=(586,541),rr=(134,150),hip=[262,0,0,0,598,592,592,598,940,0,942,0])}
+ART={'toma':dict(Z=.78,C=[(226,308),(606,310),(992,311),(1372,314),(231,646),(552,641),(945,640),(1361,648),(217,989),(596,988),(993,988),(1345,1000)],hand=(586,541),rr=(134,150),hip=[262,0,0,0,598,592,592,598,940,0,942,0]),
+ # 弓の人：bow＝弓を引く姿の、弦の［上の端・下の端・引いている手］。もらった絵は弦がまっすぐのままなので、消して引き直す。13番目の姿は prep で足す（投げる時の、笑った顔）
+ 'mio':dict(Z=.8,thin=2,C=[(184,318),(588,316),(952,308),(1342,317),(171,644),(553,644),(943,644),(1326,643),(182,982),(588,982),(939,977),(1313,984),(943,644)],hip=[262,0,0,0,590,590,590,590,928,0,924,0,590],gap=[(228,238,268,269),(598,232,655,262),(1395,240,1420,264),(970,566,1017,600),(1380,580,1405,607),(229,924,248,943),(993,932,1004,944),(623,879,647,901),(1345,894,1358,903),(905,503,922,516),(1258,455,1272,480)],bow={4:((234,457),(231,608),(186,533)),5:((622,461),(622,608),(563,530))})}
+def prep(k,a):
+    if k!='mio':return []
+    for x,y0,y1 in((227,519,562),(617,519,562)):a[y0:y1,x:x+13]=a[y0:y1,x-14:x-1] # そでの上の、古い弦のあと
+    d=(10,8,9);c=((250,240,196),(255,246,206),(255,246,206),(240,214,150)) # 引き始めの姿に、矢がない。となりの姿と同じ長さの矢を足す
+    for x0,x1 in((185,253),(283,303)):
+        a[526:540,x0:x1]=np.where(np.arange(526,540)[:,None,None]>=0,d,0) if x0>200 else a[526:540,x0:x1]
+        a[528:531,x0:x1]=d;a[535:537,x0:x1]=d
+        for i,q in enumerate(c):a[531+i,x0:x1]=q
+    h=a[506:556,677:727].copy();m=h.min(2)<235;a[509:559,300:350][m]=h[m]
+    b=np.full_like(a,254);b[355:655,840:1070]=a[355:655,840:1070];sk=np.array((253,221,182));from PIL import ImageDraw # 投げる姿の、目と口を消して、手をあげた姿の笑った目と口を写す
+    M=Image.new('L',(a.shape[1],a.shape[0]));w=ImageDraw.Draw(M)
+    for p in([(916,463),(922,460),(932,460),(945,464),(957,471),(957,491),(940,501),(916,497)],[(973,469),(981,466),(993,463),(994,470),(994,500),(984,501),(973,494)],[(946,500),(972,498),(974,508),(970,516),(946,517)]):w.polygon(p,fill=1)
+    b[np.array(M)>0]=sk;yy,xx=np.mgrid[0:a.shape[0],0:a.shape[1]];S=np.roll(a,-383,1).astype(int);d=abs(S-sk).max(2)
+    for x0,x1,y0,y1 in((917,956,463,481),(974,995,467,482),(943,977,494,517),(921,941,485,496),(983,995,485,497)):f=(xx>=x0)&(xx<x1)&(yy>=y0)&(yy<y1)&(d>34)&((y0<485)|(y0>490)|(S.max(2)>215));b[f]=S[f].astype(np.uint8)
+    return [b]
+def cut(a,bow,gap=()):
+    w=a.min(2)>232;l,n=ni.label(w);e=set(np.unique(np.r_[l[0],l[-1],l[:,0],l[:,-1]]))-{0};bg=np.isin(l,list(e))
+    if not bow:return bg,None
+    # 弓と体の間の白もぬく。弦は細くてぎざぎざになるので、いったんぬいて、小さくしたあとに引く。小さい白は、弦のとなりだけ（白目をぬかない）。gap＝そのほかの、うしろが見える所
+    H=[(i+1,s,(l[s]==i+1).sum()) for i,s in enumerate(ni.find_objects(l)) if i+1 not in e];H=[(i,s,q) for i,s,q in H if q>5 and np.median(a[s][l[s]==i].min(1))>=244];c=a.astype(int);P=(c.min(2)>150)&(c[...,0]-c[...,2]>9)&(c[...,0]>225)
+    for i,s,q in H:
+        if q>245 or any(x0<=s[1].start and s[1].stop<=x1 and y0<=s[0].start and s[0].stop<=y1 for x0,y0,x1,y1 in gap):bg|=l==i
+    for _ in range(3):
+        g=P&ni.binary_dilation(bg,iterations=4)&~bg;G_=ni.binary_dilation(g,iterations=7)
+        for i,s,q in H:
+            if q<=245 and (G_[s]&(l[s]==i)).any():bg[s]|=l[s]==i
+    return bg|g,g
 def figs(k):
-    a=np.array(Image.open(D+f'/bat_{k}.png').convert('RGB'));w=a.min(2)>232;l,n=ni.label(w);e=set(np.unique(np.r_[l[0],l[-1],l[:,0],l[:,-1]]))-{0};bg=np.isin(l,list(e));f,m=ni.label(~bg);S=ni.find_objects(f);H,Wd=a.shape[:2];o=[None]*12
-    for i,s in enumerate(S):
-        q=(f[s]==i+1).sum()
-        if q<5000:continue
-        cx,cy=(s[1].start+s[1].stop)/2,(s[0].start+s[0].stop)/2;j=int(cy//(H/3))*4+int(cx//(Wd/4));b=ni.binary_dilation(~(f==i+1),iterations=1)&(a.min(2)>120)|~(f==i+1);p=np.dstack([a,np.where(b,0,255).astype(np.uint8)]);assert o[j] is None,j;o[j]=p
-    assert all(x is not None for x in o);return o
+    a=np.array(Image.open(D+f'/bat_{k}.png').convert('RGB'));X=prep(k,a);bow=ART[k].get('bow');o=[None]*(12+len(X));L=[None]*len(o)
+    for n,a in enumerate([a]+X):
+        bg,st=cut(a,bow,ART[k].get('gap',()));f,m=ni.label(~bg);H,Wd=a.shape[:2]
+        for i,s in enumerate(ni.find_objects(f)):
+            q=(f[s]==i+1).sum()
+            if q<5000:continue
+            cx,cy=(s[1].start+s[1].stop)/2,(s[0].start+s[0].stop)/2;j=int(cy//(H/3))*4+int(cx//(Wd/4)) if not n else 11+n;b=ni.binary_dilation(~(f==i+1),iterations=1)&(a.min(2)>120)|~(f==i+1);dk=a.max(2)<80
+            for _ in range(ART[k].get('thin',0)):b=b|ni.binary_dilation(b)&dk # 外の線を細くする
+            if ART[k].get('thin'):b=ni.gaussian_filter((~b).astype(np.float32),1.3)<.5
+            p=np.dstack([a,np.where(b,0,255).astype(np.uint8)]);assert o[j] is None,j;o[j]=p
+            if bow and j not in bow: # 弦のとおる所を、直線で求める
+                t=np.zeros_like(st);t[s]=st[s];y,x=np.where(t)
+                for _ in range(6):
+                    v=np.polyfit(y,x,1);d=abs(np.polyval(v,y)-x);g=d<max(2.5,np.percentile(d,85));y,x=y[g],x[g]
+                L[j]=[(np.polyval(v,y.min()),y.min()),(np.polyval(v,y.max()),y.max())];print('弦',j,len(y),np.round(np.array(L[j])).astype(int).tolist())
+    assert all(x is not None for x in o);return o,L
 def shrink(p,Z):
     q=p.astype(np.float32);q[...,:3]*=q[...,3:]/255;w,h=round(p.shape[1]*Z),round(p.shape[0]*Z);c=np.dstack([np.array(Image.fromarray(q[...,i]).resize((w,h),Image.LANCZOS)) for i in range(4)]);al=np.clip(c[...,3],0,255);m=al>118;o=np.zeros((h,w,4),np.uint8);o[m,:3]=np.clip(c[m,:3]/al[m][:,None]*255,0,255);o[m,3]=255;return o
 def build(k):
-    A=ART[k];Z=A['Z'];G=figs(k)
+    A=ART[k];Z=A['Z'];G,L=figs(k)
     if k=='toma': # 走る3つのうち、1つだけ口があいている。となりの姿の、とじた口に合わせる
         g=lambda p,x,y,w,h:p[y:y+h,x:x+w];best=None;src=G[2];dst=G[1];T=g(src,1010,104,100,40).astype(int)
         for dy in range(-14,15):
@@ -27,6 +66,14 @@ def build(k):
                 if best is None or d<best[0]:best=(d,dx,dy)
         d,dx,dy=best;print('顔を重ねた時のずれ',round(d,1),dx,dy);x,y,w,h=1028,143,46,20;dst[y+dy:y+dy+h,x+dx:x+dx+w]=np.where(src[y:y+h,x:x+w,3:]>0,src[y:y+h,x:x+w],dst[y+dy:y+dy+h,x+dx:x+dx+w])
     B=[shrink(p,Z) for p in G]
+    if A.get('bow'): # 弦：まっすぐの時は体のうしろ。引いている時は、手まで2本
+        from PIL import ImageDraw
+        for i,b in enumerate(B):
+            t=A['bow'].get(i);M=Image.new('L',(b.shape[1],b.shape[0]));w=ImageDraw.Draw(M)
+            for p,q in((t[0],t[2]),(t[1],t[2])) if t else ([(L[i][0][0]*1.03-L[i][1][0]*.03,L[i][0][1]*1.03-L[i][1][1]*.03),(L[i][1][0]*1.03-L[i][0][0]*.03,L[i][1][1]*1.03-L[i][0][1]*.03)],):w.line([p[0]*Z,p[1]*Z,q[0]*Z,q[1]*Z],fill=255,width=2)
+            m=np.array(M)>0
+            if not t:m&=b[...,3]==0
+            b[m]=(255,250,226,255)
     def fr(i,sink=0,dx=0,dy=0,rot=0,trail=None):
         a=B[i];ax,ay=A['C'][i][0]*Z,A['C'][i][1]*Z
         if rot:
@@ -38,6 +85,14 @@ def build(k):
             a0,a1,rr=trail;hx,hy=AX+(A['hand'][0]*Z-ax)+dx,AY+(A['hand'][1]*Z-ay)+dy;yy,xx=np.mgrid[0:H0,0:W0];d=np.hypot(xx-hx,yy-hy);an=np.degrees(np.arctan2(xx-hx,-(yy-hy)));t=np.clip((an-a0)/(a1-a0),0,1);m=(an>a0)&(an<a1)&(d<rr)
             for w,c in((.34,(255,217,138)),(.24,(255,246,216)),(.1,(255,255,255))):o[m&(d>rr*(1-w*t))]=(*c,255)
         return o
+    if A.get('bow'):return dict(
+     idle=[fr(0),fr(0,2),fr(0,4),fr(0,2)],
+     run=[fr(2),fr(3,dy=-3),fr(1,dy=-9),fr(2,dy=-1),fr(3,dy=-4),fr(1,dy=-8)],
+     atk=[fr(4),fr(5),fr(5,2,dx=-2),fr(6),fr(0,3)],
+     grd=[fr(8),fr(8,3)],hit=[fr(9)],down=[fr(11)],
+     cast=[fr(7),fr(12)],push=[fr(7),fr(12)],
+     ult=[fr(7,4),fr(7,dy=-12),fr(7,dy=-7),fr(7,3)],
+     stun=[fr(10,rot=2.5),fr(10,rot=-2.5)])
     R=A['rr'];return dict(
      idle=[fr(0),fr(0,2),fr(0,4),fr(0,2)],
      run=[fr(2),fr(3,dy=-3),fr(1,dy=-9),fr(2,dy=-1),fr(3,dy=-4),fr(1,dy=-8)],
