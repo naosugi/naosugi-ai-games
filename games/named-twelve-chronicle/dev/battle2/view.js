@@ -29,6 +29,28 @@ const BG={};function mkbg(){let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147
  k=cv(W,150);y=k.getContext('2d');g=y.createLinearGradient(0,0,0,150);g.addColorStop(0,'#c98a68');g.addColorStop(.16,'#a8685c');g.addColorStop(1,'#4a2c50');y.fillStyle=g;y.fillRect(0,0,W,150);for(let i=0;i<520;i++){const b=r()*r()*148,a=r()*W,w=(4+r()*16)*(.4+b/90);y.fillStyle=['rgba(255,200,150,.35)','rgba(70,34,70,.35)','rgba(120,66,80,.5)'][i%3];for(let q=-W;q<=0;q+=W)y.fillRect((a+q)|0,b|0,w|0,1+b/50|0)}for(let i=0;i<150;i++){const a=r()*W|0,h=3+r()*6|0;y.fillStyle=['#5a5a48','#7c7048','#3c3c44'][i%3];y.fillRect(a,0,1,h);y.fillRect(a+1,0,1,h>>1)}BG.gr=k;
  k=cv(W,60);y=k.getContext('2d');for(let i=0;i<210;i++){const a=r()*W,h=14+r()*40,l=rnd(-7,7);y.strokeStyle=i%3?'#1a1434':'#2a1e44';y.lineWidth=1.5+r()*2;for(let q=-W;q<=W;q+=W){y.beginPath();y.moveTo(a+q,60);y.quadraticCurveTo(a+q,60-h*.6,a+q+l,60-h);y.stroke()}}BG.fg=k}
 const PLC=()=>YF&&BG[YF.pl]?YF.pl:'tr';
+// 昼（d）と、雪の昼（s）の背景。夕方の絵と形は同じで、色の組だけを入れかえる（持ち主 2026-12-27「昼の話でも夕方に見えるのが気になる」）。YF.tm が無い時は夕方、屋内（wl）は変えない
+const BGA={},PAL={d:{sky:[[0,'#3d8fd8'],[.4,'#7cc2ee'],[.7,'#c4e6f6'],[.82,'#eaf6f4']],cl:['rgba(214,232,246,.75)','rgba(255,255,255,.8)'],sun:'rgba(255,255,236,',gl:'#fff2c0',
+ m1:['#8a5a98','#86b4d2','#c98aa8','#b4d6e6','#7a4e8c','#78a8c8'],m2:['#5a3f7c','#6aa588','#8c5a90','#98c898','#4c356e','#5c967a'],
+ tr:['#3e3268','#4a8f5e','#7a4f80','#74b46e','#2c2650','#2f6c4a','#5a3f70','#4c9058'],
+ tw:['#5c4678','#dcc8ac','#4a3868','#bfa88c','#8a5468','#b87a62','#4a3a68','#efdcba','#3a2c58','#c8ae88','#7a4658','#b04e40','#b87a78','#8a5a46','#2c2248','#6e4c3c','#ffd884','#bfe4f4','#6a5a90','#8cbcd8'],
+ ft:['#54466e','#a89e8e','#5e507a','#bcb2a0','#584a74','#b2a896','#645684','#c6bcaa','#483a62','#9a9082','#2a2040','#4e443e','#6a5a4a','#80705c','#ffd884','#6e6458','#3a2c58','#8c826e'],
+ fl:['#4a3a62','#5a9c50','#5a4670','#76b45a','#7a5a60','#a67e5a','#9a7470','#d0aa80','#3a2c58','#4e8a42'],
+ gr:{tw:['#8a7058','#c4a884','#ecd8b4'],ft:['#857a64','#b8ac90','#dcd2b6'],fl:['#3e7a3e','#76ac56','#b0d27a'],tr:['#4a7044','#86a45e','#c4c888']},fg:{tw:'#5a4a38',ft:'#5a5444',fl:'#2c5c30',tr:'#274e30'}},
+s:{sky:[[0,'#8a9cc0'],[.45,'#b4c2da'],[.82,'#e4eaf4']],cl:['rgba(196,206,226,.7)','rgba(240,244,252,.7)'],sun:'rgba(255,255,255,',gl:'#e8f0ff',
+ m1:['#8a5a98','#aebcd6','#c98aa8','#e6ecf8','#7a4e8c','#a0b0cc'],m2:['#5a3f7c','#c0cce2','#8c5a90','#f0f4fc','#4c356e','#b0bed8'],
+ tr:['#3e3268','#8aa0b8','#7a4f80','#eef4fc','#2c2650','#5c748c','#5a3f70','#dce8f4'],
+ tw:['#5c4678','#cfc4bc','#4a3868','#b0a6a4','#8a5468','#f0f4fc','#4a3a68','#dccfc0','#3a2c58','#b8aca4','#7a4658','#fafcff','#b87a78','#c4d0e6','#2c2248','#6a5a58','#ffd884','#ffe0a0','#6a5a90','#90a8c4'],
+ ft:['#54466e','#9aa0ac','#5e507a','#aeb4c0','#584a74','#a4aab6','#645684','#bac0cc','#483a62','#8c929e','#2a2040','#484a56','#6a5a4a','#70665e','#ffd884','#6a7080','#3a2c58','#d4dcea'],
+ fl:['#4a3a62','#c8d4e8','#5a4670','#e6eef8','#7a5a60','#8a7468','#9a7470','#eef2fa','#3a2c58','#c4d0e4'],
+ gr:{tw:['#a4b0c8','#d4dcec','#f8fafe'],ft:['#a4b0c8','#d4dcec','#f8fafe'],fl:['#a4b0c8','#d8e0ee','#ffffff'],tr:['#a4b0c8','#d8e0ee','#ffffff']},fg:{tw:'#8a98b0',ft:'#8a98b0',fl:'#8a98b0',tr:'#7a8aa4'}}};
+function bgSet(){const t=YF&&YF.tm,P=PAL[t],pl=PLC();if(!P||pl==='wl')return BG;const K=t+pl;if(BGA[K])return BGA[K];const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),W=720,H=260;
+ const px=(im,f)=>{const k=cv(im.width,im.height),y=k.getContext('2d');y.drawImage(im,0,0);const D=y.getImageData(0,0,k.width,k.height),d=D.data,M=new Map();for(let i=0;i<d.length;i+=4)if(d[i+3]){const q=d[i]<<16|d[i+1]<<8|d[i+2];let v=M.get(q);if(!v)M.set(q,v=f(d[i],d[i+1],d[i+2]));d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2]}y.putImageData(D,0,0);return k};
+ const swap=(im,L)=>{const A=[];for(let i=0;i<L.length;i+=2)A.push([h(L[i]),h(L[i+1])]);return px(im,(r,g,b)=>{let m=1e9,o=A[0][1];for(const[a,c]of A){const e=(a[0]-r)**2+(a[1]-g)**2+(a[2]-b)**2;if(e<m)m=e,o=c}return o})};
+ const ramp=(im,c,lo,hi)=>{const C=c.map(h);return px(im,(r,g,b)=>{const l=cl((r*.35+g*.45+b*.2-lo)/(hi-lo),0,1)*2,i=l<1?0:1,q=l-i;return[0,1,2].map(n=>C[i][n]+(C[i+1][n]-C[i][n])*q)})};
+ let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,k=cv(W,H),y=k.getContext('2d');let g=y.createLinearGradient(0,0,0,H);P.sky.forEach(a=>g.addColorStop(...a));y.fillStyle=g;y.fillRect(0,0,W,H);g=y.createRadialGradient(500,46,4,500,46,120);g.addColorStop(0,P.sun+'1)');g.addColorStop(.14,P.sun+'.75)');g.addColorStop(1,P.sun+'0)');y.fillStyle=g;y.fillRect(0,0,W,H);
+ for(let i=0;i<15;i++){const cx=r()*W,cy=34+r()*104,w=46+r()*90;for(let j=0;j<9;j++){const q=(j-4)/4,a=cx+q*w*.6,b=cy+r()*6,z=(1-q*q)*13+3;y.fillStyle=P.cl[0];y.beginPath();y.ellipse(a,b+3,w*.2,z,0,0,7);y.fill();y.fillStyle=P.cl[1];y.beginPath();y.ellipse(a,b-z*.25,w*.19,z*.8,0,0,7);y.fill()}}
+ const S={sky:k,m1:swap(BG.m1,P.m1),m2:swap(BG.m2,P.m2),gr:ramp(BG.gr,P.gr[pl],62,190),fg:swap(BG.fg,['#1a1434',P.fg[pl],'#2a1e44',P.fg[pl]]),ug:P.gr[pl][0],gl:P.gl};S[pl]=swap(BG[pl],P[pl]);return BGA[K]=S}
 function strip(im,par,yb,sc,al=1){ // 奥の景色も、カメラの寄りに少しだけ合わせて大きくなる
  const z=lerp(1,cam.z,Math.min(1,par*.9+.1))*S0*sc,w=im.width*z,h=im.height*z,gy=CH*.5+(yb-cam.y*par-(-68)*(1-par))*lerp(1,cam.z,par)*S0;let a=CW*.5-((cam.x-350)*par*S0*cam.z)-w*.5;a=((a%w)+w)%w-w;x.globalAlpha=al;for(;a<CW+40;a+=w)x.drawImage(im,Math.floor(a),Math.round(gy-h),Math.ceil(w)+1,h);x.globalAlpha=1}
 const sx=v=>CW*.5+(v-cam.x)*S0*cam.z,sy=v=>CH*.5+(v-cam.y)*S0*cam.z;
