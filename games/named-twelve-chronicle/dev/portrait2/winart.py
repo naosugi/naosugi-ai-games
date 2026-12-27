@@ -6,7 +6,8 @@ import numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as ni
 D=os.path.dirname(os.path.abspath(__file__));F=D+'/../battle2/data.json';J=json.load(open(F));B=J['B'];G=Image.open(D+'/win_v1.png').convert('RGB')
-Z=.69;SEE=0;BOX={'toma':(118,72,396,462),'mio':(604,36,926,456),'rin':(1112,74,1406,462),'teB':(86,500,428,970),'aoi':(582,556,948,982),'shion':(1102,552,1430,976)}
+Z=.69;ZK={'toma':.75};SEE=0; # ZK：戦闘の動きも新しい絵にした人は、頭の大きさをそちらに合わせる
+BOX={'toma':(118,72,396,462),'mio':(604,36,926,456),'rin':(1112,74,1406,462),'teB':(86,500,428,970),'aoi':(582,556,948,982),'shion':(1102,552,1430,976)}
 # 囲まれた白い所のうち、向こう側が見えている所（服や花の白ではない所）。絵の中の位置で書く
 HOLE={'toma':[],'mio':[],'rin':[(1189,229)],'teB':[],'aoi':[],'shion':[]}
 def cut(k):
@@ -23,7 +24,7 @@ PAD=(70,70,70,10) # 大剣と結んだ髪が、わくの外へ出るぶん
 def fix(k):
     a=cut(k);x0,y0=BOX[k][:2];h,w=a.shape[:2];A=np.zeros((h+PAD[1]+PAD[3],w+PAD[0]+PAD[2],4),np.uint8);A[PAD[1]:PAD[1]+h,PAD[0]:PAD[0]+w]=a;ox,oy=x0-PAD[0],y0-PAD[1];P=lambda L:[(x-ox,y-oy) for x,y in L]
     def mask(L):m=Image.new('L',(A.shape[1],A.shape[0]));ImageDraw.Draw(m).polygon(P(L),fill=255);return np.array(m)>0
-    c=A[...,:3].astype(int);r,g,b=c[...,0],c[...,1],c[...,2]
+    c=A[...,:3].astype(int);a_=A.copy();r,g,b=c[...,0],c[...,1],c[...,2]
     if k=='teB':
         for L in([(253,684),(262,680),(284,684),(294,700),(290,716),(262,716),(254,702)],[(321,706),(336,700),(350,704),(355,718),(347,736),(326,734),(320,720)]):
             m=mask(L)&(b>r+18)&(A[...,3]>0);q=(b[m]*.6+g[m]*.4)/255 # 青い目を、同じ明るさの金色に
@@ -35,13 +36,14 @@ def fix(k):
         S=Image.fromarray(S).transform((Wd,H),Image.AFFINE,(1/q,0,cx-cx/q,0,1/q,cy-cy/q),Image.BICUBIC);S.alpha_composite(Image.fromarray(A));A=np.array(S)
     if k=='mio': # たすきを、服の色にもどす。えりと、右の金のかざりは残す
         zz=lambda L:[(640+x*.28,60+y*.28) for x,y in L]
-        m=mask(zz([(330,694),(404,690),(436,706),(556,826),(534,852),(486,846),(440,806)]))&(A[...,3]>0);yy,xx=np.where(m);d_=(xx+ox-(640+470*.28))-(yy+oy-(60+770*.28))
-        A[m,:3]=np.where((d_>1)[:,None],[31,152,142],[22,128,126]).astype(np.uint8)
+        m=mask(zz([(316,700),(330,692),(412,682),(448,704),(552,812),(544,826),(500,828),(430,828),(384,784)]))&(A[...,3]>0);m|=mask(zz([(486,820),(552,820),(552,858),(486,858)]))&(r>b+25)&(r<215);teal=(g>r+50)&(b>r+40)&(A[...,3]>0);q=mask(zz([(270,690),(556,690),(560,826),(270,826)]))&teal&~ni.binary_dilation(m,iterations=2) # 胴の、明るい上半分と暗い下半分の色でうめる。境目は、右下がりの段にする
+        lu=A[...,:3].mean(2);lo,hi=np.percentile(lu[q],(42,70));C_=[np.median(A[q&(lu<=lo)][:,:3],0),np.median(A[q&(lu>=hi)][:,:3],0)];yy,xx=np.where(m);e=(60+758*.28-oy)+((xx//4)%3-1)*1.5+(xx-(640+430*.28-ox))*.06;A[m,:3]=np.where((yy<e)[:,None],C_[1],C_[0]).astype(np.uint8)
+        gold=mask(zz([(452,690),(516,690),(516,734),(462,722)]))&(r>g+20)&(r>170);A[gold,:3]=a_[gold,:3]
     if k=='shion': # 右の結んだ髪（金の輪）を、元の絵から取って、うしろに置く
         o=Image.open(io.BytesIO(base64.b64decode(OLD['shion']['p']))).convert('RGBA');x,y,w_,h_,_,_=OLD['shion']['r'][OLD['shion']['ix']['win'][0]+2];o=o.crop((x,y,x+w_,y+h_));t=o.crop((140,96,186,180));t=t.resize((int(t.width*1.52),int(t.height*1.52)),Image.LANCZOS)
         L=Image.new('RGBA',(A.shape[1],A.shape[0]));L.alpha_composite(t,(1362-ox,664-oy));L.alpha_composite(Image.fromarray(A));A=np.array(L)
     A[A[...,3]<128]=0;A[A[...,3]>0,3]=255;return A
-def fit(A,sx,sy):
+def fit(A,sx,sy,Z=Z):
     p=A.astype(float);p[...,:3]*=p[...,3:]/255;w,h=max(1,round(A.shape[1]*Z*sx)),max(1,round(A.shape[0]*Z*sy));c=np.dstack([np.array(Image.fromarray(p[...,i].astype(np.float32)).resize((w,h),Image.LANCZOS)) for i in range(4)]);al=np.clip(c[...,3],0,255);m=al>118;o=np.zeros((h,w,4),np.uint8);o[m,:3]=np.clip(c[m,:3]/al[m][:,None]*255,0,255);o[m,3]=255;return o
 W0,H0,AX,AY=552,400,276,370 # 上に40だけ広い紙に描いて、位置は元の 360 の紙に直す
 def foot(a):
@@ -49,7 +51,7 @@ def foot(a):
 def frames(k):
     A=fix(k);o=[]
     for sx,sy in((1.06,.88),(.97,1.04),(1,1),(1.012,.972)):
-        a=fit(A,sx,sy);fx,fy=foot(a)
+        a=fit(A,sx,sy,ZK.get(k,Z));fx,fy=foot(a)
         if k=='mio':fx-=26 # とんでいる絵なので、つま先でなく体のまん中を合わせる
         if k=='aoi':fx-=6
         c=np.zeros((H0,W0,4),np.uint8);T=Image.fromarray(c);T.alpha_composite(Image.fromarray(a),(int(AX-fx),int(AY-fy)));o.append(np.array(T))
@@ -74,8 +76,9 @@ def put(k,new):
 K=D+'/win_old.json'
 if not os.path.exists(K):json.dump({'shion':B['shion']},open(K,'w'))
 OLD=json.load(open(K))
-if __name__=='__main__':
-    for k in BOX:
+if __name__=='__main__': # 引数なし＝全員、人の名前＝その人だけ、「見る」＝データに入れずに /tmp/wf_人.png を作るだけ
+    W_=[a for a in sys.argv[1:] if a in BOX] or list(BOX)
+    for k in W_:
         f=frames(k);Image.fromarray(np.hstack(f)).save(f'/tmp/wf_{k}.png')
-        if len(sys.argv)<2:put(k,f)
-    if len(sys.argv)<2:json.dump(J,open(F,'w'))
+        if '見る' not in sys.argv:put(k,f)
+    if '見る' not in sys.argv:json.dump(J,open(F,'w'))
