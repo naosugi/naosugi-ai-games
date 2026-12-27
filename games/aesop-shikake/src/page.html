@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#24505A">
+<title>イソップの しかけえほん</title>
+__FONTNOTE__
+<style>
+/*FONTS*/
+:root{--ink:#2B2140;--red:#D9302A}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#24505A}
+body{font-family:"Maru","Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;font-weight:700;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{position:fixed;inset:0;touch-action:none;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
+:focus-visible{outline:4px solid #FFD633;outline-offset:3px}
+[hidden]{display:none!important}
+#list,#quit{position:absolute;z-index:2;left:4px;top:env(safe-area-inset-top);height:48px;padding:0 14px;display:flex;align-items:center;font-size:15px;color:#fff;border-radius:24px;overflow:hidden}
+#quit.press::after{width:100%;transition:width .9s linear}
+#quit::after{content:"";position:absolute;left:0;bottom:0;height:100%;width:0;background:#fff;opacity:.3}
+#tip{position:absolute;z-index:3;left:12px;top:calc(52px + env(safe-area-inset-top));background:var(--ink);color:#fff;font-size:15px;padding:8px 14px;border-radius:10px;pointer-events:none}
+
+/* 本だな */
+#shelf h1{position:absolute;color:#fff;text-align:center;font-family:"Potta","Maru",sans-serif;font-weight:400;line-height:1.05;pointer-events:none}
+#shelf h1 b{font-weight:400;font-size:1.5em;color:#FFD633;display:block}
+.bk{position:absolute;font-family:"Potta","Maru",sans-serif;font-weight:400;line-height:1.25;border-radius:10px;text-align:left}
+.bk span{position:absolute;pointer-events:none;color:var(--ink)}
+.bk:active{transform:scale(.96)}
+#adult{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(4px + env(safe-area-inset-bottom));height:48px;padding:0 20px;font-size:16px;color:#fff;text-decoration:underline;text-underline-offset:5px;white-space:nowrap}
+
+/* よんでいる間 */
+#words{position:absolute;display:flex;justify-content:center;font-family:"Potta","Maru",sans-serif;font-weight:400;line-height:1.16;pointer-events:none;white-space:nowrap}
+#words{text-shadow:2px 0px 0 #fff,-2px 0px 0 #fff,0px 2px 0 #fff,0px -2px 0 #fff,1.5px 1.5px 0 #fff,-1.5px 1.5px 0 #fff,1.5px -1.5px 0 #fff,-1.5px -1.5px 0 #fff}
+@media (orientation:landscape){#words{color:#fff;text-shadow:none}}
+#words .ln{display:flex}
+#words .sy{display:inline-block;animation:pon .36s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes pon{0%{transform:scale(.2) rotate(0)}100%{transform:scale(1) rotate(var(--r))}}
+#text{position:absolute;color:#fff;font-weight:700;line-height:1.5;pointer-events:none;word-break:keep-all;overflow-wrap:anywhere}
+#text i{font-style:normal;display:block}
+#text i+i{color:#FFD633}
+#prev,#next{position:absolute;padding:0;white-space:nowrap;border-radius:50%;font-family:"Potta","Maru",sans-serif;font-weight:400;line-height:1.15}
+#prev{width:64px;height:64px;font-size:16px;background:rgba(255,255,255,.16);color:#fff}
+#next{width:104px;height:104px;font-size:23px;background:var(--red);color:#fff;animation:nx .4s cubic-bezier(.2,1.6,.4,1) both}
+#next:active,#prev:active{transform:scale(.92)}
+@keyframes nx{0%{transform:scale(0)}100%{transform:scale(1)}}
+
+#panel{position:absolute;z-index:4;inset:0;background:#fff;display:flex;flex-direction:column;touch-action:pan-y}
+#panel .in{flex:1;overflow:auto;padding:24px 22px 12px;max-width:620px;width:100%;margin:0 auto;font-weight:500;font-size:16px;line-height:1.75;touch-action:pan-y}
+#panel h2{font-size:24px;font-weight:700;line-height:1.4;margin-bottom:14px}
+#panel h3{font-size:17px;font-weight:700;margin:22px 0 4px}
+#panel .row{display:flex;gap:8px;margin-top:6px}
+#panel .row button{flex:1;height:52px;border-radius:12px;border:2.5px solid var(--ink);font-weight:700;font-size:16px}
+#panel .row button[aria-pressed=true]{background:var(--ink);color:#fff}
+#panel .ft{padding:10px 22px calc(14px + env(safe-area-inset-bottom));max-width:620px;width:100%;margin:0 auto}
+#panel .ft button{width:100%;height:56px;border-radius:28px;background:var(--red);color:#fff;font-size:18px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c" aria-hidden="true"></canvas>
+  <section id="shelf">
+    <a id="list" href="../../baby/">← ゲーム一覧</a>
+    <h1>イソップの<b>しかけえほん</b></h1>
+    <div id="books"></div>
+    <button id="adult">おとなのひとへ</button>
+  </section>
+  <section id="read" hidden>
+    <button id="quit">やめる</button>
+    <div id="words"></div>
+    <p id="text" aria-live="polite"></p>
+    <button id="prev">まえへ</button>
+    <button id="next" hidden>つぎへ</button>
+  </section>
+  <div id="tip" hidden>ながおしで ほんだなに もどります</div>
+  <section id="panel" role="dialog" aria-modal="true" aria-label="おとなのひとへ" hidden>
+    <div class="in">
+      <h2>おとなのひとへ</h2>
+      <h3>あそびかた</h3>
+      <p>1冊5ページの短いお話です。下の文を読んであげてください。声は出ません。</p>
+      <p>赤いつまみや丸い回転盤を何度かさわると、絵が動いてお話が進みます。画面のどこをさわっても動きます。動かし終わると「つぎへ」が出ます。</p>
+      <h3>お話について</h3>
+      <p>昔から伝わるイソップ寓話の筋をもとに、小さい子向けに短く書き直しました。文と絵はこのゲームのために作ったものです。</p>
+      <h3>音の大きさ</h3>
+      <div class="row" id="setV"><button data-v="1">小</button><button data-v="2">中</button><button data-v="3">大</button></div>
+      <h3>ほかの画面に切り替わるのを防ぐには</h3>
+      <p>Androidの「アプリ固定」を使います。設定アプリで「固定」と検索してください（名前や場所は機種によって違います）。</p>
+    </div>
+    <div class="ft"><button id="close">とじる</button></div>
+  </section>
+</div>
+<script>
+(()=>{'use strict';
+const GAME_ID='aesop-shikake';
+/*SCRIPT*/
+})();
+</script>
+</body>
+</html>

@@ -61,6 +61,7 @@
 | [ぽつぽつ ざあー](games/potsupotsu-zaa/) | 雲をさわって雨をふらせ、芽を育てる。大雨のあとに虹が出て、花やかぶが育つ |
 | [もぐもぐ へんしん](games/mogumogu-henshin/) | 食べものをさわると食べて、からだがその食べものの色と柄になる。すっぱいレモンにあたることも |
 | [どんちゃか たい](games/donchaka-tai/) | 寝ている仲間を起こすと楽器の音が重なり、4ひきそろうと大合奏。たたくと曲に合う合いの手が鳴る |
+| [イソップの しかけえほん](games/aesop-shikake/) | ページをめくると絵が立ち上がり、つまみや回転盤でお話が進むしかけ絵本。きたかぜと たいよう など3冊 |
 
 ## 構成
 
@@ -81,7 +82,7 @@ games/<id>/index.html         サンプルゲーム本体（1ファイル完結�
 trial/                        試作中のゲームの一覧（samples/ と同じ作り。ゲーム本体は games/<id>/ に置く）。トップには出さず（hidden）、サンプル一覧から入る。上の戻るリンクはサンプル一覧へ（games.json の back）
 
 baby/                         赤ちゃんコーナーの一覧（trial/ と同じ作り。ゲーム本体は games/<id>/ に置く）。トップには出さず（hidden）、サンプル一覧から入る
-  src/, build.py              「さいごは ぷ！」以外の6ゲームの共通部分と書き出し（くわしくは baby/README.md）
+  src/, build.py              「さいごは ぷ！」以外の共通部分と書き出し（くわしくは baby/README.md）
 
 events/<番号>/         イベントで作られたゲームの一覧（samples/ と同じ作り）
   games/<id>/index.html       イベントのゲーム本体
@@ -139,7 +140,7 @@ QRコードの生成には [segno](https://github.com/heuer/segno)（BSD 3-Claus
 同梱しているフォント:
 
 - **DotGothic16**（SIL Open Font License 1.1, Copyright 2020 The DotGothic16 Project Authors）— `assets/fonts/` に、使う文字を抜き出して同梱（トップと一覧ページの見出し）。ライセンス全文は `assets/fonts/OFL.txt`。
-- **Potta One**（SIL Open Font License 1.1, Copyright 2020 The Potta Project Authors）・**Zen Maru Gothic**（SIL Open Font License 1.1, Copyright 2021 The Zen Maru Gothic Authors）— `games/saigo-wa-pu/index.html` と赤ちゃんコーナーのほかの6ゲームに、使う文字を抜き出して埋め込み。ライセンス全文は `games/saigo-wa-pu/src/OFL.txt`。
+- **Potta One**（SIL Open Font License 1.1, Copyright 2020 The Potta Project Authors）・**Zen Maru Gothic**（SIL Open Font License 1.1, Copyright 2021 The Zen Maru Gothic Authors）— `games/saigo-wa-pu/index.html` と赤ちゃんコーナーのほかの7ゲームに、使う文字を抜き出して埋め込み。ライセンス全文は `games/saigo-wa-pu/src/OFL.txt`。
 
 同梱しているサードパーティ製ソフトウェア:
 
