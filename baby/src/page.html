@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="__BG__">
+<title>__T1__ __T2__</title>
+<!-- 文字: Potta One (Copyright 2020 The Potta Project Authors) / Zen Maru Gothic (Copyright 2021 The Zen Maru Gothic Authors)。SIL Open Font License 1.1 https://openfontlicense.org 使う文字だけに絞って埋め込み -->
+<style>
+/*FONTS*/
+:root{--accent:__ACCENT__;--ink:#2B2140;--red:#D9302A;--paper:#FFFFFF}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:__BG__}
+body{font-family:"Maru","Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;font-weight:700;color:var(--ink);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{position:fixed;inset:0;touch-action:none;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:4px}
+[hidden]{display:none!important}
+.dark{color:#fff}
+.dark button:focus-visible{outline-color:#fff}
+
+/* ことば */
+#words{position:absolute;left:0;right:0;top:calc(60px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;
+  font-family:"Potta","Maru",sans-serif;font-weight:400;line-height:1.16;pointer-events:none;white-space:nowrap}
+#words .ln{display:flex;justify-content:center}
+#words .sy{display:inline-block;animation:pon .36s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes pon{0%{transform:scale(.2) rotate(0)}100%{transform:scale(1) rotate(var(--r))}}
+
+/* あと何回かの目印 */
+#dots{position:absolute;top:calc(23px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:7px;pointer-events:none}
+#dots i{width:11px;height:11px;border-radius:50%;border:2.5px solid currentColor}
+#dots i.f{background:currentColor}
+#hint{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:19px;line-height:1.5;pointer-events:none}
+
+#quit,#back{position:absolute;min-width:64px;height:48px;padding:0 14px;font-size:15px;border-radius:24px;overflow:hidden}
+#quit{left:8px;top:calc(4px + env(safe-area-inset-top))}
+.hold::after{content:"";position:absolute;left:0;bottom:0;height:100%;width:0;background:currentColor;opacity:.25}
+.hold.press::after{width:100%;transition:width .9s linear}
+#tip{position:absolute;left:12px;top:calc(56px + env(safe-area-inset-top));background:var(--ink);color:#fff;font-size:15px;padding:8px 14px;border-radius:10px;pointer-events:none}
+
+.mode:active{transform:scale(.92)}
+
+/* さいしょの画面 */
+#list{position:absolute;z-index:1;left:4px;top:env(safe-area-inset-top);height:48px;padding:0 14px;display:flex;align-items:center;font-size:15px;color:inherit;pointer-events:auto}
+#list:focus-visible{outline:4px solid var(--ink);outline-offset:-4px}
+#title{position:absolute;inset:0;pointer-events:none}
+#title button{pointer-events:auto}
+#title h1{position:absolute;left:0;right:0;top:calc(max(46px,5.4vh) + env(safe-area-inset-top));text-align:center;font-family:"Potta","Maru",sans-serif;font-weight:400;font-size:min(11.5vw,5.4vh);line-height:1.02}
+#title h1 span{display:block;transform:rotate(-3deg) translateX(-.7em)}
+#title h1 b{display:block;font-weight:400;font-size:1.55em;color:var(--accent);transform:rotate(-2deg) translateX(.15em)}
+#modes{position:absolute;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:4vw}
+.mode{width:min(43vw,21vh,240px);height:min(43vw,21vh,240px);border-radius:50%;background:var(--red);color:#fff;
+  font-family:"Potta","Maru",sans-serif;font-weight:400;font-size:min(8vw,4.2vh,44px);line-height:1.2;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.mode svg{width:56%;height:auto;display:block}
+#adult{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));height:48px;padding:0 20px;font-size:16px;text-decoration:underline;text-underline-offset:5px;white-space:nowrap}
+
+/* おとなのひとへ */
+#panel{position:absolute;inset:0;background:#fff;color:var(--ink);display:flex;flex-direction:column;touch-action:pan-y}
+#panel .in{flex:1;overflow:auto;padding:24px 22px 12px;max-width:620px;width:100%;margin:0 auto;font-weight:500;font-size:16px;line-height:1.75;touch-action:pan-y}
+#panel h2{font-size:24px;font-weight:700;line-height:1.4;margin-bottom:14px}
+#panel h3{font-size:17px;font-weight:700;margin:22px 0 4px}
+#panel .row{display:flex;gap:8px;margin-top:6px}
+#panel .row button{flex:1;height:52px;border-radius:12px;border:2.5px solid var(--ink);font-weight:700;font-size:16px}
+#panel .row button[aria-pressed=true]{background:var(--ink);color:#fff}
+#panel .ft{padding:10px 22px calc(14px + env(safe-area-inset-bottom));max-width:620px;width:100%;margin:0 auto}
+#panel .ft button{width:100%;height:56px;border-radius:28px;background:var(--red);color:#fff;font-size:18px;font-weight:700}
+
+#night{position:absolute;inset:0;color:#fff;pointer-events:none}
+#night p{position:absolute;left:0;right:0;top:12%;text-align:center;font-family:"Potta","Maru",sans-serif;font-weight:400;font-size:min(15vw,9.5vh);line-height:1.1}
+#back{pointer-events:auto;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));font-size:15px;white-space:nowrap;background:rgba(255,255,255,.14)}
+
+/* 横向き：遊んでいる間のことばは左上のあいた所に出す */
+@media (orientation:landscape){
+  #words{top:24%;left:3%;right:62%}
+  #title h1{left:50%;right:3%;top:9vh;font-size:min(5.6vw,12vh)}
+  #modes{left:50%;right:3%;bottom:19vh;gap:2vw}
+  .mode{width:min(21vw,38vh,200px);height:min(21vw,38vh,200px);font-size:min(4vw,7.4vh,36px)}
+  #adult{left:75%;bottom:6px}
+  #night p{top:6%;font-size:min(9vw,16vh)}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c" aria-hidden="true"></canvas>
+
+  <div id="play" hidden>
+    <div id="dots" aria-hidden="true"></div>
+    <p id="hint" aria-live="polite"></p>
+    <div id="words" aria-live="off"></div>
+    <button id="quit" class="hold">やめる</button>
+  </div>
+
+  <section id="title">
+    <a id="list" href="../../baby/">← ゲーム一覧</a>
+    <h1 aria-label="__T1__ __T2__"><span>__T1__</span><b>__T2__</b></h1>
+    <div id="modes"><button class="mode" id="go">あそぶ</button></div>
+    <button id="adult">おとなのひとへ</button>
+  </section>
+
+  <section id="night" hidden>
+    <p>おやすみ</p>
+    <button id="back" class="hold">ながおしで さいしょに もどる</button>
+  </section>
+
+  <div id="tip" hidden>ながおしで やめます</div>
+
+  <section id="panel" role="dialog" aria-modal="true" aria-label="おとなのひとへ" hidden>
+    <div class="in">
+      <h2>おとなのひとへ</h2>
+      __HOW__
+      <h3>おやすみまでの長さ</h3>
+      <div class="row" id="setN"><button data-v="1">みじかい</button><button data-v="2">ふつう</button><button data-v="3">ながい</button></div>
+      <h3>音の大きさ</h3>
+      <div class="row" id="setV"><button data-v="1">小</button><button data-v="2">中</button><button data-v="3">大</button></div>
+      <h3>ほかの画面に切り替わるのを防ぐには</h3>
+      <p>Androidの「アプリ固定」を使います。設定アプリで「固定」と検索してください（名前や場所は機種によって違います）。</p>
+    </div>
+    <div class="ft"><button id="close">とじる</button></div>
+  </section>
+</div>
+
+<script>
+(()=>{'use strict';
+const GAME_ID='__ID__';
+/*SCRIPT*/
+})();
+</script>
+</body>
+</html>
