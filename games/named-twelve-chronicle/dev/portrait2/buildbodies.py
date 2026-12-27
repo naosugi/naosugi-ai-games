@@ -1,4 +1,4 @@
-# 戦闘の全身（味方6人・ギガノ・魔物5種）を描いて、戦闘の data.json に入れる
+# 戦闘の全身（味方6人・ギガノ・魔物5種）を描いて、戦闘の data.json に入れる。このあとに必ず winart.py を動かす（勝った時の姿は、持ち主が用意した絵）
 import json,io,base64
 from hibody import *
 B='/home/claude/naosugi-ai-games/games/named-twelve-chronicle/dev/battle2/data.json';D=json.load(open(B));tot=0
