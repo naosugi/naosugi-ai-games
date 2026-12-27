@@ -66,6 +66,6 @@ for gid, (t1, t2, how) in GAMES.items():
 
 # イソップの しかけえほん：音・目や口・道具だけ共通のものを使い、本の仕組みと画面は自前
 gid = 'aesop-shikake'
-js = '\n'.join([read('baby/src/core-top.js')] + [read(f'games/{gid}/src/{f}.js') for f in ('actors', 'stories', 'book')])
+js = '\n'.join([read('baby/src/core-top.js')] + [read(f'games/{gid}/src/{f}.js') for f in ('actors', 'stories', 'stories2', 'book')])
 note = re.search(r'<!-- 文字:.*?-->', read('baby/src/page.html')).group(0)
 write(gid, read(f'games/{gid}/src/page.html').replace('__FONTNOTE__', note).replace('/*SCRIPT*/', js))
