@@ -1,0 +1,12 @@
+// 支える人との一対一を、ゲームが本当に作る設定のまま測る：node duel-real.js [回数]
+// なぜ：duel.js は、設定を手で写しているので、ゲームとずれる事がある。ここは、ゲームの fight() に設定を作らせて、それを sim.js で戦わせる
+// 遊び方は、いちばん短い道（1・2・3年目を、1人ずつ）。遊んでいない人でも、勝てる月が来るかを見る（6人みんなが勝たないと、最後の夜に行けない）
+const {chromium}=require('/opt/npm-tools/node_modules/playwright'),fs=require('fs'),S=require('../battle2/sim.js'),N=+process.argv[2]||12,HH=(process.argv[3]||'S,T,M,K,P,A').split(',');
+const H=fs.readFileSync(process.env.HTML||__dirname+'/index.html','utf8').replace('return{roll,home,wS1,reach','return{fight,roll,home,wS1,reach').replace('win=await battleCfg(c)&&win','win=(window._cap?(_cap(c),await new Promise(()=>{})):await battleCfg(c))&&win').replace('swInit(st);run()}','swInit(st)}');
+fs.writeFileSync('/tmp/duelr.html',H);
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}),p=await(await b.newContext({viewport:{width:667,height:375}})).newPage();p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,200)));await p.goto('file:///tmp/duelr.html');await p.waitForTimeout(900);
+for(const h of HH){const C=await p.evaluate(async h=>{setBG(0);const one='STM'.includes(h)?h:'S',k='KPA'.includes(h)?h:'K',rec=(l,l0)=>({lv:{b:l,a:l-1,t:l-1},lv0:l0,eq:{w:1,ar:1},gold:200,fl:{paid:1},facts:{},good:1}),R={[one+'1']:rec(4,{b:1,a:1,t:1}),[one+'2']:rec(7,{b:4,a:3,t:3}),[k+'3']:rec(8,{b:4,a:4,t:4})};localStorage.setItem('nt12_rec',JSON.stringify(R));localStorage.setItem('nt12_open','1');F.begin('Y4',h);const s=F.st,lv0={...s.lv},O=[];
+ for(const m of[5,7,9,11,13,15]){s.m=m;const g=(m-4)*2;s.lv={b:lv0.b+g+2,a:lv0.a+g,t:lv0.t+g};s.eq={w:m>7?2:1,ar:m>7?2:1};s.rd={w:Math.min(8,(m-3)/2|0),l:1,f:Math.min(8,(m-3)/2|0),r:1};s.pk=m>8?['足で受ける']:[];
+  for(const[n,ids]of[['アンキロ',['toma','teB']],['ディプロ',['mio','aoi']],['オビラ',['rin','shion']]])for(const id of ids){let c=null;window._cap=q=>c=q;F.fight(n,[id]);await 0;const M={...c,mods:{[id]:c.mod(id)}};delete M.mod;delete M.show;O.push({m,id,n,c:JSON.parse(JSON.stringify(M))})}}return O},h);
+ const T={};for(const{m,id,n,c}of C){let w=0,t=0;for(let i=0;i<N;i++){const G=S.start({...c,u:[...c.u],mod:q=>c.mods[q]});let q=0;while(!G.over&&G.t<300){if(++q%14===0&&Math.random()<.3){G.aT=0;S.autoplay(1/60)}S.step(1/60);S.EV.length=0}w+=G.over===1;t+=G.t}(T[id+' '+n]=T[id+' '+n]||[]).push(`${m>12?m-12:m}月 ${Math.round(w/N*100)}%/${Math.round(t/N)}秒`)}
+ console.log('主役',h);for(const k in T)console.log('  ',k.padEnd(12),T[k].join('　'))}await b.close()})()

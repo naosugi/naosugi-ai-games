@@ -1,7 +1,7 @@
 // 台本（script/*.md）→ 場面データ（scenes.json）。node conv.js
 // 1段目（全体を通す）用。2段目で1年ずつ書き直したら、その年は years/ の手書きの場面に置きかえる
 const fs=require('fs'),D=__dirname+'/../../script/',rd=f=>fs.readFileSync(D+f+'.md','utf8').split('\n');let warn=[];
-const BG=[[/夜明け$|^朝$/,'ending'],[/宿場/,'tavern'],[/宿舎|^宿$/,'inn'],[/芝居小屋|食堂/,'tavern'],[/町の東門/,'street'],[/焼けた/,'burnt'],[/砦の裏口/,'fort'],[/店の奥/,'shop'],[/よろず屋の前/,'street'],[/協会の門|裏口$|裏口。/,'street'],[/門の(前|内側|上|窓)|門。/,'fort'],[/(広場|祭り).*雪/,'festival'],[/(街道|原っぱ|畑|草地|丘).*雪/,'field'],[/^(?!.*(ギルド|よろず屋)).*雪/,'street'],[/裂け目|夜明け前|合間|戦目/,'rift'],[/町の外。夜/,'nightroad'],[/町の外/,'field'],[/^朝$/,'ending'],[/研究施設|書庫|書類部屋|総務|広報|調査部|王立協会|協会。|試験場|まとめ役|ディプロの部屋|スピノの店|廊下|食事会/,'office'],[/地下|倉庫/,'labyrinth'],[/砦|鐘の塔|窓の下|丘/,'fort'],[/焼けた|仮の店/,'burnt'],[/よろ[ずす]屋|市場の通り/,'shop'],[/市場/,'market'],[/ギルド。夜|ギルド|酒場/,'guild'],[/小屋|石段/,'ending'],[/草地|原っぱ|畑/,'field'],[/山道|森/,'forest'],[/街道|帰り道/,'field'],[/観測所|見張り台/,'night'],[/屋根/,'street']],
+const BG=[[/夜明け$|^朝$/,'ending'],[/かじ屋の店|^質屋$/,'shop'],[/宿場/,'tavern'],[/宿舎|^宿$/,'inn'],[/芝居小屋|食堂/,'tavern'],[/町の東門/,'street'],[/焼けた/,'burnt'],[/砦の裏口/,'fort'],[/店の奥/,'shop'],[/よろず屋の前|ギルドの前/,'street'],[/協会の門|裏口$|裏口。/,'street'],[/門の(前|内側|上|窓)|門。/,'fort'],[/(広場|祭り).*雪/,'festival'],[/(街道|原っぱ|畑|草地|丘).*雪/,'field'],[/^(?!.*(ギルド|よろず屋)).*雪/,'street'],[/裂け目|夜明け前|合間|戦目/,'rift'],[/町の外。夜/,'nightroad'],[/町の外/,'field'],[/^朝$/,'ending'],[/研究施設|書庫|書類部屋|総務|広報|調査部|王立協会|協会。|試験場|まとめ役|ディプロの部屋|スピノの店|廊下|食事会/,'office'],[/地下|倉庫/,'labyrinth'],[/砦|鐘の塔|窓の下|丘/,'fort'],[/焼けた|仮の店/,'burnt'],[/よろ[ずす]屋|市場の通り/,'shop'],[/市場/,'market'],[/ギルド。夜|ギルド|酒場/,'guild'],[/小屋|石段/,'ending'],[/草地|原っぱ|畑/,'field'],[/山道|森/,'forest'],[/街道|帰り道/,'field'],[/観測所|見張り台/,'night'],[/屋根/,'street']],
 // 時刻（持ち主 2026-12-27「屋根の上だと夜なのに降りると昼になってる」）：見出しの「夜・夕方・日暮れ・朝・昼・雪」か、〔時：夜〕の印で、背景の絵を変える。書いていない時は昼。絵は year1/bg_src/times.py。砦は元の絵が夕方、師匠の小屋（ending）も夕方
 TMV={market:'en',street:'ens',field:'ens',yard:'en',guild:'en',office:'en',shop:'en',fort:'dn',ending:'n',inn:'d',burnt:'n'},
 tmOf=(p,h)=>{const x=/〔時：(.)/.exec(h||'');if(x)return{夜:'n',夕:'e',昼:'d',朝:'d',雪:'s'}[x[1]];return/夜明け/.test(p)?'':/夜/.test(p)?'n':/夕|日暮れ/.test(p)?'e':/雪/.test(p)?'s':'d'},
@@ -9,7 +9,7 @@ bgOf=(p,h)=>{const b=(BG.find(b=>b[0].test(p))||[0,'street'])[1],t=tmOf(p,h);if(
 const BM=[['町の暮らし','town'],['鍋','nabe'],['協会','office'],['不穏','omen'],['心の声','heart'],['割れた町','split'],['ふつうの戦い','battle'],['一騎打ち','duel'],['ギガノ','giga'],['空の魔物','sky'],['魔王','maou'],['エンディング','ending'],['タイトル','title']],bmOf=t=>{const m=/曲：([^　]*)/.exec(t);if(!m)return'';if(/^(止まる|なし)/.test(m[1]))return'-';const a=m[1].split('→')[0];return(BM.find(b=>a.includes(b[0]))||[0,''])[1]};
 const MO=t=>{const m=/(\d+)月/.exec(t);if(!m)return 0;const n=+m[1];return n<4?n+12:n};
 // 1行を [話す人, 言葉, 条件] にする。''＝地の文、'*'＝心の声、'*テ' のように名前つきなら、その人が主役の時だけ
-const FX=s=>{const o={};for(const m of s.matchAll(/(金|体力|調子|力|目標|秘密|品|信じる人|信じない人)\s*([＋+−-])\s*(\d+)/g))o[m[1]]=(/[−-]/.test(m[2])?-1:1)*m[3];for(const m of s.matchAll(/印：([^　】]+)/g))o['印']=m[1];if(/言えた/.test(s))o['言えた']=1;{const g=/伸び：(丈夫さ|攻撃|速さ)/.exec(s);if(g)o['伸び']=g[1]}return o};
+const FX=s=>{const o={};for(const m of s.matchAll(/(金|体力|調子|力|目標|秘密|品|信じる人|信じない人)\s*([＋+−-])\s*(\d+)/g))o[m[1]]=(/[−-]/.test(m[2])?-1:1)*m[3];for(const m of s.matchAll(/印：([^　】]+)/g))o['印']=m[1];if(/言えた/.test(s))o['言えた']=1;{const g=/伸び：(丈夫さ|攻撃|速さ)/.exec(s);if(g)o['伸び']=g[1]}{const g=/習う：([^　】]+)/.exec(s);if(g)o['習う']=g[1]}return o};
 let EN=0;function parse(t){let c='';t=t.replace(/^- /,'').trim();let m=/^\*\*([^*]+)\*\*　(.*)/.exec(t);if(m){return/・/.test(m[1])?parse(m[2]).map(l=>[l[0],l[1],'結'+(EN++)]):parse(m[2]).map(l=>[l[0],l[1],m[1]])}t=t.replace(/\*\*/g,'');m=/^（([^）]{1,24})）\s*/.exec(t);if(m){c=m[1]==='あと'||/^[一-龥]*[テプパ]$/.test(m[1])?'':m[1];t=t.slice(m[0].length)}
  t=t.replace(/　曲：[^　]*$/,'').replace(/（倒れる）$/,'');
  if((m=/^\* (?:（([^）]+)）)?(?:([テプパ])：)?(.*)/.exec(t)))return[['*'+(m[2]||(m[1]?{モサ:'モ'}[m[1]]||'':'')),m[3].trim(),c]];
@@ -49,3 +49,4 @@ let n=0,b=0,c=0,sp={},co={},lg=0;for(const y in S)for(const w in S[y])for(const 
 console.log('場面',n,'戦闘',b,'選択',c,'長い行',lg,'場所を推した心の声',miss,warn);console.log(Object.entries(sp).sort((a,b)=>b[1]-a[1]).map(q=>q.join(':')).join(' '));console.log('条件',Object.keys(co).join('／'));
 // 居るのにだまったままの人・説明のない人・だれか分からない「三人」が無いかを、変換のたびに見る（わけは cast-check.js の頭）
 process.exitCode=require('child_process').spawnSync('node',[__dirname+'/cast-check.js'],{stdio:'inherit'}).status;
+if(require('child_process').spawnSync('node',[__dirname+'/cond-check.js'],{stdio:'inherit'}).status)process.exitCode=1;
