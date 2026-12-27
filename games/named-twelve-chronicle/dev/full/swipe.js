@@ -3,7 +3,7 @@ const {chromium}=require('/opt/npm-tools/node_modules/playwright');(async()=>{co
 const nm=()=>p.evaluate(()=>document.querySelector('.rp h2')?.innerText),tap=async s=>{const r=await p.locator(s).first().boundingBox();await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);await p.waitForTimeout(700)};
 
 const kd=()=>p.evaluate(()=>{const b=document.querySelector('.kb');return b?[...document.querySelectorAll('.kd button')].map(e=>e.innerText).join('/')+' あふれ'+(b.scrollHeight-b.clientHeight):'札なし'});
-await p.evaluate(()=>F.home());await tap('#hn');await tap('.yc.y1');console.log('最初',await nm());
+await p.evaluate(()=>F.home());await tap('#hn');if(await p.locator('.yc.y1').count())await tap('.yc.y1');/* 初めての人は、年を選ぶ画面を通らない */console.log('最初',await nm());
 const c=await cx.newCDPSession(p),sw=async(x0,x1,n=8,y=170,w=16)=>{await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x0,y}]});for(let i=1;i<=n;i++){await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x0+(x1-x0)*i/n,y}]});await p.waitForTimeout(w)}await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await p.waitForTimeout(700)};
 await sw(480,300);console.log('左へ',await nm());await sw(300,480);console.log('右へ',await nm());await sw(420,380,3);console.log('短くはじく40px',await nm(),await kd());await sw(100,160,4);console.log('左の立ち絵から',await nm(),await kd());await sw(100,160,4,270);console.log('名前の上から',await nm(),await kd());
 await sw(420,428,2);console.log('8pxの指ぶれ',await nm(),await kd());await p.evaluate(()=>document.querySelector('#r0')?.click());
