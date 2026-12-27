@@ -13,7 +13,7 @@ const FX=s=>{const o={};for(const m of s.matchAll(/(金|体力|調子|力|目標
 let EN=0;function parse(t){let c='';t=t.replace(/^- /,'').trim();let m=/^\*\*([^*]+)\*\*　(.*)/.exec(t);if(m){return/・/.test(m[1])?parse(m[2]).map(l=>[l[0],l[1],'結'+(EN++)]):parse(m[2]).map(l=>[l[0],l[1],m[1]])}t=t.replace(/\*\*/g,'');m=/^（([^）]{1,24})）\s*/.exec(t);if(m){c=m[1]==='あと'||/^[一-龥]*[テプパ]$/.test(m[1])?'':m[1];t=t.slice(m[0].length)}
  t=t.replace(/　曲：[^　]*$/,'').replace(/（倒れる）$/,'');
  if((m=/^\* (?:（([^）]+)）)?(?:([テプパ])：)?(.*)/.exec(t)))return[['*'+(m[2]||(m[1]?{モサ:'モ'}[m[1]]||'':'')),m[3].trim(),c]];
- if((m=/^【演出】(.*)/.exec(t)))return[['fx',m[1].trim(),c]];if((m=/^【(.+?)】(.*)/.exec(t)))return[['!',m[1]+'：'+m[2],c]];if(/^― /.test(t))return[['',t.slice(2),c]];
+ if((m=/^【演出】(.*)/.exec(t)))return[['fx',m[1].trim(),c]];if((m=/^【大文字】(.*)/.exec(t)))return[['~',m[1].trim(),c]];if((m=/^【(.+?)】(.*)/.exec(t)))return[['!',m[1]+'：'+m[2],c]];if(/^― /.test(t))return[['',t.slice(2),c]];
  const o=[],re=/([^　「」。]{1,16})　?「((?:[^「」]|「[^」]*」)*)」/g;let x,last=0;while((x=re.exec(t))){{const e=/^(.+?)\(([nswdao])\)$/.exec(x[1].trim());o.push(e?[e[1],x[2],c,e[2]]:[x[1].trim(),x[2],c])};last=re.lastIndex}if(o.length){const r=t.slice(last).replace(/^[　→ ]+/,'').trim();if(r&&r.length>1)o.push(...parse(r));return o}
  return t?[['',t.replace(/^― /,''),c]]:[]}
 function doc(file,opt={}){const L=rd(file),Y={};let who='*',m=0,cur=null,ch=null,no=0;const put=(b)=>{((Y[who]=Y[who]||{})[m]=Y[who][m]||[]).push(b);cur=b;ch=null};

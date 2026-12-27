@@ -4,7 +4,7 @@ const S=JSON.parse(require('fs').readFileSync(__dirname+'/scenes.json')),LINE={�
 const all=(o)=>Object.entries(o||{}).filter(([m])=>+m).flatMap(([m,a])=>a.map(b=>[+m,b])),only=process.argv[2];let bad=0;
 function year(n,B,act){const L=[],ng=[];let ch=0,early=0,back=0;B.forEach(([m,b],i)=>{for(const l of b.l){if(l.ch){ch++;if(m<=8)early++;for(const o of l.ch.o){L.push(...o.l);if(!o.l.length)ng.push(`${m}月 選択「${o.t.slice(0,12)}」のあとに文がない`)}}else if(!l.fx){L.push(l);if(l[2]&&!/^(勝|負)|見切った|受けた/.test(l[2]))back++}}
   if(b.bt){const nx=(B[i+1]&&B[i+1][0]===m?B[i+1][1].l:[]).map(l=>Array.isArray(l)&&l[2]||'');if(!nx.some(c=>/負/.test(c)))ng.push(`${m}月 戦い「${b.bt}」のあとに、負けた時の文がない`)}});
- const v={行:L.length,せりふ:L.filter(l=>l[0]&&!'*!'.includes(l[0][0])&&l[0]!=='fx').length,選択:ch,前半の選択:early,前の選択を受ける行:back,行動の場面:act};
+ const v={行:L.length,せりふ:L.filter(l=>l[0]&&!'*!~'.includes(l[0][0])&&l[0]!=='fx').length,選択:ch,前半の選択:early,前の選択を受ける行:back,行動の場面:act};
  console.log(`\n${n}　`+Object.keys(LINE).map(k=>`${v[k]>=LINE[k]?'○':'×'}${k} ${v[k]}/${LINE[k]}`).join('　'));for(const t of ng)console.log('  × '+t);bad+=ng.length+Object.keys(LINE).filter(k=>v[k]<LINE[k]).length}
 const N=o=>Object.values(o||{}).flat().length;
 for(const y of['T1','M1','S2','T2','M2'])if(!only||only===y)year(y,all(S[y]['*']),N(S[y]['*'].act));

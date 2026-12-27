@@ -7,7 +7,7 @@ def L(y,w='*'):
         if m in('t','act'):continue
         for b in B:
             for l in b['l']:
-                if isinstance(l,list) and l[0] and l[0][0] not in '*!' and l[0]!='fx' and len(l[1])>7:o.append((m,l[0],l[1]))
+                if isinstance(l,list) and l[0] and l[0][0] not in '*!~' and l[0]!='fx' and len(l[1])>7:o.append((m,l[0],l[1]))
     return o
 P=[('T1','*','M1','*'),('S2','*','T2','*'),('S2','*','M2','*'),('T2','*','M2','*'),('I3','テラノ','I3','パラサ'),('I3','テラノ','I3','プテラ'),('I3','プテラ','I3','パラサ')]
 n=0

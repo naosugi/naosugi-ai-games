@@ -29,7 +29,7 @@ const S1=()=>{const{SC}=(Object.assign(global,require('../year1/rule.js')),requi
 const list=id=>{const h=HR[id[id[0]==='Y'?1:0]],y=id[0]==='Y'?4:+id[1],o=[];if(id==='S1')return{h,y,o:S1()};const add=B=>{for(const m in B||{})if(m!=='t'&&m!=='act')B[m].forEach(b=>o.push({m:+m,b}))};if(y<3)add(S[id]['*']);else if(y===3){add(S.I3[h]);add(S.C3['*'])}else{add(S.Y4['*']);add(S.E4[h])}return{h,y,o:o.map((q,i)=>[q,i]).sort((a,b)=>a[0].m-b[0].m||a[1]-b[1]).map(q=>q[0])}};
 // 名前でなく、いつもの呼び方で書く人
 const FAM={モサ:['兄','イクチ'],テラノ:['師匠','アロ']};
-const say=l=>l[0]&&!'*!'.includes(l[0][0])&&l[0]!=='fx',nar=l=>!l[0]||l[0][0]==='*',nm=(s)=>AL[s]||s;
+const say=l=>l[0]&&!'*!~'.includes(l[0][0])&&l[0]!=='fx',nar=l=>!l[0]||l[0][0]==='*',nm=(s)=>AL[s]||s;
 const flat=(b,h,win)=>{const o=[],pu=(l,op)=>{if(l[0]==='me')l=[h,...l.slice(1)];if(l[0][0]==='*'&&l[0][1]&&l[0][1]!==h[0])return;const c=l[2]||'',w=/^(テラノ|プテラ|パラサ)/.exec(c);if(w&&w[1]!==h)return;if(win&&/(勝った|負けた)時/.test(c)&&!c.includes(win))return;o.push(l)};for(const l of b.l){if(l.fx)continue;if(l.ch)for(const q of l.ch.o)q.l.forEach(x=>pu(x,1));else pu(l)}return o};
 const NUM={二:2,三:3,四:4,五:5,六:6},mo=m=>(m>12?m-12:m)+'月',seen={};let bad=0;
 const no=(id,m,k,p,t)=>{const o=OK.find(q=>q[0]===id&&q[1]===(m>12?m-12:m)&&q[2]===k&&t.includes(q[3]));if(o)return;bad++;console.log(`× ${id} ${mo(m)}「${p}」 ${k} ${t}`)};
@@ -53,4 +53,6 @@ for(const id of IDS){if(only&&only!==id)continue;const{h,y,o}=list(id),met=new S
    if(nar(l))for(const x of l[1].matchAll(/(二|三|四|五|六)人(?!が?かり|分|ぶん|目|、来|も)/g)){const N=NUM[x[1]],c=new Set([h]);[...PL,...L.slice(0,j+4)].forEach(q=>{if(say(q))c.add(nm(q[0]));else {P.forEach(p=>q[1].includes(p)&&c.add(p));for(const a in AL)if(/の人$|剣士$/.test(a)&&q[1].includes(a))c.add(AL[a])}});if(c.size<N&&!(x[1]==='二'&&c.size>=2)&&!grp.some(g=>g.size>=N))no(id,m,'③',b.p,`${x[1]}人とは、だれか：「${l[1].slice(0,34)}」`)}
    if(nar(l))P.forEach(p=>l[1].includes(p)&&met.add(p))});
   const six=Object.values(HR),g=new Set([h,...sp,...P.filter(p=>L.some(l=>nar(l)&&l[1].includes(p)))].filter(p=>six.includes(p)));if(g.size>2)grp.push(g)})}
-console.log(bad?`直す所 ${bad}`:'○ だまったままの人・説明のない人・だれか分からない人数は、0');process.exitCode=bad?1:0;
+// ⑥ 大きな言葉「すべては魔王のために」が、どの年にも1回ある（ステゴの1年目だけにあって、ほかの年に無かった。2026-12-27）
+for(const id of IDS){if(only&&only!==id)continue;const n=id==='S1'?require('../year1/story.js').SC.mar.l({note:[]}).filter(l=>l[0]==='~').length:list(id).o.reduce((a,q)=>a+q.b.l.filter(l=>l[0]==='~').length,0);if(n!==1){bad++;console.log(`× ${id} ⑥ 大きな言葉【大文字】が ${n}回（1回にする）`)}}
+console.log(bad?`直す所 ${bad}`:'○ だまったままの人・説明のない人・だれか分からない人数は、0。大きな言葉は、どの年にも1回');process.exitCode=bad?1:0;
