@@ -90,7 +90,7 @@ if(mine&&to.dn>0&&o.nat)return; // 倒れている敵に、ふつうの攻撃は
  // 浮かせ続けられるのは7回まで（それを超えると、しばらくのけぞらない）。仲間の軽い攻撃では、のけぞらない
  const arm=mine&&!o.brk&&(to.big||to.jg>=5||(by!==me()&&!o.up)||(to.d.hv&&!o.up&&!o.big));
  if(!mine&&(to.st==='skill'||to.ca))0;else if(mine&&!arm){to.jg=(to.jg||0)+1;to.jT=1.9;to.st='hit';to.t=0}else if(!mine&&!gk&&!firm&&(to!==me()||o.big)){to.st='hit';to.t=0}
- const hv=to.d.hv?.45:1;if(arm)0;else if(o.kb)to.vx=o.kb*(to.s?1:-1)*hv*(gk?.3:firm?.08:1);if(firm&&o.big)emit('firm',{u:to});if(arm||gk||firm)0;else if(o.up){to.vy=-o.up*hv;to.y=Math.min(to.y,-1)}else if(to.y<-4)to.vy=Math.min(to.vy,-110);
+ const hv=to.d.hv?.45:1;if(arm)0;else if(o.kb)to.vx=o.kb*(to.s?1:-1)*hv*(gk?.3:firm?.08:1);if(firm&&o.big&&!gk)emit('firm',{u:to});if(arm||gk||firm)0;else if(o.up){to.vy=-o.up*hv;to.y=Math.min(to.y,-1)}else if(to.y<-4)to.vy=Math.min(to.vy,-110);
  if(to.id==='shou'&&!to.shown)to.hp=Math.max(to.hp,to.mx*.3); // 派手な大技を、一度は見せてから倒れる
  if(to.hp<=0&&H_&&TR('b')>=2&&!G.gut){const x=TR('b')>=6;G.gut=1;to.hp=Math.round(to.mx*(x?.6:.35));emit('gut',{u:to,x});if(x)later(.12,()=>{for(const f of foes(to))if(f.x-to.x<340){brk(f,1,1);hurt(f,to,to.d.atk*2.5,{kb:1100,up:180,big:1,brk:1,call:1})}})} // 不屈
  if(to.hp<=0&&!to.s&&!H_&&TR('b')>=5&&!G.sv){const h=G.u.find(q=>isH(q)&&!q.dead);if(h){G.sv=1;to.hp=Math.round(to.mx*.3);emit('save',{u:to,g:h})}} // 仲間が倒れる時、一度だけ
@@ -129,7 +129,7 @@ function fxSkill(u,k){const F=foes(u),p=u.d.atk;
  if(k==='cover')G.sh=TR('b')>=1&&isH(u)?6:4;
  if(k==='guard'){u.gd=TR('b')>=1&&isH(u)?4.5:3;for(const f of F)if(f.big&&f.big.to)f.big.to=u}
  if(k==='hold'){const t=F.filter(f=>f.big&&!f.big.hard).sort((a,b)=>a.big.t-b.big.t)[0]||tgt(u,1);if(t){u.hx=t.x;emit('halt',{u,to:t});brk(t,3);if(!t.d.boss)t.stun=Math.max(t.stun,3);t.opn=3;hurt(t,u,p*2,{})}}
- if(k==='snipe'){const t=F.filter(f=>f.big&&!f.big.hard).sort((a,b)=>a.big.t-b.big.t)[0]||tgt(u,1);if(t){emit('snipe',{u,to:t});later(.07,()=>{brk(t,1.8);hurt(t,u,p*7,{big:1,kb:140,brk:1})})}}
+ if(k==='snipe'){const t=F.filter(f=>f.big&&!f.big.hard).sort((a,b)=>a.big.t-b.big.t)[0]||tgt(u,1);if(t){emit('snipe',{u,to:t});later(.07,()=>{const aim=!!t.big&&isH(u)&&TR('a')>=4;brk(t,1.8);hurt(t,u,p*7*(aim&&!t.big?1.6:1),{big:1,kb:140,brk:1})})}}
  if(k==='feed'){for(const a of al(0))a.rg_=6;emit('feed',{u})}
  if(k==='smoke')for(const f of F){f.weak=8;for(let i=0;i<2;i++)later(.12+i*.14,()=>hurt(f,u,p*.9,{}))}
  if(k==='candy'){const t=al(0).sort((a,b)=>a.hp/a.mx-b.hp/b.mx)[0];emit('throw',{u,to:t});later(.4,()=>{if(t.dead)return;const v=Math.round(t.mx*.5);t.hp=Math.min(t.mx,t.hp+v);emit('heal',{u:t,v});if(isH(u)&&TR('b')>=1){const t2=al(0).filter(q=>q!==t).sort((a,b)=>a.hp/a.mx-b.hp/b.mx)[0];if(t2){const w=Math.round(t2.mx*.35);t2.hp=Math.min(t2.mx,t2.hp+w);emit('heal',{u:t2,v:w})}}})}
@@ -189,7 +189,8 @@ function foe(u,dt){const t=tgt(u);if(!t)return;const d=u.d;if(d.boss&&boss(u))re
 function wind(u,b,to){u.big={...b,t:b.w,to};u.big.m=b.m;u.big.w0=b.w;u.st='wind';u.t=0;emit('warn',{u,n:b.n})}
 // おまかせ：3人の技も自動で使う
 // 1年目：1人1つの技だけの時
-function autoY(){if(relayOK()){const A=al(0),r=q=>q.reduce((a,u)=>a+(u.dead?0:u.hp/u.mx),0)/3;if(!A.some(u=>u.ca)&&r([...G.u.filter(u=>!u.s)])<.5&&r(G.bn)>r(G.u.filter(u=>!u.s))+.12&&relay())return}const UQ=G.lock.some(k=>SK[k].ult);const F=foes(G.u[0]).filter(f=>!(f.dead));if(!F.length)return;const A=G.u.filter(u=>!u.s&&!u.dead),by=k=>A.find(u=>u.d.sk.includes(k)&&!u.ca),w=F.filter(f=>f.big),ca=caster(),t=by('maai'),g=by('guard'),m=by('candy'),r=by('fire'),low=A.some(q=>q.hp<q.mx*.45);
+const by0=k=>G.u.some(u=>!u.s&&!u.dead&&u.d.sk.includes(k)); // 必殺技をためて待つのは、いま場にいる人が、その技を持っている時だけ（だれかが覚えていると、持たない人の一対一でも、ためたまま負けていた）
+function autoY(){if(relayOK()){const A=al(0),r=q=>q.reduce((a,u)=>a+(u.dead?0:u.hp/u.mx),0)/3;if(!A.some(u=>u.ca)&&r([...G.u.filter(u=>!u.s)])<.5&&r(G.bn)>r(G.u.filter(u=>!u.s))+.12&&relay())return}const UQ=G.lock.some(k=>SK[k].ult&&by0(k));const F=foes(G.u[0]).filter(f=>!(f.dead));if(!F.length)return;const A=G.u.filter(u=>!u.s&&!u.dead),by=k=>A.find(u=>u.d.sk.includes(k)&&!u.ca),w=F.filter(f=>f.big),ca=caster(),t=by('maai'),g=by('guard'),m=by('candy'),r=by('fire'),low=A.some(q=>q.hp<q.mx*.45);
  if(t&&w.some(f=>f.big.t<=FLASH*.7))return skill(1,t);if(g&&!(g.gd>0)&&w.some(f=>f.big.t<.7)&&G.ki>=1)return skill(1,g);if(t&&ca&&w.some(f=>f.big.t<.7&&f.x-t.x<240)&&G.ki>=2)return skill(1,t);if(m&&low&&G.ki>=2)return skill(2,m);if(r&&!ca&&G.ki>=(low?5:4)&&!A.some(u=>'teB aoi shion'.includes(u.id))&&!UQ){return skill(1,r)}
  // 2年目より後：覚えた技を、役目で使う（守る→止める→回復→2回攻めたら必殺技）
  if(G.lock.length<=4)return;const K=(k)=>{const u=A.find(u=>u.d.sk.includes(k)&&!u.ca);if(!u||!G.lock.includes(k)||G.ki<SK[k].c)return 0;return skill(u.d.sk.indexOf(k),u)},near=w.find(f=>f.big.t<.9);
