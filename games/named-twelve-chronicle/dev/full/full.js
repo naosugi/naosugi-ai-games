@@ -231,7 +231,7 @@ async function intro(){show2(`<div class="fi itr" style="background-image:url(${
 // 月の順番：ふつうは「過ごし方を選ぶ→出来事」。4月は、店を開く・働きはじめる場面のあとに選ぶ（まだ始まっていない仕事を、させないため）
 // 3年目の5・6・2月も出来事が先。その月の行動の場面が「あやまったあと」「正体を知られたあと」「一人に一つを始めたあと」の話で、逆だと順番がおかしい
 const late=s=>s.m===4||yr(s.id)===3&&[5,6,14].includes(s.m);
-async function act(){
+async function act(){await named();
   if(!st.fl['a'+st.m]){const a=await month();if(a.gold)st.gold+=a.gold;if(YR[st.id].sys==='desk')st.gold+=PAY;if(feedOn(st))st.gold+=FEED;if(a.hp)st.hp=Math.max(0,Math.min(100,st.hp+a.hp));if(a.mood)st.mood=Math.max(0,Math.min(4,st.mood+a.mood));if(a.res)addRes(st,a.res);if(a.k==='only'&&onlyV(st))addRes(st,onlyV(st));if(a.grow)grow2(a.grow);const jn=st.id==='Y4'?joint(st):'';{const A=actScene(a);if(A)await block(A)}if(a.k==='work')st.work=(st.work||0)+1;if(a.f){const f0={...st.facts};await a.f();if(a.deed)wMove(f0)}if(st.stock&&a.k!=='work')sell(a.k==='train'?-1:a.k==='only'?.5:0);if(st.stock){const r=RENT;if(st.gold>=r)st.gold-=r;else{st.debt=(st.debt||0)+r-st.gold;st.gold=0}}st.hist.push(a.k);st.log.push([st.m,a.n]);st.fl['a'+st.m]=1;await res(st.stock?`${a.n}<span class="bd">${st.fl.pay?`仕入れ −${st.fl.pay}　`:''}売り上げ ＋${st.fl.sold||0}　${rentN(st)} −${RENT}${feedOn(st)?`　えさの代金 ＋${FEED}`:''}</span>`:a.n+jn);st.fl.pay=0;save()}
 }
 async function story(){if(st.fl['e'+st.m])return;
