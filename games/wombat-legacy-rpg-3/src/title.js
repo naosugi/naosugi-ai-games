@@ -137,10 +137,12 @@ function showTitle(){
   const old=document.getElementById('title');if(old)old.remove();
   const el=titleDom();document.body.appendChild(el);titleScene(el.querySelector('.tbg'),'top');
   const sv=load(),has=!!(sv&&sv.intro);const menu=el.querySelector('.tmenu');
-  const begin=()=>{el.remove();G=farmNewGame();setupG();applySet();sel=0;save();refresh();startStory();};
-  if(has)tbtn(menu,'つづきから',()=>{el.remove();startGame();},true,(sv.hero&&sv.hero.name?sv.hero.name+'　':'')+'Lv'+(sv.hero?sv.hero.lv:1)+'　'+(Math.floor((sv.day-1)/YEAR)+1)+'年目 '+SEASONS[seasonOf(sv.day)]);
-  tbtn(menu,'はじめから',()=>{if(has)confirmBox('前の 記録は 消えます。はじめから あそびますか？','はじめから',begin);else begin();},!has);
-  tbtn(menu,'あそびかた',()=>help());
+  if(has)tbtn(menu,'つづきから',()=>{el.remove();startGame();},true,'記録'+curSlot+'　'+slotLine(sv));
+  if(has)tbtn(menu,'記録を えらぶ',()=>slotSheet(false),false,'3つまで のこせる（いま '+slotUsed()+'つ）');
+  // 記録が ある ときは「はじめから」と「あそびかた」を 1行に ならべる（ボタンで ウォンバットが かくれない ように）
+  const two=has?(()=>{const d=document.createElement('div');d.className='trow';menu.appendChild(d);return d;})():menu;
+  tbtn(two,'はじめから',()=>{if(slotUsed())slotSheet(true);else beginSlot(1);},!has);
+  tbtn(two,'あそびかた',()=>help());
   // 曲は 最初に おしたあと（ブラウザが 音を ゆるしてから）
   el.addEventListener('pointerdown',()=>{try{ensureAudio();playMusic('title');}catch(e){}},{once:true});
 }
@@ -154,4 +156,31 @@ function titleCall(done){
   // ロゴが おされたら、そのまま 畑へ（途中の トップページは 出さない）。タップで 早送り
   let gone=false;const go=()=>{if(gone)return;gone=true;el.classList.add('out');setTimeout(()=>{el.remove();done&&done();},400);};
   setTimeout(()=>el.addEventListener('pointerdown',go),1300);setTimeout(go,G.reduce?1600:3200);
+}
+
+// ---- 記録 1〜3 ----
+const slotOk=n=>{const g=readSlot(n);return g&&g.intro?g:null;};
+const slotUsed=()=>{let c=0;for(let n=1;n<=SLOT_N;n++)if(slotOk(n))c++;return c;};
+const slotLine=g=>(g.hero&&g.hero.name?g.hero.name+'　':'')+'Lv'+(g.hero?g.hero.lv:1)+'　'+(Math.floor((g.day-1)/YEAR)+1)+'年目 '+SEASONS[seasonOf(g.day)];
+const slotDate=t=>{if(!t)return '';const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
+function beginSlot(n){const el=document.getElementById('title');if(el)el.remove();setSlot(n);G=farmNewGame();setupG();applySet();sel=0;save();refresh();startStory();}
+function playSlot(n){if(n!==curSlot){setSlot(n);initG();applySet();}const el=document.getElementById('title');if(el)el.remove();startGame();}
+// fresh：はじめから（どこに 作るかを えらぶ）
+function slotSheet(fresh){
+  let h='<h2>'+(fresh?'どこに 記録する？':'記録を えらぶ')+'</h2><div class="slots">';
+  for(let n=1;n<=SLOT_N;n++){const g=slotOk(n);
+    if(!g){h+='<div class="slot emp"><div class="sl0"><b>記録'+n+'</b><small>まだ ない</small></div><button class="go" data-new="'+n+'">はじめから</button></div>';continue;}
+    const q=QUESTS[g.qi];let goal='';try{goal=q?(q.id==='drought'?'日照りの 村に 作物を わけよう':q.t):g.uraCleared?'物語を さいごまで 見た':'';}catch(e){}
+    h+='<div class="slot'+(n===curSlot?' on':'')+'"><div class="sl0"><b>記録'+n+'　'+slotLine(g)+'</b><small>'+(goal?'目標：'+goal:'')+'</small><small>'+(g.savedAt?'さいごに あそんだ：'+slotDate(g.savedAt):'')+'</small></div>'+
+      '<div class="slb">'+(fresh?'<button data-over="'+n+'">消して はじめから</button>':'<button class="go" data-play="'+n+'">つづきから</button><button class="qt" data-del="'+n+'">消す</button>')+'</div></div>';}
+  h+='</div><div class="row"><button data-n>もどる</button></div>';
+  const m=modal(h),all=(s,f)=>m.bg.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b));m.q('[data-n]').onclick=m.close;
+  const nm=n=>'記録'+n+'（'+slotLine(slotOk(n))+'）';
+  all('[data-new]',b=>{m.close();beginSlot(+b.dataset.new);});
+  all('[data-play]',b=>{m.close();playSlot(+b.dataset.play);});
+  all('[data-over]',b=>{const n=+b.dataset.over;m.close();confirmBox(nm(n)+'は 消えます。もとに もどせません。','消して はじめから',()=>beginSlot(n));});
+  all('[data-del]',b=>{const n=+b.dataset.del;m.close();confirmBox(nm(n)+'を 消しますか？ もとに もどせません。','消す',()=>{
+    try{localStorage.removeItem(slotKey(n));}catch(e){}
+    if(n===curSlot){let to=0;for(let k=1;k<=SLOT_N;k++){const g=slotOk(k);if(g&&(!to||(g.savedAt||0)>(slotOk(to).savedAt||0)))to=k;}setSlot(to||1);initG();applySet();}
+    showTitle();if(slotUsed())slotSheet(false);});});
 }

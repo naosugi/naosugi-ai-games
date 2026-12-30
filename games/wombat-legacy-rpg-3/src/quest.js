@@ -79,6 +79,13 @@ function migrateQuests(){
 }
 const curQ=()=>QUESTS[G.qi||0]||{id:'',t:'',done:()=>false};
 let qBusy=false;
+// 目標の あとの 場面（エンディングなど）。おわるまで G.qAfter に しるしを のこし、とちゅうで 閉じたら つぎに ひらいた とき はじめから 見せる
+// （前は 目標だけ 先に 進み、場面の あとの 処理が ぬけた。裏の 3つの 村が 地図に 出ず 進めなく なった。2026-12-30）
+function runAfter(Q){qBusy=true;return Promise.resolve(Q.after&&Q.after()).catch(()=>{}).then(()=>{delete G.qAfter;infoFix();save();qBusy=false;refresh();questCheck();});}
+// 目標の すすみから 見て ひらいて いる はずの 場所を ひらく（前の 版で とちゅうで 閉じた セーブも なおる）
+function infoFix(){if(!G||G.qi==null||!G.intro)return;const at=id=>{const i=QUESTS.findIndex(q=>q.id===id);return i>=0&&G.qi>i;};
+  const I=G.info=G.info||{};if(at('ruinsAll'))I.k0=I.t0=1;if(at('guard'))I.v0=1;
+  if(at('vault')&&G.qAfter!=='vault'){I.u1=I.u2=I.u3=1;G.cleared=G.cleared||G.day;}if(at('ura2'))I.u4=1;}
 function questCheck(){
   // オババは 畑に いる とき だけ 話す（読みこんだ 直後の タイトル画面や、村・遺跡の 上に 出さない）
   if(!G||G.qi==null||qBusy||!G.intro||!document.body.classList.contains('farm')||document.getElementById('title')||document.getElementById('story')||document.querySelector('.hvs'))return;
@@ -92,8 +99,8 @@ function questCheck(){
     if(typeof Q.start==='function'){qBusy=true;Promise.resolve(Q.start()).then(()=>{qBusy=false;refresh();questCheck();});return;}
     if(Q.start)obabaSay(Q.start);return;}
   if(Q.done()){qBusy=true;
-    G.qi++;G.qStarted=0;G.qEndDay=G.day;save();layout();refresh();
-    sfx('fanfare');(Q.end?obabaSay(typeof Q.end==='function'?Q.end():Q.end):Promise.resolve()).then(()=>Q.after&&Q.after()).then(()=>{qBusy=false;questCheck();});}
+    G.qi++;G.qStarted=0;G.qEndDay=G.day;if(Q.after)G.qAfter=Q.id;save();layout();refresh();
+    sfx('fanfare');(Q.end?obabaSay(typeof Q.end==='function'?Q.end():Q.end):Promise.resolve()).then(()=>runAfter(Q));}
   questBar();
 }
 // 目標の 帯を 押すと、目標と やり方を「ヒント」で 出す（オババに しくみの 説明を させない）

@@ -757,6 +757,15 @@ body[data-scene=ruin] #app #cmd button{grid-column:auto!important}
 #story.fin3.s2 .f2{opacity:1}
 #story.fin3 .f3{transition:opacity .8s;align-self:center;min-width:200px}
 @media (min-aspect-ratio:4/3){#story.roll3 canvas{top:50%;transform:translate(-50%,-50%)}}
+/* タイトル：記録 1〜3 */
+.slots{display:flex;flex-direction:column;gap:10px;margin:8px 0}
+.slot{display:flex;flex-direction:column;gap:8px;background:var(--k-sunk);border-radius:14px;padding:12px;border:2px solid transparent}
+.slot.on{border-color:#f2b400}
+.slot .sl0 b{display:block;font-size:15px}.slot .sl0 small{display:block;font-size:12px;line-height:1.5}
+.slot .slb{display:flex;gap:8px}.slot .slb button{flex:1;min-height:46px}.slot .slb .qt{flex:0 0 76px}
+.slot.emp{flex-direction:row;align-items:center;justify-content:space-between}.slot.emp button{min-height:46px;padding:0 18px}
+.trow{display:flex;gap:10px;width:100%;max-width:420px;margin:0 auto}.trow .tb{flex:1;min-width:0}
+.modal .cfm{padding-right:44px}
 
 </style>
 </head>
@@ -5057,8 +5066,17 @@ function farmNewGame(){
   for(let i=1;i<6;i++)g.plots[i].weeds=2;   // 2番から先は まだ 草はら
   return g;
 }
-function save(){const S=MF||PSW;let a,n;if(S){a=G.plots;n=G.plotN;G.plots=S.home;G.plotN=S.homeN;}try{localStorage.setItem(SAVE,JSON.stringify(G));}catch(e){}finally{if(S){G.plots=a;G.plotN=n;}}}
-function load(){try{const t=localStorage.getItem(SAVE);if(t){const g=JSON.parse(t);if(g&&g.plots&&g.plots.length===6)return g;}}catch(e){}return null;}
+// 記録は 3つ（2026-12-30 持ち主「セーブデータを 三つまで 作りたい」）。1つめは 前からの 場所を そのまま つかう ので、いままでの 記録は「記録1」に なる
+const SLOT_N=3,SLOT_KEY='wombatlegacy3_slot',slotKey=n=>n===1?SAVE:SAVE+'_'+n;
+let curSlot=1;
+function readSlot(n){try{const t=localStorage.getItem(slotKey(n));if(t){const g=JSON.parse(t);if(g&&g.plots&&g.plots.length===6)return g;}}catch(e){}return null;}
+function setSlot(n){curSlot=n;try{localStorage.setItem(SLOT_KEY,String(n));}catch(e){}}
+// さいごに あそんだ 記録。なければ、のこって いる 中で いちばん 新しい もの
+{let n=1;try{n=+localStorage.getItem(SLOT_KEY)||1;}catch(e){}if(n<1||n>SLOT_N)n=1;
+  const ok=k=>{const g=readSlot(k);return g&&g.intro?g:null;};
+  if(!ok(n)){let best=null;for(let k=1;k<=SLOT_N;k++){const g=ok(k);if(g&&(!best||(g.savedAt||0)>best.t))best={k,t:g.savedAt||0};}if(best)n=best.k;}curSlot=n;}
+function save(){const S=MF||PSW;let a,n;if(S){a=G.plots;n=G.plotN;G.plots=S.home;G.plotN=S.homeN;}G.savedAt=Date.now();try{localStorage.setItem(slotKey(curSlot),JSON.stringify(G));}catch(e){}finally{if(S){G.plots=a;G.plotN=n;}}}
+function load(){return readSlot(curSlot);}
 const season=()=>Math.floor((G.day-1)/SEASON_LEN)%4;
 const dayIn=()=>(G.day-1)%SEASON_LEN+1;
 
@@ -5921,6 +5939,10 @@ function stepWombat(dt){
 
 // ---------- 夜の演出 ----------
 let night=null;
+// 日が かわる あいだ（遺跡から 帰って 夜に なる まで・朝の 知らせを 出す まで）は 1。night と あわせて、できごとを はじめない しるし
+let dayHold=0;
+// 話・場面・札が 出て いる あいだは 夜を すすめない（場面の 上に「つぎの 日の 朝」が 出ない ように。2026-12-30 持ち主「イベント中に 次の 日の 表示が 出て よく 分からない」）
+const sceneOpen=()=>!!document.querySelector('#story,.getc,.obb');
 function drawNight(){
   if(!night)return;const k=night.k;ctx.fillStyle='rgba(16,18,48,'+(.82*k).toFixed(3)+')';ctx.fillRect(0,0,W,H);
   if(k>.5){const a=(k-.5)*2;for(let i=0;i<24;i++){const x=(i*71)%W,y=(i*37)%60;if(((i+night.tw)%5)>0)P(x,y,'rgba(255,255,230,'+a.toFixed(2)+')');}
@@ -5934,7 +5956,7 @@ function frame(now){
   // 畑が 見えていない とき（村・遺跡・見返しの 戦い）は 畑を うごかさない。見返しの あいだ G は 仮の ものに なる
   if(!G||!G.plots||!document.body.classList.contains('farm')){requestAnimationFrame(frame);return;}
   stepWombat(dt);stepParts();
-  if(night){night.t+=dt;const d=G.reduce?.3:1;if(night.t<d)night.k=night.t/d;else if(night.t<d+.5){night.k=1;if(!night.ran){night.ran=1;night.ev=(night.pre||[]).concat(endDay());refresh();}}else if(night.t<d*2+.5)night.k=1-(night.t-d-.5)/d;else{const ev=night.ev;night=null;morning(ev);}if(night)night.tw=(T*3|0);}
+  if(night&&!sceneOpen()){night.t+=dt;const d=G.reduce?.3:1;if(night.t<d)night.k=night.t/d;else if(night.t<d+.5){night.k=1;if(!night.ran){night.ran=1;night.ev=(night.pre||[]).concat(endDay());refresh();}}else if(night.t<d*2+.5)night.k=1-(night.t-d-.5)/d;else{const ev=night.ev;night=null;morning(ev);}if(night)night.tw=(T*3|0);}
   draw(T);
   requestAnimationFrame(frame);
 }
@@ -6046,7 +6068,7 @@ function modal(html,onClose){
   bg.addEventListener('click',e=>{if(e.target===bg)close();});
   return {bg,close,q:s=>bg.querySelector(s)};
 }
-function confirmBox(text,yes,fn){const m=modal('<p>'+text+'</p><div class="row"><button data-n>やめる</button><button data-y>'+yes+'</button></div>');m.q('[data-n]').onclick=m.close;m.q('[data-y]').onclick=()=>{m.close();fn();};}
+function confirmBox(text,yes,fn){const m=modal('<p class="cfm">'+text+'</p><div class="row"><button data-n>やめる</button><button data-y>'+yes+'</button></div>');m.q('[data-n]').onclick=m.close;m.q('[data-y]').onclick=()=>{m.close();fn();};}
 function rotNote(p,k,ok){
   if(!ok)return '';const R=rotRisk(p,k),c=CROPS[k];
   if(R.risk>0)return '<span class="w">連作の おそれ '+riskWord(R.risk)+'：この畑で '+(G.day-R.last.d)+'日前（約'+R.yrs.toFixed(1)+'年前）に '+CROPS[R.last.c].name+'（'+c.fam+'）。あける めやすは '+R.Y+'年。<u data-tip="rot">連作って？</u></span>';
@@ -6133,7 +6155,8 @@ function seedMenu(i){
   m.bg.querySelectorAll('[data-ko]').forEach(b=>b.onclick=()=>{m.close();doPlant(b.dataset.ko+':o');});
   m.bg.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const k=b.dataset.info;m.close();cropCard(k,{go:()=>doPlant(k),back:()=>seedMenu(i)});});
 }
-function morning(ev){
+function morning(ev){dayHold=1;try{morning0(ev);}finally{dayHold=0;}}
+function morning0(ev){
   G.hero.out=0; // 新しい 日。遺跡から 帰った 夜の ぶんは もう すんだ
   sfx('morning');try{stopMusic();playMusic('farm');}catch(e){} // 夜は 曲を しずめ、朝に はじめから
   refresh();
@@ -6232,7 +6255,7 @@ function menu(){
   m.q('[data-pty]').onclick=()=>{m.close();teamMenu();};
   m.q('[data-tl]').onclick=()=>{m.close();tipList();};m.q('[data-zk]').onclick=()=>{m.close();zukanMenu();};m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
   m.q('[data-set]').onclick=()=>{m.close();settingsMenu();};
-  m.q('[data-ttl]').onclick=()=>{m.close();save();showTitle();};
+  m.q('[data-ttl]').onclick=()=>{m.close();save();const g=load();if(g&&g.intro)location.reload();else showTitle();}; // 読みこみなおす：べつの 記録に、前の 記録の とちゅうの ようすを のこさない
   m.bg.querySelector('a.mitem').onclick=()=>{try{save();}catch(e){}};
 }
 $('bNight').onclick=()=>{if(busy()||night||cutOpen||harvestQ.length)return;sfx('night');fadeMusic(1.2);sel=sel;night={t:0,k:0,tw:0};refresh();say('おやすみなさい…');};
@@ -7211,6 +7234,7 @@ function leaveRuin(why){
   G.hero.out=1; // この 日は 畑を 見回れなかった
   healAll();for(const m of hurt){m.cond='hurt';m.rest=HURT_DAYS+1;} // その 夜の ぶんを ふくめる
   const story=shareStory(team,xp);
+  dayHold=1; // このあと すぐ 夜に なる。記録や エンディングの 場面は、朝の 知らせを 見てから
   goFarm();
   let msg=why==='lose'?(R.tut?'村で 目を さました。おじいちゃんたちが 手当てを してくれた。':'村で 目を さました。'):why==='clear'?R.n+'から もどった。':'村へ もどった。';
   if(fl.length)msg+='　見つけた もの：'+fl.map(i=>LEGACY[ru][i].n).join('・');
@@ -7222,7 +7246,7 @@ function leaveRuin(why){
   if(G.ask)villagersWater();
   save();refresh();
   questCheck&&questCheck();
-  const toNight=()=>{sfx('night');fadeMusic(1.2);night={t:0,k:0,tw:0,pre:story.concat(evAll)};refresh();};
+  const toNight=()=>{sfx('night');fadeMusic(1.2);night={t:0,k:0,tw:0,pre:story.concat(evAll)};dayHold=0;refresh();};
   // けがを した ときは まず その ようすを 見せる。その日は 夜に なる
   if(hurt.length)hurtScene(hurt,why==='lose').then(toNight);else toNight();
 }
@@ -8520,6 +8544,13 @@ function migrateQuests(){
 }
 const curQ=()=>QUESTS[G.qi||0]||{id:'',t:'',done:()=>false};
 let qBusy=false;
+// 目標の あとの 場面（エンディングなど）。おわるまで G.qAfter に しるしを のこし、とちゅうで 閉じたら つぎに ひらいた とき はじめから 見せる
+// （前は 目標だけ 先に 進み、場面の あとの 処理が ぬけた。裏の 3つの 村が 地図に 出ず 進めなく なった。2026-12-30）
+function runAfter(Q){qBusy=true;return Promise.resolve(Q.after&&Q.after()).catch(()=>{}).then(()=>{delete G.qAfter;infoFix();save();qBusy=false;refresh();questCheck();});}
+// 目標の すすみから 見て ひらいて いる はずの 場所を ひらく（前の 版で とちゅうで 閉じた セーブも なおる）
+function infoFix(){if(!G||G.qi==null||!G.intro)return;const at=id=>{const i=QUESTS.findIndex(q=>q.id===id);return i>=0&&G.qi>i;};
+  const I=G.info=G.info||{};if(at('ruinsAll'))I.k0=I.t0=1;if(at('guard'))I.v0=1;
+  if(at('vault')&&G.qAfter!=='vault'){I.u1=I.u2=I.u3=1;G.cleared=G.cleared||G.day;}if(at('ura2'))I.u4=1;}
 function questCheck(){
   // オババは 畑に いる とき だけ 話す（読みこんだ 直後の タイトル画面や、村・遺跡の 上に 出さない）
   if(!G||G.qi==null||qBusy||!G.intro||!document.body.classList.contains('farm')||document.getElementById('title')||document.getElementById('story')||document.querySelector('.hvs'))return;
@@ -8533,8 +8564,8 @@ function questCheck(){
     if(typeof Q.start==='function'){qBusy=true;Promise.resolve(Q.start()).then(()=>{qBusy=false;refresh();questCheck();});return;}
     if(Q.start)obabaSay(Q.start);return;}
   if(Q.done()){qBusy=true;
-    G.qi++;G.qStarted=0;G.qEndDay=G.day;save();layout();refresh();
-    sfx('fanfare');(Q.end?obabaSay(typeof Q.end==='function'?Q.end():Q.end):Promise.resolve()).then(()=>Q.after&&Q.after()).then(()=>{qBusy=false;questCheck();});}
+    G.qi++;G.qStarted=0;G.qEndDay=G.day;if(Q.after)G.qAfter=Q.id;save();layout();refresh();
+    sfx('fanfare');(Q.end?obabaSay(typeof Q.end==='function'?Q.end():Q.end):Promise.resolve()).then(()=>runAfter(Q));}
   questBar();
 }
 // 目標の 帯を 押すと、目標と やり方を「ヒント」で 出す（オババに しくみの 説明を させない）
@@ -9925,6 +9956,19 @@ function sideDue(){const s=G.side||0,si=G.sideIntro||0;
 // 前の 版で もう はじめての おすそわけを 見た セーブは、第1話を おえた ことに する
 {const _m=migrateQuests;migrateQuests=function(){_m();if(G&&G.flags&&G.flags.seedShop&&!G.side){G.side=1;G.sideIntro=1;}};}
 
+// ---- できごとの 門番（いちばん 外がわ。questCheck を つつむ ものは これより 前に 書く）----
+// 日が かわる あいだは 何も はじめない。朝の 知らせを 閉じると、modal が もう一度 questCheck を よぶ
+// オババの 話の とちゅうにも はじめず、話が おわってから 見なおす（2026-12-30）
+let qWait=0;
+{const _qc=questCheck;questCheck=function(){
+  if(!G||document.getElementById('title'))return; // タイトルの うしろで 何も はじめない
+  infoFix();
+  if((night||dayHold)){questBar();return;}
+  // とちゅうで 閉じた 目標の あとの 場面を、もう一度
+  if(G.qAfter&&!qBusy&&!repBusy&&G.intro&&document.body.classList.contains('farm')&&!document.querySelector('#story,.modalbg,.getc,.obb,.hvs')){const Q=QUESTS.find(q=>q.id===G.qAfter);if(Q&&Q.after){runAfter(Q);return;}delete G.qAfter;}
+  if(document.querySelector('.obb')){questBar();if(!qWait){qWait=1;obQ.then(()=>setTimeout(()=>{qWait=0;try{questCheck();}catch(e){}},30));}return;}
+  return _qc();};}
+
 // ---- src/title.js ----
 // ---- トップページ（タイトル画面）・設定・導入の 終わりの タイトルコール ----
 // 見た目の 基準は ウォンバット☆レガシーアドベンチャー（ロゴを ドット絵に する・画面いっぱいの 絵・上の端に 一覧と 設定・おす タイトルコール）
@@ -10065,10 +10109,12 @@ function showTitle(){
   const old=document.getElementById('title');if(old)old.remove();
   const el=titleDom();document.body.appendChild(el);titleScene(el.querySelector('.tbg'),'top');
   const sv=load(),has=!!(sv&&sv.intro);const menu=el.querySelector('.tmenu');
-  const begin=()=>{el.remove();G=farmNewGame();setupG();applySet();sel=0;save();refresh();startStory();};
-  if(has)tbtn(menu,'つづきから',()=>{el.remove();startGame();},true,(sv.hero&&sv.hero.name?sv.hero.name+'　':'')+'Lv'+(sv.hero?sv.hero.lv:1)+'　'+(Math.floor((sv.day-1)/YEAR)+1)+'年目 '+SEASONS[seasonOf(sv.day)]);
-  tbtn(menu,'はじめから',()=>{if(has)confirmBox('前の 記録は 消えます。はじめから あそびますか？','はじめから',begin);else begin();},!has);
-  tbtn(menu,'あそびかた',()=>help());
+  if(has)tbtn(menu,'つづきから',()=>{el.remove();startGame();},true,'記録'+curSlot+'　'+slotLine(sv));
+  if(has)tbtn(menu,'記録を えらぶ',()=>slotSheet(false),false,'3つまで のこせる（いま '+slotUsed()+'つ）');
+  // 記録が ある ときは「はじめから」と「あそびかた」を 1行に ならべる（ボタンで ウォンバットが かくれない ように）
+  const two=has?(()=>{const d=document.createElement('div');d.className='trow';menu.appendChild(d);return d;})():menu;
+  tbtn(two,'はじめから',()=>{if(slotUsed())slotSheet(true);else beginSlot(1);},!has);
+  tbtn(two,'あそびかた',()=>help());
   // 曲は 最初に おしたあと（ブラウザが 音を ゆるしてから）
   el.addEventListener('pointerdown',()=>{try{ensureAudio();playMusic('title');}catch(e){}},{once:true});
 }
@@ -10082,6 +10128,33 @@ function titleCall(done){
   // ロゴが おされたら、そのまま 畑へ（途中の トップページは 出さない）。タップで 早送り
   let gone=false;const go=()=>{if(gone)return;gone=true;el.classList.add('out');setTimeout(()=>{el.remove();done&&done();},400);};
   setTimeout(()=>el.addEventListener('pointerdown',go),1300);setTimeout(go,G.reduce?1600:3200);
+}
+
+// ---- 記録 1〜3 ----
+const slotOk=n=>{const g=readSlot(n);return g&&g.intro?g:null;};
+const slotUsed=()=>{let c=0;for(let n=1;n<=SLOT_N;n++)if(slotOk(n))c++;return c;};
+const slotLine=g=>(g.hero&&g.hero.name?g.hero.name+'　':'')+'Lv'+(g.hero?g.hero.lv:1)+'　'+(Math.floor((g.day-1)/YEAR)+1)+'年目 '+SEASONS[seasonOf(g.day)];
+const slotDate=t=>{if(!t)return '';const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
+function beginSlot(n){const el=document.getElementById('title');if(el)el.remove();setSlot(n);G=farmNewGame();setupG();applySet();sel=0;save();refresh();startStory();}
+function playSlot(n){if(n!==curSlot){setSlot(n);initG();applySet();}const el=document.getElementById('title');if(el)el.remove();startGame();}
+// fresh：はじめから（どこに 作るかを えらぶ）
+function slotSheet(fresh){
+  let h='<h2>'+(fresh?'どこに 記録する？':'記録を えらぶ')+'</h2><div class="slots">';
+  for(let n=1;n<=SLOT_N;n++){const g=slotOk(n);
+    if(!g){h+='<div class="slot emp"><div class="sl0"><b>記録'+n+'</b><small>まだ ない</small></div><button class="go" data-new="'+n+'">はじめから</button></div>';continue;}
+    const q=QUESTS[g.qi];let goal='';try{goal=q?(q.id==='drought'?'日照りの 村に 作物を わけよう':q.t):g.uraCleared?'物語を さいごまで 見た':'';}catch(e){}
+    h+='<div class="slot'+(n===curSlot?' on':'')+'"><div class="sl0"><b>記録'+n+'　'+slotLine(g)+'</b><small>'+(goal?'目標：'+goal:'')+'</small><small>'+(g.savedAt?'さいごに あそんだ：'+slotDate(g.savedAt):'')+'</small></div>'+
+      '<div class="slb">'+(fresh?'<button data-over="'+n+'">消して はじめから</button>':'<button class="go" data-play="'+n+'">つづきから</button><button class="qt" data-del="'+n+'">消す</button>')+'</div></div>';}
+  h+='</div><div class="row"><button data-n>もどる</button></div>';
+  const m=modal(h),all=(s,f)=>m.bg.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b));m.q('[data-n]').onclick=m.close;
+  const nm=n=>'記録'+n+'（'+slotLine(slotOk(n))+'）';
+  all('[data-new]',b=>{m.close();beginSlot(+b.dataset.new);});
+  all('[data-play]',b=>{m.close();playSlot(+b.dataset.play);});
+  all('[data-over]',b=>{const n=+b.dataset.over;m.close();confirmBox(nm(n)+'は 消えます。もとに もどせません。','消して はじめから',()=>beginSlot(n));});
+  all('[data-del]',b=>{const n=+b.dataset.del;m.close();confirmBox(nm(n)+'を 消しますか？ もとに もどせません。','消す',()=>{
+    try{localStorage.removeItem(slotKey(n));}catch(e){}
+    if(n===curSlot){let to=0;for(let k=1;k<=SLOT_N;k++){const g=slotOk(k);if(g&&(!to||(g.savedAt||0)>(slotOk(to).savedAt||0)))to=k;}setSlot(to||1);initG();applySet();}
+    showTitle();if(slotUsed())slotSheet(false);});});
 }
 
 // ---- src/main.js ----
@@ -10098,6 +10171,8 @@ function nameBox(m,title,done){
 }
 function fit(){const st=$('stage');const sw=st.clientWidth,sh=st.clientHeight;H=clamp(Math.round(W*sh/sw),232,300);cv.height=H;ctx.imageSmoothingEnabled=false;layout();const s=Math.min(sw/W,sh/H);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';}
 window.addEventListener('resize',fit);try{new ResizeObserver(()=>fit()).observe($('stage'));}catch(e){}
+// 記録を 読みこんで 形を そろえる（古い 版の 記録も ここで なおす）。タイトルで べつの 記録を えらんだ ときも つかう
+function initG(){
 G=load()||farmNewGame();G.zukan=G.zukan||{};G.learned=G.learned||{};
 if(!G.lots){G.lots=[];for(const k in (G.basket||{})){const [c,r]=k.split('|');if(G.basket[k]>0)G.lots.push({c,r,n:G.basket[k],d:G.day});}G.basket={};}
 if(G.temp==null){G.temp=rollTemp(G.day,G.wx);G.ftemp=rollTemp(G.day+1,G.fc);}
@@ -10109,6 +10184,8 @@ if(G.exp){for(const c of [G.hero].concat(G.vil||[]))if(!c.exp)c.exp=G.exp;delete
 setupG();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
 document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
+}
+initG();
 // 下の ナビ：場所の 移動は ここに まとめる（IMPROVE.md U2）
 $('bVil').onclick=()=>{sfx('tap');if(document.body.dataset.scene!=='town')goVillage();};
 $('nFarm').onclick=()=>{sfx('tap');if(document.body.dataset.scene!=='farm')goFarm();};

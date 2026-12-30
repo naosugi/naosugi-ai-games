@@ -198,8 +198,17 @@ function farmNewGame(){
   for(let i=1;i<6;i++)g.plots[i].weeds=2;   // 2番から先は まだ 草はら
   return g;
 }
-function save(){const S=MF||PSW;let a,n;if(S){a=G.plots;n=G.plotN;G.plots=S.home;G.plotN=S.homeN;}try{localStorage.setItem(SAVE,JSON.stringify(G));}catch(e){}finally{if(S){G.plots=a;G.plotN=n;}}}
-function load(){try{const t=localStorage.getItem(SAVE);if(t){const g=JSON.parse(t);if(g&&g.plots&&g.plots.length===6)return g;}}catch(e){}return null;}
+// 記録は 3つ（2026-12-30 持ち主「セーブデータを 三つまで 作りたい」）。1つめは 前からの 場所を そのまま つかう ので、いままでの 記録は「記録1」に なる
+const SLOT_N=3,SLOT_KEY='wombatlegacy3_slot',slotKey=n=>n===1?SAVE:SAVE+'_'+n;
+let curSlot=1;
+function readSlot(n){try{const t=localStorage.getItem(slotKey(n));if(t){const g=JSON.parse(t);if(g&&g.plots&&g.plots.length===6)return g;}}catch(e){}return null;}
+function setSlot(n){curSlot=n;try{localStorage.setItem(SLOT_KEY,String(n));}catch(e){}}
+// さいごに あそんだ 記録。なければ、のこって いる 中で いちばん 新しい もの
+{let n=1;try{n=+localStorage.getItem(SLOT_KEY)||1;}catch(e){}if(n<1||n>SLOT_N)n=1;
+  const ok=k=>{const g=readSlot(k);return g&&g.intro?g:null;};
+  if(!ok(n)){let best=null;for(let k=1;k<=SLOT_N;k++){const g=ok(k);if(g&&(!best||(g.savedAt||0)>best.t))best={k,t:g.savedAt||0};}if(best)n=best.k;}curSlot=n;}
+function save(){const S=MF||PSW;let a,n;if(S){a=G.plots;n=G.plotN;G.plots=S.home;G.plotN=S.homeN;}G.savedAt=Date.now();try{localStorage.setItem(slotKey(curSlot),JSON.stringify(G));}catch(e){}finally{if(S){G.plots=a;G.plotN=n;}}}
+function load(){return readSlot(curSlot);}
 const season=()=>Math.floor((G.day-1)/SEASON_LEN)%4;
 const dayIn=()=>(G.day-1)%SEASON_LEN+1;
 
@@ -1062,6 +1071,10 @@ function stepWombat(dt){
 
 // ---------- 夜の演出 ----------
 let night=null;
+// 日が かわる あいだ（遺跡から 帰って 夜に なる まで・朝の 知らせを 出す まで）は 1。night と あわせて、できごとを はじめない しるし
+let dayHold=0;
+// 話・場面・札が 出て いる あいだは 夜を すすめない（場面の 上に「つぎの 日の 朝」が 出ない ように。2026-12-30 持ち主「イベント中に 次の 日の 表示が 出て よく 分からない」）
+const sceneOpen=()=>!!document.querySelector('#story,.getc,.obb');
 function drawNight(){
   if(!night)return;const k=night.k;ctx.fillStyle='rgba(16,18,48,'+(.82*k).toFixed(3)+')';ctx.fillRect(0,0,W,H);
   if(k>.5){const a=(k-.5)*2;for(let i=0;i<24;i++){const x=(i*71)%W,y=(i*37)%60;if(((i+night.tw)%5)>0)P(x,y,'rgba(255,255,230,'+a.toFixed(2)+')');}
@@ -1075,7 +1088,7 @@ function frame(now){
   // 畑が 見えていない とき（村・遺跡・見返しの 戦い）は 畑を うごかさない。見返しの あいだ G は 仮の ものに なる
   if(!G||!G.plots||!document.body.classList.contains('farm')){requestAnimationFrame(frame);return;}
   stepWombat(dt);stepParts();
-  if(night){night.t+=dt;const d=G.reduce?.3:1;if(night.t<d)night.k=night.t/d;else if(night.t<d+.5){night.k=1;if(!night.ran){night.ran=1;night.ev=(night.pre||[]).concat(endDay());refresh();}}else if(night.t<d*2+.5)night.k=1-(night.t-d-.5)/d;else{const ev=night.ev;night=null;morning(ev);}if(night)night.tw=(T*3|0);}
+  if(night&&!sceneOpen()){night.t+=dt;const d=G.reduce?.3:1;if(night.t<d)night.k=night.t/d;else if(night.t<d+.5){night.k=1;if(!night.ran){night.ran=1;night.ev=(night.pre||[]).concat(endDay());refresh();}}else if(night.t<d*2+.5)night.k=1-(night.t-d-.5)/d;else{const ev=night.ev;night=null;morning(ev);}if(night)night.tw=(T*3|0);}
   draw(T);
   requestAnimationFrame(frame);
 }
@@ -1187,7 +1200,7 @@ function modal(html,onClose){
   bg.addEventListener('click',e=>{if(e.target===bg)close();});
   return {bg,close,q:s=>bg.querySelector(s)};
 }
-function confirmBox(text,yes,fn){const m=modal('<p>'+text+'</p><div class="row"><button data-n>やめる</button><button data-y>'+yes+'</button></div>');m.q('[data-n]').onclick=m.close;m.q('[data-y]').onclick=()=>{m.close();fn();};}
+function confirmBox(text,yes,fn){const m=modal('<p class="cfm">'+text+'</p><div class="row"><button data-n>やめる</button><button data-y>'+yes+'</button></div>');m.q('[data-n]').onclick=m.close;m.q('[data-y]').onclick=()=>{m.close();fn();};}
 function rotNote(p,k,ok){
   if(!ok)return '';const R=rotRisk(p,k),c=CROPS[k];
   if(R.risk>0)return '<span class="w">連作の おそれ '+riskWord(R.risk)+'：この畑で '+(G.day-R.last.d)+'日前（約'+R.yrs.toFixed(1)+'年前）に '+CROPS[R.last.c].name+'（'+c.fam+'）。あける めやすは '+R.Y+'年。<u data-tip="rot">連作って？</u></span>';
@@ -1274,7 +1287,8 @@ function seedMenu(i){
   m.bg.querySelectorAll('[data-ko]').forEach(b=>b.onclick=()=>{m.close();doPlant(b.dataset.ko+':o');});
   m.bg.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const k=b.dataset.info;m.close();cropCard(k,{go:()=>doPlant(k),back:()=>seedMenu(i)});});
 }
-function morning(ev){
+function morning(ev){dayHold=1;try{morning0(ev);}finally{dayHold=0;}}
+function morning0(ev){
   G.hero.out=0; // 新しい 日。遺跡から 帰った 夜の ぶんは もう すんだ
   sfx('morning');try{stopMusic();playMusic('farm');}catch(e){} // 夜は 曲を しずめ、朝に はじめから
   refresh();
@@ -1373,7 +1387,7 @@ function menu(){
   m.q('[data-pty]').onclick=()=>{m.close();teamMenu();};
   m.q('[data-tl]').onclick=()=>{m.close();tipList();};m.q('[data-zk]').onclick=()=>{m.close();zukanMenu();};m.q('[data-mk]').onclick=()=>{m.close();marketMenu();};
   m.q('[data-set]').onclick=()=>{m.close();settingsMenu();};
-  m.q('[data-ttl]').onclick=()=>{m.close();save();showTitle();};
+  m.q('[data-ttl]').onclick=()=>{m.close();save();const g=load();if(g&&g.intro)location.reload();else showTitle();}; // 読みこみなおす：べつの 記録に、前の 記録の とちゅうの ようすを のこさない
   m.bg.querySelector('a.mitem').onclick=()=>{try{save();}catch(e){}};
 }
 $('bNight').onclick=()=>{if(busy()||night||cutOpen||harvestQ.length)return;sfx('night');fadeMusic(1.2);sel=sel;night={t:0,k:0,tw:0};refresh();say('おやすみなさい…');};
