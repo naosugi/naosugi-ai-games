@@ -1062,6 +1062,10 @@ function stepWombat(dt){
 
 // ---------- 夜の演出 ----------
 let night=null;
+// 日が かわる あいだ（遺跡から 帰って 夜に なる まで・朝の 知らせを 出す まで）は 1。night と あわせて、できごとを はじめない しるし
+let dayHold=0;
+// 話・場面・札が 出て いる あいだは 夜を すすめない（場面の 上に「つぎの 日の 朝」が 出ない ように。2026-12-30 持ち主「イベント中に 次の 日の 表示が 出て よく 分からない」）
+const sceneOpen=()=>!!document.querySelector('#story,.getc,.obb');
 function drawNight(){
   if(!night)return;const k=night.k;ctx.fillStyle='rgba(16,18,48,'+(.82*k).toFixed(3)+')';ctx.fillRect(0,0,W,H);
   if(k>.5){const a=(k-.5)*2;for(let i=0;i<24;i++){const x=(i*71)%W,y=(i*37)%60;if(((i+night.tw)%5)>0)P(x,y,'rgba(255,255,230,'+a.toFixed(2)+')');}
@@ -1075,7 +1079,7 @@ function frame(now){
   // 畑が 見えていない とき（村・遺跡・見返しの 戦い）は 畑を うごかさない。見返しの あいだ G は 仮の ものに なる
   if(!G||!G.plots||!document.body.classList.contains('farm')){requestAnimationFrame(frame);return;}
   stepWombat(dt);stepParts();
-  if(night){night.t+=dt;const d=G.reduce?.3:1;if(night.t<d)night.k=night.t/d;else if(night.t<d+.5){night.k=1;if(!night.ran){night.ran=1;night.ev=(night.pre||[]).concat(endDay());refresh();}}else if(night.t<d*2+.5)night.k=1-(night.t-d-.5)/d;else{const ev=night.ev;night=null;morning(ev);}if(night)night.tw=(T*3|0);}
+  if(night&&!sceneOpen()){night.t+=dt;const d=G.reduce?.3:1;if(night.t<d)night.k=night.t/d;else if(night.t<d+.5){night.k=1;if(!night.ran){night.ran=1;night.ev=(night.pre||[]).concat(endDay());refresh();}}else if(night.t<d*2+.5)night.k=1-(night.t-d-.5)/d;else{const ev=night.ev;night=null;morning(ev);}if(night)night.tw=(T*3|0);}
   draw(T);
   requestAnimationFrame(frame);
 }
@@ -1274,7 +1278,8 @@ function seedMenu(i){
   m.bg.querySelectorAll('[data-ko]').forEach(b=>b.onclick=()=>{m.close();doPlant(b.dataset.ko+':o');});
   m.bg.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{const k=b.dataset.info;m.close();cropCard(k,{go:()=>doPlant(k),back:()=>seedMenu(i)});});
 }
-function morning(ev){
+function morning(ev){dayHold=1;try{morning0(ev);}finally{dayHold=0;}}
+function morning0(ev){
   G.hero.out=0; // 新しい 日。遺跡から 帰った 夜の ぶんは もう すんだ
   sfx('morning');try{stopMusic();playMusic('farm');}catch(e){} // 夜は 曲を しずめ、朝に はじめから
   refresh();

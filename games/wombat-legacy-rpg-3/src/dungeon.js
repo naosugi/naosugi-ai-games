@@ -172,6 +172,7 @@ function leaveRuin(why){
   G.hero.out=1; // この 日は 畑を 見回れなかった
   healAll();for(const m of hurt){m.cond='hurt';m.rest=HURT_DAYS+1;} // その 夜の ぶんを ふくめる
   const story=shareStory(team,xp);
+  dayHold=1; // このあと すぐ 夜に なる。記録や エンディングの 場面は、朝の 知らせを 見てから
   goFarm();
   let msg=why==='lose'?(R.tut?'村で 目を さました。おじいちゃんたちが 手当てを してくれた。':'村で 目を さました。'):why==='clear'?R.n+'から もどった。':'村へ もどった。';
   if(fl.length)msg+='　見つけた もの：'+fl.map(i=>LEGACY[ru][i].n).join('・');
@@ -183,7 +184,7 @@ function leaveRuin(why){
   if(G.ask)villagersWater();
   save();refresh();
   questCheck&&questCheck();
-  const toNight=()=>{sfx('night');fadeMusic(1.2);night={t:0,k:0,tw:0,pre:story.concat(evAll)};refresh();};
+  const toNight=()=>{sfx('night');fadeMusic(1.2);night={t:0,k:0,tw:0,pre:story.concat(evAll)};dayHold=0;refresh();};
   // けがを した ときは まず その ようすを 見せる。その日は 夜に なる
   if(hurt.length)hurtScene(hurt,why==='lose').then(toNight);else toNight();
 }
