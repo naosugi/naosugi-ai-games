@@ -1,0 +1,6 @@
+// 話す人の全員に、立ち絵があるか：node face-check.js（× があれば、year1/face.js の GF に足す）
+const fs=require('fs'),D=__dirname+'/',src=fs.readFileSync(D+'../year1/ui.js','utf8'),FN=new Function(/const FN=\{[^}]+\}/.exec(src)[0]+';return FN')();let s={id:'Y4'};
+const {faceOf,set}=new Function('FN','let s={id:"Y4"};'+fs.readFileSync(D+'../year1/face.js','utf8')+';return{faceOf,set:x=>s={id:x}}')(FN),OK=['みんな','異界の将','me','fx','あと'],F=fs.readdirSync(D+'../portrait2/faces'),bad={};let n=0;
+const J=JSON.parse(fs.readFileSync(D+'scenes.json')),w=o=>{if(Array.isArray(o)){if(o.length>=3&&typeof o[0]==='string'&&typeof o[1]==='string'){const k=o[0];if(k&&!'*!~'.includes(k[0])&&!OK.includes(k)){n++;const f=faceOf(k,'');if(!f||!F.includes(f+'_n.webp'))bad[k]=(bad[k]||0)+1}}else o.forEach(w)}else if(o&&typeof o==='object')Object.values(o).forEach(w)};w(J);
+const S=fs.readFileSync(D+'../year1/story.js','utf8')+fs.readFileSync(D+'sand.js','utf8')+fs.readFileSync(D+'people.js','utf8')+fs.readFileSync(D+'arrive.js','utf8')+fs.readFileSync(D+'named.js','utf8')+fs.readFileSync(D+'full.js','utf8');for(const m of S.matchAll(/\['@([^'\]]+)'/g)){n++;const f=faceOf(m[1],'');if(!f&&!OK.includes(m[1]))bad['S:'+m[1]]=1}
+console.log(Object.keys(bad).length?'× 立ち絵がない人 '+JSON.stringify(bad):'○ 話す人は、全員、立ち絵がある（せりふ '+n+'）');process.exit(Object.keys(bad).length?1:0);
