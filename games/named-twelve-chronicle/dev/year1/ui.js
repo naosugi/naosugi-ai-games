@@ -4,7 +4,7 @@ const KEY='nt12_y1_save',el=document.createElement('div');el.id='y';document.bod
 const save=()=>{if(typeof F!=='undefined'&&F.wS1)F.wS1(s);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}},load=()=>{try{const q=JSON.parse(localStorage.getItem(KEY));return q&&q.v===2?q:null}catch(e){return null}},wipe=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
 // 主役と、名前から顔・所属を引く表（全体版 dev/full では、ほかの人が主役になる）
 /*FACEJS*/
-let HERO={id:'toma',n:'ステゴ'};const FN={ステゴ:'toma',剣の人:'toma',トリケラ:'mio',弓の人:'mio',モサ:'moN',協会の人:'moN',協会員:'kyn',テラノ:'teB',小さな剣士:'teB',プテラ:'shion',商人風の人:'shion',パラサ:'aoi',口上の女:'aoi',アンキロ:'gald',ギガノ:'giN',ディプロ:'elza',上品な商人:'elza',オビラ:'val',魔王:'shou',本当の魔王:'maou'},FA={ステゴ:'g',剣の人:'g',トリケラ:'m',弓の人:'m',モサ:'a',協会の人:'a',協会員:'a',テラノ:'g',小さな剣士:'g',プテラ:'a',パラサ:'m',口上の女:'m',アンキロ:'g',ギガノ:'n',ディプロ:'m',上品な商人:'m',オビラ:'a',マイア:'g',スピノ:'m',ブラキ:'a',上司:'a',デイノ:'a',番号の男:'a',イクチ:'a',手代:'m',問屋:'m',八百屋:'m'};
+let HERO={id:'toma',n:'ステゴ'};const FN={ステゴ:'toma',剣の人:'toma',トリケラ:'mio',弓の人:'mio',モサ:'moN',協会の人:'moN',協会員:'kyn',テラノ:'teB',小さな剣士:'teB',プテラ:'shion',商人風の人:'shion',行商人:'shion',パラサ:'aoi',口上の女:'aoi',アンキロ:'gald',ギガノ:'giN',ディプロ:'elza',上品な商人:'elza',オビラ:'val',魔王:'shou',本当の魔王:'maou'},FA={ステゴ:'g',剣の人:'g',トリケラ:'m',弓の人:'m',モサ:'a',協会の人:'a',協会員:'a',テラノ:'g',小さな剣士:'g',プテラ:'a',パラサ:'m',口上の女:'m',アンキロ:'g',ギガノ:'n',ディプロ:'m',上品な商人:'m',オビラ:'a',マイア:'g',スピノ:'m',ブラキ:'a',上司:'a',デイノ:'a',番号の男:'a',イクチ:'a',手代:'m',行商人:'m',問屋:'m',八百屋:'m'};
 const nm=w=>{if(w==='me')return HERO.n;if(w[0]==='@')return w.slice(1);const n=NAME[w];return Array.isArray(n)?n[s.fl['k_'+w]?1:0]:n};
 // ギガノの角は、魔王を名乗ってから（3年目3月 hz）、4年目1月に落ちるまで（horn）
 // ステゴの背中の剣（絵は portrait2/hilt.py）：手ばなしたら無し(0)、2年目から父の剣がない間は協会の剣(2)。swOn は、年を遊んでいる間だけ1（選ぶ画面や年表では、いつもの絵）
