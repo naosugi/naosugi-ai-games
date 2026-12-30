@@ -51,7 +51,8 @@ const NAT=.5,SPELL=1.8,SPULT=1.35;
 // 間合い：「はなす」技で、敵が戻るまでの数秒（＝詠唱1回ぶん）をかせげるように、足はおそく、吹き飛びは遠く。飛ぶ距離は およそ kb÷6
 // 近くで戦う人も、ふだんは GAP だけ離れて立ち、攻撃の瞬間だけ踏みこむ（剣も体も敵に重なって見えたため）
 const GAP={goblin:122,slime:118,orc:144,hound:144,giga:144,shou:176,maou:370,dos:158,tat:158,mage:122},REACH=88,REACHF={goblin:98,slime:98,orc:112,hound:124,giga:108,shou:120,dos:112,tat:112};
-const DASH=235,ENTER=430,OPEN=1.5; // かけよる速さ、敵が登場する時の速さ、止めた敵へのきずの倍率
+// 戦う場所の右端。味方も敵も ERX まで。杖や弓の敵が、その外で止まると、味方が届かず棒立ちになる（持ち主の指摘 2026-12-30）
+const ERX=980,DASH=235,ENTER=430,OPEN=1.5; // かけよる速さ、敵が登場する時の速さ、止めた敵へのきずの倍率
 // 気合い：3人で1つ、10マス。小さい技を何度も使うか、ためて必殺技を使うか、を選ばせる
 // ふやし方：時間ではゆっくり。敵の大技を「見切る・止める・守る」と、まとめてふえる＝うまく守った人が、大きな技を使える
 const KI=10,FLASH=.45,KT=.27,KP=2,KS=1,KG=1.5;const gain=v=>{G.ki=Math.min(KI,G.ki+v);emit('gain',{v})}; // FLASH=見切れる長さ（ためが終わる前の秒）
@@ -158,9 +159,9 @@ function step(dt){if(!G)return;const C=G.cine;if(C){C.t+=dt;while(C.i<C.hits.len
   if(u.y<0)continue;u.s?foe(u,dt):ally(u,dt)}
  // 前線：敵は、いちばん前の味方をすり抜けない
  const A=al(0),Z=al(1);if(A.length&&Z.length){const f=A.reduce((p,q)=>q.x>p.x?q:p);for(const z of Z){const o=f.x+(GAP[z.id]||122)-z.x;if(o>0)z.x+=Math.min(o,500*dt)}}
- for(const p of G.u)for(const q of G.u)if(p!==q&&p.s===q.s&&!p.dead&&!q.dead){const g=p.s?(KIN[p.id]&&KIN[q.id]?(p.id==='maou'||q.id==='maou'?120:150):p.id==='hound'||q.id==='hound'?136:104):60,d=Math.abs(p.x-q.x);if(d<g){const k=p.x<q.x||(p.x===q.x&&p.ln<q.ln)?-1:1;p.x+=k*(g-d)*4*dt}}
+ for(const p of G.u)for(const q of G.u)if(p!==q&&p.s===q.s&&!p.dead&&!q.dead){if(!p.s&&!p.d.back!==!q.d.back&&(p.d.back?p.x>q.x:q.x>p.x))continue; /* 後ろの人が前に出ている時は、押し合わずにすれちがう（プテラ・パラサが主役の時、テラノと押し合って、だれも進めなかった） */const g=p.s?(KIN[p.id]&&KIN[q.id]?(p.id==='maou'||q.id==='maou'?120:150):p.id==='hound'||q.id==='hound'?136:104):60,d=Math.abs(p.x-q.x);if(d<g){const k=p.x<q.x||(p.x===q.x&&p.ln<q.ln)?-1:1;p.x+=k*(g-d)*4*dt}}
  G.pj=G.pj.filter(p=>{p.x+=p.v*dt;p.y+=(p.ty-p.y)*Math.min(1,dt*8);const t=p.to;if(t.dead)return p.x<1500&&p.x>-200;if((p.v>0&&p.x>=t.x-10)||(p.v<0&&p.x<=t.x+10)){hurt(t,p.by,p.dmg,p.o);return 0}return 1})}
-function phys(u,dt){if(u.vx){u.x+=u.vx*dt;u.vx*=Math.max(0,1-dt*6);if(Math.abs(u.vx)<8)u.vx=0}if(u.y<0||u.vy<0){u.vy+=950*dt;u.y+=u.vy*dt;if(u.y>=0){if(u.vy>180)emit('land',{u});if(u.s&&!u.dead&&u.vy>180&&!u.d.hv&&!u.d.boss)u.dn=.75;u.y=0;u.vy=0}}u.x=cl(u.x,40,u.in?1500:980)}
+function phys(u,dt){if(u.vx){u.x+=u.vx*dt;u.vx*=Math.max(0,1-dt*6);if(Math.abs(u.vx)<8)u.vx=0}if(u.y<0||u.vy<0){u.vy+=950*dt;u.y+=u.vy*dt;if(u.y>=0){if(u.vy>180)emit('land',{u});if(u.s&&!u.dead&&u.vy>180&&!u.d.hv&&!u.d.boss)u.dn=.75;u.y=0;u.vy=0}}u.x=cl(u.x,40,u.in?1500:ERX)}
 function shoot(u,m,o,dy=0){const t=u.to&&!u.to.dead?u.to:tgt(u);if(t)G.pj.push({x:u.x+(u.s?-30:34),y:-52+dy,ty:t.y-48,v:u.s?-420:u.d.bow?1150:820,to:t,by:u,dmg:u.d.atk*m,o,id:u.id})}
 function ally(u,dt){const c=u===me(),t=tgt(u);
  if(u.st==='atk'){const a=u.d.ch[u.n];if(!u.hit&&u.t>=a.h){u.hit=1;const o={nat:1,up:a.up,kb:a.dn?170:20,big:u.n===2,n:u.n,dn:a.dn},H=isH(u)&&!u.s,T=H&&u.d.sw&&u.n===2?TR('a'):0;if(H&&u.id==='aoi'&&u.n===2&&TR('b')>=1){const w=al(0).sort((a,b)=>a.hp/a.mx-b.hp/b.mx)[0],v=w?Math.round(Math.min(w.mx-w.hp,w.mx*.025)):0;if(v>0){w.hp+=v;emit('heal',{u:w,v,sm:1})}}if(H&&u.d.rg>200){const A_=TR('a');if(u.n===2&&A_>=1){o.big=1;if(A_>=2)later(.22,()=>{emit('volley',{u});for(const f of foes(u))hurt(f,u,u.d.atk*a.m*(a.x3?1.6:.7),{nat:1,kb:60,k3:1})});if(A_>=3)later(.45,()=>{emit('volley',{u});for(const f of foes(u))hurt(f,u,u.d.atk*a.m*(a.x3?2:.9),{nat:1,kb:90,up:120,big:1,k3:1})})}if(u.n===1&&TR('t')>=2||u.n===0&&TR('t')>=5)later(.1,()=>{if(!u.dead)shoot(u,a.m,{nat:1,kb:20})})}if(T){o.k3=1;if(T>=2){o.kb=420;o.up=340;o.brk=1}if(T>=3){const X=u.x+u.d.rg;emit('wavecut',{u});for(const f of foes(u))if(f.x-u.x>=u.d.rg+34)later(cl((f.x-X)/900,.05,.8),()=>hurt(f,u,u.d.atk*a.m*1.2,{nat:1,kb:120,big:1,brk:1,k3:1}))}}if(H&&u.d.sw&&(u.n===1&&TR('t')>=2||u.n===0&&TR('t')>=5))later(.09,()=>{if(u.dead)return;emit('twin',{u});for(const f of foes(u))if(f.x-u.x<u.d.rg+50&&f.x>u.x-20&&!(f.dn>0))hurt(f,u,u.d.atk*a.m*1.3,{nat:1,kb:20})});if(u.d.rg>200){const w1=H&&u.n===2&&TR('a')>=1?1.5:1;if(a.x3)[-14,0,14].forEach(y=>shoot(u,a.m*w1,o,y));else shoot(u,a.m*w1,o)}else for(const f of foes(u))if(f.x-u.x<u.d.rg+wide(f)+(T?64:34)&&f.x>u.x-20&&!(f.dn>0)){u.ok=1;hurt(f,u,u.d.atk*a.m*(T?1.5:1),o)}}
@@ -185,7 +186,7 @@ function foe(u,dt){const t=tgt(u);if(!t)return;const d=u.d;if(d.boss&&boss(u))re
  if(u.id==='tat'){if(u.cv>0)u.cv-=dt;else if((u.cvd=(u.cvd===undefined?4:u.cvd)-dt)<=0&&al(1).some(q=>q.id==='maou')){u.cv=5;u.cvd=8;emit('ecovS',{u})}}
  if(u.id==='maou'&&u.bcd<=0){if(al(1).some(q=>q.hp<q.mx*.62)&&!(u.sgT>G.t)){u.sgT=G.t+16;wind(u,SONG_,0)}else{const Q=al(0);wind(u,d.big,Math.random()<.5&&ca||Q[Math.random()*Q.length|0])}return}
  if(u.bcd<=0&&n<2){const th=d.thr&&(ca||Math.random()<.45),b=th?d.thr:d.big;if(th||a<=d.rg+14){const bk=al(0).filter(q=>q!==t);wind(u,b,th?ca||bk[Math.random()*bk.length|0]||t:0);return}}
- if(a>d.rg){if(a<360)u.in=0;u.st='run';u.x-=(u.in?ENTER:d.v*(u.weak>0?.5:1))*dt;return}u.st='idle';u.cd-=dt;if(u.cd<=0){u.cd=d.iv;u.st='foeatk';u.t=0;u.lg=d.rg>200?0:cl(a-(REACHF[u.id]||98),0,64);if(d.rg>200||(d.boss&&Math.random()<.4)){{const Q=al(0);u.to=Q[Math.random()*Q.length|0]||t}shoot(u,1,{})}else later(.14,()=>{if(!u.dead&&u.stun<=0&&!u.frz)hurt(t,u,d.atk,{})})}}
+ if(u.in&&(a<360||d.rg>200&&u.x<=ERX-30))u.in=0; /* 杖や弓の敵も、画面の中まで入ってから止まる */if(a>d.rg||u.in){u.st='run';u.x-=(u.in?ENTER:d.v*(u.weak>0?.5:1))*dt;return}u.st='idle';u.cd-=dt;if(u.cd<=0){u.cd=d.iv;u.st='foeatk';u.t=0;u.lg=d.rg>200?0:cl(a-(REACHF[u.id]||98),0,64);if(d.rg>200||(d.boss&&Math.random()<.4)){{const Q=al(0);u.to=Q[Math.random()*Q.length|0]||t}shoot(u,1,{})}else later(.14,()=>{if(!u.dead&&u.stun<=0&&!u.frz)hurt(t,u,d.atk,{})})}}
 function wind(u,b,to){u.big={...b,t:b.w,to};u.big.m=b.m;u.big.w0=b.w;u.st='wind';u.t=0;emit('warn',{u,n:b.n})}
 // おまかせ：3人の技も自動で使う
 // 1年目：1人1つの技だけの時
