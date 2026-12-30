@@ -26,9 +26,9 @@ const BT=[[/講習/,{w:[['slime','slime']],e:.5,a:1}],[/町の東の魔物/,{w:[
 [/札のある/,{pl:'ft',w:[['orc']],e:.7,a:1.2,fn:{orc:'407番'}}],[/テラノ/,{u:['toma'],w:[['eteB']],e:.45,a:.95,duel:1}],[/燃える市場/,{u:['toma','teB'],w:[['goblin','hound'],['orc']],e:.6,a:1.2}],[/止まらない/,{w:[['hound','goblin','hound'],['orc','mage']],e:.7,a:1.4}],
 [/檻から逃げた/,{u:['shion'],w:[['kah']],e:.62,a:.8,fn:{kah:'札のない魔物'}}],[/饅頭/,{u:['aoi'],w:[['ban'],['ban']],e:.4,a:.6}],[/街道の山賊/,{w:[['ban','ban'],['ban','hound']],e:.24,a:.35}],[/山賊/,{w:[['ban','ban'],['ban','hound']],e:.6,a:1.5}],[/用心棒から/,{w:[['yoj'],['yoj']],e:.7,a:1.2}],[/スピノの用心棒/,{pl:'tr',with:'mio',w:[['yoj','yoj'],['yoj','yoj','yoj']],e:1.6,a:2.4}],[/用心棒/,{w:[['yoj']],e:1.1,a:1.3}],[/アロ/,{w:[['aro']],e:.45,a:.7,duel:1}],[/怒った町/,{pl:'fl',w:[['mac'],['mab','mac']],e:.5,a:.68}],[/石を持った/,{w:[['mac'],['mab','mac']],e:.5,a:.68}],
 [/^本物の怪物/,{u:['teB'],w:[['kai']],e:.5,a:.75,bgm:'sky'}],[/起きた怪物/,{w:[['kai']],e:1.0,a:1.2,bgm:'sky'}],[/目を覚ました/,{w:[['kai']],e:1.25,a:1.3,bgm:'sky'}],[/つかみ合い/,{w:[['mac','mab'],['mab','mac','mab']],e:1.1,a:2}],[/回想/,{pl:'tw',u:['teB'],w:[['etoma']],e:.4,a:.7,duel:1}],[/ステゴと再戦/,{u:['teB'],w:[['etoma']],e:.5,a:.8,duel:1}],
-[/アンキロ/,{pl:'wl',w:[['gald']],e:1,a:1,duel:1}],[/ディプロ/,{w:[['elza']],e:1.6,a:1,duel:1}],[/オビラ/,{w:[['val']],e:1.8,a:1.1,duel:1}],[/ギガノ・再戦/,{w:[['giga']],e:1.77,a:3.38,bgm:'giga'}],[/ギガノ・本気/,{w:[['giga']],e:1.33,a:2.52,bgm:'giga'}],[/ギガノ/,{w:[['giga']],e:1.1,a:2.3,bgm:'giga'}],
-[/初陣/,{six:1,w:[['kah','kah'],['kah','kah','kah']],e:1.92,a:7.2,bgm:'sky'}],[/獣/,{six:1,one:1,w:[['kah','kah','kah'],['kah','kah','kah']],e:2.42,a:9.75,bgm:'sky'}],[/大群/,{six:1,w:[['kag','kag','kah'],['kah','kam','kah']],e:1.49,a:4.8,bgm:'sky'}],[/将/,{six:1,one:1,w:[['sho']],e:3.3,a:6.6,bgm:'sky'}],
-[/術者/,{fn:{kam:'異界の術者'},six:1,one:1,w:[['kam','kam'],['kam','kam','kam']],e:1.14,a:3.69,bgm:'sky'}],[/巨兵/,{six:1,one:1,w:[['kyo','kyo']],e:1.69,a:5.39,bgm:'sky'}],[/近衛/,{fn:{kam:'異界の術者'},six:1,one:1,w:[['kon','kam','kon']],e:1.43,a:5.06,bgm:'maou'}],[/本当の魔王/,{six:1,one:1,w:[['dos','tat','maou']],e:2.03,a:6.67,/* 2026-12-28 力の追加効果（15・22・30）を足した分、強くした。黒い砂の武器の分は、強くしない＝ごほうび */bgm:'maou'}],[/魔王/,{other:1,w:[['shou']],e:.3,a:.55,bgm:'maou'}]];
+[/アンキロ/,{pl:'wl',w:[['gald']],e:1,a:1,duel:1}],[/ディプロ/,{w:[['elza']],e:1.6,a:1,duel:1}],[/オビラ/,{w:[['val']],e:1.8,a:1.1,duel:1}],[/ギガノ・再戦/,{w:[['giga','orc','hound']],re:1,e:1.982,a:3.38,bgm:'giga'}],[/ギガノ・本気/,{w:[['giga','hound','slime']],add:['goblin','goblin'],e:1.49,a:2.52,bgm:'giga'}],[/ギガノ/,{w:[['giga']],e:1.1,a:2.3,bgm:'giga'}],
+[/初陣/,{six:1,w:[['kah','kah'],['kah','kah','kah']],e:2.304,a:8.064,bgm:'sky'}],[/獣/,{six:1,one:1,w:[['kah','kah','kah'],['kah','kah','kah']],e:2.904,a:10.92,bgm:'sky'}],[/大群/,{six:1,w:[['kag','kag','kah'],['kah','kam','kah']],e:1.788,a:5.376,bgm:'sky'}],[/将/,{six:1,one:1,w:[['sho']],e:3.96,a:7.392,bgm:'sky'}],
+[/術者/,{fn:{kam:'異界の術者'},six:1,one:1,w:[['kam','kam'],['kam','kam','kam']],e:1.368,a:4.133,bgm:'sky'}],[/巨兵/,{six:1,one:1,w:[['kyo','kyo']],e:2.028,a:6.037,bgm:'sky'}],[/近衛/,{fn:{kam:'異界の術者'},six:1,one:1,w:[['kon','kam','kon']],e:1.716,a:5.667,bgm:'maou'}],[/本当の魔王/,{six:1,one:1,w:[['dos','tat','maou']],e:2.36,a:8.1,/* 2026-12-28 力の追加効果（15・22・30）を足した分、強くした。黒い砂の武器の分は、強くしない＝ごほうび */bgm:'maou'}],[/魔王/,{other:1,w:[['shou']],e:0.36,a:0.616,bgm:'maou'}]];
 // 主役の武器ごとの、力の効き目と、3・6・10・15・22・30で身につく事（剣は dev/year1/rule.js の ST と同じ。sim.js の TR）
 const SPT=[3,6,10,15,22,30];
 const pc=(v,s)=>Math.round((1+s*(EFL(v)-1))*100)+'%';
@@ -42,7 +42,7 @@ const WP={S:'sw',T:'bow',M:'rod',K:'sw',P:'rod',A:'bow'},ASB=[['おすそわけ'
 // 2026-12-28 4年目の11月からの敵（大群・将・再戦・最後の夜）を強くした：三つの集まりの和解で、だれの年でも大きく強くなる（持ち主）ので、最後の戦いの勝てる割合を、前と同じくらいに保つ
 const EF=[0,1,1.7,1.75,2.7],AF_=[0,1,1.6,1.75,2.7]; // 年ごとの敵の体力と攻撃。node bal.js で測って決めた
 // 支える人との一対一：挑む人ごとの、相手の体力と攻撃の倍率。主役でない人でも、必殺技を覚える前でも、数か月のうちに勝てるようにする（node duel.js で測る）
-const DU={toma:[.25,.36],teB:[.28,.4],rin:[.85,.42],mio:[.95,3],aoi:[.85,1.4],shion:[1.32,.69]};
+const DU={toma:[.3,.37],teB:[.36,.44],rin:[1.05,.43],mio:[.55,3.8],aoi:[.7,1.6],shion:[1.65,.7]};
 // 2つ目の技は、教わった場面のあとから使える（持ち主 2026-12-26「年の始めに開いているのは違和感。理由が欲しい」）。[技, 使える月]
 const LEARN={cover:6,smoke:6,bell:8,hold:6,gust:6,feed:6},lkOf=(y,m)=>LK[y].filter(k=>y>3||!LEARN[k]||m>=LEARN[k]);
 const LK={1:['maai','candy','fire','guard'],2:['maai','cover','smoke','candy','fire','bell','guard'],3:['guard','hold','snipe','feed','bolt','gust'],4:['maai','cover','okari','smoke','candy','makasete','fire','bell','twelve','guard','hold','dragon','snipe','feed','shower','bolt','gust','zenrei']};
@@ -53,6 +53,8 @@ const Y3X={'アンキロ':[1.2,1.45],'ディプロ':[1.9,3],'オビラ':[1.9,1.9
 // 稽古の伸びそのものは弱くしない（STORY.md「続きと鍛え直し」）。線は career.js と career-sim.js で測る
 const SFT=.25,EFL=v=>v<=10?v:10+(v-10)*SFT;
 const PWR={hp:r=>.8+.12*(EFL(r.b)-1)+.2*(r.ar||0),atk:r=>.8+.13*(EFL(r.a)-1)+.22*(r.w||0),kt:t=>.95+.06*(EFL(t)-1),ct:t=>1/(1+.04*(EFL(t)-1)),q:t=>Math.min(1.8,1+.07*(EFL(t)-1))};
+// 仲間の強さ：b＝遊んでいない人の強さ（年と月で決まる）、r＝その人の年で育った力。遊んだ人は、かならず、その分だけ強い（持ち主 2026-12-30。前は、4年目に遊んだ人が、遊んでいない人の8割になっていた）
+const MG=.35,MATE=(r,b)=>r.n?{hp:Math.max(b+MG*(PWR.hp(r)-.8),PWR.hp(r)),atk:Math.max(b+MG*(PWR.atk(r)-.8),PWR.atk(r)),q:1+(PWR.q(r.t)-1)*.5,tr:Object.fromEntries('bat'.split('').map(k=>[k,SPT.filter(q=>r[k]>=q).length]))}:{hp:b,atk:b};
 // 町のそなえ（0〜8）が、最後の戦いに効く割合：武器・種と水・逃げ道
 const RDY={w:.04,f:.04,r:.025};
-if(typeof module!=='undefined')module.exports={SPT,STX,PWR,RDY,EFL,lkOf,YR,HR,DEED,BT};
+if(typeof module!=='undefined')module.exports={MATE,SPT,STX,PWR,RDY,EFL,lkOf,YR,HR,DEED,BT};
