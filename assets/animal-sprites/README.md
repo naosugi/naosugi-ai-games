@@ -48,6 +48,13 @@
 
 作り直し：`cd src && python3 build48.py .. meta.json`
 
+## 手描き風の48×48版（しんかルーレット用・93種）
+
+`painted48.json` は、画像生成で作った素材を48×48に縮めた、色数の多い版です。形式は `animals48.json` と同じで、`lid`（まばたきのまぶたの色）が加わります。いまは [しんかルーレット](../../games/shinka-roulette/) だけが使っています。上の48×48版とは絵柄がちがうので、1つのゲームで混ぜないでください。
+
+- 素材：`src/painted/*.png`（背景 `#FF00FF`）
+- 作り直し：`python3 assets/animal-sprites/src/build_painted48.py`（numpy・scipy・Pillow が必要）
+
 ## 使い方（ブラウザ）
 
 ```html
