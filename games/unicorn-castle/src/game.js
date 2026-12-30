@@ -5,7 +5,7 @@ const H=720,WW=4400,IM={};
 let VW=1280,S=1,DPR=1,T=0,cam=1080,camTo=null,camV=0,night=0,nightTo=0,started=false,lock=0,lastTouch=0,rain=0,rainX=0,rainbow=0,rainbowTo=0,flash=0,hintT=0;
 
 /* ---------- 保存 ---------- */
-const KEY='unicorn-castle-v1';let SV={found:[],gems:[],jewel:false,fl:[0,0,0,0,0,0],bgm:true,se:true,voice:false,soft:false,tut:0,jt:0,wish:[],stars:0,hc:[],dr:[],dress:'',goal:'flower',done:[]};
+const KEY='unicorn-castle-v1';let SV={found:[],gems:[],jewel:false,fl:[0,0,0,0,0,0],bgm:true,se:true,voice:false,soft:false,tut:0,jt:0,wish:[],stars:0,hc:[],dr:[],dress:'',goal:'flower',done:[],gt:0};
 try{SV=Object.assign(SV,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
 
@@ -50,10 +50,10 @@ function gem(id,x,y,screen){if(SV.gems.includes(id)||SV.jewel)return;SV.gems.pus
 // ごほうびは目標ごとに変える。宝石だけは、何が起きるかを先に見せない
 const GO=[{id:'flower',nm:'おはな ばたけ',ic:'tul1',n:6,re:'dressPu',c:()=>SV.fl.filter(v=>v===2).length},{id:'wish',nm:'みんなの おねがい',ic:'heart',n:6,re:'castle',c:()=>SV.wish.length},{id:'star',nm:'のって ほしあつめ',ic:'star',n:8,re:'dressBl',c:()=>SV.stars},{id:'hide',nm:'ひよこ かくれんぼ',ic:'chick',n:5,re:'dressYe',c:()=>SV.hc.length+(SV.found.includes('chick')?1:0)},{id:'gem',nm:'ほうせき あつめ',ic:'gDia',n:6,re:'?',c:()=>SV.jewel?6:SV.gems.length}];
 const goal=id=>GO.find(g=>g.id===id);
-function award(id,x,y,im,screen){const g=goal(id),i=id==='gem'?GEMS.findIndex(q=>q[0]===im):Math.min(g.n,g.c())-1;SV.goal=id;save();bar(i);
- flyers.push({img:im,big:id==='gem'?1:id==='star'?-1:0,x:screen?x:X(x,1),y,t:0,to:()=>{const e=SV.goal===id&&$('#bar').children[i+1],r=(e||$('#bar')).getBoundingClientRect();return[(r.left+r.width/2)/cv.clientWidth*VW,(r.top+r.height/2)/cv.clientHeight*H]},done:()=>{if(SV.goal===id){bar();const e=$('#bar').children[i+1];e&&pulse(e)}sfx('twinkle');goalCheck(id)}})}
+function award(id,x,y,im,screen){const g=goal(id),i=id==='gem'?GEMS.findIndex(q=>q[0]===im):Math.min(g.n,g.c())-1;save();bar(i,id);
+ flyers.push({img:im,big:id==='gem'?1:id==='star'?-1:0,x:screen?x:X(x,1),y,t:0,to:()=>{const e=trkId===id&&$('#trk').querySelectorAll('span')[i],r=(e||$('#bar').children[GO.indexOf(g)]).getBoundingClientRect();return[(r.left+r.width/2)/cv.clientWidth*VW,(r.top+r.height/2)/cv.clientHeight*H]},done:()=>{if(trkId===id){bar(-1,id);const e=$('#trk').querySelectorAll('span')[i];e&&pulse(e)}sfx('twinkle');goalCheck(id)}})}
 const Q=[];// 大きな演出は重ねず、手があいてから1つずつ出す
-function goalCheck(id){const g=goal(id);if(SV.done.includes(id)||g.c()<g.n||Q.some(q=>q.id===id))return;Q.push({id,f:()=>{SV.done.push(id);save();id==='gem'?callJewel():id==='wish'?party():giveDress(g.re)}})}
+function goalCheck(id){const g=goal(id);if(SV.done.includes(id)||g.c()<g.n||Q.some(q=>q.id===id))return;Q.push({id,f:()=>{SV.done.push(id);nudge=1;save();bar();id==='gem'?callJewel():id==='wish'?party():giveDress(g.re)}})}
 function giveDress(k){const h=by.himari;if(!SV.dr.includes(k))SV.dr.push(k);save();lock=3.4;releaseAll();h.wk=null;camTo=h.x-VW/2;sfx('big');flyers.push({img:k,big:2,x:VW/2,y:360,t:0,to:()=>[sx(h),h.y-h.z-h.h*.4],done:()=>{wear(k);talk(h,'あたらしい ドレス！',2.4);find('dress',h.x,h.y-150)}})}
 function wear(k){const h=by.himari;SV.dress=k;save();sfx('fan');burst(h.x,h.y-h.z-h.h*.5,22,['star4','heart','petal'],34,380);if(!h.on){pose(h,'dance',1.6);hop(h,420);spin(h)}}
 // ピンクの服とリボンだけ色を変えた絵を作る。肌・髪・かんむりは変えない
@@ -166,7 +166,7 @@ function magicCircle(o){by.circle.glow=2.5;sfx('big');flash=.5;find('circle',o.x
  if(o.id==='jewel'){o.cy=((o.cy||0)%2)+1;pose(o,o.cy===1?'jTiara':'jWing1',7);if(o.cy===1)find('tiara',o.x,o.y-200);else{o.float=5}talk(o,'へんしん！')}else{o.hue=1;o.hueT=8;o.float=4;talk(o,'まほうだ〜！')}}
 
 /* ---------- ほうせきのユニコーン登場 ---------- */
-function callJewel(){if(SV.jewel||lock>0)return;if(!SV.done.includes('gem'))SV.done.push('gem');SV.goal='gem';SV.jewel=true;SV.gems=GEMS.map(g=>g[0]);save();closeAll();lock=8.2;releaseAll();const g=by.gate,j=by.jewel;camTo=g.x-VW/2;nightTo=1;sfx('wind');
+function callJewel(){if(SV.jewel||lock>0)return;if(!SV.done.includes('gem'))SV.done.push('gem');SV.jewel=true;SV.gems=GEMS.map(g=>g[0]);save();closeAll();lock=8.2;releaseAll();const g=by.gate,j=by.jewel;camTo=g.x-VW/2;nightTo=1;sfx('wind');
  after(1.3,()=>{GEMS.forEach((q,i)=>after(i*.22,()=>{const a=-PI/2+i*PI/3;pt({x:g.x+Math.cos(a)*210,y:400+Math.sin(a)*170,life:2.9-i*.22,s:84,k:'img',img:q[0],vr:0,lit:1,hold:1});bell(SC[i+1],0,.35)}))});
  after(3.3,()=>{g.glow=5;sfx('whoosh');for(let i=0;i<36;i++)after(i*.025,()=>{const a=R(PI*2),d=R(260,420);pt({x:g.x+Math.cos(a)*d,y:430+Math.sin(a)*d*.8,vx:-Math.cos(a)*d*1.3,vy:-Math.sin(a)*d*1.05,life:.75,s:36,c:pick(CO),lit:1})})});
  after(4.3,()=>{flash=1;sfx('big');j.hidden=false;j.x=g.x;j.y=600;j.sc=.3;j.dir=-1;pose(j,'jJump1',1.3);tw(j,{sc:1,x:g.x-90,y:700},1.2,'o');j.vz=760;burst(g.x,430,46,['gem','star4','heart'],46,640);rainbowTo=14});
@@ -174,7 +174,7 @@ function callJewel(){if(SV.jewel||lock>0)return;if(!SV.done.includes('gem'))SV.d
  after(7.9,()=>{bar();nightTo=0})}
 
 /* ---------- 毎フレーム ---------- */
-function upd(dt){T+=dt;lock=Math.max(0,lock-dt);if(Q.length&&started&&!lock&&!flyers.length&&!ptr.size&&!by.luna.run&&!(by.jewel.run&&by.jewel.rider)&&!by.carriage.run&&T-lastTouch>.6)Q.shift().f();
+function upd(dt){T+=dt;if(trkT&&T>trkT){trkT=0;$('#trk').classList.remove('on')}lock=Math.max(0,lock-dt);if(Q.length&&started&&!lock&&!flyers.length&&!ptr.size&&!by.luna.run&&!(by.jewel.run&&by.jewel.rider)&&!by.carriage.run&&T-lastTouch>.6)Q.shift().f();
  for(let i=later.length;i--;)if((later[i].t-=dt)<=0){const f=later.splice(i,1)[0].f;f()}
  for(let i=TW.length;i--;){const w=TW[i];if(w.w>0){w.w-=dt;continue}if(!w.fr){w.fr={};for(const k in w.to)w.fr[k]=w.o[k]}w.t+=dt;const u=clamp(w.t/w.d,0,1),e=w.e(u);for(const k in w.to)w.o[k]=w.fr[k]+(w.to[k]-w.fr[k])*e;if(u>=1){TW.splice(TW.indexOf(w),1);w.cb&&w.cb()}}
  night+=clamp(nightTo-night,-dt*.8,dt*.8);flash=Math.max(0,flash-dt*1.1);rainbowTo=Math.max(0,rainbowTo-dt);rainbow+=((rainbowTo>0?1:0)-rainbow)*Math.min(1,dt*2.2);
@@ -331,7 +331,7 @@ function draw(){const g=cx;g.setTransform(DPR*S,0,0,DPR*S,0,0);
  if(flash>0){g.globalAlpha=flash*(SV.soft?.15:.8);g.fillStyle='#fff';g.fillRect(0,0,VW,H);g.globalAlpha=1}
 }
 // 文を読めなくても分かるように、「おす」「うごかす」を手の絵で1回だけ見せる。できたら二度と出さない
-let tutT=0;function hand(){const rm=[by.luna,by.jewel].find(m=>m.run&&m.rider);if(rm&&SV.jt<2&&stz.some(q=>q.up&&Math.abs(q.x-rm.x)<430)){hd(sx(rm)+rm.dir*150,rm.y-190,Math.sin(T*9)>0);return}if(SV.tut>=2||lock>0||ptr.size||T-lastTouch<2.2){tutT=T;return}const g=cx,t=(T-tutT)%2.6,a=by.himari,b=by.luna;let x,y,dn;if(SV.tut===0){const f=by.fl1;x=sx(f);y=f.y-34;dn=Math.sin(T*5)>0}else{if(a.on||b.run||a.wk)return;const k=E.io(clamp((t-.5)/1.4,0,1));x=sx(a)+(sx(b)-sx(a))*k;y=a.y-90+(b.y-b.h*.75-a.y+90)*k;dn=t>.35&&t<2.05;if(dn&&t>.5){const i=IM.himari,h=a.h*.8,w=h*i.width/i.height;g.globalAlpha=.5;g.drawImage(i,x-w/2,y-h*.6,w,h);g.globalAlpha=1}}if(x<40||x>VW-40)return;
+let tutT=0;function hand(){const rm=[by.luna,by.jewel].find(m=>m.run&&m.rider);if(rm&&SV.jt<2&&stz.some(q=>q.up&&Math.abs(q.x-rm.x)<430)){hd(sx(rm)+rm.dir*150,rm.y-190,Math.sin(T*9)>0);return}const gb=SV.tut>=1&&(SV.gt<1||nudge),idle=!(lock>0||ptr.size||T-lastTouch<2.2||Q.length||flyers.length),gi=gb&&idle?GO.findIndex(g=>g.id!==SV.goal&&!SV.done.includes(g.id)):-1;[...$('#bar').children].forEach((e,i)=>e.classList.toggle('hint',i===gi));if(gi>=0){const q=$('#bar').children[gi].getBoundingClientRect();if(!$('#trk').classList.contains('on'))hd((q.left+q.width/2)/cv.clientWidth*VW-8,(q.bottom+14)/cv.clientHeight*H,Math.sin(T*5)>0);tutT=T;return}if(SV.tut>=2||!idle){tutT=T;return}const g=cx,t=(T-tutT)%2.6,a=by.himari,b=by.luna;let x,y,dn;if(SV.tut===0){const f=by.fl1;x=sx(f);y=f.y-34;dn=Math.sin(T*5)>0}else{if(a.on||b.run||a.wk)return;const k=E.io(clamp((t-.5)/1.4,0,1));x=sx(a)+(sx(b)-sx(a))*k;y=a.y-90+(b.y-b.h*.75-a.y+90)*k;dn=t>.35&&t<2.05;if(dn&&t>.5){const i=IM.himari,h=a.h*.8,w=h*i.width/i.height;g.globalAlpha=.5;g.drawImage(i,x-w/2,y-h*.6,w,h);g.globalAlpha=1}}if(x<40||x>VW-40)return;
  hd(x,y,dn)}
 function hd(x,y,dn){const g=cx;g.save();g.translate(x+8,y+(dn?0:-16));g.rotate(-.35);if(dn){g.beginPath();g.arc(0,0,40,0,7);g.fillStyle='#fff7a899';g.fill();ln(g,'#ffc93d',5)}g.lineJoin='round';g.beginPath();g.moveTo(-13,8);g.quadraticCurveTo(0,-14,13,8);g.lineTo(13,48);g.quadraticCurveTo(28,38,34,52);g.quadraticCurveTo(48,44,52,60);g.quadraticCurveTo(68,56,66,76);g.lineTo(60,112);g.quadraticCurveTo(56,128,40,128);g.lineTo(8,128);g.quadraticCurveTo(-6,126,-16,108);g.lineTo(-38,76);g.quadraticCurveTo(-34,58,-13,74);g.closePath();g.fillStyle='#fff';g.fill();ln(g,'#8a2f63',6);g.restore()}
 function dF(g,s){g.drawImage(IM.fish,-s/2,-s*.35,s,s*.7)}
@@ -341,19 +341,25 @@ function bubD(b){const o=b.o,g=cx,x=clamp(sx(o),130,VW-130);if(sx(o)<-60||sx(o)>
 
 /* ---------- 画面のボタン ---------- */
 const img=n=>`<img src="${n==='fish'?FISH:IMGDATA[n]}" alt="">`;let FISH='';
-function bar(skip=-1){const b=$('#bar'),g=goal(SV.goal)||GO[0],c=g.c();b.innerHTML='<i>'+img(g.ic)+'</i>'+Array.from({length:g.n},(_,i)=>{const im=g.id==='gem'?GEMS[i][0]:g.ic,ok=g.id==='gem'?SV.jewel||SV.gems.includes(im):i<c;return`<span class="${ok&&i!==skip?'':'no'}">${img(im)}</span>`}).join('');$('#bJewel').classList.toggle('hid',!SV.jewel||by.jewel.hidden)}
+// 選ぶ画面を別に開く形は、押せると気づかれなかった。だから5つともいつも見せて、1回押せば切り替わるようにしている
+function bar(skip=-1,open){// open には、下の札に進みぐあいを出す目標の名前を渡す。選んでいる目標は、本人が押したときだけ変える
+ if(open)trkId=open;const b=$('#bar');if(!b.children.length)GO.forEach(g=>{const e=document.createElement('button');e.innerHTML='<b>'+img(g.ic)+'</b>';e.setAttribute('aria-label',g.nm);e.onclick=()=>{if(lock>0)return;audioOn();lastTouch=T;SV.gt++;nudge=0;sfx('pop');releaseAll();guide(g);pulse(e)};b.append(e)});
+ GO.forEach((g,i)=>{const e=b.children[i];e.className=(g.id===SV.goal?'sel':'')+(SV.done.includes(g.id)?' dn':'');e.style.setProperty('--p',Math.min(1,g.c()/g.n)*100+'%')});
+ const g=goal(T<trkT||open?trkId:SV.goal)||GO[0],c=g.c(),dn=SV.done.includes(g.id);$('#trk').innerHTML='<em>'+g.nm+'</em><div>'+Array.from({length:g.n},(_,i)=>{const im=g.id==='gem'?GEMS[i][0]:g.ic,ok=g.id==='gem'?SV.jewel||SV.gems.includes(im):i<c;return`<span class="${ok&&i!==skip?'':'no'}">${img(im)}</span>`}).join('')+`<u></u><strong class="${dn?'':'no'}">${g.re==='?'?(dn?img('jFace'):'？'):img(g.re)}</strong></div>`;
+ if(open){$('#trk').classList.add('on');trkT=T+4.2}
+ $('#bJewel').classList.toggle('hid',!SV.jewel||by.jewel.hidden)}
+let trkT=0,trkId='flower',nudge=0,gn=0;
 function jewelCall(){if(lock>0)return;audioOn();lastTouch=T;const j=by.jewel;if(j.held||j.run)return;if(Math.abs(j.x-cam-VW/2)<VW*.4){j.tap(j);return}camTo=null;const d=j.x<cam?-1:1;j.x=clamp(cam+(d<0?-100:VW+100),60,WW-60);j.z=0;gallop(j,cam+VW/2,()=>{sfx('jewel');talk(j,'よんだ？')})}
 // もくひょうの絵を押すと、次にすることの場所へ連れていく
-function guide(g){const go=(o,f)=>{camTo=o.x-VW/2;after(.9,()=>{f?f():glint(o);sfx('twinkle')})};SV.goal=g.id;save();bar();
+function guide(g){const my=++gn,go=(o,f)=>{camTo=o.x-VW/2;after(.9,()=>{if(my!==gn||lock>0)return;f?f():glint(o);sfx('twinkle')})};SV.goal=g.id;save();bar(-1,g.id);say(g.nm);for(const m of[by.luna,by.jewel])if(m.run&&m.rider){if(g.id==='star')return;m.run.tx=m.x}
  if(SV.done.includes(g.id)){if(g.id==='gem')return jewelCall();if(g.id==='wish')return void Q.push({id:'again',f:party});if(g.id==='star'){if(SV.dress!==g.re)wear(g.re)}else return go(by.himari,()=>wear(g.re))}
- if(g.id==='gem')hintGem(GEMS.find(q=>!SV.gems.includes(q[0]))||GEMS[0]);else if(g.id==='wish'){const w=wishes()[0];w?go(by[w[0]],()=>{hop(by[w[0]]);after(1.6,()=>{const t=by[w[3]];if(t.sky||Math.abs(sx(t)-VW/2)<VW/2)glint(t);else go(t)})}):go(by.house)}
+ if(g.id==='gem')hintGem(GEMS.find(q=>!SV.gems.includes(q[0]))||GEMS[0]);else if(g.id==='wish'){const w=wishes()[0];w?go(by[w[0]],()=>{hop(by[w[0]]);after(1.6,()=>{if(my!==gn||lock>0)return;const t=by[w[3]];if(t.sky||Math.abs(sx(t)-VW/2)<VW/2)glint(t);else go(t)})}):go(by.house)}
  else if(g.id==='star')go(by.luna,()=>{by.luna.rider?gallop(by.luna):invite(by.luna)});else if(g.id==='hide')go(O.find(o=>o.hide&&!o.hidden)||by.bed2);else go(O.find(o=>o.fl!==undefined&&o.st<2)||by.fl0)}
-function goals(){releaseAll();sfx('pop');const e=$('#gl');e.innerHTML='';GO.forEach(g=>{const b=document.createElement('button'),dn=SV.done.includes(g.id),c=Math.min(g.n,g.c());b.className='gc'+(dn?' dn':'');b.setAttribute('aria-label',g.nm);b.innerHTML=`<b>${img(g.ic)}</b><em>${g.nm.replace(' ','<br>')}</em><u>${Array.from({length:g.n},(_,i)=>`<s class="${i<c?'y':''}"></s>`).join('')}</u><strong class="${dn?'':'no'}">${g.re==='?'?(dn?img('jFace'):'？'):img(g.re)}</strong>`;b.onclick=()=>{closeAll();lastTouch=T;guide(g)};e.append(b)});$('#goals').classList.add('on')}
-const closeAll=()=>['#album','#set','#goals'].forEach(q=>$(q).classList.remove('on'));
+const closeAll=()=>['#album','#set'].forEach(q=>$(q).classList.remove('on'));
 function album(){releaseAll();sfx('pop');const g=$('#grid');g.innerHTML='';$('#ttl').textContent='みつけたもの';$('#cnt').textContent=SV.found.length+' / '+ST.length;ST.forEach(s=>{const e=document.createElement('button'),ok=SV.found.includes(s[0]);e.className='cell'+(ok?'':' no');e.innerHTML=img(s[2]);e.setAttribute('aria-label',ok?s[1]:'まだ ひみつ');e.onclick=()=>{if(ok){sfx('twinkle');say(s[1]);pulse(e);$('#cnt').textContent='';$('#ttl').textContent=s[1]}else{closeAll();const o=by[s[3]];if(!o)return;if(!o.sky)camTo=o.x-VW/2;else if(o.cl)camTo=clamp((o.x-VW/2)/o.p,0,WW-VW);after(.9,()=>{glint(o);sfx('twinkle')})}};g.append(e)});$('#album').classList.add('on');g.scrollTop=0}
 function full(){const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f)try{const r=f.call(d);r&&r.then&&r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 function setUI(){document.querySelectorAll('.t[data-k]').forEach(b=>{b.classList.toggle('on',SV[b.dataset.k]);b.textContent=({bgm:'おんがく',se:'こうかおん',voice:'よみあげ',soft:'ひかり'})[b.dataset.k]+(b.dataset.k==='soft'?(SV.soft?'：よわい':'：ふつう'):SV[b.dataset.k]?'：あり':'：なし')});$('#sReset').textContent='さいしょから あそぶ';$('#sReset').dataset.c='';$('#sJewel').style.display=SV.jewel?'none':'';const fs=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;$('#sFull').style.display=fs?'':'none';$('#sHome').style.display=!fs&&/^http/.test(location.protocol)?'block':'none'}
-function ui(){[['#bAlbum','book'],['#bGear','gear'],['#bL','left'],['#bR','right'],['#bPlay','play']].forEach(q=>$(q[0]).innerHTML=img(q[1]));bar();$('#bJewel').innerHTML=img('jFace');$('#bJewel').onclick=jewelCall;$('#bar').onclick=()=>{if(lock<=0){audioOn();goals()}};GO.forEach(g=>goalCheck(g.id));
+function ui(){[['#bAlbum','book'],['#bGear','gear'],['#bL','left'],['#bR','right'],['#bPlay','play']].forEach(q=>$(q[0]).innerHTML=img(q[1]));bar();$('#bJewel').innerHTML=img('jFace');$('#bJewel').onclick=jewelCall;GO.forEach(g=>goalCheck(g.id));
  $('#bAlbum').onclick=()=>{if(lock<=0){audioOn();album()}};
  const mv=d=>()=>{if(lock>0)return;audioOn();lastTouch=T;sfx('pop');camTo=clamp((camTo===null?cam:camTo)+d*VW*.62,0,WW-VW)};$('#bL').onclick=mv(-1);$('#bR').onclick=mv(1);
  // 設定は、こどもが間違えて開かないように長押しにしている
@@ -375,7 +381,7 @@ function logo(){const c=$('#logo'),g=c.getContext('2d'),ff='px "Hiragino Maru Go
  im('crown',600,34,62);im('star',196,128,84,-.3);im('heart',1010,118,78,.25);im('tul1',62,330,120,-.2);im('fl2',1142,336,110,.15);im('bflyP',1090,196,66,.3);im('bflyB',104,216,62,-.3)}
 function size(){const w=innerWidth,h=innerHeight;if(!w||!h)return;const m=cam+VW/2;S=h/H;VW=w/S;DPR=Math.min(devicePixelRatio||1,1300/h,2.5);DPR=Math.max(DPR,1);cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);cx.imageSmoothingQuality='high';cam=clamp(m-VW/2,0,Math.max(0,WW-VW))}
 addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,250));
-let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;try{if(!$('#album').classList.contains('on')&&!$('#set').classList.contains('on')&&!$('#goals').classList.contains('on'))upd(dt);draw();bgm()}catch(e){console.error(e)}requestAnimationFrame(loop)}
+let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;try{if(!$('#album').classList.contains('on')&&!$('#set').classList.contains('on'))upd(dt);draw();bgm()}catch(e){console.error(e)}requestAnimationFrame(loop)}
 (async()=>{await Promise.all(Object.keys(IMGDATA).map(k=>new Promise(r=>{const i=new Image();i.onload=()=>{IM[k]=i;r()};i.onerror=()=>{console.error('image '+k);r()};i.src=IMGDATA[k]})));
  {const[c,g]=cvs(200,140);g.translate(108,70);const s=150;g.fillStyle='#ff9f6b';g.beginPath();g.moveTo(-s*.3,0);g.lineTo(-s*.6,-s*.24);g.lineTo(-s*.56,s*.24);g.closePath();g.fill();ln(g,'#8a4a6a',5);g.beginPath();g.ellipse(0,0,s*.42,s*.27,0,0,7);g.fill();ln(g,'#8a4a6a',5);g.fillStyle='#4a2340';g.beginPath();g.arc(s*.22,-s*.05,s*.05,0,7);g.fill();IM.fish=c;FISH=c.toDataURL()}
  paint();build();size();cam=clamp(1650-VW/2,0,WW-VW);logo();ui();requestAnimationFrame(loop)})();
