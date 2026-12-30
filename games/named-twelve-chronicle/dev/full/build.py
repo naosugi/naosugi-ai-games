@@ -8,7 +8,7 @@ F={f'{p}_{e}':b64(f'{D}/../portrait2/faces/{p}_{e}.webp') for p in('toma','toma2
 G={os.path.basename(f)[:-5]:b64(f) for f in glob.glob(D+'/bg/*.webp')}
 P=lambda f:r(D+'/'+f).split('if(typeof module')[0]+'\n'
 # 規則と文は、戦闘のコードと名前がぶつからないよう、画面と同じかこいの中に入れる
-Y=P('ui.js').replace('const Y=(()=>{','const Y=(()=>{\n'+f'const FACE={json.dumps(F)},BGS={json.dumps(G)};\n'+P('rule.js')+P('story.js'),1)
+Y=P('ui.js').replace('const Y=(()=>{','const Y=(()=>{\n'+f'const FACE={json.dumps(F)},BGS={json.dumps(G)};\n'+P('rule.js')+P('month.js')+P('story.js'),1)
 U=D+'/../full/';J=lambda f:r(U+f).split('if(typeof module')[0]+'\n'
 LK_=r(D+'/../links.js');LK_=LK_[LK_.index('const L=['):LK_.index('const nm=')]
 Y+='\n'+r(U+'full.js').replace('const F=(()=>{','const F=(()=>{\nconst BGS=Y.api.BGS,SCN='+r(U+'scenes.json')+';\n'+LK_+J('years.js')+J('people.js')+J('who.js')+J('arrive.js')+J('gate.js')+J('select.js')+J('menu.js')+J('sand.js')+J('named.js')+'const LOGO='+json.dumps(b64(U+'title/logo.webp'))+';\n'+J('title.js'),1)

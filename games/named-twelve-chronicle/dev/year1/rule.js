@@ -17,7 +17,8 @@ const tied=s=>Object.values(s.tie).reduce((a,b)=>a+b,0),T=s=>TOWN[s.town[s.m]]||
 const can=s=>s.ask>=2||s.ask>=1&&tied(s)>=5; // 「足りません」と言える所まで来たか
 const pw=s=>s.lv.b+s.lv.a+s.lv.t+s.eq.w*1.5+s.eq.ar*1.5;
 // 選ぶ前に見せる増減
-function prev(s,k){const t=T(s),o={};if(k==='job'){const j=JOB[s.m];if(!j)return null;o.n=j.n;o.d=j.d;o.f=j.f;o.gold=Math.round(j.g*(t.job||1)*(1+.3*s.price+.22*s.fee)*(s.fl.hurt?.65:1));o.hp=-(j.h+(t.tire||0));if(last(s,'job'))o.mood=-1}
+const op1=(s,k)=>!s.fl.stg||s.m>1||k==='job'||k==='train'||k==='only'&&s.m>0; // はじめての人には、少しずつふやす（month.js）
+function prev(s,k){if(!op1(s,k))return null;const t=T(s),o={};if(k==='job'){const j=JOB[s.m];if(!j)return null;o.n=j.n;o.d=j.d;o.f=j.f;o.gold=Math.round(j.g*(t.job||1)*(1+.3*s.price+.22*s.fee)*(s.fl.hurt?.65:1));o.hp=-(j.h+(t.tire||0));if(last(s,'job'))o.mood=-1}
  if(k==='train'){o.n='剣の稽古をする';o.d=last(s,'train')?'2か月続けての稽古は、あまり効果がない':'稽古をして強くなる。調子がよいほど、効果が大きい';o.grow=3*(t.tr||1)*MK[s.mood]*(last(s,'train')?.6:1);o.hp=-(30+(t.tire||0));if(last(s,'train'))o.note='続けると、伸びにくい'}
  if(k==='pot'){o.n=['ギルドで休む','鍋のそばで休む','「鍋をください」と言う','みんなと鍋を囲む'][Math.min(3,s.pot)];o.d='仕事を休んで、体力と調子を回復する。金はかからない';o.hp=last(s,'pot')?35:50;o.mood=1+(t.pot||0)}
  if(k==='only'){const j=ONLY[s.m];if(!j)return null;o.n=j.n;o.d=j.d;o.f=j.f;o.only=1;if(j.g)o.gold=j.g;if(j.c)o.gold=-j.c;if(j.h)o.hp=-(j.h+(j.f?(t.tire||0):0));o.see=j.see;if(s.m===9&&!can(s))o.no='まだ、たのむ勇気がない'}
