@@ -48,14 +48,14 @@ function home(){Y.api.stop();Y.api.swOn=0;swArt(0);setHero(HR.S);bgm('title');co
  const on=(id,f)=>{const b=$$('#'+id);if(b)b.onclick=()=>{ac();f()}};
  on('hs2',()=>{snd('ok');menu('set',1)});on('hc',()=>{snd('ready');st=c;run()});on('hs',()=>{snd('ready');Y.api.resume(y1)});on('hn',()=>{snd('ready');bgm('title');any||c||y1?years():ring(1)});on('ht',()=>{snd('ok');chron(Math.max(1,...Object.keys(r).map(yr)),{back:()=>{}})});on('hf',()=>{snd('ok');fscr()});on('hw',()=>{snd('ok');modal(HOWT)});on('hr',()=>{snd('ready');roll().then(home)})}
 // スタッフロール：同じ広場が、夜から朝へ変わる。遊んだ人が選んだ事も、名前といっしょに流れる
-function roll(){return new Promise(ok=>{const r=recs(),mine='STMKPA'.split('').map(h=>[h,[...new Set(Object.keys(r).filter(k=>k[0]===h).sort((a,b)=>yr(a)-yr(b)).flatMap(k=>deeds(k,r[k])))].filter(t=>t!=='言えた').slice(0,5)]);
+function roll(sh){return new Promise(ok=>{/* sh＝静かな終わり。夜のまま。裂け目のむこうの人は出さない */const r=recs(),mine='STMKPA'.split('').map(h=>[h,[...new Set(Object.keys(r).filter(k=>k[0]===h).sort((a,b)=>yr(a)-yr(b)).flatMap(k=>deeds(k,r[k])))].filter(t=>t!=='言えた').slice(0,5)]);
  const H=t=>`<h4>${t}</h4>`,N=(...a)=>a.map(t=>`<p>${t}</p>`).join(''),face=h=>`<img src="${Y.api.img(HR[h].id,'s')}" alt="">`;
  bgm('ending');show2(`<div class="hm sr_"><canvas></canvas><div class="rl"><div class="ri"><img class="lo" src="${LOGO}" alt="すべては魔王のために">
- ${H('六人')}${mine.map(([h,d])=>`<div class="rf">${face(h)}<div><b>${HR[h].n}</b>${d.map(t=>`<span>${t}</span>`).join('')}</div></div>`).join('')}
- ${H('支えた人')}${N('アンキロ','ディプロ','オビラ','ギガノ')}${H('町の人')}${N('マイア','アロ','イクチ','ケントロ','ブラキ','スピノ','デイノ','歌うたい','八百屋','くぎの人','四〇七番','そして、町のみんな')}${H('裂け目のむこうから')}${N('魔王','本当の魔王')}
+ ${H('六人')}${mine.map(([h,d])=>`<div class="rf">${face(h)}<div><b>${HR[h].n}</b>${sh?'':d.map(t=>`<span>${t}</span>`).join('')}</div></div>`).join('')}
+ ${H('支えた人')}${N('アンキロ','ディプロ','オビラ','ギガノ')}${sh?'':H('町の人')+N('マイア','アロ','イクチ','ケントロ','ブラキ','スピノ','デイノ','歌うたい','八百屋','くぎの人','四〇七番','そして、町のみんな')+H('裂け目のむこうから')+N('魔王','本当の魔王')}
  ${H('企画・監修・テストプレイ')}${N('naosugi')}${H('物語・プログラム')}${N('Claude（Anthropic）')}${H('ドット絵・音楽・効果音')}${N('Claude（Anthropic）')}${H('立ち絵の下絵')}${N('画像生成AI')}${H('もとになったゲーム')}${N('名を持つ十二の兵')}
- ${H('そして')}${N('ここまで遊んでくれた、あなた')}</div></div><div class="re"><p>おわり</p><small>遊んでくれて、ありがとうございました。</small><button id="yag">つぎへ</button></div><button class="rs_">とばす</button><small class="rh_">押している間、はやく流れる</small></div>`);
+ ${sh?'':H('そして')+N('ここまで遊んでくれた、あなた')}</div></div><div class="re">${sh?'<p>4年目　おわり</p><small>町に、静かな夜が来た。</small>':'<p>おわり</p><small>遊んでくれて、ありがとうございました。</small>'}<button id="yag">つぎへ</button></div><button class="rs_">とばす</button><small class="rh_">押している間、はやく流れる</small></div>`);
  const box=$$('.hm'),ri=$$('.ri'),rl=$$('.rl');let y=0,t=0,done=0,fast=0,lt=performance.now();const len=()=>ri.offsetHeight+rl.offsetHeight*.25,fin=()=>{if(done)return;done=1;box.classList.add('end')};
- tScene(box.querySelector('canvas'),{w:660,ax:innerWidth>innerHeight?.31:.5,p:()=>done?1:Math.min(1,y/len()*1.05),win:()=>done});
+ tScene(box.querySelector('canvas'),{w:660,ax:innerWidth>innerHeight?.31:.5,p:()=>sh?0:done?1:Math.min(1,y/len()*1.05),win:()=>done&&!sh});
  const f=now=>{if(!box.isConnected)return;const dt=Math.min(.05,(now-lt)/1000);lt=now;if(!done){y+=dt*rl.offsetHeight*(fast?.62:.105);ri.style.transform=`translateY(${rl.offsetHeight*.72-y}px)`;if(y>=len()+rl.offsetHeight*.5)fin()}requestAnimationFrame(f)};requestAnimationFrame(f);
  box.addEventListener('pointerdown',v=>{if(!v.target.closest('button'))fast=1});for(const k of['pointerup','pointercancel','pointerleave'])box.addEventListener(k,()=>fast=0);$$('.rs_').onclick=()=>{snd('ok');fin()};$$('#yag').onclick=()=>{snd('ok');ok()}})}

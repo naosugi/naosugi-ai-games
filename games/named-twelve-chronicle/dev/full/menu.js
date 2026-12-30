@@ -5,7 +5,7 @@ function menuInit(){const o=jp(SETK,null);if(o){OPT.ts=o.ts??1;SND=o.snd??1;SOFT
 // 手帳の「町の言葉」。ステゴの1年目にはあって、ほかの人の1年目に無かった（2026-12-28 の点検）
 const WD1={T1:[['市場の見回り','十月と一月に来て、店の売り上げを調べる人。足りないと、注意される'],['つけ','あとで払う約束の金。十月と一月に払う'],['年会費','市場に店を出すための金。二月に、金1000']],M1:[['評定','働きぶりに付く点。書類を通すと、上がる'],['書類','協会の仕事は、全部、紙と判で決まる'],['昇格試験','二月にある。受かると、見られる書類がふえる']]};
 const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
-function menu(tab='st',only){if(el.querySelector('.mn'))return;const s=Y.s,s1=!only&&s!==st,h=s1?'S':st&&st.hero||'S',id=only?0:s1?'S1':st.id,m=only?0:s1?s.m+4:s.m,id0=HR[h].b||HR[h].id,key=id==='Y4'?h+'4':id;
+function menu(tab='st',only){if(el.querySelector('.mn'))return;if(st&&st.fl&&st.fl.solo&&Y.s===st){only=1;tab='set'}const s=Y.s,s1=!only&&s!==st,h=s1?'S':st&&st.hero||'S',id=only?0:s1?'S1':st.id,m=only?0:s1?s.m+4:s.m,id0=HR[h].b||HR[h].id,key=id==='Y4'?h+'4':id;
  const d=document.createElement('div');d.className='mn';el.appendChild(d);
  const T=only?[['set','設定']]:[['st','ステータス'],['eq','そうび'],['sk','わざ'],['log','ログ'],['nt','手帳'],['set','設定']],bar=(v,mx,c)=>`<u class="mb"><i style="width:${Math.min(100,v/mx*100)}%;background:${c}"></i></u>`;
  const V={
