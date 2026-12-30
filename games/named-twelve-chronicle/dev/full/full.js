@@ -297,8 +297,8 @@ async function night(){const r=recs(),rd={w:0,l:0,f:0,r:0};for(const k in r)if(y
  st={v:1,id:'Y4',hero:'S',m:15,gold:0,hp:100,mood:3,lv:{b:1,a:1,t:1},lv0:{b:1,a:1,t:1},eq:{w:0,ar:0},sw:'f',tie:{},note:[],aid:[],facts:{},fl:{last:1,solo:1,rl:0,horn:1},docs:[],hist:[],log:[],over:'STMKPA'.split(''),ult:Object.values(UL),rd,res:0};
  Y.api.LOG.length=0;Y.api.use(st);show2(`<div class="mo" style="background-image:url(${BGS.rift})"></div>`);const a=await growAsk({pre:1});if(a===2)return years();if(a===1){const T=growList()[0];return ring(yr(T.k),T.k)}Y.api.swOn=1;swArt(1);await last();if(st.fl.lastWon)return years();const T=growList()[0];return ring(yr(T.k),T.k)}
 // 静かな終わり（ノーマルエンド。持ち主 2026-12-30）：支える人の「まだまだ」→ 短いスタッフロール（夜の町のまま。朝は、本当の終わりだけ）→ 夜空の細い線から、赤い目がのぞく。姿も名前も出さない。2回目からは、スタッフロールをとばす
-async function quiet(){await block({...SCN.Y4['*'].act['0夜の見送り'][0]});if(!jp('nt12_ne',0))await roll(1);wr('nt12_ne',1);await eyes()}
-function eyes(){return new Promise(ok=>{show2('<div class="hm ey"><canvas width="320" height="180"></canvas><p>戦いは、まだ、終わっていない。</p></div>');MUSIC.stop(1.2);const box=$$('.ey'),g=box.querySelector('canvas').getContext('2d'),rnd=i=>{const x=Math.sin(i*127.1)*43758.5;return x-Math.floor(x)},lt0=performance.now(),E=(a,b,t)=>Math.max(0,Math.min(1,(t-a)/(b-a))),sm=x=>x*x*(3-2*x);let s1=0,s2=0,dn=0;
+async function quiet(){const again=jp('nt12_ne',0);await block({...SCN.Y4['*'].act['0夜の見送り'][0]});if(!again)await roll(1);wr('nt12_ne',1);await eyes(again?2500:9000)}
+function eyes(mn=9000){return new Promise(ok=>{show2('<div class="hm ey"><canvas width="320" height="180"></canvas><p>戦いは、まだ、終わっていない。</p></div>');MUSIC.stop(1.2);const box=$$('.ey'),g=box.querySelector('canvas').getContext('2d'),rnd=i=>{const x=Math.sin(i*127.1)*43758.5;return x-Math.floor(x)},lt0=performance.now(),E=(a,b,t)=>Math.max(0,Math.min(1,(t-a)/(b-a))),sm=x=>x*x*(3-2*x);let s1=0,s2=0,dn=0;
  const HS=Array.from({length:15},(_,i)=>({x:i*22-6,w:18+rnd(i)*10|0,h:20+rnd(i+9)*26|0,r:rnd(i+20)>.45,o:1.2+rnd(i+40)*3.4}));
  const f=()=>{if(!box.isConnected)return;const t=(performance.now()-lt0)/1000,op=sm(E(3.4,5.6,t)),ey=sm(E(5.6,6.8,t))*(1-.96*(t>8.5&&t<8.72?1:0)),lk=sm(E(7.1,7.9,t))*7-sm(E(9.2,10,t))*7;
   if(t>3.4&&!s1){s1=1;snd('omen')}if(t>5.8&&!s2){s2=1;snd('roar',1800)}
@@ -309,7 +309,7 @@ function eyes(){return new Promise(ok=>{show2('<div class="hm ey"><canvas width=
     const G2=g.createRadialGradient(ex,cy,3,ex,cy,44);G2.addColorStop(0,`rgba(255,40,40,${.3*ey})`);G2.addColorStop(1,'rgba(255,0,20,0)');g.fillStyle=G2;g.fillRect(ex-46,cy-46,92,92)}}
   g.fillStyle='#0c0818';g.fillRect(0,158,320,22);for(const h of HS){g.fillStyle='#120c22';g.fillRect(h.x,162-h.h,h.w,h.h);for(let y=0;y<9;y++)g.fillRect(h.x-2+y,162-h.h-y,Math.max(0,h.w+4-y*2),1);if(ey>0){g.fillStyle=`rgba(255,50,50,${.10*ey})`;g.fillRect(h.x-2,162-h.h,h.w+4,2)}if(t<h.o){g.fillStyle='#ffc860';g.fillRect(h.x+5,170-h.h,3,4);if(h.r)g.fillRect(h.x+12,170-h.h,3,4)}}
   if(t>8.2)box.classList.add('tx');if(t>10.6&&!dn)box.classList.add('nx');requestAnimationFrame(f)};requestAnimationFrame(f);
- box.onclick=()=>{if(performance.now()-lt0<9000||dn)return;dn=1;snd('ok');ok()}})}
+ box.onclick=()=>{if(performance.now()-lt0<mn||dn)return;dn=1;snd('ok');ok()}})}
 async function last(){const m=st.m,B=SCN.L5['*'][0];for(const b of B){if(/負けた時/.test(b.p))continue;st.m=15;if(b.bt){let w=0;await block({...b,bt:null});while(!w){w=await fight(b.bt);if(!w){await scene({bg:'rift',l:[['',(LSW[b.bt]||['まだ、倒れられない。'])[0]]]});if(await growAsk()){st.m=m;st.fl.held=1;return block(B.find(q=>/負けた時/.test(q.p)))}}}}else{await block(b);if(/合間（四）/.test(b.p)){const D=seen();if(D.length)await scene({bg:'rift',l:[['','人の列に、見おぼえのある顔がある。'+D.slice(0,3).join('、')+(D.length>3?`。ほかにも、${D.length-3}人。`:'。')],['','みんな、前に、六人のだれかが、助けた人だ。']]})}}}st.m=m;st.fl.lastWon=1;wr('nt12_clear',1);if(!st.fl.solo)save(); /* ここで閉じても、クリアが残るように */
  await roll();await cleared()}
 // 全部おわった時の画面：六人の笑顔と、四年間でした事
