@@ -11,6 +11,8 @@ function nameBox(m,title,done){
 }
 function fit(){const st=$('stage');const sw=st.clientWidth,sh=st.clientHeight;H=clamp(Math.round(W*sh/sw),232,300);cv.height=H;ctx.imageSmoothingEnabled=false;layout();const s=Math.min(sw/W,sh/H);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';}
 window.addEventListener('resize',fit);try{new ResizeObserver(()=>fit()).observe($('stage'));}catch(e){}
+// 記録を 読みこんで 形を そろえる（古い 版の 記録も ここで なおす）。タイトルで べつの 記録を えらんだ ときも つかう
+function initG(){
 G=load()||farmNewGame();G.zukan=G.zukan||{};G.learned=G.learned||{};
 if(!G.lots){G.lots=[];for(const k in (G.basket||{})){const [c,r]=k.split('|');if(G.basket[k]>0)G.lots.push({c,r,n:G.basket[k],d:G.day});}G.basket={};}
 if(G.temp==null){G.temp=rollTemp(G.day,G.wx);G.ftemp=rollTemp(G.day+1,G.fc);}
@@ -22,6 +24,8 @@ if(G.exp){for(const c of [G.hero].concat(G.vil||[]))if(!c.exp)c.exp=G.exp;delete
 setupG();G.demand=G.demand||{};G.app=G.app||{};G.today=G.today||{exp:0,groups:[]};
 document.body.classList.toggle('reduce',!!G.reduce);
 sel=0;refresh();fit();
+}
+initG();
 // 下の ナビ：場所の 移動は ここに まとめる（IMPROVE.md U2）
 $('bVil').onclick=()=>{sfx('tap');if(document.body.dataset.scene!=='town')goVillage();};
 $('nFarm').onclick=()=>{sfx('tap');if(document.body.dataset.scene!=='farm')goFarm();};

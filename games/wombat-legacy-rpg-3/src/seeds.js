@@ -144,6 +144,10 @@ function sideDue(){const s=G.side||0,si=G.sideIntro||0;
 // オババの 話の とちゅうにも はじめず、話が おわってから 見なおす（2026-12-30）
 let qWait=0;
 {const _qc=questCheck;questCheck=function(){
-  if(G&&(night||dayHold)){questBar();return;}
+  if(!G||document.getElementById('title'))return; // タイトルの うしろで 何も はじめない
+  infoFix();
+  if((night||dayHold)){questBar();return;}
+  // とちゅうで 閉じた 目標の あとの 場面を、もう一度
+  if(G.qAfter&&!qBusy&&!repBusy&&G.intro&&document.body.classList.contains('farm')&&!document.querySelector('#story,.modalbg,.getc,.obb,.hvs')){const Q=QUESTS.find(q=>q.id===G.qAfter);if(Q&&Q.after){runAfter(Q);return;}delete G.qAfter;}
   if(document.querySelector('.obb')){questBar();if(!qWait){qWait=1;obQ.then(()=>setTimeout(()=>{qWait=0;try{questCheck();}catch(e){}},30));}return;}
   return _qc();};}
