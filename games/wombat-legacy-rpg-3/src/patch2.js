@@ -83,8 +83,8 @@ function townMenu(){
       {label:'📜 報告',badge:ur?'新しい '+ur:'',sub:(G.reports||[]).length?'遠征の 日記を 読む':'まだ ない',fn:()=>globalThis.reportList(),dis:!(G.reports||[]).length}]},
     {h:'仲間',items:[
       {label:'⚔ パーティ',sub:'3匹・装備・スキル',fn:()=>globalThis.teamMenu()},
-      {label:'🐾 村人',sub:'ようすを 見る',fn:()=>globalThis.villagerList()}].concat(RAIDS.some(R=>raidOpen(R))?[{label:'🐨 コアラ討伐',badge:RAIDS.some(R=>raidOpen(R)&&!(G.raidNews3||{})[R.id])?'新しい たのみ':'',
-        sub:G.raidDay===G.day?'きょうは もう 行った':'遺跡へ 行かずに たたかえる',fn:()=>raidMenu3(),cls:'wide'}]:[])},
+      {label:'🐾 村人',sub:'ようすを 見る',fn:()=>globalThis.villagerList()}].concat(RAIDS.some(R=>raidOpen(R))?[{label:'🐨 コアラ討伐',badge:RAIDS.some(R=>raidOpen(R)&&!(G.raidNews3||{})[R.id])?'NEW':'',
+        sub:G.raidDay===G.day?'きょうは もう 行った':'追いかえそう',fn:()=>raidMenu3(),cls:'wide'}]:[])},
     {h:'くらし',items:[
       {label:'🏪 店',sub:'装備を 買う',fn:()=>globalThis.shopMenu()},
       {label:'🔨 建てる',sub:G.store?'倉庫が ある':'倉庫',fn:()=>globalThis.buildMenu()},

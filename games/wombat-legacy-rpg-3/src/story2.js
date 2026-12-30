@@ -93,7 +93,9 @@ function scene3(S,o){o=o||{};return new Promise(res=>{
     if(s.p!==cur||s.re){cur=s.p;pt0=performance.now();}
     if(s.se)try{sfx(s.se);}catch(e){}
     // えらぶ：えらんだ 結果の 行を つぎに 入れる
-    if(s.ch){btns.classList.add('chs');s.ch.forEach(c=>btn(c.l,()=>{const add=c.f()||[];delete s.ch;btns.classList.remove('chs');S.splice(i+1,0,...add);try{sfx('stamp');}catch(e){}i++;show();},'go'));return;}
+    if(s.ch){btns.classList.add('chs');s.ch.forEach(c=>btn(c.l,()=>{const add=c.f()||[];delete s.ch;btns.classList.remove('chs');S.splice(i+1,0,...add);try{sfx('stamp');}catch(e){}i++;show();},'go'));
+      // 「つぎへ」を 続けて 押した 勢いで えらばない ように、少しの あいだ 押せなく する（2026-12-30）
+      const bs=[...btns.querySelectorAll('button')];bs.forEach(b=>b.disabled=true);setTimeout(()=>bs.forEach(b=>b.disabled=false),700);return;}
     if(i===S.length-1){btn(o.end||'畑へ もどる',b=>{b.disabled=true;el.remove();if(o.music){try{playMusic('farm');}catch(e){}}refresh();res();},'go');return;}
     btn('つぎへ',()=>{i++;show();},'go');};
   show();

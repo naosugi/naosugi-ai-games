@@ -1089,8 +1089,8 @@ function frame(now){
   if(!G||!G.plots||!document.body.classList.contains('farm')){requestAnimationFrame(frame);return;}
   stepWombat(dt);stepParts();
   if(night&&!sceneOpen()){night.t+=dt;const d=G.reduce?.3:1;if(night.t<d)night.k=night.t/d;else if(night.t<d+.5){night.k=1;if(!night.ran){night.ran=1;night.ev=(night.pre||[]).concat(endDay());refresh();}}else if(night.t<d*2+.5)night.k=1-(night.t-d-.5)/d;else{const ev=night.ev;night=null;morning(ev);}if(night)night.tw=(T*3|0);}
+  requestAnimationFrame(frame); // 先に つぎを たのむ：絵で エラーが 出ても 夜や 朝が 止まらない ように
   draw(T);
-  requestAnimationFrame(frame);
 }
 function draw(t){
   drawSky(t);
@@ -1114,6 +1114,20 @@ function draw(t){
   const bb=basketBump>0?(basketBump--,-1):0;
   R(205,6+bb,14,8,'#a8783a');R(206,7+bb,12,1,'#c8985a');R(204,5+bb,16,1,'#7a5228');R(207,2+bb,1,4,'#7a5228');R(216,2+bb,1,4,'#7a5228');R(207,1+bb,10,1,'#7a5228');
   drawNight();
+  drawSide();
+}
+// 絵の 左右の あまり（画面が 横に 広い とき）：空と 丘は 鏡うつし、畑の 高さからは 端の 色を のばして つなぐ（緑の 帯で 絵が 切れて 見えない ように）
+let sideCv=null;
+function drawSide(){
+  const st=cv.parentNode,s=cv.clientHeight/H||1,n=Math.ceil((st.clientWidth-cv.clientWidth)/2/s);
+  if(!(n>=1)||!cv.height){if(sideCv)sideCv.style.display='none';return;}
+  if(!sideCv){sideCv=document.createElement('canvas');sideCv.id='fside';st.insertBefore(sideCv,cv);}
+  const w=W+n*2,k=Math.min(n,W),hz=62;if(sideCv.width!==w||sideCv.height!==H){sideCv.width=w;sideCv.height=H;}
+  sideCv.style.display='';sideCv.style.width=w*s+'px';sideCv.style.height=H*s+'px';
+  const x=sideCv.getContext('2d');x.imageSmoothingEnabled=false;
+  x.drawImage(cv,0,hz,1,H-hz,0,hz,n,H-hz);x.drawImage(cv,W-1,hz,1,H-hz,W+n,hz,n,H-hz);
+  x.save();x.translate(n,0);x.scale(-1,1);x.drawImage(cv,0,0,k,hz,0,0,k,hz);x.restore();
+  x.save();x.translate(W+n+k,0);x.scale(-1,1);x.drawImage(cv,W-k,0,k,hz,0,0,k,hz);x.restore();
 }
 
 // ---------- 入力 ----------
@@ -1211,7 +1225,7 @@ function rotNote(p,k,ok){
 }
 function recordMenu(i){
   const p=G.plots[i];const H=(p.hist||[]).slice().reverse();
-  let h='<h2>📒 '+(i+1)+'番の 畑の 記録</h2><p style="font-size:12px;color:#7a6040">植えた 日・作物・科。連作を さけるのに 使おう。</p><ul>'+H.map(x=>'<li>'+dateLabel(x.d)+'：'+CROPS[x.c].name+'（'+x.f+'）'+(x.dz?' <b style="color:#b03a2a">'+x.dz+'</b>':'')+'</li>').join('')+'</ul><p style="font-size:12px;color:#7a6040">病気が 出た 畑は、土の 中に 病原菌が のこりやすい。</p><div class="row"><button data-tl>あける 年数の めやす</button><button data-n>とじる</button></div>';
+  let h='<h2>📒 '+(i+1)+'番の 畑の 記録</h2><p style="font-size:12px;color:#7a6040">植えた 日・作物・科。連作を さけるのに 使おう。</p><ul>'+H.map(x=>'<li>'+dateLabel(x.d)+'：'+CROPS[x.c].name+'（'+x.f+'）'+(x.dz?' <b style="color:#b03a2a">'+x.dz+'</b>':'')+'</li>').join('')+'</ul><p style="font-size:12px;color:#7a6040">病気が 出た 畑は、土の 中に 病原菌が のこりやすい。</p><div class="row"><button data-tl>あける 年数</button><button data-n>とじる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=m.close;m.q('[data-tl]').onclick=()=>{m.close();rotTable();};
 }
 function rotTable(){
@@ -1293,7 +1307,7 @@ function morning0(ev){
   sfx('morning');try{stopMusic();playMusic('farm');}catch(e){} // 夜は 曲を しずめ、朝に はじめから
   refresh();
   const s=SEASONS[season()];
-  let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><div class="wxrow"><span>'+WX[G.wx].i+'<b>'+G.temp+'℃</b><small>きょう '+WX[G.wx].n+'</small></span><span>'+WX[G.fc].i+'<b>'+G.ftemp+'℃</b><small>あした '+WX[G.fc].n+'</small></span></div>';
+  let h='<h2>☀ '+s+' '+dayIn()+'日目の 朝</h2><div class="wxrow"><span>'+WX[G.wx].i+'<b>'+G.temp+'℃</b><small>きょう<br>'+WX[G.wx].n+'</small></span><span>'+WX[G.fc].i+'<b>'+G.ftemp+'℃</b><small>あした<br>'+WX[G.fc].n+'</small></span></div>';
   // 夜の 知らせは 大事な 順に、印を つけて 並べる（IMPROVE.md F6）
   const K=[[/守れた|ぶじ|たまらなかった/,'🛡','good'],[/しおれ|いたん|いたみ|かれた|かれて|かれる|つつかれ|こぼれ|くさって|寒さ|とうが 立ち|花が さいた。根|実が つかない|枯れ|アオムシ|水が たまった|覆いを かけられ|弱って|アブラムシ|割れ|緑に|育ちが わるい|暑すぎ|寒くて|止まって|霜|倒れ|たおれ|かたい|傷ん|きょうまで/,'⚠','bad'],[/とりどき|とれる|大きさに|色づ|実が|赤く/,'🧺','good'],[/遠征|もどった|報告|帰って きた|出かけた/,'🗺','info'],[/経験値|レベル|Lv/,'⭐','info'],[/けが|つかれ|元気に/,'🩹','info']];
   const tag=e=>{for(const [re,i,c] of K)if(re.test(e))return [i,c];return ['・',''];};
@@ -1368,10 +1382,12 @@ function help(after){
   const m=modal('<h2>あそびかた</h2><ul>'+
     '<li>畑を タップすると、ようすと できる 作業が 出ます。光って いる ボタンは、いま やると よい 作業です。</li>'+
     '<li>土の 色と 葉の ようすで、かわき具合が わかります。あしたの 天気も 見て 水やりを 決めましょう。</li>'+
-    '<li>やることが 終わったら「夜にする」。1日が すぎます（実際の 約1週間ぶん）。</li>'+
+    '<li>やることが 終わったら「1日を おえる」。1日が すぎます（実際の 約1週間ぶん）。</li>'+
     '<li>ウォンバットの ごはんは 草。作物は ごちそうで、食べると 経験値に なる。遠征には 草弁当だけを 持たせる。</li><li>とれた 作物は かごから 売る（ウォン）か 食べる（経験値）。同じ 物ばかりだと 安く なったり、効きめが 下がったり します。</li>'+
-    '<li>「遺跡へ」で パーティと 遺跡へ。むかしの 人の のこした 種や 知識（レガシー）が 見つかります。</li>'+
-    '<li>村では 装備を 買ったり、パーティを えらんだり できます。</li>'+
+    '<li>下の「遺跡」で パーティと 遺跡へ。むかしの 人の のこした 種や 知識（レガシー）が 見つかります。</li>'+
+    '<li>村では 装備を 買う・スキルを つけかえる・村人に 遺跡へ 行ってもらう（掲示板）などが できます。村人だけの 遠征の 報告は、朝に とどきます。</li>'+
+    '<li>同じ 科の 作物を 同じ 畑に つづけて 植えると、育ちが 悪く なる ことが あります（連作）。前に 植えた ものは、畑の「記録」で 見られます。</li>'+
+    '<li>記録は、することの 切れ目で 自動で のこります。タイトルの「記録を えらぶ」で、3つまで 分けられます。</li>'+
     '<li>作物が かれても、失うのは 時間だけです。</li></ul>'+
     '<div class="row"><button data-y>とじる</button></div>',after);
   m.q('[data-y]').onclick=m.close;
@@ -1669,7 +1685,7 @@ function marketMenu(){
   h+='<p style="font-size:12px;color:#7a6040">※ 数字は めやす。経験値は「1kcal＝1」。100gあたりの kcal は 食品成分表（八訂）の 値を もとに したが、まだ 資料で 確かめていない。売値は お店の 値段の 感覚から 置いた 仮の 値（1ウォン≒1円）。1区画の 収穫は 試作の 育ち方で 計算した めやす。</p><div class="row"><button data-n>とじる</button></div>';
   const m=modal(h);bindIcons(m.bg);m.q('[data-n]').onclick=m.close;
 }
-function levelUp(ups){const el=document.createElement('div');el.className='lvup';el.innerHTML='<b>LEVEL UP!</b>'+ups.map(u=>'<span style="display:block">'+u.m.name+' Lv'+u.L+'</span><span class="lvst">'+upLines(u.m).replace(/\n/g,'　')+'</span>').join('')+'<span style="display:block;font-size:11px;opacity:.8">食べた ぶんが、村に いる みんなの 力に なった</span>';document.body.appendChild(el);sfx('fanfare');setTimeout(()=>el.remove(),2200);}
+function levelUp(ups){const el=document.createElement('div');el.className='lvup';el.innerHTML='<b>LEVEL UP!</b>'+ups.map(u=>'<span style="display:block">'+u.m.name+' Lv'+u.L+'</span><span class="lvst">'+upLines(u.m).replace(/\n/g,'　')+'</span>').join('')+'<span style="display:block;font-size:12px;opacity:.8">食べた ぶんが、村に いる みんなの 力に なった</span>';document.body.appendChild(el);sfx('fanfare');setTimeout(()=>el.remove(),2200);}
 function zukanMenu(){
   let h='<h2>📗 作物図鑑</h2>';
   for(const k in CROPS){const got=G.zukan[k];h+='<div class="seed zk" data-cc="'+k+'"><canvas width="20" height="20" data-ic="'+(got?k:'')+'"'+(got?' data-rk="A"':'')+'></canvas><span>'+(got?CROPS[k].name:'？？？')+'<span class="d">'+(got?CROPS[k].fam+'。'+FACTS[k]:'収穫すると のる。')+'</span></span></div>';}

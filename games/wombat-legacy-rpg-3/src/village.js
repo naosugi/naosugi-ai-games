@@ -386,7 +386,7 @@ function teamMenu(){
   h+='<div class="sec">遺跡へ 行く 3匹</div><div class="mlist">'+mems.map(memCard).join('')+'</div>';
   if(mems.some(m=>m.vil&&!canJoin(m)))h+='<p class="png" style="font-size:13px">遠征中や けがの 村人は いっしょに 行けない。入れかえよう。</p>';
   if(rest.length)h+='<div class="sec">村に いる 仲間</div><div class="mlist">'+rest.map(memCard).join('')+'</div>';
-  h+='<div class="row"><button data-swap>👥 メンバーを かえる</button><button data-book>📕 スキルの 解放</button></div>';
+  h+='<div class="row"><button data-swap>👥 入れかえ</button><button data-book>📕 スキルの 解放</button></div>';
   const m=modal(h);const byId=id=>id==='hero'?G.hero:vilOf(id);paintIcons(m.bg);
   m.bg.querySelectorAll('[data-mem]').forEach(b=>b.onclick=()=>{sfx('tap');m.close();memberSheet(byId(b.dataset.mem));});
   m.q('[data-swap]').onclick=()=>{m.close();teamSwap();};m.q('[data-book]').onclick=()=>{m.close();skillBook();};
@@ -494,7 +494,7 @@ function grandMenu(){
   lines.push([names[2],'村の 子たちを 遺跡に 行かせるなら、報告を よく 読むんだよ。だれが たおれたか、なにが たりなかったか、ちゃんと 書いてあるからね。']);
   lines.push([names[1],'夏の 終わりに 夏野菜を 植えても、寒く なって 育ちきらないよ。植えどきの 帯を よく 見てね。']);
   h+=lines.map(([n,t])=>'<div class="talk"><b>'+n+'</b><p>'+t+'</p></div>').join('');
-  h+='<p style="font-size:11px;color:var(--dimc,#7a6040)">'+(S?'ウォンバット☆レガシーRPG 2 の 記録を 読んでいる（読むだけで、書きかえない）。':'ウォンバット☆レガシーRPG 2 の 記録は 見つからなかった。')+'</p><div class="row"><button data-n>もどる</button></div>';
+  h+='<p style="font-size:12px;color:var(--dimc,#7a6040)">'+(S?'ウォンバット☆レガシーRPG 2 の 記録を 読んでいる（読むだけで、書きかえない）。':'ウォンバット☆レガシーRPG 2 の 記録は 見つからなかった。')+'</p><div class="row"><button data-n>もどる</button></div>';
   const m=modal(h);m.q('[data-n]').onclick=()=>{m.close();vlRefresh();};
   m.bg.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{G.prevSel=+b.dataset.ps;save();m.close();grandMenu();});
 }
