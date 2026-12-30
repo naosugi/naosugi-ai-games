@@ -2,6 +2,8 @@
 const F=(()=>{
 const el=document.getElementById('y'),RK='nt12_rec',CK='nt12_full_cur',ML2=m=>(m>12?m-12:m),$$=c=>el.querySelector(c),jp=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},rm=k=>{try{localStorage.removeItem(k)}catch(e){}};
 const {scene,battleCfg,modal,show,setHero,keep}=Y.api,show2=show;let st=null,Z={hp:0};
+// 2026-12-30：モサ2年目の目標を「申請書36枚」から「信用100」に変えた。前の版の記録は、同じ割合の信用に直す（一度だけ）
+{const f=v=>{v.res=Math.min(100,Math.round((v.res||0)*100/36));v.ru=1;return v},c=jp(CK,null),r=jp(RK,{});if(c&&c.id==='M2'&&!c.ru)wr(CK,f(c));if(r.M2&&!r.M2.ru){f(r.M2);wr(RK,r)}}
 const recs=()=>{const r=jp(RK,{}),o=jp('nt12_y1_end',null);if(o)r.S1=o;return r},yr=id=>+id[id.length-1],who=id=>id==='Y4'?st&&st.hero:id[0];
 // した事（ほかの人の年へ届く）。ステゴ1年目は、記録の形から読みかえる
 const AIDF={rain:'雨もりの家の代金をまけた',lend:'新人の車輪を直した',sis:'妹に手紙と金を送った',snow:'雪の日の旅の人に、宿代を出した',ter:'テラノに、報酬を多くわたした',song:'歌うたいに、危ないと知らせた'},
@@ -15,7 +17,7 @@ const et=e=>e.foe?'次の襲撃が、少し楽になる':e.hp?'体力 ＋15':e.g
 // つながりが届く：だれのおかげかを、その場で見せる
 async function arrive(id,s,m){const y=yr(id);for(const q of L){if(!(q[3]===id||q[3]==='ALL'+y)||q[4]!==m)continue;const k='L'+q[0]+q[1]+q[2].slice(0,6);if(s.fl[k]||!has(q[0],q[2]))continue;s.fl[k]=1;const e=eff(q[5]);if(e.gold)s.gold+=40;if(e.hp)s.hp=Math.min(100,s.hp+15);if(e.mood)s.mood=Math.min(4,s.mood+1);if(e.foe)s.fl.foe=(s.fl.foe||0)+1;if(e.res)addRes(s,10);
  const R_=AR[L.indexOf(q)],h=HR[DOER(q[0],q[2])[0]]||{n:'3年目の人',id:'teB'};if(R_){const who_=R_[1],m_=who_===(id==='S1'?'ステゴ':HR[s.hero].n);await scene({bg:R_[3],bgm:'heart',l:[['',R_[0]],[m_?'me':'@'+who_,R_[2].slice(1,-1)]]})}const d=document.createElement('div');d.className='rs lk';d.innerHTML=`<div><small>${h.n}の${yr(q[0])}年目 ${ML2(whenM(q[0],q[2],q[1]))}月の事が、届いた</small><p>${q[2]}</p><h3>${q[5]}</h3><small>${et(e)}　タップで次へ</small></div>`;el.appendChild(d);snd('heal');await Y.api.tap(d);d.remove()}}
-const addRes=(s,v)=>{if(s.res===undefined)return s.gold+=v*2;if(s.id==='S2'){setSd(s,'k',v);setSd(s,'g',v);return}s.res=Math.max(0,Math.min((YR[s.id]||{}).goal===36?36:999,s.res+v))};
+const addRes=(s,v)=>{if(s.res===undefined)return s.gold+=v*2;if(s.id==='S2'){setSd(s,'k',v);setSd(s,'g',v);return}s.res=Math.max(0,Math.min(s.id==='M2'?100:999,s.res+v))};
 // ---- 台本の場面を、会話の形に ----
 // 条件「した：X」「しない：X」は、その年にした事（印）を受ける
 // 世界を変える選択（持ち主 2026-12-26「選択の影響は分かりやすくしたい。自分で動かしている感じが出る」）。
@@ -53,7 +55,7 @@ async function block(b){if(yr(st.id)===3&&st.m===15&&/^丘の上/.test(b.p||''))
  if(A.length||ch){if(!A.length)A.push(['',b.p||'……']);const S={bg:b.bg,bgm:b.bm==='-'?'':b.bm,l:A,wb:yr(st.id)>1&&!st.fl.last&&b.bm!=='-'&&b.bm,wm:st.fl.last}; /* 大きな言葉のあと、2年目からは曲をもどす。最後の夜は、曲を止めない */if(b.bm==='-')MUSIC.stop(.6);if(ch)S.ch=()=>({q:ch.q||'どうする？',o:ch.o.map((o,i)=>[unit(o.t),i,o.l.map(l=>mk(l,h)).filter(Boolean)]).filter(q=>!pkOf(ch.o[q[1]])||!pks(st).includes(pkOf(ch.o[q[1]])))});const r=await scene(S,{tag:b.tag});if(ch){snapIf();const f0={...st.facts};chose(ch,r);wMove(f0);if(pkOf(ch.o[r]))await lesson(pkOf(ch.o[r]))}}
  if(post.length){const A2=[];for(const l of b.l.slice(b.l.findIndex(l=>l.ch)+1)){if(l.ch||l.fx||!cond(l[2]))continue;const q=wLine(mk(l,h),l[2]);if(q)A2.push(q)}if(A2.length)await scene({bg:b.bg,l:A2})}
  for(const f of[...BF,...PF])fxs(f);if(b._sp!==undefined){const ev=b._sp-82,x=st.res-b._sp;b._sp=undefined;const z={...sides(st)};await sidesPanel('町が、二つに割れた','これからは、両方の気持ちを、つなぎとめる',z,z,[['話す前の、町','82'],['見せた証拠',`＋${ev}`],[x>0?'鐘の男の事を、だまっておいた':'鐘の男の事も、話した',(x>0?'＋':'−')+Math.abs(x)]]);snap()}else if(BF.length||PF.length||ch&&ch.o.some(o=>o.fx))await res(ch&&ch.o.some(o=>o.fx)?'えらんだ結果':'今月の出来事');if(b.bt)await fight(b.bt)}
-// 台本の「目標+15」を、その年の画面に出ている数字の名前（評定・申請書など）にする
+// 台本の「目標+15」を、その年の画面に出ている数字の名前（評定・信用など）にする
 const unit=t=>t.replace(/目標([+−-])(\d+)/g,(m,a,v)=>`${RN(st)||'金'}${a==='+'?'＋':'−'}${v*(st.res===undefined?2:1)}`);
 function chose(ch,r){const t=ch.o[r].t;if(ch.o[r].fx){fxs(ch.o[r].fx)}for(const q of L){const d=DEED[q[2]];if(d&&d.ch&&(q[0]===st.id||q[0]==='ALL'+yr(st.id))&&q[1]===st.m&&(d.ch==='*'||t.includes(d.ch)))st.facts[q[2]]=1}
  if(/ただの木|たすけて|降りる|なぜ、もう|『事実』/.test(t))st.fl.said=1;const t1=ch.o[r].fx&&ch.o[r].fx['伸び']?`今年は、${ch.o[r].fx['伸び']}をのばす`:t.replace(/（[^）]*[+−-]\d+）/g,'').trim();(st.chs=st.chs||[]).push([st.m,t1]);{const w=t1.replace(/（[^）]*）/g,'');st.log.push([st.m,w.length>19?w.slice(0,18)+'…':w])}}
@@ -141,7 +143,7 @@ const SPV=[10,18,26];
 async function probe(){const s=st,t=Math.min(2,s.trust||0),used=s.docs,I=[];for(let k=t;k>=0&&I.length<4;k--)I.push(...some(SPOT.map((q,i)=>i).filter(i=>SPOT[i][0]===k&&!used.includes(i)),4-I.length));if(!I.length)return;const n=Math.min(2,I.length),sel=await cards({t:'どこを さぐる？',p:t<2?`見つからないように、${n}か所まで。<b>まじめに立つ</b>と、信用されて、もっと奥へ行ける`:`見つからないように、${n}か所まで`,r:`秘密 <b>${s.sec||0}</b>`,bg:'fort',n,b:'ここを さぐる',it:I.map(i=>[SPOT[i][1],SPOT[i][2],[[`秘密 ＋${SPV[SPOT[i][0]]}`,'g'],...SPOT[i][0]?[['信用で 行ける所']]:[]]])});
  const A=[];for(const x of sel){const i=I[x];used.push(i);addSec(SPV[SPOT[i][0]]);A.push(['',SPOT[i][3]]);if(SPOT[i][4])A.push(['*',SPOT[i][4]])}await scene({bg:'fort',bgm:'omen',l:A})}
 // 人のために動いた月も、その年の目標へ少し近づく。稽古だけを、いちばん得にしない（持ち主 2026-12-26「稽古ばかりを最適にしたくない」）
-const OV={M1:8,S2:8,M2:2,K3:12,P3:12,A3:12,Y4:5},onlyV=s=>s.id==='S2'&&s.m<9?0:OV[s.id]||0,onlyT=s=>onlyV(s)?`${RN(s)} ＋${onlyV(s)}`:'';
+const OV={M1:8,S2:8,M2:6,K3:12,P3:12,A3:12,Y4:5},onlyV=s=>s.id==='S2'&&s.m<9?0:OV[s.id]||0,onlyT=s=>onlyV(s)?`${RN(s)} ＋${onlyV(s)}`:'';
 function acts(){const s=st,Q=YR[s.id],m=s.m,A=[],sys=Q.sys,sm=MKM[s.mood],last=s.hist[s.hist.length-1];
  // 門番の給金。1年目に借金を返した人は満額、前借りした人は毎月50引かれる（持ち主 2026-12-28）
  if(GATE(s)){const AD=s.adv?50:0,ADV=AD?`（前借りの天引き −${AD}）`:'',left=SPOT.some((q,i)=>q[0]<=Math.min(2,s.trust||0)&&!s.docs.includes(i)),T3_=(s.trust||0)>=2;return[{k:'work',n:'まじめに立つ',d:(T3_?'一日じゅう、まっすぐ立つ。給金が、いちばん多い':'一日じゅう、まっすぐ立つ。給金が多く、信用も上がる。信用されると、奥をさぐれる')+ADV,hp:-20,gold:190-AD,see:T3_?'':'信用 ↑',f:()=>{s.trust=(s.trust||0)+1}},{k:'train',sc:'門稽古',n:'こっそり素振りする',d:'門の前で、剣をふる。見つかると、給金を引かれる'+ADV,hp:-25,gold:150-AD,grow:1.9*sm},{k:'rest',sc:'門休む',n:'立って居眠りする',d:'体力と調子を回復する。給金は、少しへる'+ADV,hp:35,mood:1,gold:130-AD},{k:'only',sc:'さぐる',n:'砦をさぐる',d:'仕事のすきに、2か所をさぐる。集めた事は、いつか証拠になる'+ADV,hp:-20,gold:150-AD,see:'2か所を選ぶ',no:left?'':'もっと信用されないと、行ける所がない',f:probe}].map(a=>!a.no&&s.hp+a.hp<0?{...a,no:'体力が足りない'}:a)}
@@ -262,7 +264,7 @@ async function cleared(){const r=recs(),n=Object.keys(r).length,D=[];for(const i
 // ---- はじめの画面と、人と年を選ぶ画面 ----
 const ok=(id,r)=>{const y=yr(id),n=k=>Object.keys(r).some(q=>yr(q)===k);return jp('nt12_open',0)||y===1||n(y-1)};
 function begin(id,h){Y.api.swOn=1;swArt(0);if(id==='S1')return Y.api.fresh();const r=recs(),Q=YR[id],y=yr(id),p=sum(h,y-1),prev=Object.keys(r).filter(k=>k[0]===h&&yr(k)<y).sort().pop(),v=prev?r[prev]:null,bl=prev==='T2'&&built()?v.goal2||1000:0,b0=[0,0,3,4,8][y];const lv=p.n?{b:p.b,a:p.a,t:p.t}:{b:1+b0,a:1+b0,t:1+b0};
- st={v:1,id,hero:h,m:4,gold:Math.max(Q.gold,v?v.gold-bl:0),hp:80,mood:2,lv,lv0:{...lv},eq:v&&v.eq?{...v.eq}:{w:0,ar:0},tie:v&&v.tie?{...v.tie}:{ank:0,ter:0,tri:0,mos:0,mai:0},note:v&&v.note?[...v.note]:[],aid:[],facts:{},fl:{s_reg:1},docs:[],hist:[],log:[]};if(Q.sys==='shop')st.stock={d:6,o:4,s:0};if(id==='T2')st.goal2=Math.max(1000,Math.ceil((st.gold+850)/50)*50); /* 1年目の金が多くても、始めから届いていないように */else st.res=Q.res||0;if(id==='Y4'){st.rd={w:0,l:0,f:0,r:0};for(const q of goodY())st.rd[GRD[q[0]]]++}if(id==='S2'){const p=(r.S1||{}).fl;if(!(p&&p.paid))st.adv=1}swInit(st);run()}
+ st={v:1,id,hero:h,m:4,gold:Math.max(Q.gold,v?v.gold-bl:0),hp:80,mood:2,lv,lv0:{...lv},eq:v&&v.eq?{...v.eq}:{w:0,ar:0},tie:v&&v.tie?{...v.tie}:{ank:0,ter:0,tri:0,mos:0,mai:0},note:v&&v.note?[...v.note]:[],aid:[],facts:{},fl:{s_reg:1},docs:[],hist:[],log:[]};if(Q.sys==='shop')st.stock={d:6,o:4,s:0};if(id==='T2')st.goal2=Math.max(1000,Math.ceil((st.gold+850)/50)*50); /* 1年目の金が多くても、始めから届いていないように */else st.res=Q.res||0;if(id==='M2')st.ru=1;if(id==='Y4'){st.rd={w:0,l:0,f:0,r:0};for(const q of goodY())st.rd[GRD[q[0]]]++}if(id==='S2'){const p=(r.S1||{}).fl;if(!(p&&p.paid))st.adv=1}swInit(st);run()}
 // ステゴの1年目は別のつくりなので、保存のたびに、した事がふえたかを見る
 const wS1=s=>{const n=deeds('S1',s).length;if(s.fl.wn===undefined)s.fl.wn=n;else if(n>s.fl.wn){s.fl.wn=n;wTag('世界が、少し動いた','この選択は、ほかの人の年を変える')}};
 menuInit();
