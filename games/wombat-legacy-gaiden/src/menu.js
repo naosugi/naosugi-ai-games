@@ -1,5 +1,5 @@
 // ===== トップページ・えらぶ 画面・道具屋・図鑑・お話 =====
-const ver='ウォンバット☆レガシーRPG 3 外伝 v3.10';
+const ver='ウォンバット☆レガシーRPG 3 外伝 v3.11';
 function bgLoop(c,fn){const x=c.getContext('2d'),t0=performance.now();const loop=()=>{if(!c.isConnected)return;const z=Math.max(2,Math.round(Math.min(innerWidth,innerHeight*.75)/200)),W=Math.ceil(innerWidth/z),H=Math.ceil(innerHeight/z);if(c.width!==W||c.height!==H){c.width=W;c.height=H;}x.imageSmoothingEnabled=false;fn(x,W,H,(performance.now()-t0)/1000);requestAnimationFrame(loop);};loop();}
 // 夜の 畑。作物の 山を 背に 立つ 主役と、暗がりで 光る 目
 function titleArt(x,W,H,t){const y0=drawNight(x,W,H,t,0,.44),R=rect(x);drawHouse(x,W*.08,y0+15,0,t);drawHouse(x,W*.78,y0+11,0,t);const gy=Math.round(H*.69);
@@ -25,7 +25,7 @@ function showTitle(){document.querySelectorAll('.title,.ov').forEach(e=>e.remove
 // ---- 仲間と 場所を えらぶ（3と 同じ：ポテ＋村人 2匹）----
 let selTab='p';
 // keep＝その 場所を えらんだ まま 開く（負けた あとや、道具屋から もどった とき）
-function selectMenu(keep){if(keep)SV.st=keep;SV.pt=SV.pt.filter(c=>FOLK.includes(c)&&unlocked(c));for(const c of ['donta','mogu','pipi'])if(SV.pt.length<2&&!SV.pt.includes(c))SV.pt.push(c);if(!unlocked('obaba'))SV.solo=0;selTab='p';
+function selectMenu(keep){if(allClear()&&!SV.seen.finale)return playFinale(()=>{showTitle();selectMenu(keep);});if(keep)SV.st=keep;SV.pt=SV.pt.filter(c=>FOLK.includes(c)&&unlocked(c));for(const c of ['donta','mogu','pipi'])if(SV.pt.length<2&&!SV.pt.includes(c))SV.pt.push(c);if(!unlocked('obaba'))SV.solo=0;selTab='p';
   // まだ クリアして いない 行ける 場所を 先に えらんで おく
   const nx=Object.keys(STAGES).find(s=>stOpen(s)&&!SV.clear[s]&&!STAGES[s].tix&&!STAGES[s].endless);if(!keep&&!stOpen(SV.st)||!keep&&SV.clear[SV.st]&&nx&&!SV.hd)SV.st=nx||'field';let cur=SV.solo?'obaba':SV.pt[1];const o=sheet('','sel');
   const draw=()=>{const C=CHARS[cur],ob=unlocked('obaba'),S=STAGES[SV.st],cl=SV.clear[SV.st],cv=(c,h)=>'<canvas width="44" height="48" data-hero="'+c+'"'+(h?' data-hid="1"':'')+'></canvas>',pt=SV.solo?['obaba']:['pote',...SV.pt],hard=cl&&!S.tix&&!S.endless;
@@ -56,9 +56,37 @@ function dexMenu(tab){const o=sheet('','dex');const draw=tb=>{const A=ORDER.map(
       B=Object.keys(WEAPONS).map(k=>{const W=WEAPONS[k],e=SV.evo[k];return !wOpen(k)&&!e?'<div class="ev lk"><span class="q">？</span><span><b>？？？</b><small>「'+STAGES[WUN[k]].n+'」を クリアすると 出るように なる</small></span></div>':'<div class="ev">'+ic(k,34)+'<i>＋</i>'+ic(W.pair,34)+'<i>→</i>'+(e?ic(k,40,1):'<span class="q">？</span>')+'<span><b>'+(e?W.evo:'？？？')+'</b><small>'+W.n+' Lv4 ＋ '+PASSIVES[W.pair].n+'</small>'+(e?'<small>'+W.evoT+'</small>':'')+'</span></div>';}).join('');
     o.firstChild.innerHTML='<div class="tabs"><button data-t="a" class="'+(tb==='a'?'on':'')+'">どうぶつ図鑑</button><button data-t="b" class="'+(tb==='b'?'on':'')+'">わざの 進化</button></div><div class="dxl '+tb+'">'+(tb==='a'?A:B)+'</div><button class="kb" data-x>もどる</button>';bindIcons(o);click(o,'[data-x]',()=>o.remove());click(o,'[data-t]',b=>draw(b.dataset.t));
     click(o,'[data-d]',b=>{const id=b.dataset.d,n=SV.dex[id];if(!n)return toast('まだ おいはらって いない');const d=dexDef(id),q=sheet('<canvas class="dbig" width="160" height="110" data-mob="'+id+'"></canvas><h2>'+d.n+'</h2><p class="dt">'+dexText(id)+'</p><p class="note">おいはらった 数：'+n+'</p><button class="kb go" data-x>もどる</button>','dd');click(q,'[data-x]',()=>q.remove());});};draw(tab||'a');}
+// ---- ほんとうの エンディング（v3.11）。前の 3作と 同じ ながれ：その後の 場面 → スタッフロール（村の 曲）→ さいごの 一言と ロゴ ----
+// 10か所 ぜんぶ とりかえすと 1回 見られる。設定から もう一度 見られる
+const MAIN_ST=['field','forest','coast','hole','koala','snow','desert','vault','lab','valley'],GUESTS=['forest','coast','koala','snow','desert','valley'];
+const allClear=()=>MAIN_ST.every(s=>SV.clear[s]);
+const guestSprite=s=>mobSprite('st_'+s,BOSSES[STAGES[s].last]);
+function playFinale(done){story('finale',()=>staffRoll(()=>finaleLogo(()=>{SV.seen.finale=1;save();done();})));}
+function staffRoll(done){music('town');const nm=c=>CHARS[c].n,dex=ORDER.filter(id=>SV.dex[id]).length;
+  const L=[['b','ウォンバット☆レガシーRPG 3 外伝'],['big','〜 収穫祭の 長い夜 〜'],
+    ['h','企画・監修'],['p','naosugi'],['h','シナリオ・プログラム・ドット絵・音楽'],['p','Claude'],
+    ['h','登場'],['p','ポテ'],...FOLK.map(c=>['p',nm(c)]),['p','オババ'],['p','ガッチ'],['p','ユカリ'],['p','モフル'],['p','ミノリ'],
+    ['h','とりかえした 場所'],...MAIN_ST.map(s=>['p',STAGES[s].n]),
+    ['h','おいはらった ぬし'],...MAIN_ST.filter(s=>s!=='vault').map(s=>['p',BOSSES[STAGES[s].last].n]),
+    ['h','記録'],['p','冒険した 回数　'+SV.plays+'回'],['p','おいはらった どうぶつ　'+SV.total+'匹'],['p','図鑑　'+dex+' / '+ORDER.length],
+    ['h','シリーズ'],['p','ウォンバット☆レガシーRPG'],['p','ウォンバット☆レガシーRPG 2'],['p','ウォンバット☆レガシーRPG 3'],
+    ['big','遊んでくれて、ありがとうございました。']];
+  const o=el('story roll','<canvas></canvas><div class="crv"><div class="crin">'+L.map(([t,s])=>t==='h'?'<h4>'+s+'</h4>':t==='b'?'<b>'+s+'</b>':'<p'+(t==='big'?' class="big"':'')+'>'+s+'</p>').join('')+'</div></div><button class="skip">とばす ▶</button>');
+  const dur=SET.calm?24:46,t0=performance.now(),inn=o.querySelector('.crin');let fin=false;
+  // うしろの 絵：夜から 朝へ。村の みんなが 作物の 山を かこみ、とりかえした 場所の ぬしが 順に 歩いてくる
+  bgLoop(o.querySelector('canvas'),(x,W,H,t)=>{const k=Math.min(1,t/dur),R=rect(x),y0=drawNight(x,W,H,t,Math.max(0,k*1.3-.3),.4),gy=Math.round(H*.62);drawHouse(x,W*.04,y0+16,k,t);drawHouse(x,W*.74,y0+13,k,t);drawPile(x,W/2,gy-4,Math.round(10+k*26),20);
+    const put=(s,a,b)=>{x.drawImage(shadowCv(),Math.round(a-17),Math.round(b-5),34,9);x.drawImage(s,Math.round(a-s.width/2),Math.round(b-s.height));};
+    ['pote',...SV.pt.slice(0,2),'obaba'].forEach((c,i)=>put(heroSprite(c,'front',{eye:'happy',bob:(t*2+i|0)%2}),W*[.5,.32,.68,.18][i],gy+22+(i%2)*6));
+    const n=GUESTS.length+1,seg=dur/n;for(let i=0;i<n;i++){const q=(t-i*seg)/seg;if(q<0||q>1.4)continue;const m=i<GUESTS.length?guestSprite(GUESTS[i]):{c:[minoriSprite(),minoriSprite()],w:minoriSprite().width,h:minoriSprite().height},s=Math.min(1,52/m.h),X=W+40-q*(W+80)/1.2,Y=gy+52;x.drawImage(shadowCv(),Math.round(X-m.w*s*.4),Y-4,Math.round(m.w*s*.8),8);x.drawImage(m.c[(t*4|0)%2],Math.round(X-m.w*s/2),Math.round(Y-m.h*s),Math.round(m.w*s),Math.round(m.h*s));}
+    inn.style.transform='translateY('+(100-k*(100+inn.offsetHeight/inn.parentNode.offsetHeight*100))+'%)';if(k>=1)end();});
+  const end=()=>{if(fin)return;fin=true;o.classList.add('out');setTimeout(()=>{o.remove();done();},500);};click(o,'.skip',()=>{se('tap');end();});}
+// さいご：一言 → ロゴが おされる → トップへ
+function finaleLogo(done){const o=el('story fin2','<canvas class="fbg"></canvas><canvas class="lg2"></canvas><div class="f1">そして、つぎの 収穫祭へ。</div><small class="f3">つぎは「はげしい」や「おわらない 夜」へ</small><button class="kb go f3">トップへ</button>');
+  bgLoop(o.querySelector('.fbg'),(x,W,H,t)=>{const y0=drawNight(x,W,H,t,1,.5);drawHouse(x,W*.06,y0+16,1,t);drawHouse(x,W*.72,y0+13,1,t);drawPile(x,W/2,Math.round(H*.72),36,20);x.fillStyle='rgba(8,10,30,.45)';x.fillRect(0,0,W,H);});const lg=makeLogo(),c=o.querySelector('.lg2');c.width=lg.width;c.height=lg.height;c.getContext('2d').drawImage(lg,0,0);se('win');
+  setTimeout(()=>{o.classList.add('s2');se('stampit');},SET.calm?300:1800);setTimeout(()=>o.classList.add('s3'),SET.calm?600:3200);click(o,'button',()=>{se('tap');o.classList.add('out');setTimeout(()=>{o.remove();done();},300);});}
 function settingsMenu(){const rw=(l,k,a)=>'<div class="setr"><span>'+l+'</span><div>'+a.map((t,i)=>'<button data-k="'+k+'" data-v="'+i+'" class="'+(SET[k]===i?'on':'')+'">'+t+'</button>').join('')+'</div></div>';
-  const o=sheet('<h2>設定</h2>'+rw('効果音','se',['なし','小','中','大'])+rw('曲','bgm',['なし','小','中','大'])+rw('画面の 揺れ・光','calm',['ふつう','弱める'])+rw('ダメージの 数字','num',['なし','あり'])+'<button class="kb go" data-x>とじる</button>','set');
-  o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{SET[b.dataset.k]=+b.dataset.v;saveSet();o.querySelectorAll('[data-k="'+b.dataset.k+'"]').forEach(q=>q.classList.toggle('on',q===b));se('tap');});click(o,'[data-x]',()=>o.remove());}
+  const o=sheet('<h2>設定</h2>'+rw('効果音','se',['なし','小','中','大'])+rw('曲','bgm',['なし','小','中','大'])+rw('画面の 揺れ・光','calm',['ふつう','弱める'])+rw('ダメージの 数字','num',['なし','あり'])+(SV.seen.finale&&!G?'<button class="kb" data-fn>エンディングを もう一度 見る</button>':'')+'<button class="kb go" data-x>とじる</button>','set');
+  o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{SET[b.dataset.k]=+b.dataset.v;saveSet();o.querySelectorAll('[data-k="'+b.dataset.k+'"]').forEach(q=>q.classList.toggle('on',q===b));se('tap');});click(o,'[data-x]',()=>o.remove());click(o,'[data-fn]',()=>{o.remove();playFinale(()=>{if(!G)showTitle();});});}
 function helpMenu(){const o=sheet('<h2>あそびかた</h2><div class="hp"><div><canvas width="44" height="40" data-hero="pote"></canvas><p><b>歩く</b>画面を なぞると 歩く。わざは じどうで 出る。<br>PCは WASD か 矢印キー。</p></div><div>'+ic('potato',44)+'<p><b>ひろって 食べる</b>おとした 作物を 食べると 強くなる。光っている「とれたて」は 2倍。むれの 中へ 取りに 行こう。</p></div><div>'+ic('dig',44)+'<p><b>穴ほり</b>もぐって いる あいだは やられない。出るとき、輪の 中の 相手を ふっとばす。光る土の 上で つかうと 宝が 出る。PCは スペースキー。</p></div><div><canvas width="32" height="32" class="hc"></canvas><p><b>光る宝箱</b>ぬし・番人・おうごんハリモグラから 手に入る。Lv4の わざと 決まった 道具が そろっていると 進化する。</p></div><div>'+ic('quake',44)+'<p><b>しかけ</b>場所ごとに ちがう。赤い しるしや 合図の あとに 来る。相手にも あたるので、さそいこめば 味方に なる。</p></div><div><canvas width="44" height="48" data-hero="mogu"></canvas><p><b>仲間</b>2匹は じどうで 戦う。ころんだら そばに いると 起きる。先頭が たおれたら おわり。ポテの 職業は 出発の ときに えらぶ。ぬしを おいはらうと 3匹とも 転職し、作戦タイムで わざを 入れかえられる。</p></div></div><button class="kb go" data-x>とじる</button>','help');o.querySelector('.hc').getContext('2d').drawImage(chestCv(),4,6);click(o,'[data-x]',()=>o.remove());}
 
 // ===== お話。文は 1回 2行まで。絵で 見せる =====
@@ -86,15 +114,24 @@ const STORY={
   st_gold:[{p:'p_gold',t:'金の きっぷに みちびかれ、\n光る 丘に たどりついた。'},{p:'p_gold',who:'ポテ',t:'ハリモグラが あんなに！\n急がなきゃ。'}],
   st_endless:[{p:'p_endless',who:'ポテ',t:'今夜は なんだか\n夜が 長い 気がする。'},{p:'p_endless',t:'道は つぎつぎ 変わり、\n朝は まだ 来ない。'}],
   end_vault:[{p:'off',who:'ミノリ',t:'「シュウカク……オワリ。\nダレカ、タベマスカ」'},{p:'off',who:'ポテ',t:'うん。\nみんなで 食べるよ。'},{p:'party',t:'つぎの 夜。\nユーカリ村の 収穫祭。'},{p:'party',who:'オババ',t:'ずいぶん お客が ふえたねえ。\nほら、席を つめて。'},{p:'party',who:'ポテ',t:'いただきます！'},{p:'fin'}],
+  // ほんとうの エンディング：10か所 ぜんぶ とりかえした あと（v3.11。前の 3作と 同じ ながれ：その後の 場面 → スタッフロール → さいごの 一言と ロゴ）
+  finale:[{p:'party',t:'つぎの 夜。ユーカリ村の 広場に、\n作物が もう一度 つみあがった。'},{p:'party',who:'オババ',t:'これで ぜんぶ もどったね。\nよく がんばったよ。'},
+    {p:'guests',t:'森から、海から、雪の 山から。\nお客が つぎつぎに やってきた。'},{p:'guests',who:'ポテ',t:'みんな、作物の においに\nさそわれて 来たんだね。'},
+    {p:'guests',who:'ミノリ',t:'「オマツリ、ハジメテ デス。\nナニヲ スレバ イイデスカ」'},{p:'guests',who:'オババ',t:'かんたんさ。\nいっしょに 食べれば いい。'},
+    {p:'party',who:'ポテ',t:'おなかは すいてるけど……\nみんなで 食べるのが いちばんだ。'},{p:'dawn',t:'収穫祭は、朝まで つづいた。\n長い 夜が、ようやく 明けた。'}],
 };
 const FACE={'オババ':'obaba','ポテ':'pote','ガッチ':'gatch','ユカリ':'yukari','モフル':'mofuru','ドンタ':'donta','モグ':'mogu'},FACE_B={'ミノリ':'minori','大けんじゃ':'kingB'};
 function storyArt(x,W,H,t,p,st){const e2=p==='empty2';if(e2)p='empty';const R=rect(x),gy=Math.round(H*(W>H?.5:.6)),put=(s,a,b,j)=>{x.drawImage(shadowCv(),Math.round(a-17),Math.round(b-5),34,9);x.drawImage(s,Math.round(a-s.width/2),Math.round(b-s.height-(j||0)));},H_=(c,a,b,e,j)=>put(heroSprite(c,'front',{eye:e,bob:(t*2+a|0)%2}),a,b,j),hop=k=>SET.calm?0:Math.abs(Math.sin(t*7+k))*5;
   if(p[1]==='_')return placeArt(x,W,H,t,p.slice(2),p[0]==='b',gy,H_,put,hop);
-  if(p==='fest'||p==='empty'||p==='steal'||p==='dawn'||p==='party'||p==='fin'){const k=p==='dawn'?clamp(.35+t*.12,0,1):0,y0=drawNight(x,W,H,t,k,.36);drawHouse(x,W*.06,y0+16,k,t);drawHouse(x,W*.7,y0+13,k,t);
+  if(p==='fest'||p==='empty'||p==='steal'||p==='dawn'||p==='party'||p==='fin'||p==='guests'){const k=p==='dawn'?clamp(.35+t*.12,0,1):0,y0=drawNight(x,W,H,t,k,.36);drawHouse(x,W*.06,y0+16,k,t);drawHouse(x,W*.7,y0+13,k,t);
     if(p==='fest'){drawPile(x,W/2,gy,30,20);H_('donta',W*.16,gy+14);H_('nono',W*.86,gy+16,'happy');H_('obaba',W*.34,gy+30);H_('pote',W*.62,gy+32,'happy');}
     if(p==='steal'){const M=['dingo','fox','koala','ffox','toad','ant','goanna','eagle','spider','crab'],C=['potato','pumpkin','corn','tomato','melon','eggplant'];drawPile(x,W/2,gy,Math.max(0,24-Math.floor(t*9)),20);for(let i=0;i<26;i++){const m=mobSprite(M[i%10],MOBS[M[i%10]]),a=((t*(95+i%5*16)+i*47)%(W+140))-70,b=gy-14+(i*23)%62;x.drawImage(m.c[0],Math.round(a-m.w/2),Math.round(b-m.h-hop(i)));if(a>W*.45)x.drawImage(produceSprite(C[i%6],'A',16),Math.round(a-6),Math.round(b-m.h-10-hop(i)));}H_('pote',W*.2,gy+64,'strain',hop(1));}
     if(p==='empty'){for(let i=0;i<14;i++)R(W*.2+i*W*.045,gy-6+(i*13)%40,4,2,'#16222c');x.drawImage(produceSprite('potato','B',14),Math.round(W*.5),gy-4);H_('obaba',W*(e2?.2:.34),gy+26);H_('pote',W*(e2?.5:.62),gy+28);if(e2){H_('donta',W*.72,gy+16,undefined,hop(2)*.7);H_('mogu',W*.88,gy+32);}}
     if(p==='dawn'){drawPile(x,W/2,gy-4,9,18);H_('gatch',W*.26,gy+26);H_('pote',W*.6,gy+30,t<3?'happy':undefined);for(let i=0;i<5;i++){const m=mobSprite(['dingo','koala','fox','ant','toad'][i],MOBS[['dingo','koala','fox','ant','toad'][i]]);x.globalAlpha=.75;x.drawImage(m.c[0],Math.round(W*.5+i*16+t*14),Math.round(y0+18-m.h+i%2*5-hop(i)*.5));x.globalAlpha=1;}}
+    // お客：各地の ぬしが 右から 広場へ 歩いてくる（とりかえした 相手が 祭りに 来る）
+    if(p==='guests'){for(let i=0;i<9;i++){const a=i*W/8,q=.7+.3*Math.sin(t*3+i);x.globalAlpha=q*.4;x.fillStyle='#ffd070';x.beginPath();x.arc(a,y0+9,9,0,7);x.fill();x.globalAlpha=1;R(a-3,y0+5,6,8,['#ff9a5a','#ffd34d','#ff7a7a'][i%3]);}
+      const mi=minoriSprite();x.drawImage(mi,Math.round(W*.02),gy-mi.height+4);H_('obaba',W*.16,gy+40,'half');H_('pote',W*.32,gy+48,'happy',hop(1));
+      GUESTS.forEach((s,i)=>{const m=guestSprite(s),k=Math.min(1,34/m.h,40/m.w),X=W*(.5+(i%3)*.17)+Math.max(0,W*.9-t*W*.35),Y=gy+(i<3?22:58);x.drawImage(shadowCv(),Math.round(X-m.w*k*.4),Math.round(Y-4),Math.round(m.w*k*.8),8);x.drawImage(m.c[(t*4+i|0)%2],Math.round(X-m.w*k/2),Math.round(Y-m.h*k-(SET.calm?0:Math.abs(Math.sin(t*6+i))*3)),Math.round(m.w*k),Math.round(m.h*k));});}
     if(p==='party'||p==='fin'){for(let i=0;i<9;i++){const a=i*W/8;R(a-W/16,y0+2+Math.sin(i*1.1)*3,W/8+1,1,'#2a1c14');const q=.7+.3*Math.sin(t*3+i);x.globalAlpha=q*.4;x.fillStyle='#ffd070';x.beginPath();x.arc(a,y0+9,9,0,7);x.fill();x.globalAlpha=1;R(a-3,y0+5,6,8,['#ff9a5a','#ffd34d','#ff7a7a'][i%3]);R(a-2,y0+6,2,4,'#fff6d0');}
       drawPile(x,W/2,gy-8,34,20);const mi=cached('miniM',()=>flipCv(minoriSprite()));x.drawImage(mi,Math.round(W*.86-mi.width/2),gy-mi.height-6);
       const C=['gatch','yukari','mofuru','donta','gabu','nono'];C.forEach((c,i)=>H_(c,W*(.1+i*.16),gy+20+(i%2)*9,'happy',hop(i)*.6));['dingo','fox','koala','toad','echid','ant'].forEach((k,i)=>{const m=k==='echid'?mobSprite('gold',GOLD):mobSprite(k,MOBS[k]);x.drawImage(m.c[i<3?0:1],Math.round(W*(.08+i*.165)-m.w/2),Math.round(gy+78+(i%2)*6-m.h-hop(i+9)*.5));});H_('obaba',W*.36,gy+50,'half');H_('pote',W*.58,gy+50,'happy',hop(4));for(let i=0;i<3;i++){const q=(t*.5+i*.33)%1,a=W*(.25+i*.25),b=y0*.6;x.globalAlpha=1-q;for(let j=0;j<14;j++){const an=j/14*TAU;R(a+Math.cos(an)*q*34,b+Math.sin(an)*q*30+q*q*10,2,2,['#ffd34d','#ff8ad0','#8ad8ff'][i]);}x.globalAlpha=1;}}}
@@ -114,11 +151,11 @@ function placeArt(x,W,H,t,s,boss,gy,H_,put,hop){const S=STAGES[s],g=s==='endless
   else{const A=s==='gold'?['gold','gold','gold']:s==='endless'?['dingo','octo','taipan','thyla']:S.w[2][1].map(q=>q[0]).concat(S.w[4][1].map(q=>q[0])).slice(0,4);A.forEach((k,i)=>{const m=k==='gold'?mobSprite('gold',GOLD):mobSprite(k,MOBS[k]),X=(W*(.14+i*.24)+t*(s==='valley'?34:s==='gold'?46:8)*(i%2?1:.7)+i*9)%(W+60)-30;x.drawImage(m.c[0],Math.round(X-m.w/2),Math.round(gy-16+(i%2)*14-m.h-hop(i)*.6));});}
   const L=SV.pt||['donta','mogu'];H_(L[0],W*.28,gy+44);H_(L[1],W*.74,gy+48);H_('pote',W*.5,gy+56,boss?'strain':undefined);
   const q=x.createRadialGradient(W/2,gy+10,30,W/2,gy+10,Math.max(W,H)*.62),cc=(S.col||[10,10,30]).join();q.addColorStop(0,'rgba('+cc+',0)');q.addColorStop(1,'rgba('+cc+','+(s==='gold'?.45:.82)+')');x.fillStyle=q;x.fillRect(0,0,W,H);}
-function story(key,done){const S=STORY[key],o=el('story','<canvas></canvas><button class="skip">とばす</button><div class="sbox"><canvas class="face" width="44" height="40"></canvas><div><b></b><p></p></div><i>▼</i></div>');let i=-1,pt=0,pp='',typed=0,timer=0,fin=false;if(!['hole','deep'].includes(S[0].p))music(key==='end_vault'?'ending':key==='st_vault'?'dungeon5':key.startsWith('st_')&&STAGES[key.slice(3)]?STAGES[key.slice(3)].bgm:'town');else music('dungeon3');
+function story(key,done){const S=STORY[key],o=el('story','<canvas></canvas><button class="skip">とばす</button><div class="sbox"><canvas class="face" width="44" height="40"></canvas><div><b></b><p></p></div><i>▼</i></div>');let i=-1,pt=0,pp='',typed=0,timer=0,fin=false;if(!['hole','deep'].includes(S[0].p))music(key==='end_vault'||key==='finale'?'ending':key==='st_vault'?'dungeon5':key.startsWith('st_')&&STAGES[key.slice(3)]?STAGES[key.slice(3)].bgm:'town');else music('dungeon3');
   bgLoop(o.querySelector('canvas'),(x,W,H,t)=>{if(!S[i])return;if(S[i].p!==pp){pp=S[i].p;pt=t;}if(pp!=='call')storyArt(x,W,H,t-pt,pp);});
   const end=()=>{if(fin)return;fin=true;clearInterval(timer);SV.seen[key]=1;save();const call=S.some(s=>s.p==='call')&&!SV.seen.called;o.classList.add('out');setTimeout(()=>{o.remove();if(call){SV.seen.called=1;save();titleCall(done);}else done();},300);};
   const next=()=>{if(fin)return;const s0=S[i];if(s0&&typed<(s0.t||'').length){typed=999;o.querySelector('p').textContent=s0.t;o.querySelector('.sbox').classList.add('rd');return;}i++;const s=S[i];if(!s)return end();if(s.p==='call')return end();
-    if(s.se)se(s.se);if(s.m==='stop')stopMusic(.2);const b=o.querySelector('.sbox');if(s.p==='fin'){b.style.visibility='hidden';o.querySelector('.skip').hidden=true;const f=el('finc','<b>おしまい</b><span>あそんでくれて ありがとう</span><small>オババが 冒険に 行きたそうに している</small><button class="kb go">トップへ</button>',o);se('win');click(f,'button',end);return;}
+    if(s.se)se(s.se);if(s.m==='stop')stopMusic(.2);const b=o.querySelector('.sbox');if(s.p==='fin'){b.style.visibility='hidden';o.querySelector('.skip').hidden=true;const f=el('finc','<b>ひと区切り</b><span>まだ 帰ってこない 作物が ある</span><small>オババが 冒険に 行きたそうに している</small><button class="kb go">トップへ</button>',o);se('win');click(f,'button',end);return;}
     b.classList.remove('rd');b.classList.toggle('nar',!s.who);o.querySelector('.sbox b').textContent=s.who||'';const fc=o.querySelector('.face'),x=fc.getContext('2d');x.clearRect(0,0,44,40);x.imageSmoothingEnabled=false;if(FACE[s.who]){const q=heroSprite(FACE[s.who],'front',{});x.drawImage(q,2,40-q.height);}else if(s.who==='ミノリ')x.drawImage(minoriSprite(),50,0,52,48,0,0,44,40);else if(s.who){const d=BOSSES[FACE_B[s.who]],q=trim(enemySprite({spr:d.spr,pal:d.pal,s:1})),k=Math.min(44/q.width,40/q.height);x.drawImage(q,22-q.width*k/2,40-q.height*k,q.width*k,q.height*k);}fc.style.display=s.who?'':'none';
     typed=0;clearInterval(timer);timer=setInterval(()=>{typed++;o.querySelector('p').textContent=s.t.slice(0,typed);if(typed>=s.t.length){clearInterval(timer);b.classList.add('rd');}},26);};
   o.addEventListener('click',e=>{if(e.target.closest('button'))return;se('tap');next();});const ky=e=>{if(!o.isConnected)return document.removeEventListener('keydown',ky);if(e.key==='Enter'||e.key===' '){e.preventDefault();next();}};document.addEventListener('keydown',ky);o.querySelector('.skip').onclick=()=>{se('tap');end();};next();}

@@ -106,7 +106,13 @@ function endlessPlan(seed){const r=rng(seed|0),w=[],ev=[],bio=['field'],B=['ding
 const HARD={hp:1.65,dmg:1.35,won:1.7};
 // 3.3で 弱い 職業を、3.5で 弱い わざを 底上げした ぶん、相手も 全体に 強くする（道具屋で 育てる 意味を のこす）。場所ごとの 数字は その前の 値
 const LIFT={hp:1.9,dmg:1.42};
-function makeStage(id,hard,seed){const S=Object.assign({},STAGES[id]);if(id!=='gold'){S.hp*=LIFT.hp;S.dmg*=LIFT.dmg;}if(S.endless)Object.assign(S,endlessPlan(seed));if(hard){S.hp*=HARD.hp;S.dmg*=HARD.dmg;S.won*=HARD.won;}return S;}
+// v3.11 後半の 場所（持ち主「人間だと 簡単すぎる」「買ったら 楽に なるで 良い。操作に 不慣れな 人が 勝てるように」
+// 「うまい 人は お金を 貯めやすい（後半の レベルアップは ウォンに なる）ので、想定より 強化が 進む」）。
+// うまい 人は 後半までに 道具屋を ほぼ 買いきる ものと して、その 強さで ちょうど よく なる ように 相手を 強くする。
+// 強化が 少ない 人は、道具屋で 買えば 楽に なる（買った ぶん 相手が 強く なる しくみは 入れない）
+const LATE={koala:[1.7,1.45],snow:[1.55,1.4],desert:[1.65,1.45],vault:[1.55,1.4],lab:[1.8,1.55],valley:[1.7,1.5],endless:[1.35,1.3]};
+const lateScale=id=>LATE[id]||[1,1];
+function makeStage(id,hard,seed){const S=Object.assign({},STAGES[id]);if(id!=='gold'){S.hp*=LIFT.hp;S.dmg*=LIFT.dmg;const q=lateScale(id);S.hp*=q[0];S.dmg*=q[1];}if(S.endless)Object.assign(S,endlessPlan(seed));if(hard){S.hp*=HARD.hp;S.dmg*=HARD.dmg;S.won*=HARD.won;}return S;}
 
 // ---- 図鑑 ----
 const FIC='（ゲームの 空想）';
