@@ -31,7 +31,7 @@ function doc(file,opt={}){const L=rd(file),Y={};let who='*',m=0,cur=null,ch=null
   {const cm=/^- (（[^）]{1,24}）)/.exec(t),Q=t.slice(cm?cm[0].length:2).trim().split(/　(?=\* |― |[^　「」]{1,14}(?:\([nswdao]\))?　「)/);if(cm&&Q.length>1)for(const q of Q){if(q.trim())cur.l.push(...parse('- '+cm[1]+q.trim()))}else cur.l.push(...parse(t))}}
  return Y}
 const S={S1:doc('old/1-stego-line'),T1:doc('1-trikera'),M1:doc('1-mosa'),S2:doc('2-stego'),T2:doc('2-trikera'),M2:doc('2-mosa'),I3:doc('3-start'),C3:doc('3-common'),Y4:doc('4-common'),E4:doc('4-each'),L5:doc('5-last',{flat:1})};
-for(const b of S.L5['*'][0]){if(b.p==='町の外'||/負けた時/.test(b.p))b.bg='rift';if(b.p==='次の四月')b.bg='fort'}
+for(const b of S.L5['*'][0]){if(b.p==='町の外'||/負けた時/.test(b.p))b.bg='rift';if(/次の四月/.test(b.p))b.bg='field'}
 // 同じ場面：元の場面から口に出す言葉と地の文を取り、主役の心の声だけをはさむ
 const HE={S1:'ステゴ',T1:'トリケラ',M1:'モサ',S2:'ステゴ',T2:'トリケラ',M2:'モサ'};let miss=0;
 for(const k of['T1','M1','T2','M2'])for(const m in S[k]['*'])if(m!=='t'&&m!=='act')S[k]['*'][m].forEach((b,ix)=>{if(!b.same)return;const src=Object.keys(HE).find(q=>HE[q]===b.same[0]&&q[1]===k[1]),A=(S[src]['*'][b.same[1]]||[]);const f=s=>s.replace(/[…。、！？ 　]/g,''),keys=b.l.filter(l=>l[3]).map(l=>f(l[3]));let best=null,bs=0;for(const a of A){const n=keys.filter(q=>a.l.some(l=>Array.isArray(l)&&f(l[1]).includes(q))).length;if(n>bs){bs=n;best=a}}
