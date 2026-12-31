@@ -54,7 +54,7 @@ let BWL=0;const bowl=()=>BWL||(BWL=[bowlArt(0),bowlArt(1)]);
 // 五年目の四月：好きな順に歩く。鍋へ行ったら終わり
 async function april(){ghost();const S={see:{},met:{},n:0,...epS()},H=helpedAll(),walk={};show2(`<div class="mo" style="background-image:url(${BGS.field})"></div>`);
  await titleCard('五年目','四月','新人の、一日目','field',Y.api.img('g_rook','n'));await block(apAct('始まり'));
- for(;;){const k=await aprilMap(H,S,walk);if(!k)return home();if(k==='鍋')await block(apAct('頁')); /* 二百年前と、何がちがったのか（持ち主 2026-12-31「改めて言語化すると総括になっていい」）。答えは、新人が聞いて回った紙そのもの。だから、1か所も回っていない間は、鍋を選べない */const again=walk[k];if(!again&&k!=='鍋')await block(apAct(k));if(k==='鍋')await block({...apAct('鍋'),l:apAct('鍋').l.slice(0,1)});
+ for(;;){const k=await aprilMap(H,S,walk);if(!k)return home();if(k==='鍋')await block(apAct('頁')); /* 二百年前と、何がちがったのか（持ち主 2026-12-31「改めて言語化すると総括になっていい」）。答えは「足りない、と言えた」。新人の紙の字で、プテラが気づく。だから、1か所も回っていない間は、鍋を選べない */const again=walk[k];if(!again&&k!=='鍋')await block(apAct(k));if(k==='鍋')await block({...apAct('鍋'),l:apAct('鍋').l.slice(0,1)});
   // 助けた人：1回に3人まで。まだ見ていない人から。もう一度行くと、つづき
   const A=FOLK.filter(q=>q[1]===k&&H[q[0]]),nw=A.filter(q=>!(walk.f||{})[q[0]]).sort((a,b)=>(S.met[a[0]]?1:0)-(S.met[b[0]]?1:0)).slice(0,3);walk.f=walk.f||{};
   for(const q of nw){walk.f[q[0]]=1;S.met[q[0]]=1;await scene({bg:apAct(k).bg,bgm:k==='鍋'?'nabe':'heart',l:[['',q[3]],['@'+q[2],q[4]]]})}
