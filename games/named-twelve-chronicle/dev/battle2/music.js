@@ -190,10 +190,12 @@ function plan(key,span,part='main'){const Z=SONG[key],S={...Z,...(Z.parts?Z.part
  // くり返しのつなぎ目に、前の回の余韻が残るよう、頭の数秒をもう一度うしろに足す
  let sd=11;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;for(const e of ev){e[6]=e[5]?0:R()*.006;e[7]=R()}const tailB=span/B;for(const e of[...ev])if(e[0]>=S.intro&&e[0]<S.intro+tailB)ev.push([e[0]+loop,...e.slice(1)]);
  return{ls:T0+S.intro*B+span,le:T0+end*B+span,B,ev:ev.map(([b,k,m,l,v,d,j,q])=>[T0+b*B+(j||0),k,m,l*B,v,d,q]).sort((a,b)=>a[0]-b[0])}}
+// 書き出しが返ってこない時（Safari で、書き出しの途中に音が止められた時など）は、あきらめて作り直す
+const DROP=new Error('いらなくなった'),limit=p=>new Promise((ok,ng)=>{const t=setTimeout(()=>ng(new Error('書き出しが終わらない')),25000);p.then(b=>{clearTimeout(t);ok(b)},e=>{clearTimeout(t);ng(e)})});
 // 9秒ずつ書き出して、余韻を重ねてつなぐ（1度に全部書き出すと、とても遅い）
-async function render(key,rate=32000,onPart,part='main'){const S=SONG[key],span=3,{ev,ls,le}=plan(key,span,part),len=Math.ceil((le+.1)*rate),out=new AudioBuffer({numberOfChannels:2,length:len,sampleRate:rate}),D=[out.getChannelData(0),out.getChannelData(1)],W=9,TL=6;
- for(let a=0;a<le;a+=W){await gate(key);const c=new(window.OfflineAudioContext||webkitOfflineAudioContext)(2,Math.ceil((W+TL)*rate),rate),m=c.createGain();m.gain.value=S.vol;const lo=c.createBiquadFilter(),hi=c.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=130;lo.gain.value=-3.5;hi.type='highshelf';hi.frequency.value=2200;hi.gain.value=5.5;m.connect(lo);lo.connect(hi);hi.connect(c.destination);const{I,ch,seed}=kit(c,m),bus={},E=ev.filter(e=>e[0]>=a&&e[0]<a+W);for(const e of E){const n=e[5]?'dr':e[1];bus[n]=bus[n]||ch(...MIX[n])}for(const[t,k,x,l,v,d,q]of E)if(seed(q),d)I[k](bus.dr,t-a,v,x);else I[k](bus[k],t-a,x,l,v);
-  const b=await c.startRendering(),o=Math.round(a*rate);for(let q=0;q<2;q++){const s=b.getChannelData(q),d=D[q],n=Math.min(s.length,len-o);for(let i=0;i<n;i++)d[o+i]+=s[i]}if(onPart)onPart(out,Math.min(le,a+W),ls,le)}
+async function render(key,rate=32000,onPart,part='main',live=()=>1){await gate(key,live);if(!live())throw DROP;const S=SONG[key],span=3,{ev,ls,le}=plan(key,span,part),len=Math.ceil((le+.1)*rate),out=new AudioBuffer({numberOfChannels:2,length:len,sampleRate:rate}),D=[out.getChannelData(0),out.getChannelData(1)],W=9,TL=6;
+ for(let a=0;a<le;a+=W){await gate(key,live);if(!live())throw DROP;const c=new(window.OfflineAudioContext||webkitOfflineAudioContext)(2,Math.ceil((W+TL)*rate),rate),m=c.createGain();m.gain.value=S.vol;const lo=c.createBiquadFilter(),hi=c.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=130;lo.gain.value=-3.5;hi.type='highshelf';hi.frequency.value=2200;hi.gain.value=5.5;m.connect(lo);lo.connect(hi);hi.connect(c.destination);const{I,ch,seed}=kit(c,m),bus={},E=ev.filter(e=>e[0]>=a&&e[0]<a+W);for(const e of E){const n=e[5]?'dr':e[1];bus[n]=bus[n]||ch(...MIX[n])}for(const[t,k,x,l,v,d,q]of E)if(seed(q),d)I[k](bus.dr,t-a,v,x);else I[k](bus[k],t-a,x,l,v);
+  const b=await limit(c.startRendering()),o=Math.round(a*rate);for(let q=0;q<2;q++){const s=b.getChannelData(q),d=D[q],n=Math.min(s.length,len-o);for(let i=0;i<n;i++)d[o+i]+=s[i]}if(onPart)onPart(out,Math.min(le,a+W),ls,le)}
  // くり返しの直前30ミリ秒を、戻り先の直前の音へなめらかにつなぐ
  {const n=Math.round(.03*rate),e=Math.round(le*rate),q=Math.round(ls*rate);for(const d of D)for(let i=0;i<n;i++){const w=i/n;d[e-n+i]=d[e-n+i]*(1-w)+d[q-n+i]*w}}
  return{b:out,ls,le}}
@@ -202,14 +204,19 @@ const T0=.05,done={},parts={},wait={};let AC2=null,mg=null,cur=null,vol=.42,duck
 const PT_=k=>SONG[k].parts?Object.keys(SONG[k].parts):['main'];
 // 下ごしらえ：いま鳴らす曲を先に作る。ほかの曲は、それが終わるまで待つ
 const full=k=>PT_(k).every(p=>done[k+'/'+p]);
-const gate=async k=>{while(cur&&cur.k!==k&&!full(cur.k))await new Promise(r=>setTimeout(r,200))};
-const one=async(k,p)=>{const id=k+'/'+p;if(done[id])return;done[id]=await render(k,32000,p==='main'?(b,to,ls,le)=>{parts[k]={b,to,ls,le};if(cur&&cur.k===k)cur.feed()}:null,p);if(cur&&cur.k===k){if(p==='main')cur.feed();if(cur.pend===p)cue(p)}};
+const gate=async(k,live=()=>1)=>{while(live()&&cur&&cur.k!==k&&!full(cur.k))await new Promise(r=>setTimeout(r,200))};
+const one=async(k,p,live)=>{const id=k+'/'+p;if(done[id])return;const d=await render(k,32000,p==='main'?(b,to,ls,le)=>{parts[k]={b,to,ls,le};if(cur&&cur.k===k)cur.feed()}:null,p,live);if(!live())throw DROP;done[id]=d;if(cur&&cur.k===k){if(p==='main')cur.feed();if(cur.pend===p)cue(p)}};
 // 1曲が20MBほどになるので、できあがりを持っておくのは3曲まで（いま鳴っている曲は消さない）
 const used=[];const keep=k=>{const i=used.indexOf(k);if(i>=0)used.splice(i,1);used.push(k);while(used.length>3){const j=used.findIndex(q=>!cur||cur.k!==q);const q=used.splice(j<0?0:j,1)[0];for(const p of PT_(q))delete done[q+'/'+p];delete parts[q];delete wait[q]}};
 // 山場は短い戦いでも要るので、中ほどより先に作る
-const make=k=>(keep(k),wait[k])||(wait[k]=(async()=>{await one(k,'main');for(const p of PT_(k).slice(1).reverse())await one(k,p)})().catch(e=>{console.warn('曲を作れなかった',e);delete wait[k]}));
+// 消した曲の書き出しが後から終わって、消えずにたまる事があった（live で見分ける）
+const make=k=>{keep(k);if(wait[k])return wait[k];const my={},live=()=>wait[k]&&wait[k].my===my,w=Promise.resolve().then(async()=>{await one(k,'main',live);for(const p of PT_(k).slice(1).reverse())await one(k,p,live)}).catch(e=>{if(e===DROP)return;console.warn('曲を作れなかった',e);if(live()){delete wait[k];delete parts[k]}});w.my=my;return wait[k]=w};
 const setG=(t=.25)=>{if(mg)mg.gain.setTargetAtTime(vol*duckV,AC2.currentTime,t/3)};
-const fadeG=(q,t,d)=>{q.g.gain.cancelScheduledValues(t);q.g.gain.setTargetAtTime(0,t,d/4);q.src.forEach(s=>{try{s.stop(t+d*1.6)}catch(e){}})};
+const fadeG=(q,t,d)=>{q.g.gain.cancelScheduledValues(t);q.g.gain.setTargetAtTime(0,t,d/4);q.src.forEach(s=>{try{s.stop(t+d*1.6)}catch(e){}});setTimeout(()=>{q.src.forEach(s=>{try{s.disconnect();s.buffer=null}catch(e){}});try{q.g.disconnect()}catch(e){}},d*1600+400)};
+// 音の係を作り直した時に、いまの曲を鳴らし直す
+function move(ac){const c=cur;cur=null;if(!c)return;c.dead=1;const p=c.pend||c.p;bgm(ac,c.k,1);if(p!=='main')cue(p)}
+// 曲を作るのに失敗していたら、もう一度作る
+function check(){if(cur&&!wait[cur.k]&&!full(cur.k))make(cur.k)}
 function stop(fade=.6){if(!cur)return;const c=cur;cur=null;c.dead=1;fadeG(c,AC2.currentTime,fade)}
 function bgm(ac,k,re){if(!ac)return;if(!mg||AC2!==ac){AC2=ac;const l=ac.createDynamicsCompressor();l.threshold.value=-10;l.ratio.value=4;mg=ac.createGain();mg.gain.value=vol*duckV;mg.connect(l);l.connect(ac.lim||ac.destination)}
  if(cur&&cur.k===k&&!re)return;stop(k?.5:.9);if(!k)return;const o=cur={k,p:'main',g:ac.createGain(),src:[],to:0,st:0,loop:0};o.g.connect(mg);const X=.03;
@@ -222,4 +229,4 @@ function bgm(ac,k,re){if(!ac)return;if(!mg||AC2!==ac){AC2=ac;const l=ac.createDy
 // 曲の部分を切りかえる。ふつうは次の小節の頭で。now＝いますぐ（必殺技の着弾に、頭の一打を合わせる）
 function cue(p,now){const c=cur;if(c)c.pend=null;if(!c||(c.p===p&&!now)||!SONG[c.k].parts||!SONG[c.k].parts[p])return;const d=done[c.k+'/'+p];if(!d||!c.st){c.pend=p;return}c.pend=null;const t0=AC2.currentTime,bar=240/SONG[c.k].bpm,at=now?t0+.01:c.st+T0+Math.ceil((t0+.05-c.st-T0)/bar)*bar;
  const old={g:c.g,src:c.src};c.g=AC2.createGain();c.g.connect(mg);c.src=[];c.loop=1;c.p=p;c.st=at-T0;const s=AC2.createBufferSource();s.buffer=d.b;s.loop=true;s.loopStart=d.ls;s.loopEnd=d.le;s.connect(c.g);s.start(at,T0-.004);c.src.push(s);fadeG(old,at,now?.12:.16)}
-return{SONG,render,plan,cue,get part(){return cur&&cur.p},get want(){return cur&&(cur.pend||cur.p)},bgm,make,stop,get now(){return cur&&cur.k},setVol(v){vol=v;setG()},duck(v,t){if(v!==duckV){duckV=v;setG(t)}}}})();
+return{SONG,render,plan,cue,get part(){return cur&&cur.p},move,check,get size(){let n=0;const S=new Set;for(const q of[...Object.values(done),...Object.values(parts)])S.add(q.b);for(const b of S)n+=b.length*8;return Math.round(n/1e6)},get want(){return cur&&(cur.pend||cur.p)},bgm,make,stop,get now(){return cur&&cur.k},setVol(v){vol=v;setG()},duck(v,t){if(v!==duckV){duckV=v;setG(t)}}}})();

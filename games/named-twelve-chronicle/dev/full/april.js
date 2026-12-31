@@ -22,17 +22,17 @@ const FOLK=[
 ['トリケラに、人前であやまった','店','お客さん','店の前に、列ができていた。いちばんうしろの人が、教えてくれた。','口上の子がね、人前で、頭を下げた店なんだ。あやまられた子は、飴をくれたってさ'],
 ['丁稚のために、だまっていた','店','番頭の子','よろず屋のとなりの店で、小さな番頭さんが、そろばんをはじいていた。','おれ、やめさせられる所だったんだ。だれかが、だまって、損をしてくれた'],
 ['お守りの代金の書類を、早く通した','店','お守りを作る人','道ばたで、おばあさんが、小さな木をけずっていた。','お金が早く来た冬があってね。まきを買って、つぎの分を彫れたの。ほら、もう四十年目'],
-['夜の倉庫で、モサの名前をたずねた','協会','ケントロ','廊下で、夜番だという人が、名札をみがいていた。','ケントロだ。……名前を聞かれるって、いいもんだな。いまは、全員の名札がある'],
-['協会の夜番に、飴を差し入れた','協会','夜番の人','夜番の人が、小さな包み紙を、手帳にはさんでいた。','寒い夜に、飴をくれた子がいてな。もう、においもしないんだが'],
+['夜の倉庫で、モサの名前をたずねた','協会','ケントロ','廊下で、夜番のケントロさんが、名札をみがいていた。','おれの名札だ。……名前を聞かれるって、いいもんだな。いまは、全員の名札がある'],
+['協会の夜番に、飴を差し入れた','協会','ケントロ','夜番のケントロさんの手帳に、小さな包み紙が、はさんであった。','寒い夜に、飴をくれた子がいてな。もう、においもしないんだが'],
 ['台帳に「五百箱」と書いた','協会','荷運びの人','中庭で、荷運びの人が、箱を数えている。わざわざ、声に出して。','数は、見たとおりに書く。そう書いてくれた人が、いたからな'],
 ['試験に「事実」と書いた','協会','若い職員','若い職員さんが、かべの答案を見上げていた。立派な額に、入っている。','『事実』って、三文字だけ書いた……あ、二文字ですね。わたしの、お手本なんです'],
 ['布告に、自分の名前を書きそえた','協会','書類係','入口の布告の、いちばん下に、小さな名前が書いてある。','書いた人の名前の欄です。最初に書いた人は、すごく、手がふるえてたそうですよ'],
 ['縄を半分に切り、両方に売った','協会','縄の係の人','鐘のひもが、まん中で、結んであった。','ギルドの縄と、協会の縄だ。結んで一本にした。……ほどけた事は、一度もない'],
 ['夜の見張りの仕事を、ギルドに回した','協会','夜の見張りの人','門の横の部屋から、ねむそうな人が、出てきた。','協会の書類で、ギルドのおれに、仕事が来たんだ。あれから、ずっと、夜はおれが見てる'],
 ['門番の食事の書類を通した','砦','門番','門番の人が、パンを半分、わけてくれた。','二つあるんだ。昔は、一つでな。書類を通してくれた人には、まだ、礼を言えてない'],
-['鐘を鳴らす男の事を、だまっておいた','砦','イクチ','塔の上から、鐘の係の人が、下りてきた。','昔、だまっていてくれた人がいてね。……おかげで、いまは、昼を知らせる鐘だ。もうすぐ、鳴らすよ'],
-['モサの兄にも、飴を届けた','砦','イクチ','鐘の係の人の、道具箱の中に、飴が一つ、入っていた。','番号でよばれてた時に、もらった飴だ。もったいなくて、食べられない'],
-['自分で鐘を鳴らしに走った','砦','市場の人','砦の石に座って、赤んぼうをだいた人が、塔を見ていた。','火事の夜にね、あの鐘が鳴ったの。だから、わたしも、この子も、ここにいる'],
+['鐘を鳴らす男の事を、だまっておいた','砦','イクチ','塔の上から、鐘の係のイクチさんが、下りてきた。','昔、だまっていてくれた人がいてね。……おかげで、いまは、昼を知らせる鐘だ。もうすぐ、鳴らすよ'],
+['モサの兄にも、飴を届けた','砦','イクチ','鐘の係のイクチさんの、道具箱の中に、飴が一つ、入っていた。','番号でよばれてた時に、もらった飴だ。もったいなくて、食べられない'],
+['自分で鐘を鳴らしに走った','砦','塔を見ていた人','砦の石に座って、赤んぼうをだいた人が、塔を見ていた。','火事の夜にね、あの鐘が鳴ったの。だから、わたしも、この子も、ここにいる'],
 ['書類を持ち出した','砦','店をなくした人','砦の中庭に、小さな茶店ができていた。','火事で、店をなくしたんだ。本当の事が書いてある書類が出てきて……ここで、やり直せた'],
 ['見舞金の書類を、先に通した','砦','けがをしていた人','砦のまわりを、走っている人がいた。もう、三周目だ。','足をやられたんだけどね。見舞金が早くて、医者に行けた。見てくれ、この足'],
 ['テラノに、報酬を多くわたした','小屋','となり町の剣士','小屋のうらで、剣士の人が、すぶりをしていた。','となり町から来た。報酬を分けてくれる仲間がいる、と聞いてな。……来て、正解だった'],
@@ -42,8 +42,8 @@ const FOLK=[
 ['妹に手紙と金を送った','鍋','妹','台所から、同じ目をした女の子が、顔を出した。','兄さんの、妹です。村から、手伝いに来ました。……兄さん、手紙は、書くんですよ'],
 ['ギルドの手数料のまちがいを直した','鍋','マイア','受付のマイアさんが、わたしの名前を、帳面に書いてくれた。','手数料は、一回だけです。まえに、まちがいを教えてくれた人が、いましたので'],
 ['ギルドに、薬と縄を安く売った','鍋','ギルドの人','戦士の人たちが、つめて、席をあけてくれた。','あの店の縄は、切れない。二回、命を助けられた。……三回目は、いらないけどな'],
-['ギルドの鍋に、品物を出した','鍋','仲間','鍋の横に、塩の袋が、おいてある。『よろず屋より』と書いてあった。','鍋がうすかった年に、出してくれたんだ。それから、毎年、来る'],
-['報告書に「不明」と書いた','鍋','仲間','かべに、紙が一枚、はってあった。『だれがやったか　不明』。','協会のだれかが、かばってくれたらしい。……だれかは、不明だ。乾杯の時は、その人にも一杯つぐ']];
+['ギルドの鍋に、品物を出した','鍋','鍋の仲間','鍋の横に、塩の袋が、おいてある。『よろず屋より』と書いてあった。','鍋がうすかった年に、出してくれたんだ。それから、毎年、来る'],
+['報告書に「不明」と書いた','鍋','乾杯の仲間','かべに、紙が一枚、はってあった。『だれがやったか　不明』。','協会のだれかが、かばってくれたらしい。……だれかは、不明だ。乾杯の時は、その人にも一杯つぐ']];
 // 場所：[印, 題, だれがいる（顔）, 名前]
 const APL=[['広場','町の広場',['aoi'],'street'],['店','よろず屋',['mio'],'shop'],['協会','王立協会',['moN','shion'],'office'],['砦','東の砦',['gald'],'fort_d'],['小屋','師匠の小屋',['teB','g_aro'],'field'],['鍋','ギルド',['toma'],'guild']];
 const EPK='nt12_ep',MMK='nt12_mem',epS=()=>jp(EPK,{see:{},met:{},n:0}),HLK='nt12_hlp',
@@ -109,7 +109,7 @@ const aprBtns=()=>jp('nt12_clear',0)?[['ha',epS().n?'五年目の四月':'五年
 // 話している人の声だけを残し、立ち絵をかくして、うしろに昔の場面を流す。PAST の絵は、いまある背景と、戦いの絵。色は CSS の sepia
 const PASTI={},pIm=k=>PASTI[k]||(PASTI[k]=Object.assign(new Image,{src:BGS[k]}));
 const pSp=(g,id,p,n,X,Y,o={})=>{const b=A.B[id],f=b.ix[p][0]+Math.min(n,b.ix[p][1]-1),[sx,sy,w,h,ox,oy]=b.r[f],q=o.sil?.5:1,z=(SZ[id]||1)*1.5*(o.z||1);g.save();g.globalAlpha=(o.al??1);g.translate(X,Y);g.scale(o.f?z:-z,z);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(o.sil?IM[id].k:IM[id].n,sx*q,sy*q,w*q,h*q,-92+ox/3,-110+oy/3,w/3,h/3);g.restore()};
-const pBg=(g,k,W,dk=0)=>{const i=pIm(k);if(i.width){const s=Math.max(W/i.width,340/i.height);g.imageSmoothingEnabled=false;g.drawImage(i,(W-i.width*s)/2,(340-i.height*s)*.7,i.width*s,i.height*s)}if(dk){g.fillStyle=`rgba(8,4,20,${dk})`;g.fillRect(0,0,W,340)}};
+let PY=0,PH=340;const pBg=(g,k,W,dk=0)=>{const i=pIm(k);if(i.width){const s=Math.max(W/i.width,PH/i.height);g.imageSmoothingEnabled=false;g.drawImage(i,(W-i.width*s)/2,(k==='guild_n'||k==='office'?340-i.height*s:(PH-i.height*s)*.7-PY),i.width*s,i.height*s)}if(dk){g.fillStyle=`rgba(8,4,20,${dk})`;g.fillRect(0,-PY-4,W,PH+8)}};
 const pSnow=(g,t,W,n,x0,x1)=>{g.fillStyle='#fff';for(let i=0;i<n;i++){const a=(t*(.22+i%5*.05)+i*.173)%1,X=lerp(x0,x1,(i*.377)%1)-a*60+Math.sin(t*2+i)*8;g.globalAlpha=.85;g.fillRect(X,a*250,2+i%3,2+i%3)}g.globalAlpha=1};
 const PAST={
  // 裂け目の前に残った、剣と弓と魔法。だれなのかは、伝わっていないので、影だけ
@@ -130,7 +130,7 @@ const pFI={},pFace=(g,id,e,X,B,h,al,sil)=>{const k=id+e+(sil?1:0);let o=pFI[k];i
 let PCT=0;
 // 場面のうしろに重ねる。m＝見せてから、せりふへ進むまでの秒。押すと、すぐ進む
 const past=(sc,k,m=1.7)=>new Promise(ok=>{const o=sc.querySelector('.past');if(o)o.remove();const c=document.createElement('canvas'),q=Math.min(2,devicePixelRatio||1);c.className='past';c.width=innerWidth*q;c.height=innerHeight*q;sc.insertBefore(c,sc.querySelector('.bx'));sc.classList.add('old');PCT=0;c.k=k;const g=c.getContext('2d'),t0=performance.now();let d=0,lt=t0;const go=()=>{if(d)return;d=1;sc.removeEventListener('click',sk);ok()},sk=()=>{if(performance.now()-t0>450)go()};sc.addEventListener('click',sk);snd(o?'ok':'omen');
- const f=now=>{if(!c.isConnected)return;const t=(now-t0)/1000,K=c.height/340,W=c.width/K;if(c.on)PCT+=Math.min(.05,(now-lt)/1000);lt=now;const j=SOFT?0:Math.sin(t*31)>.94?1.2:0;g.setTransform(K,0,0,K,0,j*K);g.clearRect(0,-4,W,350);PAST[k](g,Math.max(0,t),W,c.on?ease(PCT/1.6):0);const e=c.on?1-ease(PCT/1.6):1;if(e>0){/* 古い映像の、ちらつき・きず・ふちの暗さ */g.setTransform(K,0,0,K,0,0);if(!SOFT){g.fillStyle=`rgba(255,240,200,${.05*e*(1+Math.sin(t*23)*Math.sin(t*7))})`;g.fillRect(0,0,W,340);for(let i=0;i<3;i++){const z=Math.floor(t*7)+i*17,r=Math.abs(Math.sin(z*91.7)*43758)%1;if(r<.4){g.fillStyle=`rgba(255,250,230,${.3*e})`;g.fillRect(r*2.5*W,0,1,340)}}for(let i=0;i<7;i++){const z=Math.floor(t*11)+i*29,r=Math.abs(Math.sin(z*12.9)*43758)%1,r2=Math.abs(Math.sin(z*78.2)*43758)%1;g.fillStyle=`rgba(40,24,10,${.4*e})`;g.fillRect(r*W,r2*230,2,2)}}const G=g.createRadialGradient(W/2,150,110,W/2,150,W*.62);G.addColorStop(0,'rgba(30,16,4,0)');G.addColorStop(1,`rgba(30,16,4,${.78*e})`);g.fillStyle=G;g.fillRect(0,0,W,340)}if(t>m)go();requestAnimationFrame(f)};requestAnimationFrame(f)});
+ const f=now=>{if(!c.isConnected)return;const t=(now-t0)/1000,K=Math.min(c.height/340,c.width/620),W=c.width/K;PH=c.height/K;PY=(PH-340)*.72;if(c.on)PCT+=Math.min(.05,(now-lt)/1000);lt=now;const j=SOFT?0:Math.sin(t*31)>.94?1.2:0;g.setTransform(K,0,0,K,0,(PY+j)*K);g.clearRect(0,-PY-4,W,PH+8);PAST[k](g,Math.max(0,t),W,c.on?ease(PCT/1.6):0);const e=c.on?1-ease(PCT/1.6):1;if(e>0){/* 古い映像の、ちらつき・きず・ふちの暗さ */g.setTransform(K,0,0,K,0,0);const H=PH;if(!SOFT){g.fillStyle=`rgba(255,240,200,${.05*e*(1+Math.sin(t*23)*Math.sin(t*7))})`;g.fillRect(0,0,W,H);for(let i=0;i<3;i++){const z=Math.floor(t*7)+i*17,r=Math.abs(Math.sin(z*91.7)*43758)%1;if(r<.4){g.fillStyle=`rgba(255,250,230,${.3*e})`;g.fillRect(r*2.5*W,0,1,H)}}for(let i=0;i<7;i++){const z=Math.floor(t*11)+i*29,r=Math.abs(Math.sin(z*12.9)*43758)%1,r2=Math.abs(Math.sin(z*78.2)*43758)%1;g.fillStyle=`rgba(40,24,10,${.4*e})`;g.fillRect(r*W,r2*H*.7,2,2)}}const G=g.createRadialGradient(W/2,H*.45,Math.min(W,H)*.32,W/2,H*.45,Math.max(W,H)*.66);G.addColorStop(0,'rgba(30,16,4,0)');G.addColorStop(1,`rgba(30,16,4,${.78*e})`);g.fillStyle=G;g.fillRect(0,0,W,H)}if(t>m)go();requestAnimationFrame(f)};requestAnimationFrame(f)});
 Object.assign(Y.api.SFX,{'回想：二百年前':sc=>past(sc,'二百年前',2.2),'回想：魔物の稽古':sc=>past(sc,'魔物の稽古',2),'回想：引きつぎの紙':sc=>past(sc,'引きつぎの紙',3.2),'回想：止まった冬':sc=>past(sc,'止まった冬',2.2),
  '回想：色がもどる':sc=>{const c=sc.querySelector('.past');if(!c)return Promise.resolve();c.on=1;PCT=0;c.classList.add('col');snd('heal');for(let i=0;i<4;i++)setTimeout(()=>c.isConnected&&snd('land'),300+i*330);return new Promise(ok=>{let d=0;const go=()=>{if(!d){d=1;sc.removeEventListener('click',sk);ok()}},t0=performance.now(),sk=()=>performance.now()-t0>600&&go();sc.addEventListener('click',sk);setTimeout(go,2500)})},
  '回想：おわり':sc=>{const c=sc.querySelector('.past');if(c){c.classList.add('out');setTimeout(()=>c.remove(),520)}return new Promise(ok=>setTimeout(()=>{sc.classList.remove('old');ok()},520))}});

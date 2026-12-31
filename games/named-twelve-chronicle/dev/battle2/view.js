@@ -14,7 +14,13 @@ const h6=c=>c.length===4?'#'+[...c.slice(1)].map(k=>k+k).join(''):c;const GL={};
 function glow(px,py,r,col,a=1,ry=r){x.globalAlpha=a;x.drawImage(glowS(col),px-r,py-ry,r*2,ry*2);x.globalAlpha=1}
 function hex(h,a){h=h6(h);const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 // 音は sound.js。k=音の名前、px=画面での位置（左右に振る）
-let AC,SE;function ac(){try{if(!AC){AC=new(window.AudioContext||webkitAudioContext);const l=AC.createDynamicsCompressor();l.threshold.value=-5;l.knee.value=4;l.ratio.value=14;l.attack.value=.002;l.release.value=.12;l.connect(AC.destination);AC.sfx=AC.createGain();AC.sfx.gain.value=.55;AC.sfx.connect(l);AC.lim=l;SE=mkSound(AC,AC.sfx)}if(AC.state==='suspended')AC.resume()}catch(e){}}
+let AC,SE;function ac(){try{if(!AC){AC=new(window.AudioContext||webkitAudioContext);const l=AC.createDynamicsCompressor();l.threshold.value=-5;l.knee.value=4;l.ratio.value=14;l.attack.value=.002;l.release.value=.12;l.connect(AC.destination);AC.sfx=AC.createGain();AC.sfx.gain.value=.55;AC.sfx.connect(l);AC.lim=l;SE=mkSound(AC,AC.sfx)}if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}}
+// 音がとまった時の直し方（iPad の Safari で、途中から音が無くなる：持ち主 2026-12-31）。Safari は、着信・ほかのアプリの音・画面のロックなどで、音の係を 'interrupted'（suspended とは別）にして止める。
+// しかも、画面に触れた時でないと動かせない事がある。なので、指を離すたびに見て、止まっていたら動かす。running なのに時計が進まない時は、音の係を作り直す
+let acT=-1,acN=0;const acVis=()=>{if(!AC)return;acT=-1;acN=0;try{(document.hidden?AC.suspend():AC.resume()).catch(()=>{})}catch(e){}};
+function acFix(){if(!AC||document.hidden)return;if(AC.state==='closed'||acN>1){const o=AC;AC=SE=null;acT=-1;acN=0;ac();if(!AC)AC=o;else{MUSIC.move(AC);try{o.close().catch(()=>{})}catch(e){}}}else if(AC.state!=='running')try{AC.resume().catch(()=>{})}catch(e){}}
+for(const k of['touchend','pointerup','click','keydown'])addEventListener(k,acFix,{capture:true,passive:true});
+setInterval(()=>{if(!AC||document.hidden){acT=-1;acN=0;return}if(AC.state==='running'){acN=AC.currentTime===acT?acN+1:0;acT=AC.currentTime}else{acT=-1;acN=0}MUSIC.check()},1500);
 const snd=(k,px,z)=>{if(!SND||!SE)return;try{SE.play(k,px==null?0:(sx(px)/CW-.5)*1.3,z)}catch(e){}};
 // ---- 背景：夕方の街道。奥からの重なりごとに、動く速さを変える ----
 const BG={};function mkbg(){let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,W=720,H=260;

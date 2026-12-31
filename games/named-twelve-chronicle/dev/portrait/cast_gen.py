@@ -107,6 +107,24 @@ P('imo',hair='brown',hs='bang',back='tail',ker='red',top='cream',apron='blue',sk
 P('yao',hair='orange',hs='part',bun=1,ker='green',top='cream',apron='green',skin='m',iris='brown',face='o',bw=3,blush=True,ey=50,my=73,ny=66,**SOFT)
 P('kent',hair='dark',hs='short',soc=1,bdg='soc',bx=47.5,skin='t',iris='brown',stub=1,bw=4,nose='big',**{**OM,**SOFT})
 P('paint',hair='lilac',hs='tuft',cap='red',soc=1,bdg='soc',bx=47.5,skin='p',iris='violet',face='l',beard='mus',bc='lilac',**CALM)
+# ---- 五年目の四月（後日談）で会う人。同じ顔が続くと、ちがう人だと分かりにくい（持ち主 2026-12-31）ので、17人ぶん足した。前の年に出た人は、その時の顔のまま ----
+P('ap1',hair='sky',hs='tuft',top='red',collar='white',iris='blue',face='k',skin='m',ey=54,my=73,ny=68,sy=50,band='yellow',**SOFT) # 歌の仲間
+P('ap2',hair='gold',hs='part',bun=1,skin='f',face='f',iris='blue',lash=1,top='pink',apron='white',bw=1,blush=True,**SOFT) # 広場の近くの人
+P('ap3',hair='grey',hs='short',cap='green',skin='t',top='brown',scarf='green',beard='full',bw=4,old=1,**{**OM,**OLDE}) # 森の番人
+P('ap4',hair='moss',hs='neat',top='straw',collar='brown',cord=1,iris='amber',spec=1,skin='m',**SOFT) # お守りを買った人
+P('ap5',hair='rose',hs='bang',ker='yellow',skin='t',iris='brown',lash=1,top='teal',apron='cream',bw=2,**{**OM,**SOFT}) # 市場の人
+P('ap6',hair='lilac',hs='part',back='long',skin='p',face='f',iris='violet',lash=1,top='black',scarf='gold',bdg='coin',bw=1,**CALM) # ディプロの店の人
+P('ap7',hair='black',hs='bang',back='bob',skin='t',face='f',iris='green',lash=1,top='red',collar='cream',bw=1,**SOFT) # お客さん
+P('ap8',hair='grey',hs='bang',ker='pink',skin='m',face='o',iris='brown',top='green',scarf='white',bw=1,old=1,spec=1,ey=52,my=74,ny=67,**OLDE) # お守りを作る人
+P('ap9',hair='brown',hs='bald',skin='d',top='grey',collar='white',beard='mus',bw=4,nose='big',**{**OM,**SOFT}) # 荷運びの人
+P('ap10',hair='wine',hs='wild',skin='m',top='black',collar='green',bdg='guild',iris='brown',stub=1,bw=3,face='l',**TIRED) # 夜の見張りの人
+P('ap11',hair='chest',hs='part',back='tail',skin='f',face='f',iris='amber',lash=1,top='cream',scarf='pink',bw=1,blush=True,**SOFT) # 赤んぼうをだいた人
+P('ap12',hair='dark',hs='neat',band='teal',top='yellow',collar='teal',skin='d',iris='green',face='l',bw=2,**SOFT) # けがをしていた人
+P('ap13',hair='white',hs='wild',band='red',top='blue',scarf='red',skin='m',iris='blue',face='l',bw=3,band2=1,exp={'n':('n','mad','flat'),'s':('smile','up','grin')}) # となり町の剣士
+P('ap14',hair='orange',hs='neat',skin='f',top='purple',apron='yellow',beard='mus',bw=3,nose='big',**{**OM,**SOFT}) # 笑っていた人
+P('ap15',hair='gold',hs='tuft',band='green',gcape=1,top='brown',bdg='guild',skin='m',iris='brown',face='m',bw=2,**SOFT) # 新人だった人
+P('ap16',hair='navy',hs='part',back='tail',gcape=1,top='cream',bdg='guild',skin='t',iris='amber',face='f',lash=1,bw=2,exp={'n':('n','up','smile'),'s':('smile','up','laugh')}) # 鍋の仲間
+P('ap17',hair='moss',hs='bald',gcape=1,top='red',bdg='guild',skin='m',beard='full',bw=4,**{**OM,**SOFT}) # 乾杯の仲間
 GEN=[k for k,v in CAST.items() if v[0] is person]
 # 前に描いた町の人。[名前, 元, 色の入れかえ]
 R=lambda a,b,d=CLOTH:(d[a],d[b])
