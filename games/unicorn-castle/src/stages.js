@@ -18,14 +18,14 @@ const jump=(o,k)=>{sq(o,.15);if(k)sfx(k)};
 function item(id,im,x,y,h,use,at){return ob(id,im,x,y,h,{drag:1,tool:1,hx:x,hy:y,pad:16,tap(o){sfx('pop');sq(o,.25);const[tx,ty]=at(o);toss(im,x,y-h/2,tx,ty,h*.95,()=>use(o,tx,ty,0))},it(o){const px=o.x,py=o.y-o.z-h/2;o.held=0;o.dropped=0;o.x=x;o.y=y;o.z=0;o.vz=0;o.rot=0;o.sc=.1;tw(o,{sc:1},.4,'b');use(o,px,py,1)}})}
 
 /* おめかし：だれの頭にも のせられる */
-const HEAD={luna:[.4,.12,.4],lunaBlink:[.42,.12,.4],jStand:[.42,.1,.36],jBlink:[.42,.1,.36],mimi:[.5,.36,.62],swan:[.25,.08,.3],deer:[.62,.2,.45]};
+const HEAD={hRide:[.55,.13,.5],hRideUp:[.55,.13,.5],hJump:[.52,.12,.46],hSit:[.55,.12,.48],luna:[.4,.12,.4],lunaBlink:[.42,.12,.4],jStand:[.42,.1,.36],jBlink:[.42,.1,.36],mimi:[.5,.36,.62],swan:[.25,.08,.3],deer:[.62,.2,.45]};
 function wearAcc(o,im){o.acc=im;if(!mp&&o.ch){SV.acc=SV.acc||{};SV.acc[o.id]=im;save()}sq(o,.2);hop(o,360);sfx('fan');heart(o);burst(o.x,o.y-o.z-o.h,10,'star4',28,240);find('acc',o.x,o.y-o.h);if(stage==='room')prog('r1',o.x,o.y-o.z-o.h,o.id)}
 function drawAcc(o,g,nm,w,top,h){const a=HEAD[nm]||(o.mount?null:[.5,.1,.62]);if(!a)return;const i=IM[o.acc];if(!i)return;const k=Math.min(w*a[2]/i.width,w*a[2]*.95/i.height);g.drawImage(i,(a[0]-.5)*w-i.width*k/2,top+a[1]*h-i.height*k*.8,i.width*k,i.height*k)}
 
 const CK={t:[],c:0,eat:0,done:0},CC=['#ffb9d2','#fff6f8','#c9a5ff','#a8e6ff','#a06a4c'],CAKEN=18;
 const tiers=()=>1+(CK.t.length>=6)+(CK.t.length>=12);
 function cakeAdd(o,x,y){const c=by.bigcake;if(CK.done)return;if(Math.abs(x-c.x)>260||y<240){sfx('pop');return}const n=CK.t.length,tr=n<6?0:n<12?R()<.75?1:0:R()<.7?2:1,W=[180,128,78][tr];if(on('k1')&&o.img===ORD[ac('k1')%6]){sfx('fan');hop(by.nyaro,460);heart(by.nyaro);prog('k1',x,y)}CK.t.push({im:o.img,tr,u:clamp((x-c.x)/W,-.88,.88),v:R(-.1,.55)});sq(c,.08);bell(SC[n%9],0,.25);burst(x,y,6,'crumb',12,160);if(tiers()>1+(n>=6)+(n>=12)){sfx('big');sq(c,.3);burst(c.x,430,20,['star4','heart'],34,380)}
- if(CK.t.length>=CAKEN){CK.done=1;CK.eat=0;sfx('big');flash=.4;find('bake',c.x,400);for(let i=0;i<24;i++)after(i*.05,()=>pt({x:c.x+R(-360,360),y:-10,vy:R(150,260),g:40,life:3,s:36,vr:R(-3,3),k:pick(['heart','star4','petal']),c:pick(CO)}));people().forEach((p,i)=>after(.2+i*.1,()=>{hop(p,480);heart(p)}));talk(nearest(c.x)||by.himari,'かんせーい！')}}
+ if(CK.t.length>=CAKEN){CK.done=1;CK.eat=0;people().forEach(p=>{if(!p.on&&!p.held&&free(p)&&Math.abs(p.x-c.x)<250&&p.y>630)walk(p,c.x+(p.x<c.x?-300:300),p.y)});sfx('big');flash=.4;find('bake',c.x,400);for(let i=0;i<24;i++)after(i*.05,()=>pt({x:c.x+R(-360,360),y:-10,vy:R(150,260),g:40,life:3,s:36,vr:R(-3,3),k:pick(['heart','star4','petal']),c:pick(CO)}));people().forEach((p,i)=>after(.2+i*.1,()=>{hop(p,480);heart(p)}));talk(nearest(c.x)||by.himari,'かんせーい！')}}
 function cakeEat(c){CK.eat++;prog('k3',c.x,480);sfx('munch');burst(c.x+R(-120,120),R(430,640),14,'crumb',16,260,{c:pick(['#ffe2b0','#ffb9d2','#fff'])});people().filter(p=>!p.on&&!p.held).slice(0,5).forEach((p,i)=>{if(CK.eat===1&&free(p))walk(p,c.x+[-265,265,-360,360,-440][i],i>1?640:704);else hop(p,260);after(.3,()=>sfx('munch'))});if(CK.eat>=5){CK.t=[];CK.done=0;CK.c=(CK.c+1)%CC.length;c.sc=.2;tw(c,{sc:1},.8,'b',.3);sfx('fan');people().forEach(heart)}}
 // ケーキの絵は3段が同じ大きさの画像（ck0〜2）。下から順に重ねる
 const CW=[172,140,102],CY=[74,174,270],CKS=.8;

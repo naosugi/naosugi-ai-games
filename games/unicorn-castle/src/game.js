@@ -57,11 +57,13 @@ function award(id,x,y,im,screen){if(mp)return;const g=goal(id),i=id==='gem'?GEMS
 const Q=[];// 大きな演出は重ねず、手があいてから1つずつ出す
 function goalCheck(id){const g=goal(id);if(SV.done.includes(id)||g.c()<g.n||Q.some(q=>q.id===id))return;Q.push({id,f:()=>{SV.done.push(id);nudge=1;save();bar();if(g.ar){giveAcc(g.re);areaCheck(g.ar);return}id==='gem'?callJewel():id==='wish'?party():giveDress(g.re)}})}
 function giveDress(k){const h=by.himari;if(!SV.dr.includes(k))SV.dr.push(k);save();lock=3.4;releaseAll();h.wk=null;camTo=h.x-VW/2;sfx('big');flyers.push({img:k,big:2,x:VW/2,y:360,t:0,to:()=>[sx(h),h.y-h.z-h.h*.4],done:()=>{wear(k);talk(h,'あたらしい ドレス！',2.4);find('dress',h.x,h.y-150)}})}
-function wear(k){const h=by.himari;SV.dress=k;save();sfx('fan');burst(h.x,h.y-h.z-h.h*.5,22,['star4','heart','petal'],34,380);if(!h.on){pose(h,'dance',1.6);hop(h,420);spin(h)}}
+function wear(k){const h=by.himari;SV.dress=k;save();sfx('fan');burst(h.x,h.y-h.z-h.h*.5,22,['star4','heart','petal'],34,380);if(!h.on){pose(h,'hJump',1.6);hop(h,420);spin(h)}}
 // ピンクの服とリボンだけ色を変えた絵を作る。肌・髪・かんむりは変えない
 const DC={dressGr:118,dressRe:3,dressOr:24,dressIn:236,dressTe:176,dressBl:215,dressYe:46,dressPu:272,dressRa:-1},TC={};
+// 口の場所（左右上下の割合）。ドレスの色を変えても、口は塗らない
+const MO={hRide:[.65,.8,.38,.5],hRideUp:[.61,.78,.355,.495],hJump:[.61,.78,.325,.455],hSit:[.58,.73,.39,.46]};
 function tint(n,k){if(!k)return IM[n];const id=n+k;if(TC[id])return TC[id];const im=IM[n],w=im.width,h=im.height,[c,g]=cvs(w,h);g.drawImage(im,0,0);const D=g.getImageData(0,0,w,h),d=D.data,t=DC[k];
- for(let i=0;i<d.length;i+=4){if(d[i+3]<8)continue;const R=d[i],G=d[i+1],B=d[i+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B),df=mx-mn;if(df<14||mx!==R||B<=G+5)continue;const hu=360-60*(B-G)/df;if(hu>353)continue;let S=df/mx,V=mx/255;const px=i>>2,H2=t<0?((px/w|0)/h*430+(px%w)/w*110)%360:t;if(t===3||t===24){S=Math.min(1,S*1.35)}if(t===46){S=Math.min(1,S*1.25);V=Math.min(1,V*1.04)}const q=H2/60,C=V*S,Xx=C*(1-Math.abs(q%2-1)),m=V-C,z=[[C,Xx,0],[Xx,C,0],[0,C,Xx],[0,Xx,C],[Xx,0,C],[C,0,Xx]][q|0];d[i]=(z[0]+m)*255;d[i+1]=(z[1]+m)*255;d[i+2]=(z[2]+m)*255}
+ const mo=MO[n];for(let i=0;i<d.length;i+=4){if(d[i+3]<8)continue;if(mo){const u=(i>>2)%w/w,v=((i>>2)/w|0)/h;if(u>mo[0]&&u<mo[1]&&v>mo[2]&&v<mo[3])continue}const R=d[i],G=d[i+1],B=d[i+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B),df=mx-mn;if(df<14||mx!==R||B<=G+5)continue;const hu=360-60*(B-G)/df;if(hu>353)continue;let S=df/mx,V=mx/255;const px=i>>2,H2=t<0?((px/w|0)/h*430+(px%w)/w*110)%360:t;if(t===3||t===24){S=Math.min(1,S*1.35)}if(t===46){S=Math.min(1,S*1.25);V=Math.min(1,V*1.04)}const q=H2/60,C=V*S,Xx=C*(1-Math.abs(q%2-1)),m=V-C,z=[[C,Xx,0],[Xx,C,0],[0,C,Xx],[0,Xx,C],[Xx,0,C],[C,0,Xx]][q|0];d[i]=(z[0]+m)*255;d[i+1]=(z[1]+m)*255;d[i+2]=(z[2]+m)*255}
  g.putImageData(D,0,0);return TC[id]=c}
 
 /* ---------- みんなの おねがい ---------- */
@@ -122,7 +124,7 @@ function build(){
  C('bear','bear',420,660,205,{hidden:!SV.found.includes('bear'),v:['くまさんだよ！','はちみつ だいすき！','ぎゅー！'],tap(o){charTap(o,'bear',300);wob(o,.2)}});
  C('chick','chick',1580,560,105,{hidden:!SV.found.includes('chick'),v:['ぴよ！','ぴよぴよ！','ぴーよ！'],tap(o){charTap(o,'chick',560)}});
  C('luna','luna',1985,700,265,{face:-1,mount:1,v:['ルーナだよ！','せなかに のってね！','きらきら〜'],tap(o){if(o.rider)return gallop(o);o.n++;sfx('luna');if(o.n%4===0&&invite(o))return;if(o.n%3===1){pose(o,'lunaBlink');talk(o,pick(o.v));heart(o)}else if(o.n%3===2){pose(o,'lunaSit',2.2);sq(o);hop(o,200)}else{hop(o,620);trail(o);talk(o,'ジャンプ！')}}});
- C('himari','himari',1345,700,235,{v:['いっしょに あそぼ！','わーい！','なにが あるかな？','すてき！'],tap(o){if(o.on)return o.on.tap(o.on);o.n++;sfx('himari');const p=['wave','dance','surprise','read','think'][(o.n-1)%5];pose(o,p,p==='read'?3:1.8);talk(o,{surprise:'わあ！',read:'えほん よむね'}[p]||pick(o.v));p==='read'?sq(o):hop(o,p==='dance'?520:320);if(p==='dance')burst(o.x,o.y-180,8,'note',36,240)}});
+ C('himari','himari',1345,700,235,{v:['いっしょに あそぼ！','わーい！','なにが あるかな？','すてき！'],tap(o){if(o.on)return o.on.tap(o.on);o.n++;sfx('himari');const p=['wave','hJump','surprise','read','hSit','dance','think'][(o.n-1)%7];pose(o,p,p==='read'||p==='hSit'?3:1.8);talk(o,{surprise:'わあ！',read:'えほん よむね',hSit:'ちょっと ひとやすみ'}[p]||pick(o.v));p==='read'||p==='hSit'?sq(o):hop(o,p==='hJump'?620:p==='dance'?520:320);if(p==='dance')burst(o.x,o.y-180,8,'note',36,240)}});
  C('jewel','jStand',4010,700,290,{face:-1,mount:1,hidden:!SV.jewel,v:['きらきら！','あえて うれしい！','ほうせき ぴかぴか！'],tap(o){if(o.rider)return gallop(o);o.n++;sfx('jewel');shine(o);const k=o.n%6;if(k===1){pose(o,'jBlink');talk(o,pick(o.v))}else if(k===2){pose(o,'jSit',2.4);sq(o)}else if(k===3){invite(o)||gallop(o)}else if(k===4){pose(o,'jTiara',4);sfx('fan');burst(o.x,o.y-200,18,['gem','star4'],36,420);find('tiara',o.x,o.y-200)}else if(k===5){pose(o,'jLie',2.6);talk(o,'ふわあ…')}else{pose(o,'jBack',.5);after(.5,()=>{hop(o,600);gemRain(o)})}}});
  ob('teddy','teddy',890,640,120,{drag:1,hidden:!SV.found.includes('teddy'),tap(o){sq(o,.35);sfx('boing');hop(o,500)}});
  ob('wand','wand',2295,712,150,{drag:1,tool:1,rot0:.25,tap(o){sfx('twinkle');tw(o,{rot:o.rot+PI*2},.7,'o',0,()=>o.rot=0);burst(o.x,o.y-110,14);const t=O.filter(q=>q.ch&&!q.hidden&&!q.on&&Math.abs(q.x-o.x)<520);if(t.length)after(.4,()=>magic(pick(t)))}});
@@ -306,9 +308,13 @@ function toolUse(o){const tx=o.id==='wand'?o.x:o.x-55,ty=o.y-o.z-(o.id==='wand'?
 /* ---------- 指 ---------- */
 const ptr=new Map(),stars=[];for(let i=0;i<26;i++)stars.push({x:R(.02,.98),y:R(75,330),s:R(18,38),i:i%9,w:0,ph:R(9)});
 const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*VW,(e.clientY-r.top)/r.height*H]};
-function hit(x,y){for(const o of O)if(o.hide&&!o.hidden&&Math.hypot(x-sx(o),y-(o.y-o.z-o.h*.68))<Math.max(50,28/S))return o;if(stage==='garden'&&Math.hypot(x-sx(by.sun),y-by.sun.y+62)<72)return by.sun;let best=null,bs=1e9;const L=O.filter(o=>!o.hidden&&!(o.on&&!o.on.mount)).sort((a,b)=>dep(b)+(b.ch||b.tool?40:0)-dep(a)-(a.ch||a.tool?40:0));for(const o of L){const k=o.on?rideK(o):o.sc,w=wOf(o)*k,h=o.h*k,cxp=sx(o),pd=o.pad+Math.max(0,(Math.max(96,54/S)-w)/2),dx=Math.abs(x-cxp)-w*.44,top=o.y-o.z-h,bot=o.y-o.z;if(dx<pd&&y>top-o.pad&&y<bot+o.pad){const s=o.deco?500:Math.max(0,dx)*2;if(s<=0)return best&&bs<=0?best:o;if(s<bs){bs=s;best=o}}}return best}
+// できあがったケーキは、前に誰かが立っていても先に反応する
+const cakeUp=o=>o.id==='bigcake'&&CK.done?90:0;
+function hit(x,y){for(const o of O)if(o.hide&&!o.hidden&&Math.hypot(x-sx(o),y-(o.y-o.z-o.h*.68))<Math.max(50,28/S))return o;if(stage==='garden'&&Math.hypot(x-sx(by.sun),y-by.sun.y+62)<72)return by.sun;let best=null,bs=1e9;const L=O.filter(o=>!o.hidden&&!(o.on&&!o.on.mount)).sort((a,b)=>dep(b)+(b.ch||b.tool?40:0)+cakeUp(b)-dep(a)-(a.ch||a.tool?40:0)-cakeUp(a));for(const o of L){const k=o.on?rideK(o):o.sc,w=wOf(o)*k,h=o.h*k,cxp=sx(o),pd=o.pad+Math.max(0,(Math.max(96,54/S)-w)/2),dx=Math.abs(x-cxp)-w*.44,top=o.y-o.z-h,bot=o.y-o.z;if(dx<pd&&y>top-o.pad&&y<bot+o.pad){const s=o.deco?500:Math.max(0,dx)*2;if(s<=0)return best&&bs<=0?best:o;if(s<bs){bs=s;best=o}}}return best}
 const SEAT={swan:[.27,.6],luna:[.29,.61],lunaBlink:[.33,.6],jStand:[.41,.5],jBlink:[.41,.5],jWing1:[.42,.51],jWing2:[.45,.5]},LEFT=/^(swan|luna|lunaBlink|jStand|jBlink|jBack|jTiara)$/;
-const dim=(o,nm)=>{const im=IM[nm],h=o.h*(o.ch&&nm!==o.img?clamp(im.height/IM[o.img].height,.62,1.14)*(nm[0]==='j'&&/Run|Jump|Sit|Lie/.test(nm)?1.18:1):1);return[h*im.width/im.height,h]};
+// 新しい4ポーズは元の画像の大きさがちがうので、背の高さとの比を決めておく
+const HR={hJump:1.06,hSit:.88};
+const dim=(o,nm)=>{const im=IM[nm],h=o.h*(o.ch&&nm!==o.img?HR[nm]||clamp(im.height/IM[o.img].height,.62,1.14)*(nm[0]==='j'&&/Run|Jump|Sit|Lie/.test(nm)?1.18:1):1);return[h*im.width/im.height,h]};
 const rideK=o=>o.on&&o.on.id==='swan'?.5:o.id==='himari'?.68:.74;
 const dep=o=>o.sky?-1000+(o.p?0:1):o.flat?o.y-260:o.held?5000:o.on?o.on.y+.5+(o.on.held?5000:0):o.y;
 function releaseAll(){for(const p of ptr.values())if(p.o&&p.drag)drop(p.o);ptr.clear()}
@@ -364,7 +370,7 @@ function dP(p){const g=cx,u=p.life/p.max;g.save();g.translate(X(p.x,1),p.y);g.ro
  case'shoot':{const q=g.createLinearGradient(0,0,210,-62);q.addColorStop(0,'#fff7b8');q.addColorStop(1,'#ffb3e000');g.strokeStyle=q;g.lineWidth=16;g.lineCap='round';g.beginPath();g.moveTo(0,0);g.lineTo(210,-62);g.stroke();dI(g,'star',s);break}}
  g.restore()}
 function soapD(g,r){const a=g.globalAlpha;g.beginPath();g.arc(0,0,r,0,7);g.fillStyle='#d6f1ff55';g.fill();ln(g,'#ffffffdd',4);g.beginPath();g.arc(0,0,r-5,3.5,4.6);ln(g,'#ffc4e6',5);g.beginPath();g.arc(-r*.35,-r*.4,r*.13,0,7);g.fillStyle='#fff';g.fill();g.globalAlpha=a}
-function drawO(o){if(o.draw){const q=sx(o);if(q>-420&&q<VW+420)o.draw(o,cx,q);return}const g=cx,x=sx(o),nm=o.pimg||o.img,im=IM[nm],[w,h]=dim(o,nm);if(o.on)return;if(x<-w-120||x>VW+w+120)return;
+function drawO(o){if(o.draw){const q=sx(o);if(q>-420&&q<VW+420)o.draw(o,cx,q);return}const g=cx,x=sx(o),nm=o.pimg||(o.id==='himari'&&!o.held&&!o.wk&&!o.bub&&!(o.float>0)&&o.z>85?'hJump':o.img),im=IM[nm],[w,h]=dim(o,nm);if(o.on)return;if(x<-w-120||x>VW+w+120)return;
  if(!o.sky&&!o.flat&&(o.z>8)&&!o.on){g.fillStyle='#4b7a4044';g.beginPath();g.ellipse(x,o.y-4,w*.34*clamp(1-o.z/900,.4,1),13,0,0,7);g.fill()}
  g.save();g.translate(x,o.y-o.z);if(o.fl!==undefined&&o.st<2){g.scale(o.sx,o.sy);const s=o.st?1:.75;if(o.st===0){g.strokeStyle='#58a94f';g.fillStyle='#8ad66b';g.lineWidth=5;g.beginPath();g.moveTo(0,0);g.lineTo(0,-34);g.stroke();for(const d of[-1,1]){g.beginPath();g.ellipse(d*18,-42,21,11,d*-.5,0,7);g.fill();ln(g,'#58a94f',3)}}else{const L=IM.leaf,lh=92;g.drawImage(L,-lh*L.width/L.height/2,-lh,lh*L.width/L.height,lh);g.fillStyle=CO[o.fl];g.beginPath();g.ellipse(0,-98,17,23,0,0,7);g.fill();ln(g,'#b0567a',3)}g.restore();return}
  const cy=o.sky?-h/2:(o.float>0||o.bub||o.rock>0===false&&Math.abs(o.rot)>.5)?-h/2:0;g.translate(0,cy);g.rotate(o.rot+(o.sky&&!o.p?Math.sin(T*.7)*.08:0));g.scale(o.sx*o.sc,(o.sy+(o.ch&&!o.held?Math.sin(T*2.2+o.home)*.012:0))*o.sc);
@@ -373,7 +379,7 @@ function drawO(o){if(o.draw){const q=sx(o);if(q>-420&&q<VW+420)o.draw(o,cx,q);re
  g.scale(face,1);if(o.hue)g.filter='hue-rotate('+((T*200)%360|0)+'deg)';
  g.globalAlpha=o.al;g.drawImage(im2,-W2/2,-h-cy,W2,h);g.filter='none';
  if(o.acc)drawAcc(o,g,nm,W2,-h-cy,h);
- if(o.rider){const q=o.rider,s=SEAT[nm]||[.42,.52],f=LEFT.test(nm)?-1:1,ri=q.id==='himari'?tint('ride',SV.dress):IM[q.pr!==undefined?'p'+q.pr+'ri':q.img],rh=q.h*rideK(q),rw=rh*ri.width/ri.height;g.save();g.translate(f*(s[0]-.5)*W2,-h-cy+s[1]*h);g.scale(f,1);if(q.id!=='himari'&&q.pr===undefined&&f*face<0)g.scale(-1,1);g.rotate(Math.sin(T*9)*(o.run?.05:0));g.drawImage(ri,-rw/2,-rh*.78,rw,rh);if(q.acc)drawAcc(q,g,q.img==='mimi'?'mimi':'ride',rw,-rh*.78,rh);g.restore()}
+ if(o.rider){const q=o.rider,s=SEAT[nm]||[.42,.52],f=LEFT.test(nm)?-1:1,hm=q.id==='himari',rn=hm?((o.run||o.cr)&&Math.sin(T*2)>.1?'hRideUp':'hRide'):q.img==='mimi'?'mimi':'ride',ry=hm?.93:.78,ri=hm?tint(rn,SV.dress):IM[q.pr!==undefined?'p'+q.pr+'ri':q.img],rh=q.h*rideK(q),rw=rh*ri.width/ri.height;g.save();g.translate(f*(s[0]-.5)*W2,-h-cy+s[1]*h);g.scale(f,1);if(q.id!=='himari'&&q.pr===undefined&&f*face<0)g.scale(-1,1);g.rotate(Math.sin(T*9)*(o.run?.05:0));g.drawImage(ri,-rw/2,-rh*ry,rw,rh);if(q.acc)drawAcc(q,g,rn,rw,-rh*ry,rh);g.restore()}
  g.restore();
  // うえに かさねる しかけ
  if(o.ft>0){g.save();g.translate(x,o.y-o.h*.54);g.globalAlpha=clamp(o.ft,0,1);g.beginPath();g.ellipse(0,0,50,66,0,0,7);g.clip();const f=o.face==='@'?tint('himari',SV.dress):IM[o.face],k=o.face==='@'?100/f.width:Math.min(92/f.width,108/f.height);g.drawImage(f,-f.width*k/2,-f.height*k/2+Math.max(0,o.ft-2.7)*300,f.width*k,f.height*k);g.restore()}

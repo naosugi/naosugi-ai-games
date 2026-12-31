@@ -64,7 +64,7 @@
 
 ## 直し方
 
-- `src/game.js`（しかけは `build()`、一覧は `ST`、宝石は `GEMS`、目標は `GO`、おねがいは `WI`、乗る位置は `SEAT`、服の色は `DC`、みんなで遊ぶ所は `startMP` から下）、`src/style.css`、`src/body.html`、`src/img/`（素材から切り出した絵。`ck0`〜`ck2` はケーキの1〜3段目で、同じ大きさの画像を重ねる。`mushR` とケーキのクリームは、`recol()` がゲームの中で色を塗りかえる。`bg_` は庭以外の背景で、1760×720、壁と床の境目は高さ470、もりの湖は高さ395〜625。棚としきものは `PAINT` が上に重ねる）
+- `src/game.js`（しかけは `build()`、一覧は `ST`、宝石は `GEMS`、目標は `GO`、おねがいは `WI`、乗る位置は `SEAT`、服の色は `DC`、みんなで遊ぶ所は `startMP` から下）、`src/style.css`、`src/body.html`、`src/img/`（素材から切り出した絵。`ck0`〜`ck2` はケーキの1〜3段目で、同じ大きさの画像を重ねる。`mushR` とケーキのクリームは、`recol()` がゲームの中で色を塗りかえる。`hRide` `hRideUp` `hJump` `hSit` はひまりの追加ポーズで、大きさは `HR`、口の場所は `MO` で決める。`bg_` は庭以外の背景で、1760×720、壁と床の境目は高さ470、もりの湖は高さ395〜625。棚としきものは `PAINT` が上に重ねる）
 - `python3 games/unicorn-castle/src/build.py` → `python3 tools/build.py` の順に実行する。`index.html` は直接編集しない
 - 音はすべてその場で合成。曲も自作。保存キーは `unicorn-castle-v1`
 
