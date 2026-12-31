@@ -460,8 +460,8 @@ function toolUse(o){const tx=o.id==='wand'?o.x:o.x-55,ty=o.y-o.z-(o.id==='wand'?
 /* ---------- 指 ---------- */
 const ptr=new Map(),stars=[];for(let i=0;i<26;i++)stars.push({x:R(.02,.98),y:R(75,330),s:R(18,38),i:i%9,w:0,ph:R(9)});
 const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*VW,(e.clientY-r.top)/r.height*H]};
-// できあがったケーキは、前に誰かが立っていても先に反応する
-const cakeUp=o=>o.id==='bigcake'&&CK.done?90:0;
+// 前に誰かが立っていても先に反応する物：できあがったケーキと、まだ咲いていない花（みんなで遊ぶ時は、花より自分の子をつかめるほうを優先）
+const cakeUp=o=>o.id==='bigcake'&&CK.done||!mp&&o.fl!==undefined&&o.st<2?150:0;
 function hit(x,y){for(const o of O)if(o.hide&&!o.hidden&&Math.hypot(x-sx(o),y-(o.y-o.z-o.h*.68))<Math.max(50,28/S))return o;if(stage==='garden'&&Math.hypot(x-sx(by.sun),y-by.sun.y+62)<72)return by.sun;let best=null,bs=1e9;const L=O.filter(o=>!o.hidden&&!(o.on&&!o.on.mount)).sort((a,b)=>dep(b)+(b.ch||b.tool?40:0)+cakeUp(b)-dep(a)-(a.ch||a.tool?40:0)-cakeUp(a));for(const o of L){const k=o.on?rideK(o):o.sc,w=wOf(o)*k,h=o.h*k,cxp=sx(o),pd=o.pad+Math.max(0,(Math.max(96,54/S)-w)/2),dx=Math.abs(x-cxp)-w*.44,top=o.y-o.z-h,bot=o.y-o.z;if(dx<pd&&y>top-o.pad&&y<bot+o.pad){const s=o.deco?500:Math.max(0,dx)*2;if(s<=0)return best&&bs<=0?best:o;if(s<bs){bs=s;best=o}}}return best}
 const SEAT={swan:[.27,.6],luna:[.29,.61],lunaBlink:[.33,.6],jStand:[.41,.5],jBlink:[.41,.5],jWing1:[.42,.51],jWing2:[.45,.5]},LEFT=/^(swan|luna|lunaBlink|jStand|jBlink|jBack|jTiara)$/;
 // 新しい4ポーズは元の画像の大きさがちがうので、背の高さとの比を決めておく
