@@ -85,6 +85,7 @@ if(mine&&to.dn>0&&o.nat)return; // 倒れている敵に、ふつうの攻撃は
  if(o.big&&to.d.bow&&B_>=4&&G.dgW!==G.w&&!G.cine){G.dgW=G.w;emit('dodge',{u:to});return} // 身がる：群れが来るたびに一度
  if(mine&&by&&!by.s&&MT(by,'a')>=4){if(by.d.bow&&to.big)dmg*=1.6;if(MT(by,'a')>=6&&to.hp<to.mx*.3){dmg*=1.5;o={...o,fin:1}}} // ねらい目、とどめ
  if(mine&&by&&!by.s&&G.sky&&G.sky[by.id]&&SKYK[to.id])dmg*=G.sky[by.id]; // 黒い砂の武器
+ if(mine&&G.cine&&G.cine.rp)dmg*=G.cine.rp;
  if(to.ca&&!to.d.sw&&!to.d.bow&&B_>=4)dmg*=.5; // 動じない
  // ダメージの合計に入れるのは、遊ぶ人が指示した技だけ（自動の攻撃まで出すと、ずっと数字が出てうるさい）
  const gk=!mine&&o.big?(to.gd>0?'guard':G.sh>0?'cover':0):0;
@@ -124,15 +125,17 @@ const PUSHX=430,PUSHN=190,near_=u=>Math.min(9999,...foes(u).map(f=>f.x-u.x));
 function pushFoe(u,dt){const p=al(0)[0];if(!p)return;if(u.go_>0){u.go_-=dt;u.st='hit';u.t=.1;return}if(G.pn>=G.push){u.st='idle';return}u.st='run';u.x-=(u.in?ENTER*.6:70+G.pn*16+u.ln*5)*dt;if(u.in&&u.x<p.x+560)u.in=0;if(u.x-p.x<PUSHN&&!p.ca&&!G.over){G.over=-1;emit('lose')}}
 // 動かすのは、いつも先頭の人。倒れた時だけ次の人に移り、起きたら戻る
 function swap(j){if(G.over||G.cine||G.u[j].dead||j===G.c)return 0;G.c=j;G.tg=null;emit('swap',{u:me()});return 1}
-function cine(o){G.cine={t:0,i:0,to:o.to||tgt(o.u,1),...o};for(const f of foes(o.u)){if(f.big&&!f.big.hard){emit('shat',{u:f,b:f.big});f.big=null}f.bcd=Math.max(f.bcd,2.5)}G.pj=[];G.late=[];emit('cine',{c:G.cine});return 1}
+// 本当の魔王は、同じ必殺技が続くと「もう見た」：2回目は半分、3回目からは35%。ちがう人の必殺技をはさむと、もどる（持ち主 2026-12-31「手応え無い。モサが必殺技連打する戦い方をしている」。六人の力を合わせて倒す話なので、一人の技の連打では届かないように）
+const RP=[1,.5,.35];
+function cine(o){if(G.kg&&!o.u.s&&o.sk!=='makasete'){G.lr=G.lu===o.sk?(G.lr||0)+1:0;G.lu=o.sk;o.rp=RP[Math.min(2,G.lr)];if(G.lr)emit('seenU',{u:al(1).find(q=>q.id==='maou')||o.u,n:G.lr})}G.cine={t:0,i:0,to:o.to||tgt(o.u,1),...o};for(const f of foes(o.u)){if(f.big&&!f.big.hard){emit('shat',{u:f,b:f.big});f.big=null}f.bcd=Math.max(f.bcd,o.rp<1?1:2.5)}G.pj=[];G.late=[];emit('cine',{c:G.cine});return 1}
 function cineHit(C,i){const L=i===C.hits.length-1,u=C.u,F=foes(u),p=u.d.atk;
  if(C.sk==='okari'){const t=C.to&&!C.to.dead?C.to:F[0];if(t)hurt(t,u,p*(L?30+27*al(0).length:14),{kb:L?1900:0,up:L?380:0,big:1,brk:1,bk:0});if(L)for(const f of F)if(f!==t)hurt(f,u,p*22,{kb:900,up:240,brk:1})}
  if(C.sk==='dragon'){const t=C.to&&!C.to.dead?C.to:F[0];if(t)hurt(t,u,p*(L?120:16),{kb:L?1900:0,up:L?400:0,big:1,brk:1})}
  if(C.sk==='shower'&&F.length)for(let j=0;j<2;j++)hurt(F[(i+j)%F.length],u,p*7,{up:j?0:90,brk:1,kb:20});
- if(C.sk==='zenrei')for(const f of F){hurt(f,u,p*SPULT*(L?100:9),{up:L?420:140,kb:L?1200:0,big:L,brk:1});if(L)f.frz=2}
+ if(C.sk==='zenrei')for(const f of F){hurt(f,u,p*SPULT*(L?100:9),{up:L?420:140,kb:L?1200:0,big:L,brk:1});if(L&&!(C.rp<1))f.frz=2}
  if(C.sk==='makasete'){for(const a of G.u.filter(a=>!a.s)){if(a.dead){a.dead=0;a.st='idle';emit('rise',{u:a})}const v=Math.round(a.mx-a.hp);a.hp=a.mx;emit('heal',{u:a,v})}}
  if(C.sk==='maou'){u.shown=1;C.gk=G.sh>0?1:0;const g=keeper();for(const f of F){hurt(f,u,u.id==='shou'?55:260,{big:1,kb:g?900:1700,up:g?0:430,all:1,grp:1,kp:g});if(!f.dead&&!g){f.ca=null;f.dn=2.8}}u.stun=7;u.tired=1;u.big=null;if(G.re&&u.ph===2&&!u.re2)u.cov=1.3;emit('tired',{u})}
- if(C.sk==='twelve'){if(L)for(const f of F){hurt(f,u,p*SPULT*(f.d.boss?84:68),{up:360,kb:900,big:1,brk:1});f.frz=2.5}else if(F.length)hurt(F[i%F.length],u,p*SPULT*8,{up:120,brk:1,i})}}
+ if(C.sk==='twelve'){if(L)for(const f of F){hurt(f,u,p*SPULT*(f.d.boss?84:68),{up:360,kb:900,big:1,brk:1});if(!(C.rp<1))f.frz=2.5}else if(F.length)hurt(F[i%F.length],u,p*SPULT*8,{up:120,brk:1,i})}}
 // ---- 1コマ ----
 function fxSkill(u,k){const F=foes(u),p=u.d.atk;
  if(!u.s&&u.d.sw&&MT(u,'b')>=1){u.gp=3;emit('gp',{u})} // 守りの構え：どの技でも効く（前は「かばう」だけで、まだ使えない1年目のステゴには、何も起きなかった 2026-12-27）
@@ -162,6 +165,8 @@ function step(dt){if(!G)return;const C=G.cine;if(C){C.t+=dt;while(C.i<C.hits.len
  if(!al(1).length&&!G.over){G.wT-=dt;if(G.wT<=0){if(++G.w<WAVES.length){WAVES[G.w].forEach(comeIn);G.wT=1.5;emit('wave',{n:G.w});if(G.w)for(const h of G.u.filter(u=>!u.s&&!u.dead&&MT(u,'b')>=3)){{const v=Math.round(Math.min(h.mx-h.hp,h.mx*.3));if(v>0){h.hp+=v;emit('heal',{u:h,v});emit('rest',{u:h})}}}}else{G.over=1;emit('win')}}}
  if(G.y&&!G.nk&&G.u.some(u=>(u.id==='maou'||u.id==='giga')&&u.dead)&&!G.over)for(const f of al(1)){f.dead=1;f.st='down';f.t=0;emit('die',{u:f})} // 王が倒れたら、お供も戦いをやめる
  if(!G.kg&&al(1).some(q=>q.id==='maou'))G.kg=1;
+ // 後半：体力が半分を切ると、倒れたお供が一度だけ立ち上がり、大技が早くなる（rage）
+ if(G.kg&&!G.rage&&!G.cine&&!G.over){const m=al(1).find(q=>q.id==='maou');if(m&&m.hp<m.mx*.5){G.rage=1;const L=[];for(const f of G.u)if(f.s&&f!==m&&KIN[f.id]){if(f.dead){f.dead=0;f.hp=Math.round(f.mx*.4);f.st='idle';f.t=0;f.y=0;f.vx=f.vy=0;f.x=cl(m.x-150-L.length*20,200,ERX);f.stun=f.frz=f.dn=0;f.big=null;f.fd=f.vh=null;f.jg=0;L.push(f)}else f.hp=Math.min(f.mx,f.hp+f.mx*.2);f.bcd=1.2}for(const f of al(1))f.d={...f.d,atk:f.d.atk*1.2};m.stun=m.frz=0;m.bcd=1;emit('maou2',{u:m,L})}}
  if(G.add&&!G.cine&&!G.over){const g=al(1).find(u=>u.id==='giga');if(g&&g.hp<g.mx*.55&&!g.big){const A=G.add;G.add=0;A.forEach((k,i)=>comeIn(k,i+1));emit('deino',{u:g})}} // 4年目9月：研究者デイノが、魔物をつれて来る
  if(!al(0).length&&!G.over&&G.bn&&G.bn.some(u=>!u.dead)){if((G.fl_=(G.fl_||0)+dt)>.7){G.fl_=0;relay(1)}}else if(!al(0).length&&!G.over){G.over=-1;emit('lose')}
  for(const u of G.u){const sp=!u.s&&(u.st==='atk'||u.st==='run')?Math.max(1,qOf(u)):1;u.t+=dt*sp;u.lt=Math.max(0,(u.lt||0)-dt);phys(u,dt);if(u.dead)continue;u.weak=Math.max(0,u.weak-dt);u.opn=Math.max(0,(u.opn||0)-dt);u.call=Math.max(0,(u.call||0)-dt);u.gd=Math.max(0,(u.gd||0)-dt);u.gp=Math.max(0,(u.gp||0)-dt);if(u.rg_>0){const q=Math.ceil(u.rg_);u.rg_-=dt;if(Math.ceil(u.rg_)<q){const v=Math.round(u.mx*.055);u.hp=Math.min(u.mx,u.hp+v);emit('heal',{u,v,sm:1})}}if(u.dn>0){u.dn-=dt;u.st='down';u.t=.5;if(u.dn<=0){u.st='idle';u.jg=0;u.cd=Math.min(u.cd,.5)}continue}if(u.jT>0&&(u.jT-=dt)<=0)u.jg=0;
@@ -205,7 +210,7 @@ function foe(u,dt){if(G.push)return pushFoe(u,dt);const t=tgt(u);if(!t)return;co
  if(u.id==='maou'&&u.bcd<=0){if(al(1).some(q=>q.hp<q.mx*.62)&&!(u.sgT>G.t)){u.sgT=G.t+(G.hd?11:16);wind(u,SONG_,0)}else{const Q=al(0);wind(u,d.big,Math.random()<.5&&ca||Q[Math.random()*Q.length|0])}return}
  if(u.bcd<=0&&n<2){const th=d.thr&&(ca||Math.random()<.45),b=th?d.thr:d.big;if(th||a<=d.rg+14){const bk=al(0).filter(q=>q!==t);wind(u,b,th||b.aim?ca||bk[Math.random()*bk.length|0]||t:0);return}}
  if(u.in&&(a<360||d.rg>200&&u.x<=ERX-30))u.in=0; /* 杖や弓の敵も、画面の中まで入ってから止まる */if(a>d.rg||u.in){u.st='run';u.x-=(u.in?ENTER:d.v*(u.weak>0?.5:1))*dt;return}u.st='idle';u.cd-=dt;if(u.cd<=0){u.cd=d.iv;u.st='foeatk';u.t=0;u.lg=d.rg>200?0:cl(a-(REACHF[u.id]||98),0,64);if(d.rg>200||(d.boss&&Math.random()<.4)){{const Q=al(0);u.to=Q[Math.random()*Q.length|0]||t}shoot(u,1,{})}else later(.14,()=>{if(!u.dead&&u.stun<=0&&!u.frz)hurt(t,u,d.atk,{})})}}
-function wind(u,b,to){u.big={...b,t:b.w,to};u.big.m=b.m;u.big.w0=b.w;u.st='wind';u.t=0;emit('warn',{u,n:b.n})}
+function wind(u,b,to){if(G.rage&&!b.song)b={...b,w:b.w*.82,cd:b.cd*.7};u.big={...b,t:b.w,to};u.big.m=b.m;u.big.w0=b.w;u.st='wind';u.t=0;emit('warn',{u,n:b.n})}
 // おまかせ：3人の技も自動で使う
 // 1年目：1人1つの技だけの時
 const by0=k=>G.u.some(u=>!u.s&&!u.dead&&u.d.sk.includes(k)); // 必殺技をためて待つのは、いま場にいる人が、その技を持っている時だけ（だれかが覚えていると、持たない人の一対一でも、ためたまま負けていた）
