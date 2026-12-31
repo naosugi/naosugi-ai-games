@@ -86,7 +86,10 @@
   // まとめるのは、しぼりこんでいないときだけ（検索やタグでは1本ずつ見つかるように）
   function cards(list) {
     const ss = activeTag || $('q').value.trim() ? [] : (info.series || []), done = new Set();
-    return list.map(g => {
+    // top: true のシリーズは、新しいゲームが増えても、いつも一番上（持ち主 2026-12-31）
+    const top = ss.filter(s => s.top && list.some(g => s.games.some(y => y.id === g.id)));
+    top.forEach(s => done.add(s));
+    return top.map(seriesCard).join('') + list.map(g => {
       const s = ss.find(x => x.games.some(y => y.id === g.id));
       if (!s) return card(g);
       if (done.has(s)) return '';
