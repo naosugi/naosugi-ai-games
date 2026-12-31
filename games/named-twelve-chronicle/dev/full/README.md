@@ -356,3 +356,8 @@
 - 塗りかえた絵は `still()` で普通の画像にし、影は使う時に作って12枚だけ残す（17枚・8MB）。**新しい絵を canvas のまま持ち続けない**
 - 確かめる：`node lost.js index.html new`（canvas の中身をわざと消して戦う。/tmp/lost_new.png）、`node night-walk.js solo|cont 幅 高さ`（最後の夜を1画面ずつ撮る。/tmp/walk_solo/）
 - 最後の夜は、場面ごとに絵と言葉が合うかを、画面で見る。演出（`kinOf` の kp=1）は、だれかが話すまで絵を残す
+
+## 公開の手順（2026-12-31 からサンプルの一覧。おすすめ3。「名を持つ十二の兵」は一覧から外した）
+
+- `release.py` は公開用の `index.html` を丸ごと書きかえるので、SNS共有用のタグ（OGP）が消える。**そのあと必ず `python3 tools/build.py` を動かす**
+- 戻るリンクは `../../samples/`（トップは title.js、縦向きの案内は battle2/page.html）
