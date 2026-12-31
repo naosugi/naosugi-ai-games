@@ -99,6 +99,7 @@ if(mine&&to.dn>0&&o.nat)return; // 倒れている敵に、ふつうの攻撃は
  const arm=mine&&!o.brk&&(to.big||to.jg>=5||(by!==me()&&!o.up)||(to.d.hv&&!o.up&&!o.big));
  if(!mine&&(to.st==='skill'||to.ca))0;else if(mine&&!arm){to.jg=(to.jg||0)+1;to.jT=1.9;to.st='hit';to.t=0}else if(!mine&&!gk&&!firm&&(to!==me()||o.big)){to.st='hit';to.t=0}
  const hv=to.d.hv?.45:1;if(arm)0;else if(o.kb)to.vx=o.kb*(to.s?1:-1)*hv*(gk?.3:firm?.08:1);if(firm&&o.big&&!gk)emit('firm',{u:to});if(arm||gk||firm)0;else if(o.up){to.vy=-o.up*hv;to.y=Math.min(to.y,-1)}else if(to.y<-4)to.vy=Math.min(to.vy,-110);
+ if(to.id==='maou'&&!G.rage)to.hp=Math.max(to.hp,to.mx*.4); // 後半（立て、剣よ）を見せる前に、一撃で倒れない（持ち主 2026-12-31「一撃で倒せたりしちゃいませんか」。お供を先に倒すと、力40のモサの一撃は、体力の51%）
  if(to.id==='shou'&&!to.shown)to.hp=Math.max(to.hp,to.mx*.3); // 派手な大技を、一度は見せてから倒れる
  if(to.hp<=0&&H_&&TR('b')>=2&&!G.gut){const x=TR('b')>=6;G.gut=1;to.hp=Math.round(to.mx*(x?.6:.35));emit('gut',{u:to,x});if(x)later(.12,()=>{for(const f of foes(to))if(f.x-to.x<340){brk(f,1,1);hurt(f,to,to.d.atk*2.5,{kb:1100,up:180,big:1,brk:1,call:1})}})} // 不屈
  if(to.hp<=0&&!to.s&&!H_&&B_>=2&&!to.gut){const x=B_>=6;to.gut=1;to.hp=Math.round(to.mx*(x?.6:.35));emit('gut',{u:to,x})} // 仲間の、ふんばり
