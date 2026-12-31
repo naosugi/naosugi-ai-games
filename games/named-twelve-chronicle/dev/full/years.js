@@ -42,7 +42,7 @@ const WP={S:'sw',T:'bow',M:'rod',K:'sw',P:'rod',A:'bow'},ASB=[['おすそわけ'
 // 2026-12-28 4年目の11月からの敵（大群・将・再戦・最後の夜）を強くした：三つの集まりの和解で、だれの年でも大きく強くなる（持ち主）ので、最後の戦いの勝てる割合を、前と同じくらいに保つ
 const EF=[0,1,1.7,1.75,2.7],AF_=[0,1,1.6,1.75,2.7]; // 年ごとの敵の体力と攻撃。node bal.js で測って決めた
 // 支える人との一対一：挑む人ごとの、相手の体力と攻撃の倍率。主役でない人でも、必殺技を覚える前でも、数か月のうちに勝てるようにする（node duel.js で測る）
-const DU={toma:[.3,.37],teB:[.36,.44],rin:[1.05,.38],mio:[.42,4],aoi:[.7,1.6],shion:[1.65,.7]};
+const DU={toma:[.3,.37],teB:[.36,.44],rin:[1.05,.38],mio:[.42,2.5],aoi:[.7,1.15],shion:[1.65,.7]};
 // 2つ目の技は、教わった場面のあとから使える（持ち主 2026-12-26「年の始めに開いているのは違和感。理由が欲しい」）。[技, 使える月]
 const LEARN={cover:6,smoke:6,bell:8,hold:6,gust:6,feed:6},lkOf=(y,m)=>LK[y].filter(k=>y>3||!LEARN[k]||m>=LEARN[k]);
 const LK={1:['maai','candy','fire','guard'],2:['maai','cover','smoke','candy','fire','bell','guard'],3:['guard','hold','snipe','feed','bolt','gust'],4:['maai','cover','okari','smoke','candy','makasete','fire','bell','twelve','guard','hold','dragon','snipe','feed','shower','bolt','gust','zenrei']};

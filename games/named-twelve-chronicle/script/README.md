@@ -9,6 +9,7 @@
 | 3年目 | `3-start.md`（4〜6月、3人ぶん）`3-common.md`（7〜3月） |
 | 4年目 | `4-common.md` `4-each.md`（その人の話） |
 | 最後の夜 | `5-last.md` |
+| 五年目の四月（後日談） | `6-april.md`（助けた人の一言は `dev/full/april.js`） |
 
 ## 書き方
 

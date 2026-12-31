@@ -30,7 +30,7 @@ function doc(file,opt={}){const L=rd(file),Y={};let who='*',m=0,cur=null,ch=null
   // 1行に続けて書いた物（地の文→せりふ→心の声）は、分けて読む。条件は、全部に付ける
   {const cm=/^- (（[^）]{1,24}）)/.exec(t),Q=t.slice(cm?cm[0].length:2).trim().split(/　(?=\* |― |[^　「」]{1,14}(?:\([nswdao]\))?　「)/);if(cm&&Q.length>1)for(const q of Q){if(q.trim())cur.l.push(...parse('- '+cm[1]+q.trim()))}else cur.l.push(...parse(t))}}
  return Y}
-const S={S1:doc('old/1-stego-line'),T1:doc('1-trikera'),M1:doc('1-mosa'),S2:doc('2-stego'),T2:doc('2-trikera'),M2:doc('2-mosa'),I3:doc('3-start'),C3:doc('3-common'),Y4:doc('4-common'),E4:doc('4-each'),L5:doc('5-last',{flat:1})};
+const S={S1:doc('old/1-stego-line'),T1:doc('1-trikera'),M1:doc('1-mosa'),S2:doc('2-stego'),T2:doc('2-trikera'),M2:doc('2-mosa'),I3:doc('3-start'),C3:doc('3-common'),Y4:doc('4-common'),E4:doc('4-each'),L5:doc('5-last',{flat:1}),A5:doc('6-april',{flat:1})};
 for(const b of S.L5['*'][0]){if(b.p==='町の外'||/負けた時/.test(b.p))b.bg='rift';if(/次の四月/.test(b.p))b.bg='field'}
 // 同じ場面：元の場面から口に出す言葉と地の文を取り、主役の心の声だけをはさむ
 const HE={S1:'ステゴ',T1:'トリケラ',M1:'モサ',S2:'ステゴ',T2:'トリケラ',M2:'モサ'};let miss=0;
