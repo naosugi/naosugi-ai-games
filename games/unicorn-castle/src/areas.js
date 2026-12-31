@@ -6,7 +6,7 @@ const ac=id=>(SV.ac&&SV.ac[id])||0,st=id=>((SV.as&&SV.as[id])||[]);
 const G3=(ar,L)=>L.map(([id,nm,ic,n,re,at,set])=>({id,nm,ic,n,re,at,ar,set,c:()=>set?st(id).length:ac(id)}));
 const SG={
  forest:G3('forest',[['f1','どうぶつに ごはん','cherry',6,'bird','berry'],['f2','ひかる きのこ','mush',6,'tul1','mush2'],['f3','はくちょうで おはなあつめ','swan',5,'fl1','swan']]),
- room:G3('room',[['r1','みんなに おめかし','hatB',3,'rose','abowB',1],['r2','ベッドで ほしキャッチ','canopy',6,'star','canopy'],['r3','おかたづけ','purse',6,'teddy','rgift']]),
+ room:G3('room',[['r1','みんなに おめかし','hatB',3,'rose','abowB',1],['r2','ベッドで ほしキャッチ','canopy',6,'star','canopy'],['r3','おかたづけ','tbox',6,'teddy','rgift']]),
  kitchen:G3('kitchen',[['k1','ちゅうもん ケーキ','cakeB',6,'straw','bigcake'],['k2','やきたて おやつ','oven',6,'cookie','oven'],['k3','みんなで いただきます','cakeC',5,'teapot','bigcake']]),
  hall:G3('hall',[['h1','ひかる けんばん','music',8,'candle','keys'],['h2','みんなで ダンス','piano',5,'heart','piano',1],['h3','おはな キャッチ','bouq',6,'bouq','hbouq']]),
  tower:G3('tower',[['t1','くすりの はっけん','potP',5,'potP','pot',1],['t2','せいざを みる','teles',4,'moon','teles',1],['t3','まいごの ほし','gStar',5,'gStar','orb',1]])};
@@ -38,10 +38,10 @@ function areaFront(g){if(mp||lock>0)return;if(on('f2')){const m=by['mush'+tgt('f
  if(on('t2')&&!con)ring(g,sx(by.teles),by.teles.y-130,100);if(on('h3')&&!P.some(p=>p.k==='fruit'))ring(g,sx(by.hbouq),by.hbouq.y-85,86);if(on('k2')&&!(by.oven.bk>T)&&!P.some(p=>p.k==='fruit'))ring(g,sx(by.oven),by.oven.y-130,96);if(on('f1'))ring(g,sx(by.berry),by.berry.y-75,84);
  if(on('h2')&&!song)for(const o of people())if(!st('h2').includes(o.id)&&!o.held&&!o.on)ring(g,sx(o),o.y-o.z-o.h-16,16)}
 function areaStep(dt){if(mp)return;if(stage==='forest'&&by.swan.rider&&ac('f3')<5){const i=LY.findIndex((x,i)=>i>=ac('f3')&&Math.abs(x-by.swan.x)<34);if(i>=0){const c=ac('f3');[LY[c],LY[i]]=[LY[i],LY[c]];burst(by.swan.x,650,10,'petal',28,260);prog('f3',by.swan.x,650)}}}
-const TOY=[['ball',490,655],['teddy',590,612],['spell',800,612],['cup',862,680],['bowB',1090,690],['purse',1105,606]];
+const TOY=[['ball',490,655],['teddy',575,606],['spell',868,600],['cup',884,684],['bowB',1090,690],['purse',1105,606]];
 function areaBuild(){bs='room';TOY.forEach(([k,x,y],i)=>ob('toy'+i,k,x,y,82,{drag:1,tool:1,ti:i,tap(o){toyIn(o)},it(o){const px=o.x,py=o.y-o.z;o.held=o.dropped=0;o.z=o.vz=o.rot=0;if(Math.abs(px-by.rgift.x)<130&&py>480)return toyIn(o);o.x=px;o.y=clamp(py,575,700);sfx('pop')}}));
  bs='tower';[['bookc',228,589,208],['tshelf',415,589,200],['orb',600,649,95],['teles',1186,649,172],['hour',1560,689,130]].forEach((q,i)=>ob('hs'+i,'gStar',q[1],q[2],78,{hide:1,hz:q[3],z:q[3],tap(o){o.hidden=true;sfx('jewel');burst(o.x,o.y-o.z-40,16,'star4',34,340);pt({x:o.x,y:o.y-o.z-40,vx:R(-80,80),vy:-600,g:800,life:1.4,s:90,k:'img',img:'gStar',vr:6});prog('t3',o.x,o.y-o.z,i)}}));
- IM.mush=cvs(110,120)[0];{const g=IM.mush.getContext('2d');mushDraw({mi:0,y:114,h:104,sx:1,sy:1},g,55)}DYN.mush=IM.mush.toDataURL();
+ IM.mush=cvs(124,120)[0];{const g=IM.mush.getContext('2d');mushDraw({mi:0,y:114,h:104,sx:1,sy:1},g,62)}DYN.mush=IM.mush.toDataURL();
  for(const k in DC)if(!IM[k]){IM[k]=tint('dressPi',k);DYN[k]=IM[k].toDataURL()}
  if(!GG.some(g=>g.id===SV.goal))SV.goal=(SV.gs&&SV.gs.garden)||'flower'}
 function toyIn(o){const b=by.rgift;o.hidden=true;toss(o.img,o.x,o.y-40,b.x,b.y-90,82,()=>{sq(b,.25);bell(SC[Math.min(8,ac('r3')+2)],0,.3);sfx('pop');burst(b.x,b.y-110,8,'star4',26,240);prog('r3',b.x,b.y-110);if(mp&&!O.some(q=>q.ti!==undefined&&!q.hidden))after(6,()=>O.forEach(q=>{if(q.ti!==undefined)q.hidden=false}))})}
