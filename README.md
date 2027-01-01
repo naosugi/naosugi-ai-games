@@ -55,6 +55,7 @@
 | [ROSE GARDEN MAZE（試作中）](games/rose-garden-maze/) | バラ園の生垣迷路を一人称3Dで歩く迷路ゲーム。地図は自分で書き込み、鍵で門を開けて少ない歩数を目指す。迷路づくりつき |
 | [ユニコーンと まほうのおしろ（試作中）](games/unicorn-castle/) | おしろの庭をさわって遊ぶ、4〜5歳ごろ向けのしかけ絵本。花や雲、ユニコーンなどのしかけを見つけていく |
 | [YELLOW HEIST（試作中）](games/yellow-heist/) | 黄色い泥棒の横スクロールアクションRPG。機械をこわしてかせぎ、足場と屋根を使って警察から逃げ、伝説のハリモグラをねらう |
+| [ぶつカーり（試作中）](games/butsukari/) | 部品をくっつけて車を作り、正面からぶつけて運転席をこわし合う対戦ゲーム。ガチャで部品を集め、ストーリーや2人対戦で遊べる |
 
 ## 赤ちゃんコーナー
 
@@ -157,6 +158,7 @@ QRコードの生成には [segno](https://github.com/heuer/segno)（BSD 3-Claus
 - **anime.js**（MIT License, Copyright © 2023 Julian Garnier）— `games/wombat-legacy-adv/index.html` に v3.2.2 を埋め込み（演出のアニメーション。ダウンロードしてオフラインでも遊べるようにするため）。ライセンス全文は同ファイル内のスクリプト冒頭に記載しています。
 - **Phaser**（MIT License, Copyright © 2020 Richard Davey, Photon Storm Ltd.）— `games/ouchi-hiragana/index.html` に v3.60.0 を埋め込み。ライセンス全文は同ファイル内のスクリプト冒頭に記載しています。
 - **Matter.js**（MIT License, Copyright © Liam Brummitt and contributors）— `games/tsumiki-dokaan/index.html` に v0.20.0 を埋め込み（物理演算。ダウンロードしてオフラインでも遊べるようにするため）。ライセンス全文は同ファイル内のスクリプト冒頭に記載しています。
+- **planck.js**（MIT License, Copyright © Erin Catto, Ali Shakiba）— `games/butsukari/index.html` に v1.5.1 を埋め込み（物理演算。ダウンロードしてオフラインでも遊べるようにするため）。ライセンス全文は同ファイル内のスクリプト冒頭に記載しています。
 
 利用しているデータ:
 
