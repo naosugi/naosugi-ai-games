@@ -81,7 +81,7 @@ function down(e){e.preventDefault();audioOn();idle=0;const x=e.clientX/S,y=e.cli
  if(Math.hypot(x-CX,y-CY)<rr(Math.PI)){burst(x,y,7);sfx('rb');V.sh=1;tw(V,{sh:0},.8,'el');return}
  if(y>600){const near=SV.corals.findIndex(c=>Math.abs(CX+c[0]-x)<50);if(near>=0){const c=SV.corals[near];c[2]=c[2]>=3?1:c[2]+1}else{SV.corals.push([Math.round(x-CX),pick([0,1,2,3]),1]);if(SV.corals.length>12)SV.corals.shift()}sfx('coral');burst(x,660,6,'bub');save();return}
  sfx('bub');for(let k=0;k<6;k++)pt({x:x+R(-18,18),y,vy:R(-150,-60),vx:R(-30,30),g:-40,l:R(1.2,2.4),s:R(8,24)})}
-let an=0;function tapAmmo(){const k=an++%3;V.m=1;V.mt=1.5;const[x,y]=mouth();if(k===0){sfx('giggle');V.wave=1;tw(V,{wave:0},1.6)}else if(k===1){sfx('jet');V.m=2;for(let i=0;i<22;i++)after(i*.03,()=>pt({x,y,vx:R(180,460),vy:R(-150,40),g:-60,l:R(.9,2),s:R(8,24)}))}else{sfx('boing');tw(V,{out:.1},.25,'o');tw(V,{out:1},.8,'el',.7);after(.7,()=>{sfx('hello');burst(x,y,10)})}}
+let an=0;function tapAmmo(){const k=an++%3;V.m=1;V.mt=1.5;const[x,y]=mouth();if(k===0){sfx('giggle');V.wave=1;tw(V,{wave:0},1.6)}else if(k===1){sfx('jet');V.m=2;const[fx0,fy0]=pos(0,rr(0)*.735);for(let i=0;i<22;i++)after(i*.03,()=>pt({x:fx0+90,y:fy0+48,vx:R(180,460),vy:R(-60,110),g:-60,l:R(.9,2),s:R(8,24)}))}else{sfx('boing');tw(V,{out:.1},.25,'o');tw(V,{out:1},.8,'el',.7);after(.7,()=>{sfx('hello');burst(x,y,10)})}}
 function move(e){const p=ptr.get(e.pointerId);if(!p)return;p.x=e.clientX/S;p.y=e.clientY/S;if(p.c>=0&&Math.hypot(p.x-p.x0,p.y-p.y0)>40)p.drag=1}
 function up(e){const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(!p||!p.drag||phase!=='play')return;const i=roomAt(p.x,p.y);if(i>=0){const q=sel.findIndex(s=>s.i===p.c);if(q>=0)sel.splice(q,1);useRoom(i,p.c)}}
 cv.addEventListener('pointerdown',down);addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
@@ -132,8 +132,8 @@ function frame(dt){T+=dt;idle+=dt;bgm();
  // 外を泳ぐ子と、あかちゃん
  for(let i=out.length;i--;){const g=out[i];if(g.mt>0)g.mt-=dt;g.ph+=dt*.0;const tx=g.go?VW+200:CX+Math.cos(T*.22+g.ph*3)*(VW/2-90),ty=g.go?100:150+Math.sin(T*.35+g.ph*2)*80+(Math.abs(tx-CX)<300?-90:0),k=1-Math.exp(-dt*.9);g.dir=tx>g.x?1:-1;g.x+=clamp((tx-g.x)*k,-130*dt,130*dt);g.y+=(ty-g.y)*k;if(g.go&&g.x>VW+120){out.splice(i,1);continue}drawGuest(c,g,g.x,g.y,.72)}
  drawBabies(c,dt,0);
- const b0=A0-PI/2,amx=pos(0,rr(0)*.735);c.save();c.translate(...amx);c.rotate(b0+.02+Math.sin(T*1.1)*.03);c.translate(-8,-4);c.scale(1.02,1.02);ammo(c,T,0,V.out,V.wave);c.restore();
- drawShell(c);{const q=b0,u=70+(V.out-1)*130,f=[amx[0]+Math.cos(q)*u,amx[1]+Math.sin(q)*u-8];if(V.out>.5)face(c,f[0]+10,f[1]-2,2.3,V.mt>0?V.m:phase!=='play'?1:0,T,{d:15})}
+ const b0=A0-PI/2,amx=pos(0,rr(0)*.735);c.save();c.translate(...amx);c.rotate(b0+.02+Math.sin(T*1.1)*.03);c.translate(-6,-4);c.scale(1.14,1.14);ammo(c,T,V.mt>0?V.m:phase!=='play'?1:0,V.out,V.wave);c.restore();
+ drawShell(c);
  // 2人の部屋をむすぶ にじ
  for(let i=links.length;i--;){const q=links[i];q.t+=dt;if(q.t>2||!rooms[q.j]){links.splice(i,1);continue}const a=roomC(q.i),b=roomC(q.j),al=Math.sin(Math.min(1,q.t/2)*PI);c.save();c.globalAlpha=al*.9;['#ffe08a','#ff9fb4','#9be8d4'].forEach((k,n)=>{c.beginPath();c.moveTo(a.x,a.y);c.quadraticCurveTo(CX+((a.x+b.x)/2-CX)*(1.5+n*.07),CY+((a.y+b.y)/2-CY)*(1.5+n*.07),b.x,b.y);ink(c,0,k,8)});c.restore()}
  rooms.forEach((r,i)=>{const g=r.g;if(!g)return;const p=roomC(i),z=p.w/150*1.28;if(g.in<1){const[x,y]=g.from,u=g.in;g.dir=p.x>x?1:-1;drawGuest(c,g,mix(x,p.x,u),mix(y,p.y,u)-Math.sin(u*PI)*50,mix(1.25,z,u))}else drawGuest(c,g,p.x,p.y+4,z)});
@@ -141,7 +141,7 @@ function frame(dt){T+=dt;idle+=dt;bgm();
  drawBabies(c,dt,1);
  if(phase!=='light'){for(let i=0;i<3;i++){const p=clothP(i),on=sel.some(q=>q.i===i),dr=[...ptr.values()].find(q=>q.drag&&q.c===i);c.save();c.globalAlpha=1-V.glow;el(c,p.x,p.y+62,54,9);ink(c,'#06506a44');if(on){el(c,p.x,p.y,84,76);ink(c,'#fff6cfcc','#ffe27a',6)}c.translate(dr?dr.x:p.x,dr?dr.y:p.y+(on?-6+Math.sin(T*6)*5:0));c.scale(1.18,1.18);roll(c,i,T,on);c.restore()}}
  // あかちゃんの絵の目標。まだの子は影
- for(let i=0;i<4;i++){const p=slotP(i),b=babies[i];c.save();c.translate(p.x,p.y);el(c,0,0,48);ink(c,b?'#fff6df':'#0b5b74aa',b?'#ffb98a':i===babies.length?'#ffe27a':'#ffffff55',i===babies.length?5+Math.sin(T*3)*1.5:4);c.scale(.66,.66);if(b)BABY[i](c,T,1);else{c.globalAlpha=.6;c.drawImage(SHADE[i],-86,-86,172,172)}c.restore()}
+ for(let i=0;i<4;i++){const p=slotP(i),b=babies[i];c.save();c.translate(p.x,p.y);el(c,0,0,48);ink(c,b?'#fff6df':'#0b5b74aa',b?'#ffb98a':i===babies.length?'#ffe27a':'#ffffff55',i===babies.length?5+Math.sin(T*3)*1.5:4);c.translate(-6,0);c.scale(.58,.58);if(b)BABY[i](c,T,1);else{c.globalAlpha=.6;c.drawImage(SHADE[i],-104,-114,228,228)}c.restore()}
  for(let i=P.length;i--;){const p=P[i];p.l-=dt;if(p.l<=0){P.splice(i,1);continue}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;drawP(c,p)}
  if(phase==='light'){for(const p of ptr.values()){p.t+=dt;if(p.t>.24){p.t=0;orb(p)}}
   if(idle>2.5||got<1)for(const[q,k]of[[-330,0],[330,1],[-250,2],[260,3]]){const u=(T*.8+k*.25)%1;c.save();c.globalAlpha=.95;c.translate(CX+q,k<2?CY-40:CY+230);el(c,-6,-44,16+u*40);c.globalAlpha=1-u;ink(c,0,COL[k],8);c.globalAlpha=1;hand(c,.82-Math.sin(u*PI)*.08);c.restore()}}
