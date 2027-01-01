@@ -9,6 +9,6 @@ return{hid:getComputedStyle(y).display==='none',B,sig:y.innerText.replace(/\s+/g
 if(s.b){if(s.b===2&&inB!==2)wins++;inB=s.b;await p.waitForTimeout(80);if(s.b===2)await p.touchscreen.tap(330,120);continue}inB=0;
 if(s.hid){end='見えない画面で止まった';break}
 if(s.fin&&n>30){end=/ゲームオーバー/.test(s.t)?'ゲームオーバー':'最後まで';break}
-same=s.sig===pre?same+1:0;pre=s.sig;if(same>(/戦いは、まだ、終わって/.test(s.t)?300:60)){end='同じ画面のまま: '+s.t+' / '+s.B.map(a=>a[0]).join('|');break}
+same=s.sig===pre?same+1:0;pre=s.sig;if(same>(/戦いは、?まだ、?終わって/.test(s.t)?300:60)){end='同じ画面のまま: '+s.t+' / '+s.B.map(a=>a[0]).join('|');break}
 n++;const r=s.B.filter(a=>!/スキップ|とばす/.test(a[0])),sk=s.B.find(a=>/スキップ|とばす/.test(a[0]));let pt=same%5===4?[330,60]:sk&&n%2?sk[1]:r.length?r[Math.floor(Math.random()*r.length)][1]:[330,330];await p.touchscreen.tap(pt[0],pt[1]);await p.waitForTimeout(110)}
 console.log(arg,ok?end||'時間切れ '+pre.slice(0,50):'開けない','勝',wins,'押',n,E.slice(0,2));await p.screenshot({path:`/tmp/t_${id}.png`});await p.close()}await b.close()})()

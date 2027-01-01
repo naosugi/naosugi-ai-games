@@ -9,5 +9,5 @@ if(await p.evaluate(()=>{const g=document.querySelector('#y #gr1');if(g)g.click(
 if(s.b){if(T[T.length-1]!=='戦い '+s.b)T.push('戦い '+s.b);await p.waitForTimeout(90);await p.touchscreen.tap(W/2,H*.35);continue}
 if(s.t!==pre){pre=s.t;T.push(s.t)}for(const q of s.c)if(q[3])over++;
 if(s.fin){await p.screenshot({path:`/tmp/night_${h}_${mode}.png`});break}
-const w=s.c.find(q=>/朝まで、持ち/.test(q[0])),ok=s.c.find(q=>/これにする/.test(q[0])),nx=s.c.find(q=>/スキップ|とばす/.test(q[0]));if(w&&!shot){shot=1;await p.screenshot({path:`/tmp/night_${h}_choice.png`})}const q=ok||w||(nx&&!/合間/.test(s.t)?nx:0)||s.c[0];await p.touchscreen.tap(q?q[1]:W/2,q?q[2]:H*.6);await p.waitForTimeout(110)}
+const w=s.c.find(q=>/朝まで?持ち/.test(q[0])),ok=s.c.find(q=>/これにする/.test(q[0])),nx=s.c.find(q=>/スキップ|とばす/.test(q[0]));if(w&&!shot){shot=1;await p.screenshot({path:`/tmp/night_${h}_choice.png`})}const q=ok||w||(nx&&!/合間/.test(s.t)?nx:0)||s.c[0];await p.touchscreen.tap(q?q[1]:W/2,q?q[2]:H*.6);await p.waitForTimeout(110)}
 console.log(h,mode,'戦い',T.filter(t=>/^戦い/.test(t)).join('／'),'画面からはみ出したボタン',over,'エラー',E.slice(0,2));console.log(T.slice(-4).join('\n'));await b.close()})()

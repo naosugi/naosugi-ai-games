@@ -32,7 +32,7 @@ const cardH=(c,i,n,chips,o={})=>`<button class="cd2 ${c}" ${o.at||''} ${o.no?'di
 const nextH=(m,now,t,bad)=>`<b class="iv${bad?' no':''}">${t}</b>${m>now&&m<90?`<i>あと${m-now}か月</i>`:m===now?'<i>今月</i>':''}`;
 const LVH=[['b','丈夫さ','たおれにくい'],['a','攻撃','ダメージが大きい'],['t','速さ','手数が多い']];
 // 人物の下を押すと出る「くわしく」
-const detail=(n,lv,rows,more)=>{const d=modal(`<h3 class="dh">${n}の、いま</h3><div class="dl3">${LVH.map(q=>`<p><b>${q[1]} ${lv[q[0]]}</b>${q[2]}</p>`).join('')}</div>${rows.filter(Boolean).map(q=>`<p class="dr"><b>${q[0]}</b><span>${q[1]}</span></p>`).join('')}<button class="mr">力・そうび・技を見る</button>`);d.classList.add('dt');{const f=document.createElement('div');f.className='df';f.append(d.querySelector('.mr'),d.querySelector('.cls'));d.firstChild.append(f)}d.querySelector('.mr').onclick=()=>{d.remove();more()}};
+const detail=(n,lv,rows,more)=>{const d=modal(`<h3 class="dh">${n}のいま</h3><div class="dl3">${LVH.map(q=>`<p><b>${q[1]} ${lv[q[0]]}</b>${q[2]}</p>`).join('')}</div>${rows.filter(Boolean).map(q=>`<p class="dr"><b>${q[0]}</b><span>${q[1]}</span></p>`).join('')}<button class="mr">力・そうび・技を見る</button>`);d.classList.add('dt');{const f=document.createElement('div');f.className='df';f.append(d.querySelector('.mr'),d.querySelector('.cls'));d.firstChild.append(f)}d.querySelector('.mr').onclick=()=>{d.remove();more()}};
 // ---- ガイド：戦いの教え方（page.html の tutor）と同じ見た目。k＝見た印、e＝光らせる所、t・s＝文、act＝そこを本当に押すまで待つ ----
 let GT=0;
 function guide(A){clearInterval(GT);const o=el.querySelector('.gz');if(o)o.remove();const L=A.filter(q=>!gSeen(q.k)&&q.e());if(!L.length)return;const q=L[0],d=document.createElement('div');d.className='gz'+(q.act?'':' inf');d.dataset.k=q.k;d.innerHTML=`<div class="gm"></div><div class="gr"></div><div class="gb"><p>${q.t}</p>${q.s?`<small>${q.s}</small>`:''}<span>${q.act?'':'<em>タップで次へ</em>'}<button class="gx">ガイドを消す</button></span></div>`;el.appendChild(d);
@@ -43,8 +43,8 @@ const gDone=k=>{if(k==='twice'){clearInterval(GT);const o=el.querySelector('.gz'
 // 月の画面で教える事。g＝その人の目標の言い方 [文, 小さい文]、b＝仕入れの文
 const gMonth=(m,g,x={})=>{const c=k=>()=>el.querySelector('.mo '+k);return[
  {k:'goal',e:c('.wi'),t:g[0],s:g[1]},
- {k:'pick',e:c('.cs'),t:'する事を、毎月1つ選ぶ',s:'「目標」の印の札が、目標への近道。どれか、押してみよう',act:1},
- ...(m>=5?[{k:'hp',e:c('.st'),t:'仕事や稽古をすると、体力がへる',s:'体力が足りないと、選べない札が出る'},{k:'only',e:c('.cd2.only'),t:'新しくできる事：人のために動く',s:'だれかが、おぼえていてくれるかもしれない'}]:[]),
- ...(x.buy&&m>=5?[{k:'buy',e:c('#sb'),t:'品物が、へってきた。ここで仕入れる',s:'仕入れても、月は進まない。無い物は、売れない'}]:[]),
- ...(m>=6?[{k:'rest',e:c('.cd2.pot'),t:'新しくできる事：休む',s:'体力と調子がもどる。調子は、稽古に効く'},{k:'store',e:c(x.store||'#sg'),t:'店に行けるようになった',s:'月は進まない。金で、体力や武器をよくする'}]:[]),
- ...(m>=6||vet()?[{k:'me',e:c('.st'),t:'ここを押すと、力と予定が見られる',s:'こまった時は「手帳」も見てみよう'}]:[])]};
+ {k:'pick',e:c('.cs'),t:'する事を毎月1つ選ぶ',s:'「目標」の印の札が目標への近道。どれか押してみよう',act:1},
+ ...(m>=5?[{k:'hp',e:c('.st'),t:'仕事や稽古をすると体力がへる',s:'体力が足りないと選べない札が出る'},{k:'only',e:c('.cd2.only'),t:'新しくできる事：人のために動く',s:'だれかが、おぼえていてくれるかもしれない'}]:[]),
+ ...(x.buy&&m>=5?[{k:'buy',e:c('#sb'),t:'品物がへってきた。ここで仕入れる',s:'仕入れても月は進まない。無い物は売れない'}]:[]),
+ ...(m>=6?[{k:'rest',e:c('.cd2.pot'),t:'新しくできる事：休む',s:'体力と調子がもどる。調子は稽古に効く'},{k:'store',e:c(x.store||'#sg'),t:'店に行けるようになった',s:'月は進まない。金で体力や武器をよくする'}]:[]),
+ ...(m>=6||vet()?[{k:'me',e:c('.st'),t:'ここを押すと力と予定が見られる',s:'こまった時は「手帳」も見てみよう'}]:[])]};
