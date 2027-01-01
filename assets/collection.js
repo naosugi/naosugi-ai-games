@@ -85,7 +85,12 @@
   }
   // まとめるのは、しぼりこんでいないときだけ（検索やタグでは1本ずつ見つかるように）
   function cards(list) {
-    const ss = activeTag || $('q').value.trim() ? [] : (info.series || []), done = new Set();
+    const all = !activeTag && !$('q').value.trim();
+    const ss = all ? (info.series || []) : [], done = new Set();
+    // rating 1 は、一覧の下の「ほかのゲームも見る」に折りたたむ（シリーズのカードに入るものと、全部が1のときは除く）
+    const low = all ? list.filter(g => g.rating === 1 && !ss.some(s => s.games.some(y => y.id === g.id))) : [];
+    const rest = low.length < list.length ? low : [];
+    list = list.filter(g => !rest.includes(g));
     // top: true のシリーズは、新しいゲームが増えても、いつも一番上（持ち主 2026-12-31）
     const top = ss.filter(s => s.top && list.some(g => s.games.some(y => y.id === g.id)));
     top.forEach(s => done.add(s));
@@ -95,7 +100,19 @@
       if (done.has(s)) return '';
       done.add(s);
       return seriesCard(s);
-    }).join('');
+    }).join('') + (rest.length ? `
+      <details class="more" id="more"${more ? ' open' : ''}>
+        <summary><span class="mopen">ほかのゲームも見る（${rest.length}本）</span><span class="mclose">ほかのゲームを閉じる</span></summary>
+        <div class="grid">${rest.map(card).join('')}</div>
+      </details>` : '');
+  }
+  // 開いたかどうかは、ゲームから戻ってきたときのために、タブを閉じるまで覚えておく
+  const MORE_KEY = 'collection_more:' + location.pathname;
+  let more = false;
+  try { more = sessionStorage.getItem(MORE_KEY) === '1'; } catch (e) { /* 保存できなくても動く */ }
+  function saveMore(open) {
+    more = open;
+    try { sessionStorage.setItem(MORE_KEY, open ? '1' : '0'); } catch (e) { /* 同上 */ }
   }
 
   // controls は「スマホの操作 / PCの操作」。区切りがあれば 📱 / 💻 を付けて出す
@@ -169,6 +186,8 @@
       if (mode === 'print') { renderPrint(); return; }
       $('tags').addEventListener('click', e => { const b = e.target.closest('.tag'); if (!b) return; activeTag = b.dataset.t; renderTags(); renderList(); [...$('tags').children].find(x => x.dataset.t === activeTag)?.focus(); });
       $('q').addEventListener('input', renderList);
+      // toggle は親へ伝わらないので、capture で受ける
+      $('grid').addEventListener('toggle', e => { if (e.target.id === 'more' && e.target.isConnected) saveMore(e.target.open); }, true);
       // 全ゲームが同じ制作者なら、カードに制作者を出さない（サンプル一覧など）
       oneAuthor = games.length > 1 && new Set(games.map(g => g.author || '')).size === 1;
       renderAbout();
