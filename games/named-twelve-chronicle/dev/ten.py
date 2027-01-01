@@ -92,6 +92,8 @@ KEY=set()  # 記録の名前（印）。台本の条件と照らし合わせる�
 for f in glob.glob(D+'/../script/[0-9]*.md')+glob.glob(D+'/../script/old/1-stego-line.md'):
     s=open(f,encoding='utf-8').read()
     for p in(r'印：([^　】]+)',r'(?:した|しない)：([^）・]+)',r'^\s*- （([^）]{1,40})）'):KEY|={m[1] for m in re.finditer(p,s,re.M) if '、' in m[1]}
+LK=open(D+'/links.js',encoding='utf-8').read();LK=LK[LK.index('const L=['):LK.index('const nm=')]
+KEY|={m[1] for m in re.finditer(r"^\['[^']+',\d+,'([^']+)'",LK,re.M) if '、' in m[1]}  # 人助けの記録の名前（2027-01-01 ここを守り忘れ、ほかの年へのつながりが切れた）
 KR=re.compile("('(?:"+'|'.join(map(re.escape,sorted(KEY)))+")')")
 def js(L):
     o=[];C=False
@@ -102,7 +104,7 @@ def js(L):
     return o
 if __name__=='__main__':
     dry='dry' in sys.argv;tb=ta=0
-    F=[(f,md) for f in sorted(glob.glob(D+'/../script/[0-9]*.md')) if 'plan' not in f]+[(D+'/'+f,js) for f in ('year1/story.js','year1/rule.js','year1/month.js','year1/ui.js','full/april.js','full/full.js','full/title.js','full/years.js','full/who.js','full/people.js','full/sand.js','full/arrive.js','full/named.js','full/duel.js','full/night.js','full/select.js','full/menu.js','full/career.js','battle2/sim.js','battle2/view.js','battle2/cine.js','battle2/page.html')]
+    F=[(f,md) for f in sorted(glob.glob(D+'/../script/[0-9]*.md')) if 'plan' not in f]+[(D+'/'+f,js) for f in ('year1/story.js','year1/rule.js','year1/month.js','year1/ui.js','full/april.js','full/full.js','full/title.js','full/years.js','full/who.js','full/people.js','full/sand.js','full/arrive.js','full/named.js','full/duel.js','full/night.js','full/select.js','full/menu.js','full/career.js','full/gate.js','links.js','battle2/sim.js','battle2/view.js','battle2/cine.js','battle2/page.html')]
     log=open('/tmp/ten.txt','w')
     for f,g in F:
         L=open(f,encoding='utf-8').read().split('\n');N=g(L);b=sum(l.count('、') for l in L);a=sum(l.count('、') for l in N);tb+=b;ta+=a
