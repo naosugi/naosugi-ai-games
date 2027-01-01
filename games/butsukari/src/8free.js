@@ -2,7 +2,7 @@
 // 車の番号 f0〜:フリー用の車 / s01:セーブ0の車1 / m0〜:見本 / c0〜:コンピュータの車 / k:もらったコード / r:おまかせ
 function pick(id){const n=+id.slice(1);if(id[0]==='f'){const x=A.free.slots[n];return{n:'フリー'+'ABC'[n],car:x.car,sp:x.sp}}
  if(id[0]==='s'){const s=A.st[+id[1]],x=s&&s.slots[+id[2]];return x&&{n:`セーブ${+id[1]+1}の${'ABC'[+id[2]]}`,car:x.car,sp:x.sp}}
- if(id[0]==='m')return SAMPLES[n];if(id[0]==='c')return FOES[n];if(id[0]==='k')return dec(id.slice(1))&&{n:'コードの車',...dec(id.slice(1))};if(id[0]==='r')return{n:'おまかせ',rnd:true,sp:'boost',car:[{t:'C',j:'w',c:0,r:0}]}}
+ if(id[0]==='m')return SAMPLES[n];if(id[0]==='c')return FOES[n];if(id[0]==='k')return dec(id.slice(1))&&{n:(pal(id.slice(1))||{n:'友だちの車'}).n,...dec(id.slice(1))};if(id[0]==='r')return{n:'おまかせ',rnd:true,sp:'boost',car:[{t:'C',j:'w',c:0,r:0}]}}
 const real=x=>x.rnd?FOES[Math.random()*FOES.length|0]:x,okCar=(id,x)=>x&&(id[0]==='f'?!lackFree(x.car).length&&sound(x):sound(x));
 const lackFree=l=>{const s=S;S=A.free;const r=lack(l);S=s;return r};
 function openFree(){use(A.free);show('free');bgm('shop');drawFree()}
@@ -22,18 +22,15 @@ function stageRow(L){const F=A.fr;
 function choose(k,i){const F=A.fr,set=id=>()=>{F[k][i]=id;store();drawFree()},it=[],add=(id,d)=>{const x=pick(id);if(x)it.push({n:x.n,d:d||'切り札：'+SPECIALS[x.sp].n,car:x.car,team:k==='foe'?1:0,on:F[k][i]===id,no:!okCar(id,x),f:set(id)})};
  if(k==='foe'&&F.who==='cpu'){it.push({sec:'コンピュータの車'},{n:'おまかせ',d:'だれが来るか分からない',on:F[k][i]==='r0',f:set('r0')});FOES.forEach((f,n)=>add('c'+n,f.h))}
  it.push({sec:'フリー対戦用の車'});for(let n=0;n<3;n++)add('f'+n);A.st.forEach((s,n)=>{if(s){it.push({sec:`ストーリーのセーブ${n+1}の車`});for(let q=0;q<3;q++)add(`s${n}${q}`)}});it.push({sec:'見本の車'});SAMPLES.forEach((f,n)=>add('m'+n,f.h));
- it.push({sec:'友だちの車'},{n:'車コードで呼ぶ',d:'もらった文字を貼りつける',f:()=>code((x,t)=>{F[k][i]='k'+t;store();drawFree()})});sheet('車を選ぶ',it)}
+ const fr=it.length;it.push({sec:'友だちの車（QRで届いた車）'});(A.pals||[]).forEach(p=>add('k'+p.c));it.push({n:'もらったリンクを貼る',d:'リンクや車コードの文字から、車を受け取る',f:()=>paste(x=>{F[k][i]='k'+x.c;store();$('sheet').classList.remove('show');drawFree()})});if((A.pals||[]).length)it.unshift(...it.splice(fr));sheet('車を選ぶ',it)}
 $('frgo').onclick=()=>{if(A.fr.how==='gacha'){SE.tap();return fgStart()}const F=A.fr,two=F.who==='2p',me=F.me.slice(0,F.rule==='ko'?3:1).map(pick),foe=F.foe.slice(0,F.rule==='one'?1:3).map(pick),go=()=>{const ks=Object.keys(STAGES);match({rule:F.rule,two,me:me.map(x=>({...x,n:two?'1P '+x.n:x.n})),foe:foe.map(real).map(x=>({...x,n:two?'2P '+x.n:x.n})),stage:F.stage==='any'?ks[Math.random()*ks.length|0]:F.stage,done:()=>({btn:[['えらび直す',openFree],['もう一度',go,1]]}),quit:openFree})};SE.tap();go()};
-$('fed').onclick=()=>{SE.tap();freeGarage()};$('fcode').onclick=()=>{SE.tap();code()};
+$('fed').onclick=()=>{SE.tap();freeGarage()};$('fcode').onclick=()=>{SE.tap();share()};
 function freeGarage(){use(A.free);openGarage({title:'フリー対戦用の車',go:'これで決定',ok:openFree,back:openFree});if(!A.clear){note='ストーリーで手に入れた部品が使えます。クリアすると、全部の部品が使えます';draw()}}
 // 車コード：1部品5文字（種類・色違い・つなぎ方・列・行）。前の版の4文字のコードも読める
-const enc=()=>'GSN2-'+Object.keys(SPECIALS).indexOf(S.sp)+S.car.map(p=>p.t+(p.v||0)+p.j+p.c+p.r).join('');
+const enc=(x=S)=>'GSN2-'+Object.keys(SPECIALS).indexOf(x.sp)+x.car.map(p=>p.t+(p.v||0)+p.j+p.c+p.r).join('');
 function dec(t){t=t.replace(/\s/g,'');let m=/^GSN2-([0-3])((?:[A-Z]\d[wsmr][0-5][0-3])+)$/.exec(t),n=5;if(!m){m=/^GSN1-([0-3])((?:[A-Z][wsmr][0-5][0-3])+)$/.exec(t);n=4}if(!m)return null;
  const l=m[2].match(new RegExp(`.{${n}}`,'g')).map(x=>n===5?{t:x[0],v:+x[1],j:x[2],c:+x[3],r:+x[4]}:{t:x[0],v:0,j:x[1],c:+x[2],r:+x[3]});
  if(l.some(p=>!ST(p))||used(l,'C')!==1||new Set(l.map(p=>p.c+'-'+p.r)).size!==l.length||!sound({car:l}))return null;return{car:l,sp:Object.keys(SPECIALS)[m[1]]}}
-function code(cb){const e=$('sheet');e.querySelector('h2').textContent='車コード';e.querySelector('.body').innerHTML=`<div class="sec">「フリー${'ABC'[A.free.cur]}」のコード</div><textarea id="k1" readonly></textarea><div class="row"><button id="kc">コピーする</button></div><div class="sec">もらったコードを貼る</div><textarea id="k2" placeholder="GSN2-…"></textarea><div class="row"><button id="kf" class="main">相手にする</button></div><div id="km">貼った車は、相手のチームの1台目に入ります</div>`;$('k1').value=enc();if(cb)$('km').textContent='';
- $('kc').onclick=()=>{const t=$('k1');t.focus();t.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}const done=o=>$('kc').textContent=o?'コピーしました':'文字を長押しでコピーしてください';if(ok)done(1);else if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>done(1),()=>done(0));else done(0);SE.tap()};
- $('kf').onclick=()=>{const t=$('k2').value.replace(/\s/g,''),x=dec(t);if(!x){SE.no();$('km').textContent='コードを読み取れません。全部コピーできているか確かめてください';return}SE.tap();e.classList.remove('show');if(cb)cb(x,t);else{A.fr.foe[0]='k'+t;store();drawFree()}};e.classList.add('show')}
 // ===== ガチャ勝ち抜き =====（決まった回数だけ引いて、その部品だけで勝ち進む）
 function openDraft(){show('draft');bgm('shop');const L=$('dfl'),D=A.draft;L.innerHTML=`<div>決まった回数だけガチャを引き、出た部品と、車体・タイヤだけで車を作ります。負けるまでに、何台たおせるか？</div><div>1回勝つと、2回だけ引き足せます。</div><div class="sec">最高記録　${A.best}台</div>`;
  const b=(t,d,f,c)=>{const e=document.createElement('button');e.className='opt'+(c?' on':'');e.innerHTML=`<div><b>${t}</b>${d}</div>`;e.onclick=()=>{SE.tap();f()};L.append(e)};

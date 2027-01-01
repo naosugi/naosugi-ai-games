@@ -28,6 +28,6 @@ function ending(){const s=A.st[A.cs]||newStory(),live=S.kind==='story'&&S.ch<CH.
   eRaf=requestAnimationFrame(f)};cancelAnimationFrame(eRaf);f()}
 function wrap(g,t,x,y,w,h){let l='';for(const c of t){if(g.measureText(l+c).width>w){g.fillText(l,x,y);y+=h;l=''}l+=c}g.fillText(l,x,y)}
 // ===== 起動 =====
-document.addEventListener('visibilitychange',()=>{last=gLast=performance.now();store()});addEventListener('pagehide',store);
+document.addEventListener('visibilitychange',()=>{last=gLast=performance.now();if(!document.hidden&&moved())store();else if(document.hidden)store()});addEventListener('pagehide',store);
 addEventListener('resize',()=>{if(run)size();if(scr==='garage'){show('garage');draw()}if(scr==='hub'&&!$('sheet').classList.contains('show'))openHub();if(scr==='free'&&!$('sheet').classList.contains('show'))drawFree()});
-use(A.free);openTitle();
+use(A.free);openTitle();fromLink();

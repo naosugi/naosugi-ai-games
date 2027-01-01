@@ -53,5 +53,6 @@ $('spB').onclick=()=>{SE.tap();sheet('切り札を1つ選ぶ',Object.keys(SPECIA
 const slotName=i=>`車${'ABC'[i]}`;
 function toSlot(i){save();S.cur=i;use(S);draw()}
 $('bS').onclick=()=>{SE.tap();save();sheet('車庫',[{sec:'車は3台まで残せます'},...S.slots.map((x,i)=>({n:slotName(i)+(i===S.cur?'（組み立て中）':''),d:'切り札：'+SPECIALS[x.sp].n,car:x.car,on:i===S.cur,f:()=>toSlot(i)})),
+ {n:'この車をQRで送る',d:sound(S)?`いまの${slotName(S.cur)}を、友だちのスマホに送る`:'組み立て途中の車は、送れません',no:!sound(S),f:()=>showQR(S,slotName(S.cur))},
  {sec:`見本（${slotName(S.cur)}と入れ替え）`},...SAMPLES.map(s=>{const l=lack(s.car);return{n:s.n,d:`${s.h}<br>${l.length?'足りない部品：'+l.join('、'):'切り札：'+SPECIALS[s.sp].n}`,car:s.car,no:l.length>0,f:()=>{push();S.car=clone(s.car);S.sp=s.sp;sel={t:null};note='見本に入れ替えました。「もどす」で元の車に戻せます';draw()}}})])};
 const opts=()=>sheet('設定',[['snd','効果音','ぶつかる音や、押した音'],['bgm','曲','画面ごとに変わる曲'],['fx','画面の揺れと光','「弱める」にすると、揺れ・光・スローを出しません']].map(([k,n,d])=>({n:`${n}：${A[k]?(k==='fx'?'ふつう':'あり'):k==='fx'?'弱める':'なし'}`,d,on:A[k],keep:1,f:()=>{A[k]=!A[k];store();opts()}})).concat(A.clear?[{n:'エンディングを見る',d:'もう一度、最初から流します',f:()=>{$('sheet').classList.remove('show');ending()}}]:[]));
