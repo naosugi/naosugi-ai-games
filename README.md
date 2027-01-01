@@ -168,6 +168,7 @@ QRコードの生成には [segno](https://github.com/heuer/segno)（BSD 3-Claus
 - **Phaser**（MIT License, Copyright © 2020 Richard Davey, Photon Storm Ltd.）— `games/ouchi-hiragana/index.html` に v3.60.0 を埋め込み。ライセンス全文は同ファイル内のスクリプト冒頭に記載しています。
 - **Matter.js**（MIT License, Copyright © Liam Brummitt and contributors）— `games/tsumiki-dokaan/index.html` に v0.20.0 を埋め込み（物理演算。ダウンロードしてオフラインでも遊べるようにするため）。ライセンス全文は同ファイル内のスクリプト冒頭に記載しています。
 - **planck.js**（MIT License, Copyright © Erin Catto, Ali Shakiba）— `games/butsukari/index.html` に v1.5.1 を埋め込み（物理演算。ダウンロードしてオフラインでも遊べるようにするため）。ライセンス全文は同ファイル内のスクリプト冒頭に記載しています。
+- **qrcode-generator**（MIT License, Copyright © 2009 Kazuhiko Arase）— `games/butsukari/index.html` に v1.4.4 を埋め込み（車を送るQRコードの作成）。ライセンス全文は同ファイル内のスクリプト冒頭に記載しています。
 
 利用しているデータ:
 
