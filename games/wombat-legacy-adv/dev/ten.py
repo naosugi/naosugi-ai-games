@@ -3,7 +3,7 @@
         python3 ten.py apply <ep> … story.js / anims.js に反映する
 ep: 1〜4、または ui（画面の文）
 """
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 from janome.tokenizer import Tokenizer
 
 T = Tokenizer()
@@ -128,7 +128,7 @@ import("./src/story.js").then(m => {{
   for (const [id, e] of Object.entries(m.EVID)) if (e.ep === ep) {{ walk(e.desc); walk(m.AICOM[id]); }}
   walk(m.FILES[ep]);
   console.log(JSON.stringify([...S]));
-}});'''], capture_output=True, text=True, cwd='/home/claude/wl-build')
+}});'''], capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(__file__)))
     return json.loads(js.stdout)
 
 
@@ -136,7 +136,7 @@ if __name__ == '__main__':
     mode, ep = sys.argv[1], int(sys.argv[2])
     strs = [s for s in collect(ep) if '、' in s]
     import os
-    manual = json.load(open('ten_manual.json', encoding='utf-8')) if os.path.exists('ten_manual.json') else {}
+    manual = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ten_manual.json'), encoding='utf-8')) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ten_manual.json')) else {}
     changes = {s: manual.get(s, fix(s)) for s in strs}
     changes = {a: b for a, b in changes.items() if a != b}
     before = sum(s.count('、') for s in strs)
