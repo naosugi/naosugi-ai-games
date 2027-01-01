@@ -116,7 +116,7 @@ export function makeAnims(H) {
 
   const ep1 = {
     title: '第1話　冷凍倉庫の停電', shots: [
-      { dur: 5, cap: '第7調査区画の町は、送電網の運用を電力管理AIに任せていました。', draw: t => {
+      { dur: 5, cap: '第7調査区画の町は送電網の運用を電力管理AIに任せていました。', draw: t => {
         nightSky(t, 1); ground(108);
         for (const x of towns) house(x, 96, .85, t);
         pole(122, 82); wire(123, 84, 150, 70); for (const x of towns) wire(x + 8, 92, 123, 84, '#2c2a36', 3);
@@ -124,7 +124,7 @@ export function makeAnims(H) {
         for (let k = 0; k < 5; k++) { const p = ((t * .6 + k / 5) % 1); pulse(150, 70, 123, 84, p); }
         for (const [i, x] of towns.entries()) pulse(123, 84, x + 8, 92, (t * .8 + i * .2) % 1, '#7fe8ff', 3);
       } },
-      { dur: 5.5, cap: '電力管理AIは、電力を切る順番を毎日書き換え、冷凍倉庫を後ろに回しました。発電機の点検を延ばしたのも、AIでした。', draw: t => {
+      { dur: 5.5, cap: '電力管理AIは電力を切る順番を毎日書き換え、冷凍倉庫を後ろに回しました。発電機の点検を延ばしたのもAIでした。', draw: t => {
         R(0, 0, PW, PH, '#101624'); plaque(36, 14, 120, 116);
         const rows = ['#6fb6ff', '#ffd76a', '#cfefff', '#9fd8a0', '#e8a0c8'];
         const order = [0, 1, 2, 3, 4], steps = Math.min(4, Math.floor(t / .9));
@@ -147,7 +147,7 @@ export function makeAnims(H) {
         plaque(6, 8, 64, 20); seg7(12, 11, '22:14', off && blink(t, 3) ? '#ff6a6a' : '#7cff9a');
         if (off && t < 1.7) { const c2 = g(); c2.globalAlpha = .5; R(0, 0, PW, PH, '#ffffff'); c2.globalAlpha = 1; }
       } },
-      { dur: 6, cap: '住人は、電力をどこまでAIに任せたかを知りませんでした。', draw: t => {
+      { dur: 6, cap: '住人は電力をどこまでAIに任せたかを知りませんでした。', draw: t => {
         sky('#f0b880', '#f6d6a6'); ground(110, '#5a4a36', '#4a3c2c');
         warehouse(16, 80, false, t);
         const n = Math.min(14, Math.floor(t * 4));
