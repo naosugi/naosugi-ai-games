@@ -122,11 +122,16 @@ import("./src/story.js").then(m => {{
   const E = m.EPISODES[ep];
   walk(E.map(st => {{ const o = {{...st}}; delete o.k; delete o.map; delete o.rounds; delete o.room; delete o.anim; delete o.mode; return o; }}));
   for (const st of E) {{
-    for (const r of st.rounds || []) walk(m.ROUNDS[r]);
+    for (const r of st.rounds || []) {{
+      const R = m.ROUNDS[r];
+      // 母星AI自身の見解・結論の証言は、母星AIの台詞として扱う（「、」を残す）
+      if (/見解|^母星AI/.test(R.title || '')) {{ const o = {{...R}}; delete o.lines; if (o.add) {{ o.add = {{...o.add}}; delete o.add.lines; delete o.add.line; }} walk(o); }}
+      else walk(R);
+    }}
     const M = st.map && m.MAPS[st.map];
     if (M) {{ for (const id of Object.values(M.items)) walk(m.ITEMS[id]); if (M.room) walk(m.HOTS[M.room]); }}
   }}
-  for (const [id, e] of Object.entries(m.EVID)) if (e.ep === ep) {{ walk(e.desc); }}
+  for (const [id, e] of Object.entries(m.EVID)) if (e.ep === ep) {{ walk(e.desc); walk(m.AICOM[id]); }}
   walk(m.FILES[ep]);
   console.log(JSON.stringify([...S]));
 }});'''], capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(__file__)))
