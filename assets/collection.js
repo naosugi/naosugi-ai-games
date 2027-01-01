@@ -125,7 +125,7 @@
   function renderLinks() {
     const ls = Array.isArray(info.links) ? info.links : [];
     if (!ls.length || !$('grid')) return;
-    const kindName = k => k === 'event' ? 'イベント' : k === 'trial' ? '試作中' : k === 'baby' ? '赤ちゃん' : 'サンプル';
+    const kindName = k => k === 'event' ? 'イベント' : k === 'trial' ? '試作中' : k === 'baby' ? '赤ちゃん' : k === 'kids' ? '幼児' : 'サンプル';
     const el = document.createElement('section');
     el.className = 'links';
     el.innerHTML = '<h2 class="sec">ほかの一覧</h2><div class="grid">' + ls.map(c => `
