@@ -1,7 +1,8 @@
 """消せる「、」だけを消す道具（ウォンバット☆レガシーアドベンチャー用）。
 使い方: python3 ten.py dry <ep>   … 変わる文を一覧にする
         python3 ten.py apply <ep> … story.js / anims.js に反映する
-ep: 1〜4、または ui（画面の文）
+ep: 1〜4
+ローカルAIの台詞（話者 ai・AICOM・ローカルAIの問い）は対象にしない（持ち主の決定 2027-01-01）
 """
 import json, os, re, subprocess, sys
 from janome.tokenizer import Tokenizer
@@ -117,7 +118,7 @@ def collect(ep):
     js = subprocess.run(['node', '-e', f'''
 import("./src/story.js").then(m => {{
   const ep = {json.dumps(ep)}; const S = new Set();
-  const walk = v => {{ if (typeof v === 'string') S.add(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); }};
+  const walk = v => {{ if (typeof v === 'string') S.add(v); else if (Array.isArray(v)) {{ if (v[0] === 'ai') return; v.forEach(walk); }} else if (v && typeof v === 'object') {{ if (v.who === 'ai') {{ walk(v.bad); return; }} Object.values(v).forEach(walk); }} }};  // ローカルAIの台詞は「、」をそのまま残す
   const E = m.EPISODES[ep];
   walk(E.map(st => {{ const o = {{...st}}; delete o.k; delete o.map; delete o.rounds; delete o.room; delete o.anim; delete o.mode; return o; }}));
   for (const st of E) {{
@@ -125,7 +126,7 @@ import("./src/story.js").then(m => {{
     const M = st.map && m.MAPS[st.map];
     if (M) {{ for (const id of Object.values(M.items)) walk(m.ITEMS[id]); if (M.room) walk(m.HOTS[M.room]); }}
   }}
-  for (const [id, e] of Object.entries(m.EVID)) if (e.ep === ep) {{ walk(e.desc); walk(m.AICOM[id]); }}
+  for (const [id, e] of Object.entries(m.EVID)) if (e.ep === ep) {{ walk(e.desc); }}
   walk(m.FILES[ep]);
   console.log(JSON.stringify([...S]));
 }});'''], capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(__file__)))
